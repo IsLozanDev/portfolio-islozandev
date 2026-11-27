@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { CODIGOS_CATEGORIA } from '../src/domain/categoria.js';
 import { categoriaDocumento, categoriaImagen, DIEZ_MEGABYTES, MIME_DOCX, VEINTICINCO_MEGABYTES } from './support/categorias.js';
 
-const MIGRACIONES_CON_CATEGORIAS = ['01m_arc.sql', '01y_org_identidad_empresa.sql'].map(
+const MIGRACIONES_CON_CATEGORIAS = ['01m_arc.sql', '01y_org_identidad_empresa.sql', '01z_arc_categoria_cpe_pdf.sql'].map(
   (archivo) => new URL(`../../../../db/${archivo}`, import.meta.url),
 );
 
@@ -32,7 +32,7 @@ describe('CategoriaArchivo', () => {
 });
 
 describe('CODIGOS_CATEGORIA', () => {
-  it('son los mismos códigos que siembran 01m_arc.sql y 01y_org_identidad_empresa.sql', () => {
+  it('son los mismos códigos que siembran 01m_arc.sql, 01y_org_identidad_empresa.sql y 01z_arc_categoria_cpe_pdf.sql', () => {
     const migraciones = MIGRACIONES_CON_CATEGORIAS.map((migracion) => readFileSync(migracion, 'utf8')).join('\n');
     const sembrados = [...migraciones.matchAll(/\('([A-Z_]+)', ARRAY\[/g)].map((fila) => fila[1]);
 

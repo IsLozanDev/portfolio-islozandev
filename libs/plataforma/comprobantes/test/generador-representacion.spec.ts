@@ -1,8 +1,8 @@
-import jsQR from 'jsqr';
-import { PNG } from 'pngjs';
+import jsqr from 'jsqr';
 import { armarRepresentacion, type EmpresaImpresa } from '../src/domain/representacion/armar-representacion.js';
 import type { RepresentacionImpresa } from '../src/domain/representacion/representacion-impresa.js';
-import { GeneradorRepresentacionPdfkit, pngDelQr } from '../src/infrastructure/pdf/generador-representacion.pdfkit.js';
+import { GeneradorRepresentacionPdfkit } from '../src/infrastructure/pdf/generador-representacion.pdfkit.js';
+import { matrizQr, MODULOS_DE_MARGEN_QR, type MatrizQr } from '../src/infrastructure/pdf/qr-vectorial.js';
 import { comprobante, linea } from './support/comprobante-de-prueba.js';
 
 const EMPRESA: EmpresaImpresa = {
@@ -17,6 +17,12 @@ const EMPRESA: EmpresaImpresa = {
 const ANCHO_TICKET_PUNTOS = 226.77;
 const LIMITE_TICKET_MS = 200;
 const CABECERA_PDF = '%PDF-';
+/** PNG de 1 × 1 píxel. */
+const LOGO_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const PIXELES_POR_MODULO = 4;
+const CANALES_RGBA = 4;
+const NEGRO = 0;
+const BLANCO = 255;
 const generador = new GeneradorRepresentacionPdfkit();
 
 function boletaDe(cantidadLineas: number, logo: Uint8Array | null = null): RepresentacionImpresa {
@@ -33,9 +39,21 @@ function paginas(pdf: Uint8Array): [number, number][] {
   return [...texto(pdf).matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map(([, ancho, alto]) => [Number(ancho), Number(alto)]);
 }
 
-function decodificarQr(png: Buffer): string | null {
-  const imagen = PNG.sync.read(png);
-  return jsQR(Uint8ClampedArray.from(imagen.data), imagen.width, imagen.height)?.data ?? null;
+/** La matriz que se dibuja, pasada a píxeles RGBA con su zona de silencio, para leerla como lo haría un celular. */
+function decodificarQr(matriz: MatrizQr): string | null {
+  const modulos = matriz.tamano + MODULOS_DE_MARGEN_QR * 2;
+  const lado = modulos * PIXELES_POR_MODULO;
+  const pixeles = new Uint8ClampedArray(lado * lado * CANALES_RGBA);
+  for (let y = 0; y < lado; y++) {
+    for (let x = 0; x < lado; x++) {
+      const fila = Math.floor(y / PIXELES_POR_MODULO) - MODULOS_DE_MARGEN_QR;
+      const columna = Math.floor(x / PIXELES_POR_MODULO) - MODULOS_DE_MARGEN_QR;
+      const dentro = fila >= 0 && columna >= 0 && fila < matriz.tamano && columna < matriz.tamano;
+      const valor = dentro && matriz.esOscuro(fila, columna) ? NEGRO : BLANCO;
+      pixeles.set([valor, valor, valor, BLANCO], (y * lado + x) * CANALES_RGBA);
+    }
+  }
+  return jsqr.default(pixeles, lado, lado)?.data ?? null;
 }
 
 describe('GeneradorRepresentacionPdfkit', () => {
@@ -65,11 +83,11 @@ describe('GeneradorRepresentacionPdfkit', () => {
   it('el QR decodificado devuelve la cadena de TR-RF-061', async () => {
     const representacion = boletaDe(1);
 
-    expect(decodificarQr(await pngDelQr(representacion.cadenaQr))).toBe(representacion.cadenaQr);
+    expect(decodificarQr(matrizQr(representacion.cadenaQr))).toBe(representacion.cadenaQr);
   });
 
   it('dibuja un logo png, y con bytes que no son imagen usa el nombre sin fallar', async () => {
-    const logo = await pngDelQr('logo de prueba');
+    const logo = Uint8Array.from(LOGO_PNG);
     const ilegible = Uint8Array.from([1, 2, 3, 4]);
 
     for (const formato of ['A4', 'TICKET80'] as const) {
@@ -95,7 +113,6 @@ describe('GeneradorRepresentacionPdfkit', () => {
       await generador.generar(representacion, 'TICKET80');
       duraciones.push(performance.now() - inicio);
     }
-    console.log(duraciones);
 
     expect(Math.min(...duraciones)).toBeLessThan(LIMITE_TICKET_MS);
   });

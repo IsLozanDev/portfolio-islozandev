@@ -13,6 +13,7 @@ import {
   type Celda,
   type DocumentoPdf,
 } from './bloques-pdf.js';
+import { bloqueQr } from './qr-vectorial.js';
 import { lineaDeHash, lineasDeAdquirente, lineasDeContacto, lineasDeOperacion } from './textos-impresos.js';
 
 /** A4 vertical en puntos. */
@@ -149,16 +150,16 @@ function cuotas(documento: DocumentoPdf, representacion: RepresentacionImpresa):
 }
 
 /** Leyendas y hash a la izquierda; QR a la derecha. */
-function pie(documento: DocumentoPdf, representacion: RepresentacionImpresa, qr: Buffer): Bloque {
+function pie(documento: DocumentoPdf, representacion: RepresentacionImpresa): Bloque {
   const hash = lineaDeHash(representacion.hash);
   const textos = [...representacion.leyendas, ...(hash === null ? [] : [hash])];
   const leyendas = apilar(textos.map((leyenda) => texto(documento, leyenda, X, ANCHO_LEYENDAS, PEQUENA)));
-  const codigoQr = bloqueImagen(documento, qr, X + ANCHO_LEYENDAS, ANCHO_UTIL - ANCHO_LEYENDAS, { ancho: LADO_QR, alto: LADO_QR }, 'right');
-  return ladoALado(codigoQr === null ? [leyendas] : [leyendas, codigoQr]);
+  const codigoQr = bloqueQr(representacion.cadenaQr, X + ANCHO_LEYENDAS, ANCHO_UTIL - ANCHO_LEYENDAS, LADO_QR, 'right');
+  return ladoALado([leyendas, codigoQr]);
 }
 
 /** Bloques en orden; el generador los reparte en páginas sin cortar ninguno. */
-export function contenidoA4(documento: DocumentoPdf, representacion: RepresentacionImpresa, qr: Buffer): Bloque[] {
+export function contenidoA4(documento: DocumentoPdf, representacion: RepresentacionImpresa): Bloque[] {
   return [
     encabezado(documento, representacion),
     bloqueEspacio(ESPACIO),
@@ -172,6 +173,6 @@ export function contenidoA4(documento: DocumentoPdf, representacion: Representac
     ...totales(documento, representacion),
     ...cuotas(documento, representacion),
     bloqueEspacio(ESPACIO),
-    pie(documento, representacion, qr),
+    pie(documento, representacion),
   ];
 }

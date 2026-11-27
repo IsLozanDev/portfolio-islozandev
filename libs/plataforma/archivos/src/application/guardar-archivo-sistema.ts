@@ -20,7 +20,7 @@ export interface DependenciasArchivoSistema {
  * Carga desde el servidor (spec 52): valida la categoría, mide los bytes, los sube y registra el archivo
  * `DISPONIBLE` con su evento en una transacción. Si la transacción falla, borra el objeto subido.
  */
-export class GuardarArchivoSistema implements ArchivoSistemaPort {
+export class GuardarArchivoSistema implements Pick<ArchivoSistemaPort, 'guardar'> {
   constructor(private readonly dependencias: DependenciasArchivoSistema) {}
 
   async guardar(comando: GuardarArchivoComando): Promise<ArchivoGuardado> {

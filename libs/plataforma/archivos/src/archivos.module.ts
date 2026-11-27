@@ -10,6 +10,7 @@ import { ConfirmarVersion } from './application/confirmar-version.js';
 import { ConsultarEstadoArchivo } from './application/consultar-estado.js';
 import type { DependenciasArchivos } from './application/dependencias-archivos.js';
 import { GuardarArchivoSistema } from './application/guardar-archivo-sistema.js';
+import { LeerArchivoSistema } from './application/leer-archivo-sistema.js';
 import { EmitirUrlDescarga, type DependenciasDescarga } from './application/emitir-url-descarga.js';
 import { LimpiarCargasPendientes } from './application/limpiar-cargas-pendientes.js';
 import { ListarCategorias } from './application/listar-categorias.js';
@@ -90,7 +91,7 @@ function proveedorAlmacen(opciones: OpcionesAlmacenSupabase) {
   };
 }
 
-/** La carga desde el servidor (spec 52), en la API y en el worker. */
+/** La carga (spec 52) y la lectura (spec 53) desde el servidor, en la API y en el worker. */
 const proveedorArchivoSistema = {
   provide: ARCHIVO_SISTEMA_PORT,
   useFactory: (
@@ -99,15 +100,12 @@ const proveedorArchivoSistema = {
     ids: IdGenerator,
     publicador: EventPublisher,
     almacen: AlmacenArchivos,
-  ): ArchivoSistemaPort =>
-    new GuardarArchivoSistema({
-      unidadDeTrabajo,
-      contexto,
-      ids,
-      publicador,
-      archivos: new RepositorioArchivosTypeOrm(unidadDeTrabajo, contexto),
-      almacen,
-    }),
+  ): ArchivoSistemaPort => {
+    const archivos = new RepositorioArchivosTypeOrm(unidadDeTrabajo, contexto);
+    const guardado = new GuardarArchivoSistema({ unidadDeTrabajo, contexto, ids, publicador, archivos, almacen });
+    const lectura = new LeerArchivoSistema({ unidadDeTrabajo, archivos, almacen });
+    return { guardar: (comando) => guardado.guardar(comando), leer: (archivoId) => lectura.leer(archivoId) };
+  },
   inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, ID_GENERATOR, EVENT_PUBLISHER, ALMACEN_ARCHIVOS],
 };
 

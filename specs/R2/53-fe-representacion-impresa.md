@@ -181,7 +181,7 @@ OpenAPI completo en las dos.
 
 ### Adaptador (`infrastructure/pdf/`)
 
-- `generador-representacion.pdfkit.ts`: dibuja con Helvetica estándar (cubre tildes y ñ). QR con `qrcode.toBuffer` en PNG, nivel de corrección M.
+- `generador-representacion.pdfkit.ts`: dibuja con Helvetica estándar (cubre tildes y ñ). QR vectorial: la matriz de `qrcode.create` (nivel de corrección M) dibujada con cuadrados de pdfkit (cambio del 2026-11-27, ver Decisiones).
   - **A4:** logo arriba a la izquierda, con domicilio fiscal, teléfono, correo y web debajo; recuadro del RUC, título y serie-número arriba a la derecha; datos del adquirente; tabla de líneas; totales; cuotas; leyendas, hash y QR al pie.
   - **TICKET80:** una columna con lo mismo en orden vertical. El alto se mide primero con `heightOfString` y luego se crea la página con ese alto.
 - La API exacta de pdfkit y qrcode se verifica con ctx7 al implementar.
@@ -244,6 +244,7 @@ OpenAPI completo en las dos.
 - **No:** `logo_archivo_id` en `fe.emisor` con `PUT`/`DELETE .../logo`. Era la versión anterior de este spec.
 - **Sí:** URL firmada para A4 y bytes en línea para TICKET80; los dos guardados en ARC. Decisión del usuario.
 - **Sí:** pdfkit 0.21 + qrcode 1.5.4 (MIT). Decisión del usuario. Sin navegador y rápido para la caja; más código de dibujo que pdfmake.
+- **Sí (cambio del 2026-11-27):** QR vectorial con la matriz de `qrcode.create`, no un PNG de `qrcode.toBuffer`. Decisión del usuario. Codificar el PNG con pngjs tomaba ~490 ms dentro de Jest (~6 ms en Node), y la prueba de < 200 ms del adaptador no pasaba; el vectorial sale nítido en la térmica y no codifica ni decodifica una imagen por pedido. La prueba decodifica con jsqr la matriz que se dibuja.
 - **No:** HTML + Chromium. Pesado y lento para TR-RNF-001.
 - **Sí:** solo jpeg y png en el logo, exigido por el 17d al asignarlo. pdfkit no lee webp; convertirlo sumaría una dependencia de imágenes.
 - **Sí:** generar al primer pedido y guardar, con una huella de estado, hash y versión de la plantilla. Un cambio posterior del logo o de la leyenda no regenera lo ya impreso: la representación refleja el comprobante tal como se emitió.

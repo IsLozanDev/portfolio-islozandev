@@ -29,6 +29,9 @@ class ArchivoSistemaDoble implements ArchivoSistemaPort {
     }
     return Promise.resolve({ archivoId: `archivo-${this.comandos.length}`, hashSha256: 'h'.repeat(64), bytes: comando.bytes.byteLength });
   }
+  leer(): Promise<Uint8Array> {
+    return Promise.reject(new Error('el envío no lee de ARC'));
+  }
 }
 
 describe('ArchivosCpeArc (XML y CDR en TR-ARC)', () => {

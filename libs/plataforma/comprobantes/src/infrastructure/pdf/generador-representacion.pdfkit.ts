@@ -1,5 +1,4 @@
 import PDFDocument from 'pdfkit';
-import QRCode from 'qrcode';
 import type { GeneradorRepresentacion } from '../../application/ports/generador-representacion.js';
 import type { FormatoRepresentacion } from '../../domain/representacion/formato-representacion.js';
 import type { MarcaAgua, RepresentacionImpresa } from '../../domain/representacion/representacion-impresa.js';
@@ -11,18 +10,10 @@ import { ANCHO_TICKET, contenidoTicket, MARGEN_VERTICAL_TICKET } from './disposi
 const SIN_MARGEN = 0;
 /** Holgura del alto del ticket: el redondeo de pdfkit no debe empujar la última línea a otra página. */
 const HOLGURA_TICKET = 2;
-const NIVEL_CORRECCION_QR = 'M';
-const ESCALA_QR = 6;
-const MARGEN_QR = 1;
 const ANGULO_MARCA_AGUA = -35;
 const OPACIDAD_MARCA_AGUA = 0.15;
 const COLOR_MARCA_AGUA = 'red';
 const PROPORCION_TAMANO_MARCA_AGUA = 0.16;
-
-/** PNG del QR (TR-RF-061) con nivel de corrección M. */
-export function pngDelQr(cadena: string): Promise<Buffer> {
-  return QRCode.toBuffer(cadena, { type: 'png', errorCorrectionLevel: NIVEL_CORRECCION_QR, scale: ESCALA_QR, margin: MARGEN_QR });
-}
 
 function nuevoDocumento(representacion: RepresentacionImpresa): DocumentoPdf {
   return new PDFDocument({ autoFirstPage: false, bufferPages: true, info: { Title: representacion.serieNumero } });
@@ -76,14 +67,13 @@ function dibujarMarcaAgua(documento: DocumentoPdf, marca: MarcaAgua): void {
   }
 }
 
-/** pdfkit con Helvetica estándar (cubre tildes y ñ) y qrcode. */
+/** pdfkit con Helvetica estándar (cubre tildes y ñ) y el QR vectorial de qrcode. */
 export class GeneradorRepresentacionPdfkit implements GeneradorRepresentacion {
-  async generar(representacion: RepresentacionImpresa, formato: FormatoRepresentacion): Promise<Uint8Array> {
-    const qr = await pngDelQr(representacion.cadenaQr);
+  generar(representacion: RepresentacionImpresa, formato: FormatoRepresentacion): Promise<Uint8Array> {
     const documento = nuevoDocumento(representacion);
     const bytes = bytesDe(documento);
-    if (formato === 'A4') dibujarA4(documento, contenidoA4(documento, representacion, qr));
-    else dibujarTicket(documento, contenidoTicket(documento, representacion, qr));
+    if (formato === 'A4') dibujarA4(documento, contenidoA4(documento, representacion));
+    else dibujarTicket(documento, contenidoTicket(documento, representacion));
     if (representacion.marcaAgua !== null) dibujarMarcaAgua(documento, representacion.marcaAgua);
     documento.end();
     return bytes;

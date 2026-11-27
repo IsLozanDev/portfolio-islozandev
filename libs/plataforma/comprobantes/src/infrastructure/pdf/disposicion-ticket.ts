@@ -11,6 +11,7 @@ import {
   type Bloque,
   type DocumentoPdf,
 } from './bloques-pdf.js';
+import { bloqueQr } from './qr-vectorial.js';
 import { lineaDeHash, lineasDeAdquirente, lineasDeContacto, lineasDeOperacion, milimetros } from './textos-impresos.js';
 
 /** Papel de 80 mm con 72 mm útiles. */
@@ -94,20 +95,19 @@ function cuotas(documento: DocumentoPdf, representacion: RepresentacionImpresa):
   ];
 }
 
-function pie(documento: DocumentoPdf, representacion: RepresentacionImpresa, qr: Buffer): Bloque[] {
+function pie(documento: DocumentoPdf, representacion: RepresentacionImpresa): Bloque[] {
   const hash = lineaDeHash(representacion.hash);
-  const codigoQr = bloqueImagen(documento, qr, X, ANCHO_UTIL, { ancho: LADO_QR, alto: LADO_QR }, 'center');
   return [
     separador(),
     ...representacion.leyendas.map((leyenda) => centrado(documento, leyenda, PEQUENA)),
     ...(hash === null ? [] : [centrado(documento, hash, PEQUENA)]),
     bloqueEspacio(ESPACIO),
-    ...(codigoQr === null ? [] : [codigoQr]),
+    bloqueQr(representacion.cadenaQr, X, ANCHO_UTIL, LADO_QR, 'center'),
   ];
 }
 
 /** Una columna: emisor, comprobante, adquirente, líneas, totales, cuotas, leyendas, hash y QR. */
-export function contenidoTicket(documento: DocumentoPdf, representacion: RepresentacionImpresa, qr: Buffer): Bloque {
+export function contenidoTicket(documento: DocumentoPdf, representacion: RepresentacionImpresa): Bloque {
   const ultimaFila = representacion.totales.length - 1;
   return apilar([
     emisor(documento, representacion),
@@ -122,6 +122,6 @@ export function contenidoTicket(documento: DocumentoPdf, representacion: Represe
     separador(),
     ...representacion.totales.map((fila, indice) => filaDerecha(documento, fila.etiqueta, fila.importe, indice === ultimaFila ? NEGRITA : NORMAL)),
     ...cuotas(documento, representacion),
-    ...pie(documento, representacion, qr),
+    ...pie(documento, representacion),
   ]);
 }

@@ -46,8 +46,9 @@ function consultaQueNoEncuentra() {
 const listadoVacio = consultaQueDevuelve({ items: [], total: 0 });
 
 describe('EmpresaEmisoraOrg', () => {
-  it('trae razón social, nombre comercial, domicilio fiscal y ubigeo de ORG', async () => {
-    const empresa = await new EmpresaEmisoraOrg(consultaQueDevuelve(EMPRESA), listadoVacio).obtener(EMPRESA.id);
+  it('trae razón social, nombre comercial, domicilio fiscal, ubigeo, logo y contacto de ORG', async () => {
+    const conContacto = { ...EMPRESA, logoArchivoId: 'logo-1', telefono: '+51987654321', correo: 'ventas@elsazon.pe', sitioWeb: 'https://elsazon.pe' };
+    const empresa = await new EmpresaEmisoraOrg(consultaQueDevuelve(conContacto), listadoVacio).obtener(EMPRESA.id);
     expect(empresa).toEqual({
       id: EMPRESA.id,
       ruc: EMPRESA.ruc,
@@ -56,6 +57,10 @@ describe('EmpresaEmisoraOrg', () => {
       nombreComercial: 'EL SAZON',
       domicilioFiscal: 'AV. LARCO 123, MIRAFLORES',
       ubigeo: '150122',
+      logoArchivoId: 'logo-1',
+      telefono: '+51987654321',
+      correo: 'ventas@elsazon.pe',
+      sitioWeb: 'https://elsazon.pe',
     });
     expect(exigirDatosEmisor(empresa, '0001')).toMatchObject({ domicilioFiscal: 'AV. LARCO 123, MIRAFLORES', codigoEstablecimiento: '0001' });
   });

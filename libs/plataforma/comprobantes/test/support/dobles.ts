@@ -226,9 +226,11 @@ export class RepositorioEmisoresMemoria implements RepositorioEmisores, Transacc
   }
 }
 
+export const SIN_LOGO_NI_CONTACTO = { logoArchivoId: null, telefono: null, correo: null, sitioWeb: null } as const;
+
 /** Sin domicilio fiscal ni ubigeo, como las empresas de dev: la prueba del spec 50 no los exige. */
 function empresaEmisora(id: string, ruc: string, activa: boolean): EmpresaEmisora {
-  return { id, ruc, activa, razonSocial: 'EMPRESA DE PRUEBA SAC', nombreComercial: null, domicilioFiscal: null, ubigeo: null };
+  return { id, ruc, activa, razonSocial: 'EMPRESA DE PRUEBA SAC', nombreComercial: null, domicilioFiscal: null, ubigeo: null, ...SIN_LOGO_NI_CONTACTO };
 }
 
 export class EmpresasMemoria implements EmpresaEmisoraPort {
@@ -252,8 +254,9 @@ export class EmpresasMemoria implements EmpresaEmisoraPort {
   }
 }
 
-function sinTenant({ id, ruc, activa, razonSocial, nombreComercial, domicilioFiscal, ubigeo }: EmpresaEmisora): EmpresaEmisora {
-  return { id, ruc, activa, razonSocial, nombreComercial, domicilioFiscal, ubigeo };
+function sinTenant(empresa: EmpresaEmisora & { tenantId: string }): EmpresaEmisora {
+  const { id, ruc, activa, razonSocial, nombreComercial, domicilioFiscal, ubigeo, logoArchivoId, telefono, correo, sitioWeb } = empresa;
+  return { id, ruc, activa, razonSocial, nombreComercial, domicilioFiscal, ubigeo, logoArchivoId, telefono, correo, sitioWeb };
 }
 
 export class ProveedoresMemoria implements ProveedoresFe {

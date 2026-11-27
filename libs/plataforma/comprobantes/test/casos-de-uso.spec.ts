@@ -27,6 +27,7 @@ import {
   EMPRESA_INACTIVA,
   SIMULADO,
   SIN_CERTIFICADO,
+  SIN_LOGO_NI_CONTACTO,
   TENANT_A,
   TENANT_B,
   URL_SIMULADOR,
@@ -184,6 +185,7 @@ describe('ListarEmisores (spec 62)', () => {
       nombreComercial: null,
       domicilioFiscal: null,
       ubigeo: null,
+      ...SIN_LOGO_NI_CONTACTO,
       tenantId: TENANT_A,
     });
     await new ConfigurarEmisor(dobles).ejecutar(comando());
