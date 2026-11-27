@@ -308,3 +308,25 @@ export class SucursalNoEncontradaError extends NotFoundError {
     super('La sucursal no existe en la empresa');
   }
 }
+
+// ---------------------------------------------------------------------
+// Representación impresa (spec 53).
+// ---------------------------------------------------------------------
+
+/** Un comprobante rechazado no vale ante SUNAT: no se imprime. */
+export class ComprobanteRechazadoError extends ConflictError {
+  override readonly code = 'COMPROBANTE_RECHAZADO';
+
+  constructor() {
+    super('El comprobante fue rechazado por SUNAT y no tiene representación impresa');
+  }
+}
+
+/** HTTP 400, como la validación del DTO. */
+export class FormatoRepresentacionInvalidoError extends ValidationError {
+  override readonly code = 'SOLICITUD_INVALIDA';
+
+  constructor() {
+    super('formato: debe ser A4 o TICKET80');
+  }
+}

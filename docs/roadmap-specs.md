@@ -2,7 +2,7 @@
 
 Un spec es un archivo `specs/NN-slug.md`: un componente TR o un slice de uno. Objetivo en una frase, tres áreas como máximo, cabe en 10 h. `/spec` asigna el número según el orden en que se guardan; esta lista fija el orden de construcción y el contenido.
 
-Estado: columna Estado, tomada del encabezado de cada `specs/NN-slug.md` (revisado el 2026-11-24). Se actualiza cuando un spec pasa a Aprobado o Implementado; sin archivo, Pendiente.
+Estado: columna Estado, tomada del encabezado de cada `specs/NN-slug.md` (revisado el 2026-11-27). Se actualiza cuando un spec pasa a Aprobado o Implementado; sin archivo, Pendiente.
 
 Versión 2: partida tras revisar los paquetes de contexto (`docs/spec-context/`). Los specs 03, 04, 06 y 07 originales superaban el tope de 10 h y el alta de tenant dependía de componentes que se construyen después.
 
@@ -33,7 +33,7 @@ Versión 2: partida tras revisar los paquetes de contexto (`docs/spec-context/`)
 | 17c | admin-org-cliente | U-05 (RF 002-004) y U-06 (app admin cliente con sesión compartida). Front, más `GET` por id de empresa, sucursal y unidad y CORS por variable (`ORIGENES_PERMITIDOS`) | 9 | 16a, 17a | 17c | Implementado |
 | 15b | identidad-visual | Revisión de diseño (sin historia en el plan): tema esmeralda, shell con menú oscuro, marco de `/auth` con la vitrina, chips de estado, `vit-tabla` como lista en celular; adopción en usuarios y tenants. Canvas «Vitrina · Diseño UI» | 9 | 15, 16a, 17b, 17c | — | Implementado |
 | 15d | menu-colapsable-y-busqueda | Revisión de diseño (sin historia en el plan): menú lateral que se oculta a una franja de iconos con submenú, preferencia en `localStorage`, búsqueda de opciones con Ctrl K y teclado. Canvas «Shell · menú» | 6 | 15, 15b | — | Implementado |
-| 15e | ui-secciones-plegables | Revisión de diseño (sin historia en el plan): `vit-grupo-plegable` y `vit-seccion-plegable` en `shared/ui` sobre `CdkAccordion`, con resumen, animación y teclado; primer consumidor la ficha de persona; regla en `CLAUDE.md` para páginas con tres o más secciones. Canvas «15e · Secciones plegables» | 4-5 | 15, 15b, 15c, 38 | — | Pendiente |
+| 15e | ui-secciones-plegables | Revisión de diseño (sin historia en el plan): `vit-grupo-plegable` y `vit-seccion-plegable` en `shared/ui` sobre `CdkAccordion`, con resumen, animación y teclado; primer consumidor la ficha de persona; regla en `CLAUDE.md` para páginas con tres o más secciones. Canvas «15e · Secciones plegables» | 4-5 | 15, 15b, 15c, 38 | — | Aprobado (implementado, PR #66) |
 | 15c | tema-oscuro | Revisión de diseño (sin historia en el plan): tema oscuro con selector Sistema / Claro / Oscuro en el menú de usuario, `light-dark()` en tokens, `data-tema` y script anti-parpadeo. Canvas «Tema oscuro» | 6 | 15b, 15d | — | Implementado |
 | 18 | seg-bitacora-soporte | S-06 (RF 019, 020; TR-RN-011) | 4-6 | 08 | 18 | Implementado |
 | 18b | seg-bitacora-ingreso-exportacion | S-06 (RF 019, 020): `LOGIN` y fallos de contraseña o MFA en la bitácora, ingreso por la API con bloqueo de fuerza bruta en Redis y exportación XLSX con permiso propio auditado | 8 | 05, 06, 13, 14, 18 | 18 | Implementado |
@@ -97,32 +97,32 @@ Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden
 | 37 | per-consentimientos | R2-01: TR-RF-043 | 7 | 31, 33, 20a, 11 | `tr-per/per-consentimientos.md` | Implementado |
 | 38 | per-ui-persona-buscador | UI de 039 y 041 (`personas-ui`, `<ui-persona-buscador>`) | 8 | 31, 32, 15b-d | `tr-per/per-registro-roles-contactos.md` | Implementado |
 | 39 | per-duplicados-fusion | TR-RF-042 (back): candidatos con puntaje, descartes y fusión con alias | 9-10 | 31, 32, 37, 38, 20a, 11 | `tr-per/per-duplicados-fusion.md` | Implementado |
-| 40 | per-fusion-ui | UI de 042 | 6 | 39, 17c | `tr-per/per-duplicados-fusion.md` | Pendiente |
+| 40 | per-fusion-ui | UI de 042 | 6 | 39, 17c | `tr-per/per-duplicados-fusion.md` | Implementado |
 | 41 | boveda-secretos | TR-RNF-113: secretos por tenant con cifrado por sobre (FE, PAG, NOT) | 4-5 | kernel-infra | `tr-fe/fe-emisor-y-puerto-pse.md`, `tr-pag/README.md` | Implementado |
 | 42 | not-envio-correo-resend | R2-09: TR-RF-075, 079 (correo) | 9 | 11, 21, 37 | `tr-not/not-correo-plantillas-estados.md` | Implementado |
 | 43 | not-plantillas-personalizacion | R2-09: TR-RF-074 (back) | 5 | 42, 07 | `tr-not/not-correo-plantillas-estados.md` | Implementado |
 | 44 | not-consumidores-plataforma | Correos de eventos ya publicados (vencimiento, suspensión, integridad, soporte) | 3 | 42, 43 | `tr-not/not-correo-plantillas-estados.md` | Implementado |
 | 45 | not-recordatorios | R2-10: TR-RF-076 | 4 | 42 | `tr-not/not-recordatorios-preferencias.md` | Implementado |
-| 46 | not-preferencias-bajas | R2-10: TR-RF-077 | 6 | 45, 31 | `tr-not/not-recordatorios-preferencias.md` | Pendiente |
-| 47 | not-plantillas-ui | R2-11: UI de 074 | 4-5 | 43, 15, 17c, 19e | `tr-not/not-plantillas-ui.md` | Pendiente |
+| 46 | not-preferencias-bajas | R2-10: TR-RF-077 | 6 | 45, 31 | `tr-not/not-recordatorios-preferencias.md` | Implementado |
+| 47 | not-plantillas-ui | R2-11: UI de 074 | 4-5 | 43, 15, 17c, 19e | `tr-not/not-plantillas-ui.md` | Implementado (PR #70) |
 | 48 | cat-tablas-sunat-fe | Catálogos SUNAT 05, 09, 10, 16, 51, 52 y regenerar 01, 06, 07 | 3-4 | 19b | `tr-fe/fe-boleta-factura-cdr.md` | Implementado |
 | 49 | fe-emisor-configuracion | R2-04: TR-RF-052 (pasos 1-3, alerta de vencimiento) | 7-8 | 41, 09, 19a, 20a | `tr-fe/fe-emisor-y-puerto-pse.md` | Implementado |
 | 50 | fe-puerto-pse-adaptador | R2-04: TR-RF-052 (pasos 4-5) | 5-6 | 49 | `tr-fe/fe-emisor-y-puerto-pse.md` | Implementado |
 | 51 | fe-emision-boleta-factura | R2-05: TR-RF-053, 054 | 9-10 | 48, 50, 10, 09, 28 | `tr-fe/fe-boleta-factura-cdr.md` | Implementado |
 | 51b | fe-ubl-firma | Documento electrónico completo, UBL 2.1 de factura y boleta y firma XMLDSig con el certificado del emisor | 9-10 | 51 | `tr-fe/fe-boleta-factura-cdr.md` | Implementado |
-| 51c | fe-adaptador-sunat-directo | Adaptador SEE-Del Contribuyente de `PseOsePort`: `sendBill`, ZIP, CDR y prueba en la beta de SUNAT; Nubefact queda como alterno | 9-10 | 51b, 50 | `tr-fe/fe-boleta-factura-cdr.md` | Pendiente |
-| 52 | fe-envio-cdr | R2-05: TR-RF-059 | 6-7 | 51, 51c, 33, 11 | `tr-fe/fe-boleta-factura-cdr.md` | Pendiente |
-| 17d | org-identidad-empresa | Sin historia en el plan: `logo_archivo_id`, `telefono`, `correo` y `sitio_web` en `org.empresa`, con `ValidadorLogoPort` en ORG (adaptador sobre ARC en `apps/api`, porque ORG solo depende de kernel); logo en el alta y en la edición de `empresa-formulario` con `vit-archivo-carga`. Correo solo en la empresa. Categoría ARC `LOGO`; logo también en la lista de empresas y en el detalle de tenant de la consola. Además, ubigeo autocompletado («DEPARTAMENTO / PROVINCIA / DISTRITO») y teléfono con máscara guardado en E.164 en empresa y sucursal. Los lee el 53 para la cabecera del PDF. Pasa el tope de 10 h por decisión del usuario | 11-12 | 17a, 17b, 17c, 19a, 33, 36, 38 | — | Pendiente (spec en Draft) |
-| 53 | fe-representacion-impresa | R2-06: TR-RF-061. Logo y contacto desde la empresa (17d), no desde `fe.emisor` | 6-7 | 51, 33, 17d | `tr-fe/fe-representacion-impresa.md` | Pendiente |
+| 51c | fe-adaptador-sunat-directo | Adaptador SEE-Del Contribuyente de `PseOsePort`: `sendBill`, ZIP, CDR y prueba en la beta de SUNAT; Nubefact queda como alterno | 9-10 | 51b, 50 | `tr-fe/fe-boleta-factura-cdr.md` | Implementado |
+| 52 | fe-envio-cdr | R2-05: TR-RF-059 | 6-7 | 51, 51c, 33, 11 | `tr-fe/fe-boleta-factura-cdr.md` | Implementado |
+| 17d | org-identidad-empresa | Sin historia en el plan: `logo_archivo_id`, `telefono`, `correo` y `sitio_web` en `org.empresa`, con `ValidadorLogoPort` en ORG (adaptador sobre ARC en `apps/api`, porque ORG solo depende de kernel); logo en el alta y en la edición de `empresa-formulario` con `vit-archivo-carga`. Correo solo en la empresa. Categoría ARC `LOGO`; logo también en la lista de empresas y en el detalle de tenant de la consola. Además, ubigeo autocompletado («DEPARTAMENTO / PROVINCIA / DISTRITO») y teléfono con máscara guardado en E.164 en empresa y sucursal. Los lee el 53 para la cabecera del PDF. Pasa el tope de 10 h por decisión del usuario | 11-12 | 17a, 17b, 17c, 19a, 33, 36, 38 | — | Implementado |
+| 53 | fe-representacion-impresa | R2-06: TR-RF-061. Logo y contacto desde la empresa (17d), no desde `fe.emisor` | 6-7 | 51, 33, 17d | `tr-fe/fe-representacion-impresa.md` | Aprobado (en implementación) |
 | 54 | fe-notas-credito-debito | R2-07: TR-RF-055, 056 | 7-8 | 52 | `tr-fe/fe-notas-resumen-baja.md` | Pendiente |
 | 55 | fe-resumen-diario-baja | R2-07: TR-RF-057, 058 | 8-9 | 54 | `tr-fe/fe-notas-resumen-baja.md` | Pendiente |
 | 56 | fe-reintentos-contingencia | R2-08: TR-RF-060 | 5-6 | 52 | `tr-fe/fe-contingencia-monitor.md` | Pendiente |
 | 57 | fe-monitor-api | R2-08: TR-RF-063 (back) | 4-5 | 52, 55, 33 | `tr-fe/fe-contingencia-monitor.md` | Pendiente |
 | 58 | fe-monitor-ui | R2-08: UI de 063 (baja y nota de crédito manual) | 5-6 | 57, 15, 17c | `tr-fe/fe-contingencia-monitor.md` | Pendiente |
 | 59 | fe-entrega-comprobante | R2-09: TR-RF-062 (correo) | 3-4 | 42, 52, 53 | `tr-fe/fe-entrega-comprobante.md` | Pendiente |
-| 60 | seq-series-ui | UI de TR-RF-035 (deuda de D-05, R1) | 4-5 | 10, 17c | `tr-fe/fe-admin-ui.md` | Pendiente |
+| 60 | seq-series-ui | UI de TR-RF-035 (deuda de D-05, R1) | 5-6 | 10, 17c | `tr-fe/fe-admin-ui.md` | Pendiente (spec en Draft) |
 | 61 | cfg-parametros-ui | UI de TR-RF-031, 033 (deuda de D-05, R1) | por estimar | 09, 17c | `tr-pendientes-base/README.md` (pendiente 3) | Pendiente |
-| 62 | fe-admin-emisor-ui | R2-11: UI de 052 y `GET /v1/fe/emisores` | 7,5-8,5 | 49, 50, 51c, 17c, 15e | `tr-fe/fe-admin-ui.md` | Pendiente |
+| 62 | fe-admin-emisor-ui | R2-11: UI de 052 y `GET /v1/fe/emisores` | 7,5-8,5 | 49, 50, 51c, 17c, 15e | `tr-fe/fe-admin-ui.md` | Implementado |
 | 63 | aud-incidentes-datos | R2-17: TR-RF-091 (back) y consumidor de `aud.integridad.rota` | 7 | 20b, 42 | `tr-aud-arco/arco-incidentes-datos.md` | Pendiente |
 | 64 | arco-solicitud-plazos | R2-17: TR-RF-088 (registro por el responsable), alertas 50/80 % | 8 | 10, 19c, 20a, 33, 42 | `tr-aud-arco/arco-registro-atencion.md` | Pendiente |
 | 65 | arco-atencion-compilado | R2-17: TR-RF-089 | 7 | 64, 33 | `tr-aud-arco/arco-registro-atencion.md` | Pendiente |
