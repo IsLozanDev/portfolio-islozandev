@@ -9,7 +9,17 @@ export const ACCION_EMITIR_COMPROBANTE = 'fe.comprobante.emitir';
 export interface DependenciasEmisionAuditada {
   unidadDeTrabajo: UnitOfWork;
   auditoria: AuditoriaPort;
-  emision: ComprobantePort;
+  emision: Pick<ComprobantePort, 'emitir'>;
+}
+
+/** Si otra petición con la misma clave confirmó primero, un segundo intento ya la encuentra y la devuelve. */
+export async function reintentarSiConcurrente<Resultado>(trabajo: () => Promise<Resultado>): Promise<Resultado> {
+  try {
+    return await trabajo();
+  } catch (error) {
+    if (!(error instanceof EmisionConcurrenteError)) throw error;
+    return trabajo();
+  }
 }
 
 /**
@@ -19,13 +29,8 @@ export interface DependenciasEmisionAuditada {
 export class EmitirComprobanteAuditado {
   constructor(private readonly dependencias: DependenciasEmisionAuditada) {}
 
-  async ejecutar(comando: EmitirComprobanteComando): Promise<ComprobanteEmitido> {
-    try {
-      return await this.emitirYAuditar(comando);
-    } catch (error) {
-      if (!(error instanceof EmisionConcurrenteError)) throw error;
-      return this.emitirYAuditar(comando);
-    }
+  ejecutar(comando: EmitirComprobanteComando): Promise<ComprobanteEmitido> {
+    return reintentarSiConcurrente(() => this.emitirYAuditar(comando));
   }
 
   private emitirYAuditar(comando: EmitirComprobanteComando): Promise<ComprobanteEmitido> {

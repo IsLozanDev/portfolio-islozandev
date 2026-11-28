@@ -11,6 +11,7 @@ import type {
   Registrar,
 } from '../../src/application/dependencias.js';
 import type { ColaEnvios, TrabajoEnvio } from '../../src/application/ports/cola-envios.js';
+import type { LectorAdjuntos } from '../../src/application/ports/lector-adjuntos.js';
 import type { CorreoSaliente, ProveedorCorreo } from '../../src/application/ports/proveedor-correo.js';
 import type {
   FiltroPlantillas,
@@ -336,6 +337,20 @@ export class ProveedorFalso implements ProveedorCorreo {
   }
 }
 
+/** Archivos de TR-ARC en memoria; uno que no está (o con `caido`) falla como el almacenamiento. */
+export class LectorAdjuntosMemoria implements LectorAdjuntos {
+  readonly archivos = new Map<string, Uint8Array>();
+  readonly leidos: string[] = [];
+  caido = false;
+
+  async leer(archivoId: string): Promise<Uint8Array> {
+    this.leidos.push(archivoId);
+    const bytes = this.archivos.get(archivoId);
+    if (this.caido || !bytes) throw new Error(`Storage no devolvió ${archivoId}`);
+    return bytes;
+  }
+}
+
 export class VerificadorFalso implements VerificadorWebhook {
   constructor(public evento: EventoProveedor) {}
 
@@ -387,6 +402,7 @@ export function escenario() {
   const personas = new PersonasMemoria();
   const consentimientos = new ConsentimientosMemoria(contexto);
   const proveedor = new ProveedorFalso();
+  const lectorAdjuntos = new LectorAdjuntosMemoria();
   const avisos = registro();
   const plantillas = new PlantillasMemoria(contexto);
   const auditoria = new AuditoriaMemoria();
@@ -404,7 +420,7 @@ export function escenario() {
     hashearDestino: (destino) => `sha256:${destino}`,
     zonaHoraria: 'America/Lima',
   };
-  const entrega: DependenciasEntrega = { ...comun, proveedor, remitente: 'Vitrina <no-responder@vitrina.pe>', avisar: avisos };
+  const entrega: DependenciasEntrega = { ...comun, proveedor, remitente: 'Vitrina <no-responder@vitrina.pe>', lectorAdjuntos, avisar: avisos };
   const verificador = new VerificadorFalso({ tipo: 'IGNORADO' });
   const webhook: DependenciasWebhook = { ...comun, verificador, localizador: new LocalizadorMemoria(mensajes), contactosInvalidos, avisar: avisos };
   const informes = registro();
@@ -422,6 +438,7 @@ export function escenario() {
     personas,
     consentimientos,
     proveedor,
+    lectorAdjuntos,
     verificador,
     avisos,
     plantillas,

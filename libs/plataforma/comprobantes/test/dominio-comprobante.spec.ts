@@ -241,7 +241,7 @@ describe('Comprobante (agregado)', () => {
     const comprobante = Comprobante.emitir(prepararEmision(datos()), 1);
     expect([comprobante.tieneLaHuella('a'.repeat(64)), comprobante.tieneLaHuella('b'.repeat(64))]).toEqual([true, false]);
     expect([tipoDesdeCodigo('01'), tipoDesdeCodigo('03')]).toEqual(['FACTURA', 'BOLETA']);
-    expect(() => tipoDesdeCodigo('07')).toThrow(SerieNoCorrespondeError);
+    expect(() => tipoDesdeCodigo('09')).toThrow(SerieNoCorrespondeError);
     expect(formatearNumero('B001', 7)).toBe('B001-00000007');
   });
 

@@ -12,6 +12,8 @@ export interface CatalogosSunat {
   codigoSunatTipoDocumento(codigo: string): Promise<string | null>;
   /** null si el código no existe, no está vigente o no es una operación onerosa gravada, exonerada o inafecta. */
   grupoAfectacion(codigo: string): Promise<GrupoAfectacion | null>;
+  /** El tipo de nota en TIPO_NOTA_CREDITO (cat. 09) o TIPO_NOTA_DEBITO (cat. 10), vigente hoy (spec 54). */
+  existeTipoNota(catalogo: string, codigo: string): Promise<boolean>;
 }
 
 /**

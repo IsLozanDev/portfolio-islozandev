@@ -10,6 +10,8 @@ export const NAMESPACES_INVOICE = {
   ds: 'http://www.w3.org/2000/09/xmldsig#',
 } as const;
 export const NAMESPACE_INVOICE = 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2';
+export const NAMESPACE_CREDIT_NOTE = 'urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2';
+export const NAMESPACE_DEBIT_NOTE = 'urn:oasis:names:specification:ubl:schema:xsd:DebitNote-2';
 
 export const VERSION_UBL = '2.1';
 export const VERSION_ESTRUCTURA = '2.0';

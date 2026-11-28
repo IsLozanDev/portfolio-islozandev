@@ -15,16 +15,19 @@ export interface EnviosFeOpciones {
   secretos: DynamicModule;
   /** El ArchivosWorkerModule que importa WorkerModule (ARCHIVO_SISTEMA_PORT): la misma referencia, un solo Storage. */
   archivos: DynamicModule;
+  /** El NotificacionesWorkerModule que importa WorkerModule (NOTIFICACION_PORT, spec 59): las mismas colas. */
+  notificaciones: DynamicModule;
 }
 
 /**
- * Spec 52: consumidor de `cpe.emitido` y cola `fe-envios` hacia SUNAT, con el XML y el CDR en TR-ARC. Necesita
+ * Spec 52: consumidor de `cpe.emitido` y cola `fe-envios` hacia SUNAT, con el XML y el CDR en TR-ARC. Spec 59:
+ * consumidor de `cpe.aceptado` que entrega el comprobante al adquirente por TR-NOT. Necesita
  * KernelInfraModule con registrarEsquemasFe; ENTIDADES_FE, ENTIDADES_ORG, ENTIDADES_CAT, ENTIDADES_SEC y ENTIDADES_ARC
  * van en el DataSource.
  */
 @Module({})
 export class EnviosFeModule {
-  static register({ redisUrl, entorno, secretos, archivos }: EnviosFeOpciones): DynamicModule {
+  static register({ redisUrl, entorno, secretos, archivos, notificaciones }: EnviosFeOpciones): DynamicModule {
     const logger = new Logger(CONTEXTO_LOG);
     const informar = (mensaje: string, datos: Record<string, unknown>) => logger.log({ mensaje, ...datos });
     const avisar = (mensaje: string, datos: Record<string, unknown>) => logger.warn({ mensaje, ...datos });
@@ -34,7 +37,7 @@ export class EnviosFeModule {
         ComprobantesModule.registerEnvios({
           redisUrl,
           entorno,
-          imports: [OrgModule.register(), CatalogosModule.registrarLectura({ redisUrl }), secretos, archivos],
+          imports: [OrgModule.register(), CatalogosModule.registrarLectura({ redisUrl }), secretos, archivos, notificaciones],
         }),
       ],
       providers: [

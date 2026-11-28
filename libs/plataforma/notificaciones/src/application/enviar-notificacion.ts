@@ -87,6 +87,7 @@ export class EnviarNotificacion implements Pick<NotificacionPort, 'enviar'> {
       asunto: contenido.asunto,
       cuerpo,
       claveIdempotencia: comando.claveIdempotencia,
+      adjuntos: comando.adjuntos ?? [],
       creadoPor: actorId ?? null,
       ...(await this.decidir(comando, destino, destinoHash)),
     });
@@ -153,5 +154,11 @@ export class EnviarNotificacion implements Pick<NotificacionPort, 'enviar'> {
 }
 
 function registrada(mensaje: Mensaje, repetida: boolean): NotificacionRegistrada {
-  return { mensajeId: mensaje.id, estado: mensaje.estado, ...(mensaje.programadoPara ? { programadoPara: mensaje.programadoPara } : {}), repetida };
+  return {
+    mensajeId: mensaje.id,
+    estado: mensaje.estado,
+    ...(mensaje.programadoPara ? { programadoPara: mensaje.programadoPara } : {}),
+    repetida,
+    destinoHash: mensaje.destinoHash,
+  };
 }

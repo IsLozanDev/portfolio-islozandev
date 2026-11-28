@@ -14,7 +14,7 @@ import {
   type DocumentoPdf,
 } from './bloques-pdf.js';
 import { bloqueQr } from './qr-vectorial.js';
-import { lineaDeHash, lineasDeAdquirente, lineasDeContacto, lineasDeOperacion } from './textos-impresos.js';
+import { lineaDeHash, lineasDeAdquirente, lineasDeContacto, lineasDeNota, lineasDeOperacion } from './textos-impresos.js';
 
 /** A4 vertical en puntos. */
 export const ANCHO_A4 = 595.28;
@@ -109,6 +109,13 @@ function adquirenteYOperacion(documento: DocumentoPdf, representacion: Represent
   return ladoALado([adquirente, operacion]);
 }
 
+/** Spec 54: debajo del adquirente, el documento que modifica la nota, su tipo y su motivo. */
+function referenciaDeNota(documento: DocumentoPdf, representacion: RepresentacionImpresa): Bloque[] {
+  const lineas = lineasDeNota(representacion.nota);
+  if (lineas.length === 0) return [];
+  return [bloqueEspacio(ESPACIO), ...lineas.map((linea) => texto(documento, linea, X, ANCHO_UTIL))];
+}
+
 function cabeceraDeLineas(documento: DocumentoPdf): Bloque {
   const fila = bloqueColumnas(documento, celdasDeFila(COLUMNAS_LINEAS.map((columna) => columna.titulo)), NEGRITA);
   return {
@@ -164,6 +171,7 @@ export function contenidoA4(documento: DocumentoPdf, representacion: Representac
     encabezado(documento, representacion),
     bloqueEspacio(ESPACIO),
     adquirenteYOperacion(documento, representacion),
+    ...referenciaDeNota(documento, representacion),
     bloqueEspacio(ESPACIO),
     cabeceraDeLineas(documento),
     ...representacion.lineas.map((linea) =>

@@ -1,3 +1,9 @@
+export interface AdjuntoSaliente {
+  nombre: string;
+  mime: string;
+  bytes: Uint8Array;
+}
+
 export interface CorreoSaliente {
   /** También es la `Idempotency-Key` del proveedor: un reintento no duplica el correo. */
   mensajeId: string;
@@ -5,6 +11,8 @@ export interface CorreoSaliente {
   destino: string;
   asunto: string;
   html: string;
+  /** En orden; vacío si el mensaje no lleva adjuntos (spec 59). */
+  adjuntos: readonly AdjuntoSaliente[];
 }
 
 /** Timeout, red, 5xx, 429 o circuito abierto: se reintenta. `codigo` nunca lleva el destino. */

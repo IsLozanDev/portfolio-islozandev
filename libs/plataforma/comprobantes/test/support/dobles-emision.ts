@@ -7,6 +7,8 @@ import type { DependenciasEmision } from '../../src/application/emitir-comproban
 import type { SucursalesEmisoras } from '../../src/application/ports/reglas-emision.js';
 import type { RepositorioComprobantes } from '../../src/application/ports/repositorio-comprobantes.js';
 import { Comprobante } from '../../src/domain/comprobante/comprobante.js';
+import { esNota } from '../../src/domain/comprobante/tipo-comprobante.js';
+import type { NotaDelOrigen } from '../../src/domain/nota/saldo.js';
 import { Emisor } from '../../src/domain/emisor.js';
 import type { EstadoEmisor } from '../../src/domain/estado-emisor.js';
 import { EmisionConcurrenteError, SucursalNoEncontradaError } from '../../src/domain/errores.js';
@@ -38,6 +40,9 @@ const ITEMS_DE_PRUEBA: Record<string, Record<string, AtributosItem>> = {
     '30': { grupo: 'INAFECTO', oneroso: true },
   },
   TASA_IGV: { GENERAL: { tasa: '0.18' }, REDUCIDO_RESTAURANTES: { tasa: '0.105' } },
+  /** Cat. 09 y 10 completos, como los carga el importador del 19b: el 08 existe aunque FE no lo emita. */
+  TIPO_NOTA_CREDITO: Object.fromEntries(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13'].map((codigo) => [codigo, {}])),
+  TIPO_NOTA_DEBITO: { '01': {}, '02': {}, '03': {} },
 };
 
 /** El `codigo_externo` SUNAT (cat. 06) de los tipos de documento, como en docs/datos-oficiales/tipo_doc_identidad.csv. */
@@ -145,6 +150,7 @@ export class SucursalesMemoria implements SucursalesEmisoras {
 /** Guarda copias, como la base; la clave repetida es la de uq_comprobante_idempotencia. */
 export class ComprobantesMemoria implements RepositorioComprobantes {
   filas: Comprobante[] = [];
+  bloqueos = 0;
   constructor(private readonly contexto: TenantContext) {}
 
   porClave(claveIdempotencia: string): Promise<Comprobante | null> {
@@ -153,6 +159,19 @@ export class ComprobantesMemoria implements RepositorioComprobantes {
 
   porId(comprobanteId: string): Promise<Comprobante | null> {
     return Promise.resolve(this.copia(this.delTenant().find((comprobante) => comprobante.id === comprobanteId)));
+  }
+
+  /** En memoria no hay concurrencia real: la transacción de UnidadDeTrabajoMemoria ya serializa. */
+  porIdParaNota(comprobanteId: string): Promise<Comprobante | null> {
+    this.bloqueos += 1;
+    return this.porId(comprobanteId);
+  }
+
+  notasDe(comprobanteOrigenId: string): Promise<NotaDelOrigen[]> {
+    const notas = this.delTenant().filter((comprobante) => comprobante.datos.referencia?.comprobanteOrigenId === comprobanteOrigenId);
+    return Promise.resolve(
+      notas.flatMap(({ datos }) => (esNota(datos.tipo) ? [{ tipo: datos.tipo, total: datos.totales.total, estado: datos.estado }] : [])),
+    );
   }
 
   guardar(comprobante: Comprobante): Promise<void> {

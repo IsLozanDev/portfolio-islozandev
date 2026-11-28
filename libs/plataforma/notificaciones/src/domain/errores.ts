@@ -172,6 +172,24 @@ export class SinPersonalizacionError extends NotFoundError {
   }
 }
 
+/** Spec 59: se valida al registrar el mensaje. */
+export class DemasiadosAdjuntosError extends ValidationError {
+  override readonly code = 'DEMASIADOS_ADJUNTOS';
+
+  constructor(maximo: number) {
+    super(`Un mensaje admite hasta ${maximo} adjuntos`);
+  }
+}
+
+/** Spec 59: se valida al enviar, con los bytes leídos de TR-ARC. Es definitivo: el mensaje queda FALLIDO. */
+export class AdjuntosDemasiadoGrandesError extends ValidationError {
+  override readonly code = 'ADJUNTOS_DEMASIADO_GRANDES';
+
+  constructor(maximoBytes: number) {
+    super(`Los adjuntos del mensaje pasan de ${maximoBytes} bytes`);
+  }
+}
+
 /** TR-CA-194: la misma respuesta para firma mala, vencido o formato roto, sin datos del token. */
 export class EnlaceInvalidoError extends ValidationError {
   override readonly code = 'ENLACE_INVALIDO';

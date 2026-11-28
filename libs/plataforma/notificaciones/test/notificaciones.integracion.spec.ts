@@ -114,6 +114,36 @@ describeConDb('Notificaciones con TypeORM (spec 42, PostgreSQL 16)', () => {
     expect(await eventosDe(tenantId)).toHaveLength(1);
   });
 
+  it('spec 59: los adjuntos se guardan en ntf.mensaje_adjunto con el mensaje, se leen en orden y no los ve otro tenant', async () => {
+    const tenantId = uuidV7();
+    const pdf = { archivoId: uuidV7(), nombre: '20601234561-01-F001-00000100.pdf', mime: 'application/pdf' };
+    const xml = { archivoId: uuidV7(), nombre: '20601234561-01-F001-00000100.xml', mime: 'application/xml' };
+
+    const registrada = await enTenant(tenantId, () => enviar.enviar(comando({ adjuntos: [pdf, xml] })));
+
+    const leido = await enTenant(tenantId, () => unidadDeTrabajo.run(() => mensajes.obtener(registrada.mensajeId)));
+    expect(leido?.instantanea().adjuntos).toEqual([
+      { orden: 1, ...pdf },
+      { orden: 2, ...xml },
+    ]);
+    expect(await dataSource.query('SELECT orden, tenant_id FROM ntf.mensaje_adjunto WHERE mensaje_id = $1 ORDER BY orden', [registrada.mensajeId])).toEqual([
+      { orden: 1, tenant_id: tenantId },
+      { orden: 2, tenant_id: tenantId },
+    ]);
+    expect(await enTenant(uuidV7(), () => unidadDeTrabajo.run(() => mensajes.obtener(registrada.mensajeId)))).toBeNull();
+  });
+
+  it('spec 59: la misma clave con adjuntos devuelve el mensaje existente sin duplicar sus adjuntos', async () => {
+    const tenantId = uuidV7();
+    const datos = comando({ adjuntos: [{ archivoId: uuidV7(), nombre: 'F001-00000100.pdf', mime: 'application/pdf' }] });
+
+    const primero = await enTenant(tenantId, () => enviar.enviar(datos));
+    const segundo = await enTenant(tenantId, () => enviar.enviar(datos));
+
+    expect(segundo).toMatchObject({ mensajeId: primero.mensajeId, repetida: true });
+    expect(await dataSource.query('SELECT count(*)::int AS n FROM ntf.mensaje_adjunto WHERE mensaje_id = $1', [primero.mensajeId])).toEqual([{ n: 1 }]);
+  });
+
   it('si la transacción del llamador se revierte no queda mensaje ni evento', async () => {
     const tenantId = uuidV7();
 

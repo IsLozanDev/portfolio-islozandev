@@ -1,6 +1,6 @@
 // TR-FE: emisor electrónico por empresa con sus secretos en la bóveda y aviso de vencimiento del certificado (spec 49),
 // prueba en beta con el PSE y paso a producción (spec 50), emisión de boleta y factura (spec 51) y su envío a SUNAT
-// con el CDR en ARC (spec 52). Solo este archivo es público.
+// con el CDR en ARC (spec 52) y notas de crédito y de débito (spec 54). Solo este archivo es público.
 export {
   COMPROBANTE_PORT,
   type AdquirenteComando,
@@ -9,11 +9,12 @@ export {
   type ComprobantePort,
   type CuotaComando,
   type EmitirComprobanteComando,
+  type EmitirNotaComando,
   type LineaComando,
   type TotalesEmitidos,
 } from './application/ports/comprobante.port.js';
-export type { EstadoComprobante, FormaPago, ModoEnvio, Moneda, TipoComprobante } from './domain/comprobante/tipo-comprobante.js';
-export type { ComprobanteAceptadoEvento, ComprobanteEmitidoEvento, ComprobanteRechazadoEvento } from './domain/eventos-fe.js';
+export type { EstadoComprobante, FormaPago, ModoEnvio, Moneda, TipoComprobante, TipoEmision } from './domain/comprobante/tipo-comprobante.js';
+export type { ComprobanteAceptadoEvento, ComprobanteEmitidoEvento, ComprobanteRechazadoEvento, NotaEmitidaEvento } from './domain/eventos-fe.js';
 export {
   ComprobantesModule,
   type ComprobantesEnviosOpciones,
@@ -56,6 +57,13 @@ export {
   EmisorNoHabilitadoError,
   FacturaRequiereRucError,
   IdempotenciaConflictoError,
+  MonedaDistintaError,
+  MontoSuperaSaldoError,
+  NotaSobreNotaError,
+  NotaTotalConNotasPreviasError,
+  OrigenNoAceptadoError,
+  SerieNotaNoConfiguradaError,
+  TipoNotaNoSoportadoError,
   SerieAmbiguaError,
   SerieNoCorrespondeError,
   SucursalNoEncontradaError,

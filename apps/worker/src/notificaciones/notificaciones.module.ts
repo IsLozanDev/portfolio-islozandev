@@ -17,22 +17,27 @@ export interface NotificacionesWorkerAppOpciones {
   entorno: EntornoNotificaciones;
   /** Barrido de programaciones atrasadas entre tenants (spec 45). Las entidades ENTIDADES_PER también van en él. */
   dataSource: DataSource;
+  /** El ArchivosWorkerModule que importa WorkerModule (ARCHIVO_SISTEMA_PORT): la entrega lee los adjuntos (spec 59). */
+  archivos: DynamicModule;
 }
 
 /**
  * Spec 42: consumidor de `not.mensaje.solicitado` y cola `not-envios`. Spec 45: consumidor de
  * `not.programacion.registrada` y cola `not-programaciones` con su barrido. Necesita KernelInfraModule con
- * registrarEsquemasNot.
+ * registrarEsquemasNot. Reexporta NotificacionesModule.registerWorker para que FE (spec 59) use NOTIFICACION_PORT
+ * con las mismas colas.
  */
 @Module({})
 export class NotificacionesWorkerModule {
-  static register({ redisUrl, entorno, dataSource }: NotificacionesWorkerAppOpciones): DynamicModule {
+  static register({ redisUrl, entorno, dataSource, archivos }: NotificacionesWorkerAppOpciones): DynamicModule {
     const logger = new Logger('Notificaciones');
     const informar = (mensaje: string, datos: Record<string, unknown>) => logger.log({ mensaje, ...datos });
     const avisar = (mensaje: string, datos: Record<string, unknown>) => logger.warn({ mensaje, ...datos });
+    const notificacionesWorker = NotificacionesModule.registerWorker({ redisUrl, entorno, dataSource, imports: [personasParaWorker(), archivos] });
     return {
       module: NotificacionesWorkerModule,
-      imports: [NotificacionesModule.registerWorker({ redisUrl, entorno, dataSource, imports: [personasParaWorker()] })],
+      imports: [notificacionesWorker],
+      exports: [notificacionesWorker],
       providers: [
         {
           provide: TareaEnviosNotificaciones,

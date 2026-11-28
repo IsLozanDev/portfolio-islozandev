@@ -17,6 +17,8 @@ export const EVENTOS_FE = {
   /** ACEPTADO o ACEPTADO_CON_OBSERVACIONES, con las observaciones (spec 52). */
   comprobanteAceptado: 'cpe.aceptado',
   comprobanteRechazado: 'cpe.rechazado',
+  /** Con el nombre del SRS (spec 54): la nota, además de su `cpe.emitido`. */
+  notaEmitida: 'cpe.nota_emitida',
 } as const;
 
 export const AGREGADO_COMPROBANTE = 'comprobante_fe';
@@ -48,7 +50,7 @@ export interface ComprobanteRechazadoEvento extends ComprobanteEmitidoEvento {
   xml_archivo_id: string | null;
 }
 
-function eventoDeComprobante<Carga extends ComprobanteEmitidoEvento>(tipo: string, version: number, carga: Carga, ocurridoEn: Date): DomainEvent<Carga> {
+function eventoDeComprobante<Carga extends { comprobante_id: string }>(tipo: string, version: number, carga: Carga, ocurridoEn: Date): DomainEvent<Carga> {
   return {
     eventType: tipo,
     aggregateType: AGREGADO_COMPROBANTE,
@@ -58,6 +60,22 @@ function eventoDeComprobante<Carga extends ComprobanteEmitidoEvento>(tipo: strin
     payload: carga,
     occurredAt: ocurridoEn,
   };
+}
+
+/** Sin datos del adquirente (TR-RNF-026). `tipo` es 07 u 08; `tipo_nota`, el código del cat. 09 o 10. */
+export interface NotaEmitidaEvento {
+  comprobante_id: string;
+  tipo: string;
+  serie: string;
+  numero: number;
+  total: string;
+  moneda: string;
+  tipo_nota: string;
+  comprobante_origen_id: string;
+  serie_origen: string;
+  numero_origen: number;
+  origen_producto: string | null;
+  origen_id: string | null;
 }
 
 export function comprobanteEmitido(version: number, carga: ComprobanteEmitidoEvento, ocurridoEn: Date): DomainEvent<ComprobanteEmitidoEvento> {
@@ -70,6 +88,10 @@ export function comprobanteAceptado(version: number, carga: ComprobanteAceptadoE
 
 export function comprobanteRechazado(version: number, carga: ComprobanteRechazadoEvento, ocurridoEn: Date): DomainEvent<ComprobanteRechazadoEvento> {
   return eventoDeComprobante(EVENTOS_FE.comprobanteRechazado, version, carga, ocurridoEn);
+}
+
+export function notaEmitida(version: number, carga: NotaEmitidaEvento, ocurridoEn: Date): DomainEvent<NotaEmitidaEvento> {
+  return eventoDeComprobante(EVENTOS_FE.notaEmitida, version, carga, ocurridoEn);
 }
 
 /** Sin usuario ni clave del proveedor ni nada del certificado. */

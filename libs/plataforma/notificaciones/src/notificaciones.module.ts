@@ -1,4 +1,5 @@
 import { Logger, Module, type DynamicModule, type ModuleMetadata, type OnModuleDestroy, type Provider } from '@nestjs/common';
+import { ARCHIVO_SISTEMA_PORT, type ArchivoSistemaPort } from '@vitrina/plataforma/archivos';
 import { AUDITORIA, type AuditoriaPort } from '@vitrina/plataforma/auditoria';
 import type { Clock, EventPublisher, IdGenerator, TenantContext } from '@vitrina/plataforma/kernel';
 import { CLOCK, EVENT_PUBLISHER, ID_GENERATOR, TENANT_CONTEXT, TypeOrmUnitOfWork } from '@vitrina/plataforma/kernel-infra';
@@ -40,6 +41,7 @@ import {
   EVENTO_ERROR_COLA_PROGRAMACIONES,
   type ColaProgramacionesAbierta,
 } from './infrastructure/bullmq/cola-programaciones.js';
+import { LectorAdjuntosArc } from './infrastructure/arc/lector-adjuntos.arc.js';
 import { FirmadorEnlaceHmac } from './infrastructure/crypto/firmador-enlace.hmac.js';
 import { NombreTenantOrg } from './infrastructure/org/nombre-tenant.org.js';
 import { CircuitBreaker } from './infrastructure/resend/circuit-breaker.js';
@@ -86,7 +88,10 @@ export interface NotificacionesWorkerOpciones {
   entorno: EntornoNotificaciones;
   /** Para el barrido de programaciones atrasadas, que cruza tenants fuera de toda transacción (spec 45). */
   dataSource: EjecutorSql;
-  /** Módulos que exportan `PERSONA_PORT` y `CONSENTIMIENTO_PORT`: la ejecución de una programación llama a `enviar`. */
+  /**
+   * Módulos que exportan `PERSONA_PORT` y `CONSENTIMIENTO_PORT` (la ejecución de una programación llama a `enviar`) y
+   * `ARCHIVO_SISTEMA_PORT` (ArchivosModule.registrarWorker: la entrega lee los adjuntos, spec 59).
+   */
   imports: ModuleMetadata['imports'];
 }
 
@@ -283,7 +288,8 @@ export class NotificacionesModule {
    * Los consumidores de `not.mensaje.solicitado` y `not.programacion.registrada` (EventosModule.registrarWorker los
    * descubre por `@SuscribirEvento`), `EntregarMensaje`, que procesa la cola `not-envios`, `EjecutarProgramacion` y
    * `BarrerProgramacionesAtrasadas`, que usan la cola `not-programaciones`, y el consumidor de los avisos de
-   * plataforma (spec 44), que lee los propietarios de SEG y el nombre del tenant de ORG con sus adaptadores.
+   * plataforma (spec 44), que lee los propietarios de SEG y el nombre del tenant de ORG con sus adaptadores. Exporta
+   * también `NOTIFICACION_PORT` para los consumidores de otros componentes en el worker (FE, spec 59).
    */
   static registerWorker({ redisUrl, entorno, dataSource, imports }: NotificacionesWorkerOpciones): DynamicModule {
     const avisar = crearAviso();
@@ -362,7 +368,7 @@ export class NotificacionesModule {
         },
         {
           provide: EntregarMensaje,
-          useFactory: (unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext, reloj: Clock, ids: IdGenerator) =>
+          useFactory: (unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext, reloj: Clock, ids: IdGenerator, archivos: ArchivoSistemaPort) =>
             new EntregarMensaje({
               unidadDeTrabajo,
               contexto,
@@ -371,12 +377,13 @@ export class NotificacionesModule {
               mensajes: new RepositorioMensajesTypeOrm(unidadDeTrabajo, contexto),
               proveedor: crearProveedor(entorno, reloj),
               remitente: entorno.NOT_REMITENTE,
+              lectorAdjuntos: new LectorAdjuntosArc(archivos),
               avisar,
             }),
-          inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CLOCK, ID_GENERATOR],
+          inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CLOCK, ID_GENERATOR, ARCHIVO_SISTEMA_PORT],
         },
       ],
-      exports: [EntregarMensaje, EjecutarProgramacion, BarrerProgramacionesAtrasadas],
+      exports: [EntregarMensaje, EjecutarProgramacion, BarrerProgramacionesAtrasadas, NOTIFICACION_PORT],
     };
   }
 }

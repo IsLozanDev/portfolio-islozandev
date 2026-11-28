@@ -13,8 +13,11 @@ import type { RespuestaPse } from '../../../domain/respuesta-pse.js';
 // decimal, errores `{ errors, codigo }`.
 
 export const OPERACION_GENERAR = 'generar_comprobante';
-/** `tipo_de_comprobante` de Nubefact por tipo SUNAT (catálogo 01). */
-const TIPO_NUBEFACT_POR_SUNAT: Readonly<Record<DocumentoElectronico['tipo'], number>> = { '01': 1, '03': 2 };
+/**
+ * `tipo_de_comprobante` de Nubefact por tipo SUNAT (catálogo 01). Las notas (3 y 4) aún van sin el documento que
+ * modifican: el envío real de FE es SUNAT directo (51b/51c).
+ */
+const TIPO_NUBEFACT_POR_SUNAT: Readonly<Record<DocumentoElectronico['tipo'], number>> = { '01': 1, '03': 2, '07': 3, '08': 4 };
 /** `moneda` de Nubefact: 1 = soles, 2 = dólares. */
 const MONEDA_NUBEFACT_POR_ISO: Readonly<Record<DocumentoElectronico['moneda'], number>> = { PEN: 1, USD: 2 };
 /** En Nubefact, «-» es «varios» (ventas menores) y «0» es no domiciliado: el documento 0 de SUNAT va como «-». */

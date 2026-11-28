@@ -4,7 +4,7 @@ import { PARAMETRO_DIAS_AVISO_CERTIFICADO, PARAMETRO_UMBRAL_BOLETA, PERMISOS_FE 
 
 const RUTA_MANIFIESTO = new URL('../../seguridad/manifiesto/plat.manifiesto.json', import.meta.url);
 
-describe('Manifiesto PLAT 1.33.0: parte de fe (specs 49, 51, 62 y 53)', () => {
+describe('Manifiesto PLAT 1.34.0: parte de fe (specs 49, 51, 62, 53, 54 y 59)', () => {
   interface Manifiesto {
     version: string;
     permisos: { codigo: string; descripcion: string; alcance_minimo: string; sensible: boolean }[];
@@ -22,18 +22,21 @@ describe('Manifiesto PLAT 1.33.0: parte de fe (specs 49, 51, 62 y 53)', () => {
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.33.0; solo plat.fe.configurar es sensible, los cuatro con alcance TENANT', () => {
-    expect(manifiesto.version).toBe('1.33.0');
+  it('está en la versión 1.34.0; solo plat.fe.configurar y plat.fe.nota_credito son sensibles, los siete con alcance TENANT', () => {
+    expect(manifiesto.version).toBe('1.34.0');
     const deFe = manifiesto.permisos.filter((permiso) => esDeFe(permiso.codigo));
     expect(deFe.map((permiso) => [permiso.codigo, permiso.descripcion, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_FE.configurar, 'Configurar el emisor electrónico', 'TENANT', true],
       [PERMISOS_FE.consultar, 'Ver el emisor electrónico', 'TENANT', false],
       [PERMISOS_FE.emitir, 'Emitir comprobantes electrónicos (TR-RF-053 y TR-RF-054)', 'TENANT', false],
       [PERMISOS_FE.pdf, 'Obtener la representación impresa de un comprobante (TR-RF-061)', 'TENANT', false],
+      [PERMISOS_FE.notaCredito, 'Emitir notas de crédito electrónicas (TR-RF-055)', 'TENANT', true],
+      [PERMISOS_FE.notaDebito, 'Emitir notas de débito electrónicas (TR-RF-056)', 'TENANT', false],
+      [PERMISOS_FE.entregar, 'Reenviar el comprobante aceptado al correo del adquirente (TR-RF-062)', 'TENANT', false],
     ]);
   });
 
-  it('PLAT_PROPIETARIO tiene los cuatro; PLAT_ENCARGADO_FACTURACION configura, consulta, imprime (spec 53) y lee PROVEEDOR_FE (spec 62); ningún otro rol', () => {
+  it('PLAT_PROPIETARIO tiene los siete (las notas, spec 54, y plat.fe.entregar, spec 59, solo él); PLAT_ENCARGADO_FACTURACION configura, consulta, imprime (spec 53) y lee PROVEEDOR_FE (spec 62); ningún otro rol', () => {
     expect(permisosDe('PLAT_PROPIETARIO').filter(esDeFe)).toEqual(Object.values(PERMISOS_FE));
     expect(permisosDe('PLAT_ENCARGADO_FACTURACION')).toEqual([
       PERMISOS_FE.configurar,

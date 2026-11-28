@@ -1,5 +1,6 @@
 import { EntitySchema } from 'typeorm';
 import { ComprobanteEntidad, CuotaComprobanteEntidad, EnvioEntidad, LineaComprobanteEntidad } from './entidades-comprobante.js';
+import { EntregaEntidad } from './entidades-entrega.js';
 import { RepresentacionEntidad } from './entidades-representacion.js';
 
 // Mapeo ORM de las tablas de fe. El esquema lo definen las migraciones de db/ (sin synchronize):
@@ -109,4 +110,5 @@ export const ENTIDADES_FE = [
   CuotaComprobanteEntidad,
   EnvioEntidad,
   RepresentacionEntidad,
+  EntregaEntidad,
 ];

@@ -1,10 +1,11 @@
-import { TIPO_OPERACION_VENTA_INTERNA, type DocumentoElectronico, type LineaDocumento } from '../documento-electronico.js';
+import { TIPO_OPERACION_VENTA_INTERNA, type DocumentoElectronico, type LineaDocumento, type ReferenciaDocumento } from '../documento-electronico.js';
 import { exigirDatosEmisor, type DatosEmisor } from '../emisor-documento.js';
 import { horaEnLima } from '../hora-lima.js';
 import { montoEnLetras } from '../monto-en-letras.js';
 import type { Comprobante } from './comprobante.js';
 import type { LineaCalculada } from './linea-comprobante.js';
-import { CODIGO_SUNAT_POR_TIPO } from './tipo-comprobante.js';
+import type { ReferenciaNota } from '../nota/referencia-nota.js';
+import { CODIGO_SUNAT_POR_TIPO, formatearNumero } from './tipo-comprobante.js';
 
 function lineaDocumento(linea: LineaCalculada): LineaDocumento {
   return {
@@ -21,8 +22,17 @@ function lineaDocumento(linea: LineaCalculada): LineaDocumento {
   };
 }
 
+function referenciaDocumento(referencia: ReferenciaNota): ReferenciaDocumento {
+  return {
+    tipo: CODIGO_SUNAT_POR_TIPO[referencia.tipoOrigen],
+    serieNumero: formatearNumero(referencia.serieOrigen, referencia.numeroOrigen),
+    tipoNota: referencia.tipoNota,
+    motivo: referencia.motivo,
+  };
+}
+
 /**
- * Factura o boleta del 51 como documento electrónico. `tipoDocumentoAdquirente` es el código SUNAT del cat. 06
+ * Factura o boleta del 51, o nota del 54, como documento electrónico. `tipoDocumentoAdquirente` es el código SUNAT del cat. 06
  * (atributo `codigo_externo` del catálogo), ya resuelto por quien llama: el comprobante guarda el código interno.
  */
 export function documentoDesdeComprobante(
@@ -55,5 +65,6 @@ export function documentoDesdeComprobante(
       total: totales.total.aTexto(),
     },
     montoEnLetras: montoEnLetras(totales.total, datos.moneda),
+    ...(datos.referencia !== null && { referencia: referenciaDocumento(datos.referencia) }),
   };
 }

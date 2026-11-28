@@ -167,6 +167,8 @@ export class AppModule {
     const secretosModulo = SecretosModule.register({ claves: clavesMaestras });
     // Spec 51: la misma referencia en AppModule y ComprobantesModule (numeración y series activas de la emisión).
     const correlativosModulo = CorrelativosModule.register();
+    // Spec 59: la misma referencia en AppModule y ComprobantesModule (NOTIFICACION_PORT para el reenvío del comprobante).
+    const notificacionesModulo = NotificacionesModule.register({ entorno: notificaciones, dataSource, imports: [personasModulo] });
     return {
       module: AppModule,
       imports: [
@@ -184,13 +186,13 @@ export class AppModule {
         archivosModulo,
         // Spec 41: la bóveda de secretos; FE la usa desde el spec 49, PAG y NOT la integran en sus specs.
         secretosModulo,
-        // Spec 53: archivosModulo guarda y firma la representación impresa.
+        // Spec 53: archivosModulo guarda y firma la representación impresa. Spec 59: notificacionesModulo la entrega.
         ComprobantesModule.register({
-          imports: [orgModulo, catalogosModulo, secretosModulo, parametros, correlativosModulo, archivosModulo],
+          imports: [orgModulo, catalogosModulo, secretosModulo, parametros, correlativosModulo, archivosModulo, notificacionesModulo],
           entorno: facturacion,
         }),
         // Spec 42: NotificacionPort en proceso y el webhook de Resend.
-        NotificacionesModule.register({ entorno: notificaciones, dataSource, imports: [personasModulo] }),
+        notificacionesModulo,
       ],
       // Fallidos y org viven aquí y no en sus libs: cruzan componentes que PL-10 no deja importar
       // (org no puede usar @Permiso de seguridad).

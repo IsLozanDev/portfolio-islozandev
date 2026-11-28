@@ -55,7 +55,14 @@ describe('cola y entrega (spec 42, paso 5)', () => {
 
     expect(estado()).toMatchObject({ estado: 'ENVIADO', idExterno: `re_${mensajeId}`, enviadoEn: piezas.reloj.now() });
     expect(piezas.proveedor.enviados).toEqual([
-      { mensajeId, remitente: 'Vitrina <no-responder@vitrina.pe>', destino: 'ana@ejemplo.pe', asunto: 'Prueba de correo de SazónPOS', html: expect.any(String) },
+      {
+        mensajeId,
+        remitente: 'Vitrina <no-responder@vitrina.pe>',
+        destino: 'ana@ejemplo.pe',
+        asunto: 'Prueba de correo de SazónPOS',
+        html: expect.any(String),
+        adjuntos: [],
+      },
     ]);
     expect(piezas.mensajes.intentos).toEqual([expect.objectContaining({ numero: 1, resultado: 'ACEPTADO', respuestaProveedor: { id_externo: `re_${mensajeId}` } })]);
   });

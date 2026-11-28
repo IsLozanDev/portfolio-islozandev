@@ -13,6 +13,7 @@
     { "path": "../seguridad" },
     { "path": "../eventos" },
     { "path": "../correlativos" },
-    { "path": "../archivos" }
+    { "path": "../archivos" },
+    { "path": "../notificaciones" }
   ]
 }

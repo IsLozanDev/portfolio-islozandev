@@ -35,7 +35,9 @@ DO $$ BEGIN
      <> ARRAY['INTEGRIDAD_ROTA']::varchar[] THEN
     RAISE EXCEPTION 'solo INTEGRIDAD_ROTA debía quedar no personalizable';
   END IF;
-  IF (SELECT count(*) FROM ntf.plantilla WHERE tenant_id IS NULL AND personalizable) <> 4 THEN
+  -- Las bases que existían al aplicar 02b; las posteriores (CPE_EMITIDO, 02d) traen su propia prueba.
+  IF (SELECT count(*) FROM ntf.plantilla WHERE tenant_id IS NULL AND personalizable
+        AND codigo IN ('PRUEBA_CORREO', 'SUSCRIPCION_POR_VENCER', 'TENANT_SUSPENDIDO', 'SOPORTE_SOLICITADO')) <> 4 THEN
     RAISE EXCEPTION 'las otras cuatro bases debían quedar personalizables';
   END IF;
   IF (SELECT nombre FROM ntf.plantilla WHERE tenant_id IS NULL AND codigo = 'SUSCRIPCION_POR_VENCER')
