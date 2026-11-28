@@ -29,8 +29,11 @@ const RUTA_MANIFIESTO = new URL('../../seguridad/manifiesto/plat.manifiesto.json
 const b002 = {
   id: SERIE_ID,
   empresaId: EMPRESA,
+  empresaNombre: 'Seq Arequipa SAC',
   sucursalId: CAYMA,
+  sucursalNombre: 'Cayma',
   unidadId: null,
+  unidadNombre: null,
   tipo: 'BOLETA' as const,
   serie: 'B002',
   digitos: 8,
@@ -43,9 +46,6 @@ const b002 = {
 };
 const b002Detalle = {
   ...b002,
-  empresaNombre: 'Seq Arequipa SAC',
-  sucursalNombre: 'Cayma',
-  unidadNombre: null,
   creadoPor: ANA,
   creadoEn: MODIFICADO_EN,
   modificadoPor: ANA,
@@ -54,8 +54,11 @@ const b002Detalle = {
 const b002Respuesta = {
   id: SERIE_ID,
   empresa_id: EMPRESA,
+  empresa_nombre: 'Seq Arequipa SAC',
   sucursal_id: CAYMA,
+  sucursal_nombre: 'Cayma',
   unidad_id: null,
+  unidad_nombre: null,
   tipo: 'BOLETA',
   serie: 'B002',
   digitos: 8,
@@ -154,7 +157,7 @@ describe('HTTP /v1/seq/series (TR-RF-035)', () => {
   const crearB002 = (cuerpo: Record<string, unknown> = {}) =>
     conSucursal(http().post('/v1/seq/series')).send({ empresa_id: EMPRESA, sucursal_id: CAYMA, tipo: 'BOLETA', serie: 'B002', reinicio: 'NUNCA', ultimo_numero: 0, ...cuerpo });
 
-  it('GET lista en snake_case con la vista previa del siguiente número', async () => {
+  it('GET lista en snake_case con los nombres del ámbito y la vista previa del siguiente número', async () => {
     const respuesta = await conSucursal(http().get(`/v1/seq/series?empresa_id=${EMPRESA}&tipo=BOLETA&activa=true`));
     expect(respuesta.status).toBe(200);
     expect(respuesta.body).toEqual([b002Respuesta]);
@@ -171,9 +174,6 @@ describe('HTTP /v1/seq/series (TR-RF-035)', () => {
     expect(respuesta.status).toBe(200);
     expect(respuesta.body).toEqual({
       ...b002Respuesta,
-      empresa_nombre: 'Seq Arequipa SAC',
-      sucursal_nombre: 'Cayma',
-      unidad_nombre: null,
       creado_por: ANA,
       creado_en: MODIFICADO_EN.toISOString(),
       modificado_por: ANA,
@@ -284,5 +284,11 @@ describe('HTTP /v1/seq/series (TR-RF-035)', () => {
     expect(codigos('/v1/seq/series', 'post')).toEqual(['201', '400', '401', '403', '404', '409']);
     expect(codigos('/v1/seq/series/{id}', 'get')).toEqual(['200', '401', '403', '404']);
     expect(codigos('/v1/seq/series/{id}/estado', 'put')).toEqual(['200', '400', '401', '403', '404', '409']);
+  });
+
+  it('la lista declara en OpenAPI los nombres de empresa, sucursal y unidad', () => {
+    const documento = SwaggerModule.createDocument(app, new DocumentBuilder().addBearerAuth().build());
+    const propiedades = Object.keys(documento.components?.schemas?.['SerieDto'] && 'properties' in documento.components.schemas['SerieDto'] ? documento.components.schemas['SerieDto'].properties ?? {} : {});
+    expect(propiedades).toEqual(expect.arrayContaining(['empresa_nombre', 'sucursal_nombre', 'unidad_nombre']));
   });
 });

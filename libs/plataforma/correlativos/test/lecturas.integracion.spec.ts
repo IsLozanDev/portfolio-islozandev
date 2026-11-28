@@ -75,6 +75,18 @@ describeConDb('ListarSeries y ConsultarSerie (TR-RF-035, PostgreSQL 16)', () => 
     expect((await en(organizacion, () => listar.ejecutar({ empresaId: organizacion.empresaId, tipo: 'BOLETA' }))).map((serie) => serie.serie)).toEqual(['B002']);
   });
 
+  it('la lista trae los nombres del ámbito: con unidad, con solo sucursal y con solo empresa', async () => {
+    await crearSerie({ sucursalId: null, tipo: 'KARDEX', codigo: 'K', digitos: 6 });
+    const series = await en(organizacion, () => listar.ejecutar({}));
+    const nombres = (codigo: string) => {
+      const serie = series.find((candidata) => candidata.serie === codigo);
+      return serie && [serie.empresaNombre, serie.sucursalNombre, serie.unidadNombre];
+    };
+    expect(nombres('A')).toEqual(['Seq Arequipa SAC', 'Cayma', 'Ventanilla 1']);
+    expect(nombres('B002')).toEqual(['Seq Arequipa SAC', 'Cayma', null]);
+    expect(nombres('K')).toEqual(['Seq Arequipa SAC', null, null]);
+  });
+
   it('el detalle trae los nombres de empresa, sucursal y unidad, y el actor', async () => {
     const [ticket] = await en(organizacion, () => listar.ejecutar({ tipo: 'TICKET' }));
     const detalle = await en(organizacion, () => consultar.ejecutar(ticket.id));
