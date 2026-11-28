@@ -131,6 +131,11 @@ function alertaCritica(logger: Logger, reportador: ReportadorErrores): Registrar
   };
 }
 
+/** Spec 56: el calendario en la transacción del tenant y las lecturas entre tenants fuera de ella. */
+function repositorioReintentos(unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext, dataSource: EjecutorSql): RepositorioReintentosTypeOrm {
+  return new RepositorioReintentosTypeOrm(unidadDeTrabajo, contexto, new ReintentosEntreTenantsSql(dataSource));
+}
+
 /** Los casos de uso del emisor reciben las mismas dependencias. */
 function casoDeUsoDelEmisor<CasoDeUso>(clase: new (dependencias: DependenciasEmisor) => CasoDeUso): Provider {
   return { provide: clase, useFactory: (dependencias: DependenciasEmisor) => new clase(dependencias), inject: [DEPENDENCIAS_EMISOR] };
@@ -519,7 +524,7 @@ export class ComprobantesModule {
               contexto,
               reloj,
               publicador,
-              reintentos: new RepositorioReintentosTypeOrm(unidadDeTrabajo, contexto, new ReintentosEntreTenantsSql(dataSource)),
+              reintentos: repositorioReintentos(unidadDeTrabajo, contexto, dataSource),
               comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto),
               cola: abierta.cola,
               avisar,
@@ -566,7 +571,7 @@ export class ComprobantesModule {
               boveda,
               resolutor: new ResolutorPseMapa(adaptadoresPse(reglas, reloj, proveedores, informar)),
               archivos: new ArchivosCpeArc(archivos, avisar),
-              reintentos: new RepositorioReintentosTypeOrm(unidadDeTrabajo, contexto, new ReintentosEntreTenantsSql(dataSource)),
+              reintentos: repositorioReintentos(unidadDeTrabajo, contexto, dataSource),
               plazo: new PlazoEnvioParametros(parametros),
               informar,
               avisar,

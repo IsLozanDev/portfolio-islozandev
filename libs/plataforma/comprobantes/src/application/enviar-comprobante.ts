@@ -18,7 +18,7 @@ import { ZONA_HORARIA_EMISION } from '../domain/hora-lima.js';
 import { PROVEEDORES_CON_ADAPTADOR } from '../domain/proveedores-fe.js';
 import { esperaMinutos, esResultadoReintentable, type ResultadoReintentable } from '../domain/reintento/calendario-reintentos.js';
 import { venceEnvioEn } from '../domain/reintento/plazo-envio.js';
-import { ReintentoEnvio } from '../domain/reintento/reintento-envio.js';
+import { ReintentoEnvio, type EntradaCalendario } from '../domain/reintento/reintento-envio.js';
 import type { RespuestaPse, ResultadoPse } from '../domain/respuesta-pse.js';
 import { credencialesDelEmisor } from './credenciales-emisor.js';
 import { urlDelProveedor } from './dependencias-fe.js';
@@ -249,7 +249,7 @@ export class EnviarComprobante {
   }
 
   /** El plazo se lee de la empresa al entrar: cambiar el parámetro afecta a los que entran después. */
-  private async entradaCalendario(comprobante: Comprobante, resultado: ResultadoReintentable) {
+  private async entradaCalendario(comprobante: Comprobante, resultado: ResultadoReintentable): Promise<EntradaCalendario> {
     const { id, tenantId, empresaId, fechaEmision } = comprobante.datos;
     const plazoDias = await this.dependencias.plazo.dias(empresaId);
     return { comprobanteId: id, tenantId, resultado, venceEnvioEn: venceEnvioEn(fechaEmision, plazoDias, ZONA_HORARIA_EMISION) };

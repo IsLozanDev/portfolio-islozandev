@@ -1,9 +1,9 @@
+import { ConflictError } from '@vitrina/plataforma/kernel';
 import type { DependenciasEnvio } from '../../src/application/enviar-comprobante.js';
 import type { ArchivosCpe } from '../../src/application/ports/archivos-cpe.js';
 import type { CredencialesPse, PseOsePort } from '../../src/application/ports/pse-ose.port.js';
 import type { RepositorioEnvios } from '../../src/application/ports/repositorio-envios.js';
 import type { ReintentoDebido, RepositorioReintentos } from '../../src/application/ports/repositorio-reintentos.js';
-import { ConflictError } from '@vitrina/plataforma/kernel';
 import { inicioAlerta, PLAZO_ENVIO_DIAS_POR_DEFECTO } from '../../src/domain/reintento/plazo-envio.js';
 import { ReintentoEnvio, type ReintentoEnvioProps } from '../../src/domain/reintento/reintento-envio.js';
 import type { DocumentoElectronico } from '../../src/domain/documento-electronico.js';
