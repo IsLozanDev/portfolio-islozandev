@@ -78,4 +78,30 @@ describe('Esquemas de los eventos de FE', () => {
       expect(valida(EVENTOS_FE.comprobanteRechazado, { ...rechazado, adquirente_nombre: 'CLIENTE SAC' })).toThrow();
     });
   });
+  describe('cpe.envio_por_vencer (spec 56)', () => {
+    const carga = {
+      comprobante_id: '0193f3a0-0000-7000-8000-0000000000c1',
+      tipo: '01',
+      serie: 'F001',
+      numero: 12,
+      fecha_emision: '2026-11-25',
+      vence_envio_en: '2026-11-29T04:59:59.999Z',
+      intentos: 4,
+      ultimo_resultado: 'ERROR_TECNICO',
+    };
+
+    it('acepta su carga con cada resultado reintentable', () => {
+      for (const ultimo_resultado of ['ERROR_TECNICO', 'CREDENCIAL_INVALIDA', 'NO_ENVIADO']) {
+        expect(valida(EVENTOS_FE.envioPorVencer, { ...carga, ultimo_resultado })).not.toThrow();
+      }
+    });
+
+    it('rechaza un resultado final, cero intentos, una fecha sin formato y los datos del adquirente', () => {
+      expect(valida(EVENTOS_FE.envioPorVencer, { ...carga, ultimo_resultado: 'ACEPTADO' })).toThrow();
+      expect(valida(EVENTOS_FE.envioPorVencer, { ...carga, intentos: 0 })).toThrow();
+      expect(valida(EVENTOS_FE.envioPorVencer, { ...carga, fecha_emision: '25/11/2026' })).toThrow();
+      expect(valida(EVENTOS_FE.envioPorVencer, { ...carga, adquirente_numero: '20512345678' })).toThrow();
+      expect(valida(EVENTOS_FE.envioPorVencer, { ...carga, adquirente_correo: 'cliente@ejemplo.pe' })).toThrow();
+    });
+  });
 });

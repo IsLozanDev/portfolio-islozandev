@@ -63,7 +63,7 @@ afterAll(async () => {
   for (const rol of ['outbox_test_app', 'org_test_app', 'org_alta_test_app', 'org_alta_test_sin_permiso', 'org_consola_test_app', 'org_consola_test_sin_permiso', 'seg_test_app', 'cfg_test_app', 'seq_test_app', 'cat_test_app', 'sync_test_app', 'sync_test_sin_permiso', 'aud_test_app', 'aud_integridad_test_app', 'obs_test_app', 'obs_test_sin_permiso', 'idn_test_app', 'idn_cuota_test_app', 'idn_cuota_test_sin_permiso', 'per_test_app', 'arc_test_app', 'arc_test_sin_permiso', 'arc_fk_test_dueno', ...creados]) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   for (const rol of ['sec_test_app', 'sec_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   for (const rol of ['not_test_app', 'not_test_sin_permiso', 'not_plantillas_test_app', 'fe_test_app', 'fe_prueba_test_app', 'fe_comprobante_test_app', 'org_identidad_test_app']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
-  for (const rol of ['not_adjuntos_test_app', 'fe_entrega_test_app']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
+  for (const rol of ['not_adjuntos_test_app', 'fe_entrega_test_app', 'fe_reintentos_test_app', 'fe_reintentos_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
 }, TIMEOUT_MS);
 
 // Una sola base para todas: los roles anon/authenticated son del clúster y dos archivos de Jest
@@ -120,6 +120,7 @@ const CASOS = [
   { migracion: '02c_fe_notas.sql', esquema: 'fe', prueba: 'tests/02c_fe_notas.test.sql' },
   { migracion: '02d_not_adjuntos.sql', esquema: 'ntf', prueba: 'tests/02d_not_adjuntos.test.sql' },
   { migracion: '02e_fe_entrega.sql', esquema: 'fe', prueba: 'tests/02e_fe_entrega.test.sql' },
+  { migracion: '02f_fe_reintentos.sql', esquema: 'fe', prueba: 'tests/02f_fe_reintentos.test.sql' },
 ];
 
 // Definiciones de las tablas SUNAT de facturación electrónica que siembra 01f_cat_tablas_fe (6 en total).
@@ -377,6 +378,63 @@ async function inversoEntregaConFilas() {
        VALUES (gen_random_uuid(), '${tenantId}', '${comprobanteId}', gen_random_uuid(), 'AUTOMATICA', 'sha256:prueba', true)`,
     );
     return await c.query(await readFile(rutaDb('rollback/02e_fe_entrega.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
+
+// La tabla, sus funciones y la función del trigger que agrega 02f_fe_reintentos (4 en total).
+const OBJETOS_REINTENTOS = ['proteger_reintento_envio', 'reintento_envio', 'reintentos_debidos', 'reintentos_por_alertar'];
+const objetosReintentos = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT table_name::text AS o FROM information_schema.tables WHERE table_schema = 'fe' AND table_name = 'reintento_envio'
+       UNION ALL SELECT proname::text FROM pg_proc
+        WHERE proname IN ('proteger_reintento_envio', 'reintentos_debidos', 'reintentos_por_alertar')`,
+    )
+  ).rows.map((r) => r.o);
+
+// Con un reintento PENDIENTE el inverso de 02f_fe_reintentos se niega (spec 56); la transacción se revierte.
+async function inversoReintentosConPendiente() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    const tenantId = '56000000-0000-0000-0000-0000000000ef';
+    const empresaId = '56000000-0000-0000-0000-0000000000ee';
+    const sucursalId = '56000000-0000-0000-0000-0000000000ed';
+    const emisorId = '56000000-0000-0000-0000-0000000000ec';
+    const comprobanteId = '56000000-0000-0000-0000-0000000000eb';
+    await c.query(`INSERT INTO org.tenant (id, codigo, nombre, estado, version) VALUES ('${tenantId}', 'fe-reintentos-inverso', 'FE reintentos inverso', 'ACTIVO', 1)`);
+    await c.query(
+      `INSERT INTO org.empresa (id, tenant_id, ruc, razon_social, version) VALUES ('${empresaId}', '${tenantId}', '20601234561', 'FE reintentos inverso SAC', 1)`,
+    );
+    await c.query(
+      `INSERT INTO org.sucursal (id, tenant_id, empresa_id, codigo, nombre, codigo_establecimiento_sunat, es_principal, version)
+       VALUES ('${sucursalId}', '${tenantId}', '${empresaId}', 'PRI', 'Principal', '0000', true, 1)`,
+    );
+    await c.query(`SELECT set_config('app.tenant_id', '${tenantId}', true)`);
+    await c.query(
+      `INSERT INTO fe.emisor (id, tenant_id, empresa_id, proveedor, creado_por, estado)
+       VALUES ('${emisorId}', '${tenantId}', '${empresaId}', 'SIMULADO', gen_random_uuid(), 'CONFIGURADO')`,
+    );
+    await c.query(
+      `INSERT INTO fe.comprobante (id, tenant_id, empresa_id, sucursal_id, emisor_id, tipo, serie, numero, fecha_emision, moneda, forma_pago,
+                                   adquirente_tipo_doc, adquirente_numero, adquirente_nombre, regimen_igv, tasa_igv, total_gravado,
+                                   total_exonerado, total_inafecto, igv, total, estado, clave_idempotencia, huella_solicitud)
+       VALUES ('${comprobanteId}', '${tenantId}', '${empresaId}', '${sucursalId}', '${emisorId}', '03', 'B001', 1, '2026-11-28', 'PEN', 'CONTADO',
+               'DOC_0', '0', 'CLIENTES VARIOS', 'GENERAL', 0.18, 10, 0, 0, 1.80, 11.80, 'PENDIENTE_ENVIO', gen_random_uuid(), repeat('c', 64))`,
+    );
+    await c.query(
+      `INSERT INTO fe.reintento_envio (comprobante_id, tenant_id, estado, intentos, ultimo_resultado, proximo_intento_en, vence_envio_en)
+       VALUES ('${comprobanteId}', '${tenantId}', 'PENDIENTE', 3, 'ERROR_TECNICO', now(), now() + interval '3 days')`,
+    );
+    return await c.query(await readFile(rutaDb('rollback/02f_fe_reintentos.sql'), 'utf8')).then(
       () => null,
       (error) => error.code,
     );
@@ -1388,8 +1446,18 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
+    // El inverso de 02f_fe_reintentos se niega con reintentos PENDIENTE; sin ellos borra la tabla, sus funciones y su
+    // trigger, y se puede reaplicar. Va primero: es la última migración. Queda revertida hasta reaplicar 02e_fe_entrega.
+    expect((await objetosReintentos()).sort()).toEqual(OBJETOS_REINTENTOS);
+    expect(await inversoReintentosConPendiente()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02f_fe_reintentos.sql'), 'utf8'));
+    expect(await objetosReintentos()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02f_fe_reintentos.sql'), 'utf8'));
+    expect((await objetosReintentos()).sort()).toEqual(OBJETOS_REINTENTOS);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02f_fe_reintentos.sql'), 'utf8'));
+
     // El inverso de 02e_fe_entrega se niega con entregas; sin ellas borra la tabla y su trigger, y se puede reaplicar.
-    // Va primero: es la última migración. Queda revertida hasta reaplicar 01z_fe_representacion.
+    // Va después del de 02f_fe_reintentos. Queda revertida hasta reaplicar 01z_fe_representacion.
     expect((await objetosEntrega()).sort()).toEqual(['entrega', 'proteger_entrega']);
     expect(await inversoEntregaConFilas()).toBe('55006');
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02e_fe_entrega.sql'), 'utf8'));
@@ -1568,6 +1636,8 @@ describeConDb('db/ y supabase/migrations', () => {
     expect((await objetosNotas()).sort()).toEqual(OBJETOS_NOTAS);
     await ejecutar(urlDb, await readFile(rutaDb('02e_fe_entrega.sql'), 'utf8'));
     expect((await objetosEntrega()).sort()).toEqual(['entrega', 'proteger_entrega']);
+    await ejecutar(urlDb, await readFile(rutaDb('02f_fe_reintentos.sql'), 'utf8'));
+    expect((await objetosReintentos()).sort()).toEqual(OBJETOS_REINTENTOS);
 
     // Después, el de 01o_not se niega con mensajes ENCOLADO; sin ellos borra ntf y se puede reaplicar.
     expect(await inversoNotificacionesConEncolados()).toBe('55006');

@@ -1,6 +1,6 @@
 # SPEC 54 — Facturación electrónica: nota de crédito y nota de débito sobre un comprobante aceptado, con saldo, serie de nota y UBL propio
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 51, SPEC 51b, SPEC 51c, SPEC 52, SPEC 53, SPEC 48, SPEC 10
 > **Date:** 2026-11-28
 > **Objective:** Agregar a `libs/plataforma/comprobantes` la emisión de notas de crédito (tipo 07) y de débito (tipo 08) sobre una factura o boleta aceptada, con los endpoints `POST /v1/fe/comprobantes/{id}/notas-credito` y `.../notas-debito`: validan el saldo con bloqueo de la fila de origen, numeran en la serie de nota de la sucursal, generan y firman el `CreditNote` o el `DebitNote` UBL 2.1 y los mandan por el envío del 52 (TR-RF-055 y TR-RF-056).

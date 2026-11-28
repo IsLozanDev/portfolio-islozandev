@@ -417,3 +417,25 @@ export class EntregaSinDestinatarioError extends ValidationError {
     super('El comprobante no tiene correo ni persona del adquirente: indique el correo de destino');
   }
 }
+
+// ---------------------------------------------------------------------
+// Calendario de reintentos de envío (spec 56). Internos: el worker los usa y no llegan a HTTP.
+// ---------------------------------------------------------------------
+
+/** RESUELTO es terminal: no registra más fallos ni alertas. */
+export class ReintentoResueltoError extends ConflictError {
+  override readonly code = 'REINTENTO_RESUELTO';
+
+  constructor() {
+    super('El reintento de envío está RESUELTO y no cambia');
+  }
+}
+
+/** La alerta a 24 h del plazo sale una sola vez (TR-CA-154). */
+export class AlertaPlazoNoCorrespondeError extends ConflictError {
+  override readonly code = 'ALERTA_PLAZO_NO_CORRESPONDE';
+
+  constructor() {
+    super('El reintento ya fue alertado o todavía no está a 24 h del plazo');
+  }
+}

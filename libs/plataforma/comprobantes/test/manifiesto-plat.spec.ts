@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { DIAS_AVISO_MAXIMO, DIAS_AVISO_MINIMO } from '../src/domain/aviso-certificado.js';
-import { PARAMETRO_DIAS_AVISO_CERTIFICADO, PARAMETRO_UMBRAL_BOLETA, PERMISOS_FE } from '../src/domain/permisos-fe.js';
+import { PARAMETRO_DIAS_AVISO_CERTIFICADO, PARAMETRO_PLAZO_ENVIO_DIAS, PARAMETRO_UMBRAL_BOLETA, PERMISOS_FE } from '../src/domain/permisos-fe.js';
+import { PLAZO_ENVIO_DIAS_POR_DEFECTO } from '../src/domain/reintento/plazo-envio.js';
 
 const RUTA_MANIFIESTO = new URL('../../seguridad/manifiesto/plat.manifiesto.json', import.meta.url);
 
-describe('Manifiesto PLAT 1.34.0: parte de fe (specs 49, 51, 62, 53, 54 y 59)', () => {
+describe('Manifiesto PLAT 1.35.0: parte de fe (specs 49, 51, 62, 53, 54, 59 y 56)', () => {
   interface Manifiesto {
     version: string;
     permisos: { codigo: string; descripcion: string; alcance_minimo: string; sensible: boolean }[];
@@ -22,8 +23,8 @@ describe('Manifiesto PLAT 1.34.0: parte de fe (specs 49, 51, 62, 53, 54 y 59)', 
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.34.0; solo plat.fe.configurar y plat.fe.nota_credito son sensibles, los siete con alcance TENANT', () => {
-    expect(manifiesto.version).toBe('1.34.0');
+  it('está en la versión 1.35.0; solo plat.fe.configurar y plat.fe.nota_credito son sensibles, los siete con alcance TENANT', () => {
+    expect(manifiesto.version).toBe('1.35.0');
     const deFe = manifiesto.permisos.filter((permiso) => esDeFe(permiso.codigo));
     expect(deFe.map((permiso) => [permiso.codigo, permiso.descripcion, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_FE.configurar, 'Configurar el emisor electrónico', 'TENANT', true],
@@ -78,6 +79,15 @@ describe('Manifiesto PLAT 1.34.0: parte de fe (specs 49, 51, 62, 53, 54 y 59)', 
       valor_defecto: 700,
       alcance_maximo: 'EMPRESA',
       esquema: { type: 'number', minimum: 0 },
+    });
+  });
+
+  it('plat.fe.plazo_envio_dias: entero de 1 a 30, 3 por defecto y configurable hasta la empresa (spec 56)', () => {
+    expect(parametro(PARAMETRO_PLAZO_ENVIO_DIAS)).toMatchObject({
+      tipo: 'NUMERO',
+      valor_defecto: PLAZO_ENVIO_DIAS_POR_DEFECTO,
+      alcance_maximo: 'EMPRESA',
+      esquema: { type: 'integer', minimum: 1, maximum: 30 },
     });
   });
 });

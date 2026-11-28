@@ -1,6 +1,6 @@
 # SPEC 19d — Catálogos: consola de catálogos, ítems globales e importación con seguimiento global de avance
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 19a, SPEC 19b, SPEC 19c, SPEC 15, SPEC 15b, SPEC 15c, SPEC 15d, SPEC 17b
 > **Date:** 2026-11-08
 > **Objective:** Crear `libs/plataforma/consola-catalogos` para que el operador administre desde `plataforma-consola` los catálogos, sus ítems globales con vigencia y la importación de las tablas oficiales, con un seguimiento del avance que vive en el shell y avisa con un toast al terminar (D-06).

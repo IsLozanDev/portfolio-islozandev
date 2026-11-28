@@ -1,6 +1,6 @@
 # SPEC 56 — Facturación electrónica: calendario de reintentos de envío hasta el plazo y alerta a 24 h del vencimiento
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 52, SPEC 44, SPEC 09
 > **Date:** 2026-11-28
 > **Objective:** Agregar a `libs/plataforma/comprobantes` la tabla `fe.reintento_envio` y un barrido por minuto en el worker, que vuelven a enviar los comprobantes que quedaron en `PENDIENTE_ENVIO` a los 1, 5, 15 y 60 min y después cada hora, y que publican `cpe.envio_por_vencer` una sola vez a 24 h del plazo, con un error crítico en Sentry y un correo a los propietarios del tenant (TR-RF-060, primera parte).
