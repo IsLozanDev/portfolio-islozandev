@@ -1,0 +1,68 @@
+<vit-panel-lateral [titulo]="titulo">
+  @if (error(); as mensajeError) {
+    <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="api">{{ mensajeError }}</p>
+  } @else if (detalle(); as serie) {
+    <div class="flex flex-col gap-5 text-sm">
+      <div class="flex items-center gap-2">
+        <span class="font-mono text-base font-medium">{{ serie.siguienteFormateado }}</span>
+        <vit-chip-estado [texto]="estado()" [tono]="tonoEstado()" data-estado />
+      </div>
+
+      <section class="flex flex-col gap-2">
+        <h3 class="m-0 text-xs font-medium tracking-wide text-sobre-superficie-variante uppercase">{{ mensajes.ambito }}</h3>
+        <dl class="m-0 grid grid-cols-[8rem_1fr] gap-x-4 gap-y-1.5" data-seccion="ambito">
+          <dt class="text-sobre-superficie-variante">{{ mensajes.empresa }}</dt>
+          <dd class="m-0">{{ serie.empresaNombre }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.sucursal }}</dt>
+          <dd class="m-0">{{ serie.sucursalNombre ?? mensajes.sinDato }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.unidad }}</dt>
+          <dd class="m-0">{{ serie.unidadNombre ?? mensajes.sinDato }}</dd>
+        </dl>
+      </section>
+
+      <section class="flex flex-col gap-2">
+        <h3 class="m-0 text-xs font-medium tracking-wide text-sobre-superficie-variante uppercase">{{ mensajes.configuracion }}</h3>
+        <dl class="m-0 grid grid-cols-[8rem_1fr] gap-x-4 gap-y-1.5" data-seccion="configuracion">
+          <dt class="text-sobre-superficie-variante">{{ mensajes.digitos }}</dt>
+          <dd class="m-0">{{ serie.digitos }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.reinicio }}</dt>
+          <dd class="m-0">{{ reinicio() }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.periodo }}</dt>
+          <dd class="m-0">{{ serie.periodo ?? mensajes.sinDato }}</dd>
+        </dl>
+      </section>
+
+      <section class="flex flex-col gap-2">
+        <h3 class="m-0 text-xs font-medium tracking-wide text-sobre-superficie-variante uppercase">{{ mensajes.numeracion }}</h3>
+        <dl class="m-0 grid grid-cols-[8rem_1fr] gap-x-4 gap-y-1.5" data-seccion="numeracion">
+          <dt class="text-sobre-superficie-variante">{{ mensajes.ultimoNumero }}</dt>
+          <dd class="m-0">{{ serie.ultimoNumero }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.siguiente }}</dt>
+          <dd class="m-0 font-mono">{{ serie.siguienteFormateado }}</dd>
+        </dl>
+      </section>
+
+      <dl class="m-0 grid grid-cols-[8rem_1fr] gap-x-4 gap-y-1.5 border-t border-borde pt-4 text-[13px]" data-seccion="auditoria">
+        <dt class="text-sobre-superficie-variante">{{ mensajes.creado }}</dt>
+        <dd class="m-0">{{ creado() }}</dd>
+        <dt class="text-sobre-superficie-variante">{{ mensajes.modificado }}</dt>
+        <dd class="m-0">{{ modificado() }}</dd>
+      </dl>
+    </div>
+  } @else {
+    <vit-cargando [texto]="mensajes.cargando" />
+  }
+
+  <div accionesPanel class="flex justify-end gap-2">
+    <button mat-button type="button" (click)="cerrar()" data-accion="cerrar">{{ mensajes.cerrar }}</button>
+    @if (detalle(); as serie) {
+      @if (serie.activa) {
+        <button mat-stroked-button class="vit-destructivo" type="button" [disabled]="procesando()" (click)="cambiarEstado()" data-accion="inactivar">
+          {{ mensajesEstado.inactivar }}
+        </button>
+      } @else {
+        <button mat-flat-button type="button" [disabled]="procesando()" (click)="cambiarEstado()" data-accion="activar">{{ mensajesEstado.activar }}</button>
+      }
+    }
+  </div>
+</vit-panel-lateral>

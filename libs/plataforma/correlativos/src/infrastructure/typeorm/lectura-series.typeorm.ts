@@ -27,12 +27,12 @@ interface FilaListada {
   periodo: string | null;
   activa: boolean;
   siguiente_numero: string;
-}
-
-interface FilaDetalle extends FilaListada {
   empresa_nombre: string;
   sucursal_nombre: string | null;
   unidad_nombre: string | null;
+}
+
+interface FilaDetalle extends FilaListada {
   creado_por: string;
   creado_en: Date;
   modificado_por: string;
@@ -57,12 +57,6 @@ export class LecturaSeriesTypeOrm implements LecturaSeries {
 
   async consultar(id: string, instante: Date): Promise<SerieDetalle | null> {
     const fila = await this.consultaBase(instante)
-      .innerJoin(EmpresaSerieEntidad.options.name, 'empresa', 'empresa.id = serie.empresaId AND empresa.tenantId = serie.tenantId')
-      .leftJoin(SucursalSerieEntidad.options.name, 'sucursal', 'sucursal.id = serie.sucursalId AND sucursal.tenantId = serie.tenantId')
-      .leftJoin(UnidadSerieEntidad.options.name, 'unidad', 'unidad.id = serie.unidadId AND unidad.tenantId = serie.tenantId')
-      .addSelect('empresa.razonSocial', 'empresa_nombre')
-      .addSelect('sucursal.nombre', 'sucursal_nombre')
-      .addSelect('unidad.nombre', 'unidad_nombre')
       .addSelect('serie.creadoPor', 'creado_por')
       .addSelect('serie.creadoEn', 'creado_en')
       .addSelect('serie.modificadoPor', 'modificado_por')
@@ -72,9 +66,6 @@ export class LecturaSeriesTypeOrm implements LecturaSeries {
     if (!fila) return null;
     return {
       ...serieListada(fila),
-      empresaNombre: fila.empresa_nombre,
-      sucursalNombre: fila.sucursal_nombre,
-      unidadNombre: fila.unidad_nombre,
       creadoPor: fila.creado_por,
       creadoEn: fila.creado_en,
       modificadoPor: fila.modificado_por,
@@ -98,6 +89,12 @@ export class LecturaSeriesTypeOrm implements LecturaSeries {
       .addSelect('serie.periodo', 'periodo')
       .addSelect('serie.activa', 'activa')
       .addSelect(SIGUIENTE_NUMERO, 'siguiente_numero')
+      .innerJoin(EmpresaSerieEntidad.options.name, 'empresa', 'empresa.id = serie.empresaId AND empresa.tenantId = serie.tenantId')
+      .leftJoin(SucursalSerieEntidad.options.name, 'sucursal', 'sucursal.id = serie.sucursalId AND sucursal.tenantId = serie.tenantId')
+      .leftJoin(UnidadSerieEntidad.options.name, 'unidad', 'unidad.id = serie.unidadId AND unidad.tenantId = serie.tenantId')
+      .addSelect('empresa.razonSocial', 'empresa_nombre')
+      .addSelect('sucursal.nombre', 'sucursal_nombre')
+      .addSelect('unidad.nombre', 'unidad_nombre')
       .where('serie.tenantId = :tenantId', { tenantId: this.contexto.current().tenantId })
       .setParameter('instante', instante);
   }
@@ -107,8 +104,11 @@ function serieListada(fila: FilaListada): SerieListada {
   return {
     id: fila.id,
     empresaId: fila.empresa_id,
+    empresaNombre: fila.empresa_nombre,
     sucursalId: fila.sucursal_id,
+    sucursalNombre: fila.sucursal_nombre,
     unidadId: fila.unidad_id,
+    unidadNombre: fila.unidad_nombre,
     tipo: fila.tipo,
     serie: fila.serie,
     digitos: fila.digitos,

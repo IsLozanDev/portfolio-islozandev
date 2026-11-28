@@ -10,8 +10,11 @@ export interface FiltroSeries {
 export interface SerieListada {
   id: string;
   empresaId: string;
+  empresaNombre: string;
   sucursalId: string | null;
+  sucursalNombre: string | null;
   unidadId: string | null;
+  unidadNombre: string | null;
   tipo: TipoDocumento;
   serie: string;
   digitos: number;
@@ -24,9 +27,6 @@ export interface SerieListada {
 }
 
 export interface SerieDetalle extends SerieListada {
-  empresaNombre: string;
-  sucursalNombre: string | null;
-  unidadNombre: string | null;
   creadoPor: string;
   creadoEn: Date;
   modificadoPor: string;

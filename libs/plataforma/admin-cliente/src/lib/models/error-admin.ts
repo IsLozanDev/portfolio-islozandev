@@ -3,6 +3,8 @@ import { MENSAJE_ERROR_DESCONOCIDO, MENSAJES_POR_CODIGO } from './mensajes-admin
 
 export const CODIGO_DESCONOCIDO = 'DESCONOCIDO';
 export const CODIGO_NO_ENCONTRADO = 'NO_ENCONTRADO';
+/** 403 de un actor sin alcance sobre la sucursal o la unidad (TR-SEG). */
+export const CODIGO_ACTOR_SIN_ALCANCE = 'ACTOR_SIN_ALCANCE';
 /** `PUT` con una versión vieja (spec 17a, TR-RNF-008). */
 export const CODIGO_VERSION_OBSOLETA = 'VERSION_OBSOLETA';
 /** Un permiso sensible (exportar) sin MFA reciente: la API responde 401 con este código. */

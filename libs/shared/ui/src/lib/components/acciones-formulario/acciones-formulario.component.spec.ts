@@ -6,12 +6,13 @@ import { AccionesFormularioComponent } from './acciones-formulario.component';
   imports: [AccionesFormularioComponent],
   template: `
     <form (submit)="enviado = enviado + 1; $event.preventDefault()">
-      <vit-acciones-formulario [guardando]="guardando()" textoGuardar="Crear" (cancelar)="cancelado = cancelado + 1" />
+      <vit-acciones-formulario [guardando]="guardando()" [deshabilitado]="deshabilitado()" textoGuardar="Crear" (cancelar)="cancelado = cancelado + 1" />
     </form>
   `,
 })
 class FormularioDePrueba {
   readonly guardando = signal(false);
+  readonly deshabilitado = signal(false);
   enviado = 0;
   cancelado = 0;
 }
@@ -46,5 +47,15 @@ describe('AccionesFormularioComponent', () => {
     expect(guardar.disabled).toBe(true);
     expect(guardar.getAttribute('aria-busy')).toBe('true');
     expect(guardar.querySelector('mat-progress-spinner')?.getAttribute('aria-label')).toBe('Guardando');
+  });
+
+  it('con deshabilitado deshabilita «Guardar» sin el indicador de guardando', async () => {
+    fixture.componentInstance.deshabilitado.set(true);
+    await fixture.whenStable();
+
+    const guardar = boton(fixture, 'submit');
+    expect(guardar.disabled).toBe(true);
+    expect(guardar.getAttribute('aria-busy')).toBe('false');
+    expect(guardar.textContent?.trim()).toBe('Crear');
   });
 });

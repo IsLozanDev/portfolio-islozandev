@@ -11,6 +11,8 @@ import { MENSAJES_UI } from '../../models/mensajes-ui';
 })
 export class AccionesFormularioComponent {
   readonly guardando = input<boolean>(false);
+  /** Deshabilita «Guardar» sin el indicador, p. ej. mientras el formulario tiene errores locales. */
+  readonly deshabilitado = input<boolean>(false);
   readonly textoGuardar = input<string>(MENSAJES_UI.guardar);
   readonly cancelar = output<void>();
 

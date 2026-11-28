@@ -60,11 +60,20 @@ class SerieDto {
   @ApiProperty({ format: 'uuid' })
   empresa_id!: string;
 
+  @ApiProperty({ description: 'Razón social de la empresa' })
+  empresa_nombre!: string;
+
   @ApiProperty({ format: 'uuid', nullable: true })
   sucursal_id!: string | null;
 
+  @ApiProperty({ nullable: true })
+  sucursal_nombre!: string | null;
+
   @ApiProperty({ format: 'uuid', nullable: true })
   unidad_id!: string | null;
+
+  @ApiProperty({ nullable: true })
+  unidad_nombre!: string | null;
 
   @ApiProperty({ enum: TIPOS_DOCUMENTO })
   tipo!: string;
@@ -92,15 +101,6 @@ class SerieDto {
 }
 
 class SerieDetalleDto extends SerieDto {
-  @ApiProperty()
-  empresa_nombre!: string;
-
-  @ApiProperty({ nullable: true })
-  sucursal_nombre!: string | null;
-
-  @ApiProperty({ nullable: true })
-  unidad_nombre!: string | null;
-
   @ApiProperty({ format: 'uuid' })
   creado_por!: string;
 
@@ -251,8 +251,11 @@ function serieDto(serie: ConSiguiente<SerieListada>): SerieDto {
   return {
     id: serie.id,
     empresa_id: serie.empresaId,
+    empresa_nombre: serie.empresaNombre,
     sucursal_id: serie.sucursalId,
+    sucursal_nombre: serie.sucursalNombre,
     unidad_id: serie.unidadId,
+    unidad_nombre: serie.unidadNombre,
     tipo: serie.tipo,
     serie: serie.serie,
     digitos: serie.digitos,
@@ -267,9 +270,6 @@ function serieDto(serie: ConSiguiente<SerieListada>): SerieDto {
 function serieDetalleDto(serie: ConSiguiente<SerieDetalle>): SerieDetalleDto {
   return {
     ...serieDto(serie),
-    empresa_nombre: serie.empresaNombre,
-    sucursal_nombre: serie.sucursalNombre,
-    unidad_nombre: serie.unidadNombre,
     creado_por: serie.creadoPor,
     creado_en: serie.creadoEn.toISOString(),
     modificado_por: serie.modificadoPor,

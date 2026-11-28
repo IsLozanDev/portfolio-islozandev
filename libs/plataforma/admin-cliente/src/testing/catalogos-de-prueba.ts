@@ -53,6 +53,7 @@ export const filaVale = (cambios: object = {}) => ({
 
 export interface DobleAvisosCatalogos {
   toast: ReturnType<typeof vi.fn>;
+  exito: ReturnType<typeof vi.fn>;
   advertencia: ReturnType<typeof vi.fn>;
   confirmar: ReturnType<typeof vi.fn>;
   confirmarDestructiva: ReturnType<typeof vi.fn>;
@@ -61,6 +62,7 @@ export interface DobleAvisosCatalogos {
 export function crearDobleAvisos(): DobleAvisosCatalogos {
   return {
     toast: vi.fn(),
+    exito: vi.fn(async () => undefined),
     advertencia: vi.fn(async () => undefined),
     confirmar: vi.fn(async () => true),
     confirmarDestructiva: vi.fn(async () => ({ confirmado: true })),

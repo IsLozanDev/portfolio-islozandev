@@ -1,0 +1,112 @@
+<form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+  <vit-panel-lateral [titulo]="mensajes.titulo">
+    <div class="flex flex-col gap-5">
+      @if (error(); as mensajeError) {
+        <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="panel">{{ mensajeError }}</p>
+      }
+
+      <!-- Distribución del canvas «SEQ-Series»: Empresa a todo el ancho y el resto en dos columnas (una en celular). -->
+      <div class="grid grid-cols-1 items-start gap-x-4 gap-y-5 sm:grid-cols-2">
+        <mat-form-field class="sm:col-span-2" appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ mensajes.empresa }}</mat-label>
+          <mat-select formControlName="empresaId" data-campo="empresa">
+            @for (empresa of empresas; track empresa.id) {
+              <mat-option [value]="empresa.id">{{ empresa.nombre }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>{{ mensajeDe(formulario.controls.empresaId) }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ mensajes.tipo }}</mat-label>
+          <mat-select formControlName="tipo" data-campo="tipo">
+            @for (grupo of gruposDeTipos; track grupo.etiqueta) {
+              <mat-optgroup [label]="grupo.etiqueta">
+                @for (tipo of grupo.tipos; track tipo) {
+                  <mat-option [value]="tipo">{{ etiquetasTipo[tipo] }}</mat-option>
+                }
+              </mat-optgroup>
+            }
+          </mat-select>
+          <mat-error>{{ mensajeDe(formulario.controls.tipo) }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ mensajes.serie }}</mat-label>
+          <input matInput formControlName="serie" maxlength="10" autocomplete="off" spellcheck="false" class="font-mono uppercase" (input)="aMayusculas()" data-campo="serie" />
+          <mat-hint data-ayuda="serie">{{ ayudaSerie() }}</mat-hint>
+          <mat-error data-error="serie">{{ mensajeDe(formulario.controls.serie) }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ etiquetaSucursal() }}</mat-label>
+          <mat-select formControlName="sucursalId" [required]="esComprobante()" data-campo="sucursal">
+            @if (!esComprobante()) {
+              <mat-option [value]="null">{{ mensajes.sinSucursal }}</mat-option>
+            }
+            @for (sucursal of sucursales(); track sucursal.id) {
+              <mat-option [value]="sucursal.id">{{ sucursal.nombre }}</mat-option>
+            }
+          </mat-select>
+          <mat-error data-error="sucursal">{{ mensajeDe(formulario.controls.sucursalId) }}</mat-error>
+        </mat-form-field>
+
+        @if (!esComprobante()) {
+          <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+            <mat-label>{{ mensajes.unidad }}</mat-label>
+            <mat-select formControlName="unidadId" [placeholder]="mensajes.sinUnidad" data-campo="unidad">
+              <mat-option [value]="null">{{ mensajes.sinUnidad }}</mat-option>
+              @for (unidad of unidadesVisibles(); track unidad.id) {
+                <mat-option [value]="unidad.id">{{ unidad.codigo }} · {{ unidad.nombre }}</mat-option>
+              }
+            </mat-select>
+            <mat-error data-error="unidad">{{ mensajeDe(formulario.controls.unidadId) }}</mat-error>
+          </mat-form-field>
+        }
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ mensajes.digitos }}</mat-label>
+          <input matInput type="number" formControlName="digitos" min="1" max="10" data-campo="digitos" />
+          <mat-hint data-ayuda="digitos">{{ esComprobante() ? mensajes.ayudaDigitosComprobante : mensajes.ayudaDigitosOtros }}</mat-hint>
+          <mat-error data-error="digitos">{{ mensajeDe(formulario.controls.digitos) }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ mensajes.reinicio }}</mat-label>
+          <mat-select formControlName="reinicio" data-campo="reinicio">
+            @for (reinicio of reinicios; track reinicio) {
+              <mat-option [value]="reinicio">{{ etiquetasReinicio[reinicio] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ mensajes.ultimoNumero }}</mat-label>
+          <input matInput type="number" formControlName="ultimoNumero" min="0" data-campo="ultimo-numero" />
+          <mat-hint>{{ mensajes.ayudaUltimoNumero }}</mat-hint>
+          <mat-error data-error="ultimo-numero">{{ mensajeDe(formulario.controls.ultimoNumero) }}</mat-error>
+        </mat-form-field>
+      </div>
+
+      @if (vistaPrevia(); as siguiente) {
+        <div class="flex items-center gap-3 rounded-tarjeta border border-borde bg-superficie-contenedor px-4 py-3" role="status" data-vista-previa>
+          <mat-icon class="text-primario" aria-hidden="true">tag</mat-icon>
+          <div class="flex flex-col gap-0.5">
+            <span class="text-[13px] text-sobre-superficie-variante">{{ mensajes.siguienteNumero }}</span>
+            <b class="font-mono text-lg font-medium" data-siguiente>{{ siguiente }}</b>
+          </div>
+        </div>
+      }
+
+      @if (conCasillaNotas()) {
+        <div class="rounded-tarjeta border border-borde px-2 py-1">
+          <mat-checkbox formControlName="crearNotas" data-campo="crear-notas">
+            <span class="block text-sm font-medium">{{ mensajes.crearNotas }}</span>
+            <small class="block text-xs text-sobre-superficie-variante">{{ mensajes.ayudaNotas }}</small>
+          </mat-checkbox>
+        </div>
+      }
+    </div>
+    <vit-acciones-formulario accionesPanel [guardando]="guardando()" [deshabilitado]="invalido()" [textoGuardar]="textoGuardar()" (cancelar)="cerrar()" />
+  </vit-panel-lateral>
+</form>
