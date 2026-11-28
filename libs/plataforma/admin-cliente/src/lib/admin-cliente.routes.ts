@@ -1,10 +1,11 @@
 import type { Routes } from '@angular/router';
-import { permisoGuard } from '@vitrina/shared/auth';
+import { aal2Guard, permisoGuard } from '@vitrina/shared/auth';
 import { PERMISOS_PERSONAS } from '@vitrina/plataforma/personas-ui';
 import { cambiosSinGuardarGuard } from './guards/cambios-sin-guardar.guard';
 import { PERMISOS_ADMIN } from './models/permisos-admin';
 import { PERMISOS_CATALOGOS_ADMIN } from './models/permisos-catalogos-admin';
 import { PERMISOS_PLANTILLAS } from './models/permisos-plantillas';
+import { PERMISOS_SERIES } from './models/permisos-series';
 
 /** En admin se gestionan los feriados de la empresa y de sus sucursales; los globales se ven en solo lectura (spec 19e). */
 const ALCANCES_FERIADOS_ADMIN = ['TENANT', 'SUCURSAL'];
@@ -205,6 +206,13 @@ export const ADMIN_CLIENTE_ROUTES: Routes = [
     canMatch: [permisoGuard(PERMISOS_PLANTILLAS.consultar)],
     canDeactivate: [cambiosSinGuardarGuard],
     loadComponent: () => import('./pages/plantilla-editor/plantilla-editor.page').then((modulo) => modulo.PlantillaEditorPage),
+  },
+  {
+    // `plat.serie.gestionar` es sensible y las cuatro rutas de /v1/seq exigen aal2, también la lista (spec 60).
+    path: 'series',
+    canMatch: [permisoGuard(PERMISOS_SERIES.gestionar)],
+    canActivate: [aal2Guard],
+    loadComponent: () => import('./pages/series-lista/series-lista.page').then((modulo) => modulo.SeriesListaPage),
   },
   // Facturación electrónica (spec 62): cada ruta de la lib exige su permiso.
   {

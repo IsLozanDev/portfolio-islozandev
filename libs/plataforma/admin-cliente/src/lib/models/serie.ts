@@ -2,6 +2,7 @@
 export const TIPOS_COMPROBANTE = ['BOLETA', 'FACTURA', 'NOTA_CREDITO', 'NOTA_DEBITO'] as const;
 export const TIPOS_OTROS = ['TICKET', 'KARDEX', 'EXPEDIENTE', 'HC', 'ESCRITURA'] as const;
 export type TipoSerie = (typeof TIPOS_COMPROBANTE)[number] | (typeof TIPOS_OTROS)[number];
+export const TIPOS_SERIE: readonly TipoSerie[] = [...TIPOS_COMPROBANTE, ...TIPOS_OTROS];
 export type GrupoSerie = 'COMPROBANTES' | 'OTROS';
 export const GRUPOS_SERIE: readonly GrupoSerie[] = ['COMPROBANTES', 'OTROS'];
 export const REINICIOS_SERIE = ['NUNCA', 'ANUAL', 'DIARIO'] as const;

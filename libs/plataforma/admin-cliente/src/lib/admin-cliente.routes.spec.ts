@@ -4,13 +4,14 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { CONFIG_AUTH, SesionService } from '@vitrina/shared/auth';
+import { CONFIG_AUTH, MfaService, SesionService } from '@vitrina/shared/auth';
 import { DobleSesion, RUTA_PROHIBIDO } from '../testing/doble-sesion';
 import { API_URL } from '../testing/http-de-prueba';
 import { ADMIN_CLIENTE_ROUTES } from './admin-cliente.routes';
 import { PERMISOS_ADMIN } from './models/permisos-admin';
 import { PERMISOS_CATALOGOS_ADMIN } from './models/permisos-catalogos-admin';
 import { PERMISOS_PLANTILLAS } from './models/permisos-plantillas';
+import { PERMISOS_SERIES } from './models/permisos-series';
 
 @Component({ template: '' })
 class Prohibido {}
@@ -18,11 +19,14 @@ class Prohibido {}
 /** `comprobantes-ui` es lazy: no se importa estático ni en la prueba (spec 62). */
 const PERMISOS_FE = { consultar: 'plat.fe.consultar', configurar: 'plat.fe.configurar' };
 
+const RUTA_MFA = '/auth/mfa';
+
 /** La primera carga lazy transforma Material entero; con la máquina ocupada pasa los 5 s por defecto. */
 const ESPERA_PRECARGA_MS = 30_000;
 
 describe('ADMIN_CLIENTE_ROUTES', () => {
   let sesion: DobleSesion;
+  let conMfa: boolean;
 
   beforeAll(
     () =>
@@ -34,6 +38,7 @@ describe('ADMIN_CLIENTE_ROUTES', () => {
         import('./pages/bitacora-lista/bitacora-lista.page'),
         import('./pages/auditoria-lista/auditoria-lista.page'),
         import('./pages/plantillas-lista/plantillas-lista.page'),
+        import('./pages/series-lista/series-lista.page'),
       ]),
     ESPERA_PRECARGA_MS,
   );
@@ -44,11 +49,13 @@ describe('ADMIN_CLIENTE_ROUTES', () => {
         provideRouter([
           { path: 'admin', children: ADMIN_CLIENTE_ROUTES },
           { path: '403', component: Prohibido },
+          { path: RUTA_MFA.slice(1), component: Prohibido },
         ]),
         { provide: SesionService, useValue: sesion },
+        { provide: MfaService, useValue: { tieneNivelMfa: async () => conMfa } },
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: CONFIG_AUTH, useValue: { apiUrl: API_URL, rutas: { prohibido: RUTA_PROHIBIDO } } },
+        { provide: CONFIG_AUTH, useValue: { apiUrl: API_URL, rutas: { prohibido: RUTA_PROHIBIDO, mfa: RUTA_MFA } } },
       ],
     });
     const harness = await RouterTestingHarness.create(url);
@@ -57,6 +64,7 @@ describe('ADMIN_CLIENTE_ROUTES', () => {
 
   beforeEach(() => {
     sesion = new DobleSesion();
+    conMfa = true;
   });
 
   it('/admin/usuarios abre la lista con plat.usuario.invitar', async () => {
@@ -95,6 +103,22 @@ describe('ADMIN_CLIENTE_ROUTES', () => {
     TestBed.resetTestingModule();
     sesion = new DobleSesion().conPermisos(PERMISOS_ADMIN.usuarioInvitar);
     expect((await navegar('/admin/plantillas')).url).toBe(RUTA_PROHIBIDO);
+  });
+
+  it('/admin/series abre con plat.serie.gestionar y aal2, y sin el permiso va a /403 (spec 60)', async () => {
+    sesion.conPermisos(PERMISOS_SERIES.gestionar);
+    expect(await navegar('/admin/series')).toEqual({ url: '/admin/series', titulo: 'Series' });
+
+    TestBed.resetTestingModule();
+    sesion = new DobleSesion().conPermisos(PERMISOS_ADMIN.usuarioInvitar);
+    expect((await navegar('/admin/series')).url).toBe(RUTA_PROHIBIDO);
+  });
+
+  it('/admin/series con sesión aal1 lleva a MFA y vuelve a la lista (spec 60)', async () => {
+    sesion.conPermisos(PERMISOS_SERIES.gestionar);
+    conMfa = false;
+
+    expect((await navegar('/admin/series')).url).toBe(`${RUTA_MFA}?returnUrl=%2Fadmin%2Fseries`);
   });
 
   it('/admin/usuarios sin el permiso va a /403', async () => {

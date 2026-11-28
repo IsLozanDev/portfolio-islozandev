@@ -1,0 +1,83 @@
+<section class="flex flex-col gap-4">
+  <header class="flex flex-col gap-1">
+    <h1 class="m-0 text-2xl font-medium">{{ mensajes.titulo }}</h1>
+    <p class="m-0 max-w-[720px] text-sm text-sobre-superficie-variante">{{ mensajes.subtitulo }}</p>
+  </header>
+
+  <!-- Se recrea al corregir un filtro dependiente: vit-filtros solo lee valorInicial al iniciar. -->
+  @for (version of [versionFiltros()]; track version) {
+    <vit-filtros [definiciones]="definiciones()" [placeholderBusqueda]="mensajes.buscar" [valorInicial]="valorInicialFiltros()" (cambio)="filtrar($event)" />
+  }
+
+  @if (error(); as mensajeError) {
+    <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="api">{{ mensajeError }}</p>
+  }
+
+  @if (tenantSinSeries()) {
+    <vit-estado-vacio icono="format_list_numbered" [titulo]="mensajes.sinSeries" />
+  } @else {
+    <vit-tabla
+      [columnas]="columnas()"
+      [filas]="filasVisibles()"
+      [total]="filas().length"
+      [cargando]="cargando()"
+      [indicePagina]="paginaActual().indice"
+      [tamanoPagina]="paginaActual().tamano"
+      [textoVacio]="mensajes.sinCoincidencias"
+      (pagina)="paginar($event)"
+    >
+      <ng-template vitCeldaTabla="codigo" let-fila>
+        <span class="font-mono font-medium">{{ fila.codigo }}</span>
+      </ng-template>
+      <ng-template vitCeldaTabla="empresa" let-fila>
+        <span class="flex flex-col gap-0.5 leading-[18px]">
+          <span>{{ fila.empresa }}</span>
+          @if (fila.sucursalYUnidad) {
+            <small class="text-xs text-sobre-superficie-variante">{{ fila.sucursalYUnidad }}</small>
+          }
+        </span>
+      </ng-template>
+      <ng-template vitCeldaTabla="siguiente" let-fila>
+        <span class="font-mono text-[13px]">{{ fila.siguiente }}</span>
+      </ng-template>
+      <ng-template vitAccionesFila let-fila>
+        @if (esMovil()) {
+          <button mat-icon-button type="button" [matMenuTriggerFor]="menuFila" [attr.aria-label]="mensajesEstado.acciones + ': ' + fila.codigo" data-accion="menu">
+            <mat-icon aria-hidden="true">more_vert</mat-icon>
+          </button>
+          <mat-menu #menuFila="matMenu" xPosition="before">
+            <button mat-menu-item type="button" (click)="ver(fila)" data-accion="ver">
+              <mat-icon aria-hidden="true">visibility</mat-icon>
+              <span>{{ mensajesEstado.ver }}</span>
+            </button>
+            @if (fila.serie.activa) {
+              <button mat-menu-item class="vit-destructivo" type="button" [disabled]="procesando()" (click)="cambiarEstado(fila)" data-accion="inactivar">
+                <mat-icon aria-hidden="true">block</mat-icon>
+                <span>{{ mensajesEstado.inactivar }}</span>
+              </button>
+            } @else {
+              <button mat-menu-item type="button" [disabled]="procesando()" (click)="cambiarEstado(fila)" data-accion="activar">
+                <mat-icon aria-hidden="true">check_circle</mat-icon>
+                <span>{{ mensajesEstado.activar }}</span>
+              </button>
+            }
+          </mat-menu>
+        } @else {
+          <div class="flex justify-end gap-1">
+            <button mat-button type="button" (click)="ver(fila)" [attr.aria-label]="mensajesEstado.ver + ': ' + fila.codigo" data-accion="ver">
+              <mat-icon aria-hidden="true">visibility</mat-icon>
+              {{ mensajesEstado.ver }}
+            </button>
+            @if (fila.serie.activa) {
+              <button mat-button class="vit-destructivo" type="button" [disabled]="procesando()" (click)="cambiarEstado(fila)" data-accion="inactivar">
+                {{ mensajesEstado.inactivar }}
+              </button>
+            } @else {
+              <button mat-button type="button" [disabled]="procesando()" (click)="cambiarEstado(fila)" data-accion="activar">{{ mensajesEstado.activar }}</button>
+            }
+          </div>
+        }
+      </ng-template>
+    </vit-tabla>
+  }
+</section>
