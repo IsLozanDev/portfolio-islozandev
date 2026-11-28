@@ -121,6 +121,7 @@ const CASOS = [
   { migracion: '02d_not_adjuntos.sql', esquema: 'ntf', prueba: 'tests/02d_not_adjuntos.test.sql' },
   { migracion: '02e_fe_entrega.sql', esquema: 'fe', prueba: 'tests/02e_fe_entrega.test.sql' },
   { migracion: '02f_fe_reintentos.sql', esquema: 'fe', prueba: 'tests/02f_fe_reintentos.test.sql' },
+  { migracion: '02g_not_aviso_envio_por_vencer.sql', esquema: 'ntf', prueba: 'tests/02g_not_aviso_envio_por_vencer.test.sql' },
 ];
 
 // Definiciones de las tablas SUNAT de facturación electrónica que siembra 01f_cat_tablas_fe (6 en total).
@@ -387,15 +388,15 @@ async function inversoEntregaConFilas() {
   }
 }
 
-// La tabla, sus funciones y la función del trigger que agrega 02f_fe_reintentos (4 en total).
-const OBJETOS_REINTENTOS = ['proteger_reintento_envio', 'reintento_envio', 'reintentos_debidos', 'reintentos_por_alertar'];
+// La tabla, sus funciones y la función del trigger que agrega 02f_fe_reintentos (5 en total).
+const OBJETOS_REINTENTOS = ['proteger_reintento_envio', 'reintento_envio', 'reintentos_conteo', 'reintentos_debidos', 'reintentos_por_alertar'];
 const objetosReintentos = async () =>
   (
     await ejecutar(
       urlDb,
       `SELECT table_name::text AS o FROM information_schema.tables WHERE table_schema = 'fe' AND table_name = 'reintento_envio'
        UNION ALL SELECT proname::text FROM pg_proc
-        WHERE proname IN ('proteger_reintento_envio', 'reintentos_debidos', 'reintentos_por_alertar')`,
+        WHERE proname IN ('proteger_reintento_envio', 'reintentos_conteo', 'reintentos_debidos', 'reintentos_por_alertar')`,
     )
   ).rows.map((r) => r.o);
 
@@ -435,6 +436,34 @@ async function inversoReintentosConPendiente() {
        VALUES ('${comprobanteId}', '${tenantId}', 'PENDIENTE', 3, 'ERROR_TECNICO', now(), now() + interval '3 days')`,
     );
     return await c.query(await readFile(rutaDb('rollback/02f_fe_reintentos.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
+
+// La plantilla base que siembra 02g_not_aviso_envio_por_vencer (spec 56).
+const PLANTILLA_ENVIO_POR_VENCER = '56000000-0000-0000-0000-000000000001';
+const plantillaEnvioPorVencer = async () =>
+  (await ejecutar(urlDb, `SELECT codigo FROM ntf.plantilla WHERE tenant_id IS NULL AND codigo = 'CPE_ENVIO_POR_VENCER'`)).rows.map((r) => r.codigo);
+
+// Con una personalización de CPE_ENVIO_POR_VENCER el inverso de 02g se niega; la transacción se revierte.
+async function inversoEnvioPorVencerPersonalizado() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    const tenantId = '56000000-0000-0000-0000-0000000000fa';
+    await c.query(`SELECT set_config('app.tenant_id', '${tenantId}', true)`);
+    await c.query(
+      `INSERT INTO ntf.plantilla (id, tenant_id, codigo, nombre, canal, version, asunto, cuerpo, plantilla_base_id)
+       VALUES (gen_random_uuid(), '${tenantId}', 'CPE_ENVIO_POR_VENCER', 'Aviso de comprobante por vencer', 'CORREO', 1,
+               'Comprobante sin enviar', '<p>Comprobante</p>', '${PLANTILLA_ENVIO_POR_VENCER}')`,
+    );
+    return await c.query(await readFile(rutaDb('rollback/02g_not_aviso_envio_por_vencer.sql'), 'utf8')).then(
       () => null,
       (error) => error.code,
     );
@@ -1446,8 +1475,18 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
+    // El inverso de 02g_not_aviso_envio_por_vencer se niega con personalizaciones; sin ellas borra la plantilla base y
+    // se puede reaplicar. Va primero: es la última migración. Queda revertida hasta reaplicar 02d_not_adjuntos.
+    expect(await plantillaEnvioPorVencer()).toEqual(['CPE_ENVIO_POR_VENCER']);
+    expect(await inversoEnvioPorVencerPersonalizado()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02g_not_aviso_envio_por_vencer.sql'), 'utf8'));
+    expect(await plantillaEnvioPorVencer()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02g_not_aviso_envio_por_vencer.sql'), 'utf8'));
+    expect(await plantillaEnvioPorVencer()).toEqual(['CPE_ENVIO_POR_VENCER']);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02g_not_aviso_envio_por_vencer.sql'), 'utf8'));
+
     // El inverso de 02f_fe_reintentos se niega con reintentos PENDIENTE; sin ellos borra la tabla, sus funciones y su
-    // trigger, y se puede reaplicar. Va primero: es la última migración. Queda revertida hasta reaplicar 02e_fe_entrega.
+    // trigger, y se puede reaplicar. Va después del de 02g. Queda revertida hasta reaplicar 02e_fe_entrega.
     expect((await objetosReintentos()).sort()).toEqual(OBJETOS_REINTENTOS);
     expect(await inversoReintentosConPendiente()).toBe('55006');
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02f_fe_reintentos.sql'), 'utf8'));
@@ -1658,6 +1697,8 @@ describeConDb('db/ y supabase/migrations', () => {
     expect(await objetosPlantillaPersonalizable()).toHaveLength(3);
     await ejecutar(urlDb, await readFile(rutaDb('02d_not_adjuntos.sql'), 'utf8'));
     expect(await objetosAdjuntos()).toHaveLength(3);
+    await ejecutar(urlDb, await readFile(rutaDb('02g_not_aviso_envio_por_vencer.sql'), 'utf8'));
+    expect(await plantillaEnvioPorVencer()).toEqual(['CPE_ENVIO_POR_VENCER']);
 
     // El inverso de 01n_sec se niega con secretos guardados; sin ellos borra sec y se puede reaplicar.
     expect(await inversoSecretosConFilas()).toBe('55006');

@@ -40,4 +40,10 @@ describe('ReintentosEntreTenantsSql (spec 56)', () => {
       [expect.stringContaining('fe.reintentos_por_alertar($1::timestamptz, $2::integer)'), [ahora, 10]],
     ]);
   });
+
+  it('conteo llama a fe.reintentos_conteo y convierte el bigint', async () => {
+    const lector = new ReintentosEntreTenantsSql({ query: (consulta) => Promise.resolve(consulta.includes('fe.reintentos_conteo()') ? [{ pendientes: '140', vencidos: '2' }] : []) });
+
+    expect(await lector.conteo()).toEqual({ pendientes: 140, vencidos: 2 });
+  });
 });

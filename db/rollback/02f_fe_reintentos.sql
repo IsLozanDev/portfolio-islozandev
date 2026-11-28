@@ -11,6 +11,7 @@ BEGIN
 END
 $$;
 
+DROP FUNCTION fe.reintentos_conteo();
 DROP FUNCTION fe.reintentos_por_alertar(timestamptz, integer);
 DROP FUNCTION fe.reintentos_debidos(timestamptz, integer);
 DROP TABLE fe.reintento_envio;

@@ -16,6 +16,7 @@ GRANT USAGE ON SCHEMA fe TO fe_reintentos_test_app, fe_reintentos_test_sin_permi
 GRANT SELECT, INSERT, UPDATE ON fe.reintento_envio TO fe_reintentos_test_app;
 GRANT EXECUTE ON FUNCTION fe.reintentos_debidos(timestamptz, integer) TO fe_reintentos_test_app;
 GRANT EXECUTE ON FUNCTION fe.reintentos_por_alertar(timestamptz, integer) TO fe_reintentos_test_app;
+GRANT EXECUTE ON FUNCTION fe.reintentos_conteo() TO fe_reintentos_test_app;
 
 CREATE SCHEMA fe_reintentos_test;
 CREATE FUNCTION fe_reintentos_test.debe_fallar(sentencia text, esperado text, caso text) RETURNS void
@@ -160,6 +161,22 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- El conteo cruza tenants: 2 PENDIENTE de A y 1 de B; ninguno vencido hasta marcar uno.
+DO $$ BEGIN
+  IF (SELECT row(pendientes, vencidos)::text FROM fe.reintentos_conteo()) <> '(3,0)' THEN
+    RAISE EXCEPTION 'reintentos_conteo debía contar 3 PENDIENTE y 0 vencidos de A y B, sin el RESUELTO';
+  END IF;
+END $$;
+SELECT set_config('app.tenant_id', '56000000-0000-0000-0000-00000000000b', false);
+UPDATE fe.reintento_envio SET vencido = true, version = version + 1, modificado_en = now()
+ WHERE comprobante_id = '56000000-0000-0000-0000-0000000c0b01';
+SELECT set_config('app.tenant_id', '', false);
+DO $$ BEGIN
+  IF (SELECT row(pendientes, vencidos)::text FROM fe.reintentos_conteo()) <> '(3,1)' THEN
+    RAISE EXCEPTION 'reintentos_conteo debía contar el vencido de B';
+  END IF;
+END $$;
+
 -- Una alerta marcada ya no se devuelve.
 SELECT set_config('app.tenant_id', '56000000-0000-0000-0000-00000000000a', false);
 UPDATE fe.reintento_envio SET alertado_en = now(), version = version + 1, modificado_en = now()
@@ -174,6 +191,7 @@ END $$;
 SET ROLE fe_reintentos_test_sin_permiso;
 SELECT fe_reintentos_test.debe_fallar($$SELECT * FROM fe.reintentos_debidos(now(), 10)$$, '42501', 'reintentos_debidos sin EXECUTE');
 SELECT fe_reintentos_test.debe_fallar($$SELECT * FROM fe.reintentos_por_alertar(now(), 10)$$, '42501', 'reintentos_por_alertar sin EXECUTE');
+SELECT fe_reintentos_test.debe_fallar($$SELECT * FROM fe.reintentos_conteo()$$, '42501', 'reintentos_conteo sin EXECUTE');
 SELECT fe_reintentos_test.debe_fallar($$SELECT 1 FROM fe.reintento_envio$$, '42501', 'lectura de reintento_envio sin privilegio');
 
 RESET ROLE;
@@ -185,7 +203,8 @@ BEGIN
   FOREACH rol IN ARRAY ARRAY['anon', 'authenticated'] LOOP
     CONTINUE WHEN NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = rol);
     IF has_function_privilege(rol, 'fe.reintentos_debidos(timestamptz, integer)', 'EXECUTE')
-       OR has_function_privilege(rol, 'fe.reintentos_por_alertar(timestamptz, integer)', 'EXECUTE') THEN
+       OR has_function_privilege(rol, 'fe.reintentos_por_alertar(timestamptz, integer)', 'EXECUTE')
+       OR has_function_privilege(rol, 'fe.reintentos_conteo()', 'EXECUTE') THEN
       RAISE EXCEPTION '% no debía ejecutar las funciones de reintentos', rol;
     END IF;
     IF has_table_privilege(rol, 'fe.reintento_envio', 'SELECT') OR has_table_privilege(rol, 'fe.reintento_envio', 'INSERT')

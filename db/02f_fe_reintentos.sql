@@ -59,6 +59,7 @@ CREATE POLICY reintento_envio_update ON fe.reintento_envio FOR UPDATE
 -- ---------------------------------------------------------------------
 -- 3. Barrido entre tenants: los debidos y los que llegan a 24 h del plazo sin alerta. Devuelven solo
 --    (comprobante_id, tenant_id, intentos); el worker relee cada fila con el contexto del tenant y la RLS.
+--    fe.reintentos_conteo solo cuenta, para las métricas.
 --    Dueño org_lector, como ntf.programaciones_atrasadas (01t).
 -- ---------------------------------------------------------------------
 GRANT SELECT ON fe.reintento_envio TO org_lector;
@@ -88,10 +89,21 @@ LANGUAGE sql STABLE STRICT SECURITY DEFINER SET search_path = fe, pg_temp AS $$
    LIMIT p_limite;
 $$;
 
+-- Para los gauges fe.reintentos.pendientes y fe.reintentos.vencidos: solo cuentas, sin ids ni tenants.
+CREATE FUNCTION fe.reintentos_conteo()
+RETURNS TABLE (pendientes bigint, vencidos bigint)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = fe, pg_temp AS $$
+  SELECT count(*), count(*) FILTER (WHERE r.vencido)
+    FROM fe.reintento_envio r
+   WHERE r.estado = 'PENDIENTE';
+$$;
+
 ALTER FUNCTION fe.reintentos_debidos(timestamptz, integer) OWNER TO org_lector;
 ALTER FUNCTION fe.reintentos_por_alertar(timestamptz, integer) OWNER TO org_lector;
+ALTER FUNCTION fe.reintentos_conteo() OWNER TO org_lector;
 REVOKE EXECUTE ON FUNCTION fe.reintentos_debidos(timestamptz, integer) FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION fe.reintentos_por_alertar(timestamptz, integer) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION fe.reintentos_conteo() FROM PUBLIC;
 
 -- ---------------------------------------------------------------------
 -- 4. Privilegios: el rol de la aplicación es el que corre la migración (en dev, postgres).
@@ -105,6 +117,7 @@ BEGIN
   EXECUTE format('REVOKE DELETE, TRUNCATE ON fe.reintento_envio FROM %I', current_user);
   EXECUTE format('GRANT EXECUTE ON FUNCTION fe.reintentos_debidos(timestamptz, integer) TO %I', current_user);
   EXECUTE format('GRANT EXECUTE ON FUNCTION fe.reintentos_por_alertar(timestamptz, integer) TO %I', current_user);
+  EXECUTE format('GRANT EXECUTE ON FUNCTION fe.reintentos_conteo() TO %I', current_user);
 END
 $$;
 
@@ -117,6 +130,7 @@ BEGIN
     REVOKE ALL ON FUNCTION fe.proteger_reintento_envio() FROM anon, authenticated;
     REVOKE ALL ON FUNCTION fe.reintentos_debidos(timestamptz, integer) FROM anon, authenticated;
     REVOKE ALL ON FUNCTION fe.reintentos_por_alertar(timestamptz, integer) FROM anon, authenticated;
+    REVOKE ALL ON FUNCTION fe.reintentos_conteo() FROM anon, authenticated;
   END IF;
 END
 $$;

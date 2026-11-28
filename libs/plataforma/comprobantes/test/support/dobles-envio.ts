@@ -2,6 +2,10 @@ import type { DependenciasEnvio } from '../../src/application/enviar-comprobante
 import type { ArchivosCpe } from '../../src/application/ports/archivos-cpe.js';
 import type { CredencialesPse, PseOsePort } from '../../src/application/ports/pse-ose.port.js';
 import type { RepositorioEnvios } from '../../src/application/ports/repositorio-envios.js';
+import type { ReintentoDebido, RepositorioReintentos } from '../../src/application/ports/repositorio-reintentos.js';
+import { ConflictError } from '@vitrina/plataforma/kernel';
+import { inicioAlerta, PLAZO_ENVIO_DIAS_POR_DEFECTO } from '../../src/domain/reintento/plazo-envio.js';
+import { ReintentoEnvio, type ReintentoEnvioProps } from '../../src/domain/reintento/reintento-envio.js';
 import type { DocumentoElectronico } from '../../src/domain/documento-electronico.js';
 import { Emisor } from '../../src/domain/emisor.js';
 import type { EstadoEmisor } from '../../src/domain/estado-emisor.js';
@@ -46,6 +50,63 @@ export class EnviosMemoria implements RepositorioEnvios {
   }
 }
 
+/** fe.reintento_envio en memoria, con el bloqueo optimista y las funciones entre tenants. */
+export class ReintentosMemoria implements RepositorioReintentos {
+  filas = new Map<string, ReintentoEnvioProps>();
+
+  constructor(private readonly contexto: { current(): { tenantId: string } }) {}
+
+  porComprobante(comprobanteId: string): Promise<ReintentoEnvio | null> {
+    const fila = this.filas.get(comprobanteId);
+    const delTenant = fila && fila.tenantId === this.contexto.current().tenantId;
+    return Promise.resolve(delTenant ? ReintentoEnvio.reconstituir({ ...fila }) : null);
+  }
+
+  guardar(reintento: ReintentoEnvio, versionLeida: number | null): Promise<void> {
+    const actual = this.filas.get(reintento.datos.comprobanteId);
+    const coincide = versionLeida === null ? actual === undefined : actual?.version === versionLeida;
+    if (!coincide) return Promise.reject(new ConflictError('reintento cambiado'));
+    this.filas.set(reintento.datos.comprobanteId, { ...reintento.datos });
+    return Promise.resolve();
+  }
+
+  debidos(ahora: Date, limite: number): Promise<ReintentoDebido[]> {
+    return this.leer((fila) => fila.proximoIntentoEn <= ahora, (fila) => fila.proximoIntentoEn, limite);
+  }
+
+  porAlertar(ahora: Date, limite: number): Promise<ReintentoDebido[]> {
+    return this.leer((fila) => fila.alertadoEn === null && inicioAlerta(fila.venceEnvioEn) <= ahora, (fila) => fila.venceEnvioEn, limite);
+  }
+
+  instantanea(): () => void {
+    const antes = new Map([...this.filas].map(([id, fila]) => [id, { ...fila }]));
+    return () => (this.filas = antes);
+  }
+
+  de(comprobanteId: string): ReintentoEnvioProps | undefined {
+    return this.filas.get(comprobanteId);
+  }
+
+  private leer(cumple: (fila: ReintentoEnvioProps) => boolean, orden: (fila: ReintentoEnvioProps) => Date, limite: number): Promise<ReintentoDebido[]> {
+    const filas = [...this.filas.values()]
+      .filter((fila) => fila.estado === 'PENDIENTE' && cumple(fila))
+      .sort((una, otra) => orden(una).getTime() - orden(otra).getTime())
+      .slice(0, limite);
+    return Promise.resolve(filas.map(({ comprobanteId, tenantId, intentos }) => ({ comprobanteId, tenantId, intentos })));
+  }
+}
+
+/** `plat.fe.plazo_envio_dias` por empresa; sin valor, el del manifiesto. */
+export class PlazoEnvioMemoria {
+  readonly porEmpresa = new Map<string, number>();
+  readonly consultas: string[] = [];
+
+  dias(empresaId: string): Promise<number> {
+    this.consultas.push(empresaId);
+    return Promise.resolve(this.porEmpresa.get(empresaId) ?? PLAZO_ENVIO_DIAS_POR_DEFECTO);
+  }
+}
+
 interface ArchivoGuardadoEnMemoria {
   archivoId: string;
   comprobanteId: string;
@@ -86,7 +147,7 @@ export class PseEspia implements PseOsePort {
 }
 
 export interface Registro {
-  nivel: 'informar' | 'avisar';
+  nivel: 'informar' | 'avisar' | 'alertar';
   mensaje: string;
   datos: Record<string, unknown>;
 }
@@ -95,9 +156,12 @@ export interface DoblesEnvio extends DependenciasEnvio {
   emision: DoblesEmision;
   unidadDeTrabajo: Dobles['unidadDeTrabajo'];
   contexto: Dobles['contexto'];
+  reloj: Dobles['reloj'];
   publicador: Dobles['publicador'];
   envios: EnviosMemoria;
   archivos: ArchivosCpeMemoria;
+  reintentos: ReintentosMemoria;
+  plazo: PlazoEnvioMemoria;
   pse: PseEspia;
   registros: Registro[];
   /** Deja al emisor con otro proveedor o estado; la credencial sigue en la bóveda. */
@@ -120,7 +184,8 @@ export async function crearDoblesEnvio(): Promise<DoblesEnvio> {
   const archivos = new ArchivosCpeMemoria();
   const pse = new PseEspia();
   const registros: Registro[] = [];
-  base.unidadDeTrabajo.participar(envios);
+  const reintentos = new ReintentosMemoria(base.contexto);
+  base.unidadDeTrabajo.participar(envios, reintentos);
   const secretoCredencialId = await base.boveda.guardar('fe.credencial', new TextEncoder().encode(TOKEN_ACEPTA));
 
   const configurarEmisor = async ({ proveedor = SIMULADO, estado = 'VERIFICADO', token }: { proveedor?: string; estado?: EstadoEmisor; token?: string }) => {
@@ -151,8 +216,11 @@ export async function crearDoblesEnvio(): Promise<DoblesEnvio> {
     boveda: base.boveda,
     resolutor: new ResolutorPseMapa({ [SIMULADO]: pse, [NUBEFACT]: pse }),
     archivos,
+    reintentos,
+    plazo: new PlazoEnvioMemoria(),
     informar: (mensaje, datos) => registros.push({ nivel: 'informar', mensaje, datos }),
     avisar: (mensaje, datos) => registros.push({ nivel: 'avisar', mensaje, datos }),
+    alertar: (mensaje, datos) => registros.push({ nivel: 'alertar', mensaje, datos }),
     pse,
     registros,
     configurarEmisor,

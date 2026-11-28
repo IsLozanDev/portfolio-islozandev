@@ -14,7 +14,13 @@ export {
   type TotalesEmitidos,
 } from './application/ports/comprobante.port.js';
 export type { EstadoComprobante, FormaPago, ModoEnvio, Moneda, TipoComprobante, TipoEmision } from './domain/comprobante/tipo-comprobante.js';
-export type { ComprobanteAceptadoEvento, ComprobanteEmitidoEvento, ComprobanteRechazadoEvento, NotaEmitidaEvento } from './domain/eventos-fe.js';
+export type {
+  ComprobanteAceptadoEvento,
+  ComprobanteEmitidoEvento,
+  ComprobanteRechazadoEvento,
+  EnvioPorVencerEvento,
+  NotaEmitidaEvento,
+} from './domain/eventos-fe.js';
 export {
   ComprobantesModule,
   type ComprobantesEnviosOpciones,
@@ -27,6 +33,9 @@ export { EjecutarPruebaEmisor, ErrorTecnicoPseError } from './application/ejecut
 export type { IntentoPrueba, TrabajoPruebaFe } from './application/ports/cola-pruebas-fe.js';
 export { INTENTOS_PRUEBA_FE, NOMBRE_COLA_PRUEBAS_FE } from './infrastructure/bullmq/cola-pruebas.js';
 export { EnviarComprobante } from './application/enviar-comprobante.js';
+export { BarrerReintentosEnvio, type ResultadoBarridoReintentos } from './application/barrer-reintentos-envio.js';
+export { GAUGES_REINTENTOS, registrarMetricasReintentos } from './infrastructure/metricas-reintentos.js';
+export { ReintentosEntreTenantsSql } from './infrastructure/typeorm/reintentos-entre-tenants.sql.js';
 export type { IntentoTrabajoEnvio, TrabajoEnvioFe } from './application/ports/cola-envios-fe.js';
 export { INTENTOS_ENVIO_FE, NOMBRE_COLA_ENVIOS_FE } from './infrastructure/bullmq/cola-envios.js';
 export { camposEntornoFe, type EntornoFe } from './interface/entorno-fe.js';

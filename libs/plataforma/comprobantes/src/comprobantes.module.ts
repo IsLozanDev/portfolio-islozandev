@@ -4,7 +4,16 @@ import { AUDITORIA, type AuditoriaPort } from '@vitrina/plataforma/auditoria';
 import { CATALOGO_PORT, type CatalogoPort } from '@vitrina/plataforma/catalogos';
 import { NOTIFICACION_PORT, type NotificacionPort } from '@vitrina/plataforma/notificaciones';
 import type { Clock, EventPublisher, IdGenerator, TenantContext } from '@vitrina/plataforma/kernel';
-import { CLOCK, EVENT_PUBLISHER, ID_GENERATOR, TENANT_CONTEXT, TypeOrmUnitOfWork } from '@vitrina/plataforma/kernel-infra';
+import {
+  CLOCK,
+  EVENT_PUBLISHER,
+  ID_GENERATOR,
+  REPORTADOR_ERRORES,
+  REPORTADOR_SIN_ENVIO,
+  TENANT_CONTEXT,
+  TypeOrmUnitOfWork,
+  type ReportadorErrores,
+} from '@vitrina/plataforma/kernel-infra';
 import { CORRELATIVO_PORT, SERIES_ACTIVAS_PORT, type CorrelativoPort, type SeriesActivasPort } from '@vitrina/plataforma/correlativos';
 import { ConsultarEmpresa, ConsultarSucursal, ListarEmpresas, ListarSucursales, PADRON_RUC, type PadronRucPort } from '@vitrina/plataforma/org';
 import { PARAMETRO_PORT, type ParametroPort } from '@vitrina/plataforma/parametros';
@@ -43,6 +52,10 @@ import { PadronAdquirenteOrg } from './infrastructure/org/padron-adquirente.org.
 import { EstablecimientoPrincipalOrg } from './infrastructure/org/establecimiento-principal.org.js';
 import { SucursalesEmisorasOrg } from './infrastructure/org/sucursales-emisoras.org.js';
 import { DiasAvisoParametros } from './infrastructure/parametros/dias-aviso.parametros.js';
+import { PlazoEnvioParametros } from './infrastructure/parametros/plazo-envio.parametros.js';
+import { BarrerReintentosEnvio } from './application/barrer-reintentos-envio.js';
+import { ReintentosEntreTenantsSql } from './infrastructure/typeorm/reintentos-entre-tenants.sql.js';
+import { RepositorioReintentosTypeOrm } from './infrastructure/typeorm/reintentos.repositorio.js';
 import { UmbralBoletaParametros } from './infrastructure/parametros/umbral-boleta.parametros.js';
 import { CircuitBreaker } from './infrastructure/pse/circuit-breaker.js';
 import { PseNubefact } from './infrastructure/pse/nubefact/pse.nubefact.js';
@@ -100,12 +113,22 @@ export interface ComprobantesEnviosOpciones {
   /** Cola `fe-envios`. */
   redisUrl: string;
   entorno: EntornoFe;
+  /** Para leer el calendario de reintentos de todos los tenants (spec 56), fuera de toda transacción. */
+  dataSource: EjecutorSql;
   /**
    * Módulos que exportan ConsultarEmpresa, ListarEmpresas y ConsultarSucursal (OrgModule), CATALOGO_PORT (CatalogosModule),
-   * BOVEDA_SECRETOS (SecretosModule), ARCHIVO_SISTEMA_PORT (ArchivosModule.registrarWorker) y NOTIFICACION_PORT
-   * (NotificacionesModule.registerWorker, spec 59).
+   * BOVEDA_SECRETOS (SecretosModule), ARCHIVO_SISTEMA_PORT (ArchivosModule.registrarWorker), NOTIFICACION_PORT
+   * (NotificacionesModule.registerWorker, spec 59) y PARAMETRO_PORT (ParametrosModule, spec 56).
    */
   imports: ModuleMetadata['imports'];
+}
+
+/** Spec 56: log de error y Sentry con el evento como mensaje; los datos ya vienen sin adquirente (TR-RNF-026). */
+function alertaCritica(logger: Logger, reportador: ReportadorErrores): Registrar {
+  return (mensaje, datos) => {
+    logger.error({ evento: mensaje, ...datos });
+    reportador.reportar(new Error(mensaje), Object.fromEntries(Object.entries(datos).map(([clave, valor]) => [clave, String(valor)])));
+  };
 }
 
 /** Los casos de uso del emisor reciben las mismas dependencias. */
@@ -459,7 +482,7 @@ export class ComprobantesModule {
    * `cpe.aceptado` (spec 59), que entrega el comprobante al adquirente por NOTIFICACION_PORT con el PDF A4, que asegura
    * aquí mismo, y el XML adjuntos.
    */
-  static registerEnvios({ redisUrl, entorno, imports }: ComprobantesEnviosOpciones): DynamicModule {
+  static registerEnvios({ redisUrl, entorno, dataSource, imports }: ComprobantesEnviosOpciones): DynamicModule {
     const logger = new Logger(CONTEXTO_LOG);
     const reglas = reglasEntornoFe(entorno);
     const informar: Registrar = (mensaje, datos) => logger.log({ evento: mensaje, ...datos });
@@ -482,6 +505,29 @@ export class ComprobantesModule {
         proveedorObtenerRepresentacion(avisar, null),
         proveedorEntregarComprobante({ informar, avisar }),
         {
+          provide: BarrerReintentosEnvio,
+          useFactory: (
+            abierta: ColaEnviosFeAbierta,
+            unidadDeTrabajo: TypeOrmUnitOfWork,
+            contexto: TenantContext,
+            reloj: Clock,
+            publicador: EventPublisher,
+            reportador: ReportadorErrores = REPORTADOR_SIN_ENVIO,
+          ) =>
+            new BarrerReintentosEnvio({
+              unidadDeTrabajo,
+              contexto,
+              reloj,
+              publicador,
+              reintentos: new RepositorioReintentosTypeOrm(unidadDeTrabajo, contexto, new ReintentosEntreTenantsSql(dataSource)),
+              comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto),
+              cola: abierta.cola,
+              avisar,
+              alertar: alertaCritica(logger, reportador),
+            }),
+          inject: [COLA_ENVIOS_ABIERTA, TypeOrmUnitOfWork, TENANT_CONTEXT, CLOCK, EVENT_PUBLISHER, { token: REPORTADOR_ERRORES, optional: true }],
+        },
+        {
           provide: EntregasFeConsumidor,
           useFactory: (entregar: EntregarComprobante) => new EntregasFeConsumidor(entregar),
           inject: [EntregarComprobante],
@@ -500,6 +546,8 @@ export class ComprobantesModule {
             consultarSucursal: ConsultarSucursal,
             archivos: ArchivoSistemaPort,
             listarEmpresas: ListarEmpresas,
+            parametros: ParametroPort,
+            reportador: ReportadorErrores = REPORTADOR_SIN_ENVIO,
           ) => {
             const proveedores = new ProveedoresFeCatalogo(catalogo);
             return new EnviarComprobante({
@@ -518,8 +566,11 @@ export class ComprobantesModule {
               boveda,
               resolutor: new ResolutorPseMapa(adaptadoresPse(reglas, reloj, proveedores, informar)),
               archivos: new ArchivosCpeArc(archivos, avisar),
+              reintentos: new RepositorioReintentosTypeOrm(unidadDeTrabajo, contexto, new ReintentosEntreTenantsSql(dataSource)),
+              plazo: new PlazoEnvioParametros(parametros),
               informar,
               avisar,
+              alertar: alertaCritica(logger, reportador),
             });
           },
           inject: [
@@ -534,10 +585,12 @@ export class ComprobantesModule {
             ConsultarSucursal,
             ARCHIVO_SISTEMA_PORT,
             ListarEmpresas,
+            PARAMETRO_PORT,
+            { token: REPORTADOR_ERRORES, optional: true },
           ],
         },
       ],
-      exports: [EnviarComprobante],
+      exports: [EnviarComprobante, BarrerReintentosEnvio],
     };
   }
 }

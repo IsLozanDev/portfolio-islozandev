@@ -10,7 +10,7 @@ import {
   EVENTO_ARCHIVO_NO_GUARDADO,
   INTENTOS_SUBIDA_ARC,
 } from '../src/infrastructure/arc/archivos-cpe.arc.js';
-import { ColaEnviosFeBullmq, INTENTOS_ENVIO_FE, NOMBRE_COLA_ENVIOS_FE } from '../src/infrastructure/bullmq/cola-envios.js';
+import { ColaEnviosFeBullmq, INTENTOS_ENVIO_FE, INTENTOS_TRABAJO_CALENDARIO, NOMBRE_COLA_ENVIOS_FE } from '../src/infrastructure/bullmq/cola-envios.js';
 
 const COMPROBANTE = '0193f3a0-0000-7000-8000-0000000000c1';
 const EMISOR = { ruc: '20601234561', razonSocial: 'X SAC', nombreComercial: null, domicilioFiscal: 'AV. 1', ubigeo: '150122', codigoEstablecimiento: '0000' };
@@ -72,6 +72,22 @@ describe('ArchivosCpeArc (XML y CDR en TR-ARC)', () => {
 });
 
 describe('Cola fe-envios y encolado de cpe.emitido', () => {
+  it('spec 56: un reintento del calendario va con jobId por intento, un solo intento, sin backoff y con origen CALENDARIO', async () => {
+    const agregados: [string, TrabajoEnvioFe, object][] = [];
+    const cola = new ColaEnviosFeBullmq({ add: (nombre, trabajo, opciones) => Promise.resolve(agregados.push([nombre, trabajo, opciones])) });
+
+    await cola.encolarDelCalendario({ tenantId: 'tenant-a', comprobanteId: COMPROBANTE, intentos: 4 });
+
+    expect(INTENTOS_TRABAJO_CALENDARIO).toBe(1);
+    expect(agregados).toEqual([
+      [
+        'enviar',
+        { tenantId: 'tenant-a', comprobanteId: COMPROBANTE, origen: 'CALENDARIO' },
+        { jobId: `${COMPROBANTE}-r4`, attempts: 1, removeOnComplete: true, removeOnFail: true },
+      ],
+    ]);
+  });
+
   it('encola con jobId = comprobanteId, 3 intentos y backoff exponencial desde 5 s', async () => {
     const agregados: [string, TrabajoEnvioFe, object][] = [];
     const cola = new ColaEnviosFeBullmq({ add: (nombre, trabajo, opciones) => Promise.resolve(agregados.push([nombre, trabajo, opciones])) });

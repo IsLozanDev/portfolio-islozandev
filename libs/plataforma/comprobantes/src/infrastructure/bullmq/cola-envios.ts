@@ -1,6 +1,6 @@
 import { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
-import type { ColaEnviosFe, TrabajoEnvioFe } from '../../application/ports/cola-envios-fe.js';
+import { ORIGEN_CALENDARIO, type ColaEnviosFe, type TrabajoCalendarioFe, type TrabajoEnvioFe } from '../../application/ports/cola-envios-fe.js';
 
 export const NOMBRE_COLA_ENVIOS_FE = 'fe-envios';
 export const EVENTO_ERROR_COLA_ENVIOS_FE = 'fe.envios.cola_error';
@@ -8,6 +8,8 @@ const NOMBRE_TRABAJO_ENVIO = 'enviar';
 /** Un ERROR_TECNICO se reintenta; agotados, el comprobante queda PENDIENTE_ENVIO para el spec 56. */
 export const INTENTOS_ENVIO_FE = 3;
 const ESPERA_PRIMER_REINTENTO_MS = 5_000;
+/** Spec 56: el calendario reemplaza al backoff; si no, BullMQ sumaría sus esperas a las del calendario. */
+export const INTENTOS_TRABAJO_CALENDARIO = 1;
 
 /** Lo único que usa de la cola de BullMQ; las pruebas lo doblan. */
 export interface ColaBullmqEnvios {
@@ -23,6 +25,16 @@ export class ColaEnviosFeBullmq implements ColaEnviosFe {
       jobId: trabajo.comprobanteId,
       attempts: INTENTOS_ENVIO_FE,
       backoff: { type: 'exponential', delay: ESPERA_PRIMER_REINTENTO_MS },
+      removeOnComplete: true,
+      removeOnFail: true,
+    });
+  }
+
+  async encolarDelCalendario({ tenantId, comprobanteId, intentos }: TrabajoCalendarioFe): Promise<void> {
+    const trabajo: TrabajoEnvioFe = { tenantId, comprobanteId, origen: ORIGEN_CALENDARIO };
+    await this.cola.add(NOMBRE_TRABAJO_ENVIO, trabajo, {
+      jobId: `${comprobanteId}-r${intentos}`,
+      attempts: INTENTOS_TRABAJO_CALENDARIO,
       removeOnComplete: true,
       removeOnFail: true,
     });

@@ -2,6 +2,8 @@ import {
   CODIGOS_AVISO,
   fechaDeCalendarioDiaMesAnio,
   instanteDiaMesAnio,
+  instanteDiaMesAnioHora,
+  variablesEnvioPorVencer,
   variablesIntegridadRota,
   variablesSoporteSolicitado,
   variablesSuscripcionPorVencer,
@@ -75,10 +77,43 @@ describe('claveDeAviso (TR-RNF-008)', () => {
   });
 });
 
+describe('cpe.envio_por_vencer (spec 56)', () => {
+  const carga = {
+    comprobante_id: '0193f3a0-0000-7000-8000-0000000000c1',
+    tipo: '01',
+    serie: 'F001',
+    numero: 100,
+    fecha_emision: '2026-11-25',
+    vence_envio_en: '2026-11-29T04:59:59.999Z',
+    intentos: 12,
+    ultimo_resultado: 'ERROR_TECNICO',
+  };
+
+  it('tenant, tipo con su nombre, serie-número de 8 dígitos, fechas en Lima e intentos', () => {
+    expect(variablesEnvioPorVencer(carga, 'Sabor', ZONA_LIMA)).toEqual({
+      tenant: 'Sabor',
+      tipo: 'Factura electrónica',
+      serie_numero: 'F001-00000100',
+      fecha_emision: '25/11/2026',
+      vence_envio_en: '28/11/2026 23:59',
+      intentos: 12,
+    });
+  });
+
+  it('cada tipo del cat. 01 tiene su nombre; uno desconocido llega con su código', () => {
+    const nombres = ['01', '03', '07', '08', '99'].map((tipo) => variablesEnvioPorVencer({ ...carga, tipo }, 'Sabor', ZONA_LIMA).tipo);
+    expect(nombres).toEqual(['Factura electrónica', 'Boleta de venta electrónica', 'Nota de crédito electrónica', 'Nota de débito electrónica', '99']);
+  });
+
+  it('un instante que no es fecha llega sin cambios', () => {
+    expect(instanteDiaMesAnioHora('mañana', ZONA_LIMA)).toBe('mañana');
+  });
+});
+
 describe('semilla 01s_not_avisos_plataforma', () => {
   const saneador = new SaneadorHtmlSanitize();
 
-  it('trae las cuatro bases; sus cuerpos pasan el saneador sin cambios y se renderizan con las variables de su carga', async () => {
+  it('trae las bases de los avisos (las cuatro de 01s y la de FE de 02g); sus cuerpos pasan el saneador sin cambios y se renderizan con las variables de su carga', async () => {
     const plantillas = await plantillasDeLaSemilla();
     expect(plantillas.map((plantilla) => plantilla.codigo).sort()).toEqual(Object.values(CODIGOS_AVISO).sort());
     const variablesPorCodigo = {
@@ -86,6 +121,20 @@ describe('semilla 01s_not_avisos_plataforma', () => {
       [CODIGOS_AVISO.tenantSuspendido]: variablesTenantSuspendido({ estado_anterior: 'ACTIVO', motivo: 'Gracia', fecha_efectiva: '2026-11-24T15:00:00Z' }, 'Sabor', ZONA_LIMA),
       [CODIGOS_AVISO.soporteSolicitado]: variablesSoporteSolicitado({ ticket: 'SOP-1', modo: 'LECTURA', horas_solicitadas: 2 }, 'Sabor'),
       [CODIGOS_AVISO.integridadRota]: variablesIntegridadRota({ numero_roto: '7', motivo: 'HASH', modo: 'COMPLETA' }, TENANT),
+      [CODIGOS_AVISO.cpeEnvioPorVencer]: variablesEnvioPorVencer(
+        {
+          comprobante_id: EVENTO,
+          tipo: '03',
+          serie: 'B001',
+          numero: 7,
+          fecha_emision: '2026-11-25',
+          vence_envio_en: '2026-11-29T04:59:59.999Z',
+          intentos: 3,
+          ultimo_resultado: 'CREDENCIAL_INVALIDA',
+        },
+        'Sabor',
+        ZONA_LIMA,
+      ),
     };
     for (const plantilla of plantillas) {
       expect(saneador.sanear(plantilla.cuerpo)).toBe(plantilla.cuerpo);
