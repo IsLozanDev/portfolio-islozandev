@@ -1,6 +1,6 @@
 # SPEC 59 — Facturación electrónica: entrega del comprobante aceptado por correo con el PDF y el XML adjuntos
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 42, SPEC 46, SPEC 52, SPEC 53
 > **Date:** 2026-11-28
 > **Objective:** Agregar a `libs/plataforma/comprobantes` un consumidor de `cpe.aceptado` y el endpoint `POST /v1/fe/comprobantes/{id}/entrega`, que mandan al adquirente un correo TRANSACCIONAL con la plantilla base `CPE_EMITIDO` y el PDF A4 y el XML firmado adjuntos, que TR-NOT lee de TR-ARC al enviar (TR-RF-062, parte de correo).

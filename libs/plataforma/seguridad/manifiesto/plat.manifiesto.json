@@ -1,7 +1,7 @@
 {
   "producto_codigo": "PLAT",
   "nombre": "Plataforma",
-  "version": "1.34.0",
+  "version": "1.35.0",
   "modulos": [
     { "codigo": "seguridad", "nombre": "Seguridad", "orden": 1 },
     { "codigo": "configuracion", "nombre": "Configuración", "orden": 2 },
@@ -193,6 +193,14 @@
       "valor_defecto": 700.00,
       "alcance_maximo": "EMPRESA",
       "esquema": { "type": "number", "minimum": 0 }
+    },
+    {
+      "codigo": "plat.fe.plazo_envio_dias",
+      "descripcion": "Días desde la emisión para enviar el comprobante a SUNAT; se alerta 24 h antes (TR-RF-060). Verificar contra la norma vigente",
+      "tipo": "NUMERO",
+      "valor_defecto": 3,
+      "alcance_maximo": "EMPRESA",
+      "esquema": { "type": "integer", "minimum": 1, "maximum": 30 }
     }
   ],
   "indicadores": [],

@@ -2,10 +2,12 @@ import type { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-in
 import { CODIGO_SUNAT_POR_TIPO, ESTADOS_COMPROBANTE, MONEDAS } from '../domain/comprobante/tipo-comprobante.js';
 import { AMBIENTES_EMISOR } from '../domain/estado-emisor.js';
 import { EVENTOS_FE, VERSION_ESQUEMA_FE } from '../domain/eventos-fe.js';
+import { RESULTADOS_REINTENTABLES } from '../domain/reintento/calendario-reintentos.js';
 
 // Ajv en modo estricto: sin `format` ni uniones de tipos en `type` (mismo criterio que cfg, org, seg, idn, per y arc).
 const uuid = { type: 'string', pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' };
 const ruc = { type: 'string', pattern: '^(10|15|17|20)[0-9]{9}$' };
+const fecha = { type: 'string', pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' };
 const instante = { type: 'string', pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3})?Z$' };
 const codigoProveedor = { type: 'string', minLength: 1, maxLength: 40 };
 const nulo = { type: 'null' };
@@ -54,6 +56,21 @@ function cargaNota(): Record<string, object> {
   };
 }
 
+/** El comprobante pendiente a 24 h del plazo (spec 56). */
+function cargaEnvioPorVencer(): Record<string, object> {
+  const { comprobante_id, tipo, serie, numero } = cargaComprobante();
+  return {
+    comprobante_id,
+    tipo,
+    serie,
+    numero,
+    fecha_emision: fecha,
+    vence_envio_en: instante,
+    intentos: { type: 'integer', minimum: 1 },
+    ultimo_resultado: { type: 'string', enum: [...RESULTADOS_REINTENTABLES] },
+  };
+}
+
 const objeto = (properties: Record<string, object>) => ({
   type: 'object',
   properties,
@@ -96,6 +113,8 @@ export const ESQUEMAS_FE: Readonly<Record<string, object>> = {
   }),
   // Spec 54: sin campos del adquirente; `tipo` es el de la nota y `tipo_nota`, su código del cat. 09 o 10.
   [EVENTOS_FE.notaEmitida]: objeto(cargaNota()),
+  // Spec 56: sin campos del adquirente; NOT arma el correo solo con esto.
+  [EVENTOS_FE.envioPorVencer]: objeto(cargaEnvioPorVencer()),
 };
 
 export function registrarEsquemasFe(validador: Pick<InMemoryEventSchemaValidator, 'register'>): void {

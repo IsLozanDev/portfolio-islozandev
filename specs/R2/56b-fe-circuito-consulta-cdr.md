@@ -1,6 +1,6 @@
 # SPEC 56b — Facturación electrónica: circuito de envío compartido en Redis y consulta del CDR con getStatusCdr
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 56, SPEC 51c
 > **Date:** 2026-11-28
 > **Objective:** Agregar a `libs/plataforma/comprobantes` un circuito por proveedor y ambiente en Redis, compartido por todos los workers, que se abre con el 50 % de fallos técnicos en 5 min y pausa los envíos 5 min, y `PseOsePort.consultarCdr` (`getStatusCdr` de SUNAT), que resuelve el `1033` y recupera el CDR que faltó (TR-RF-060, segunda parte).

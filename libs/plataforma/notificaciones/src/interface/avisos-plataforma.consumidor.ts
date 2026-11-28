@@ -1,4 +1,5 @@
 import { SuscribirEvento, type EventoEntregado } from '@vitrina/plataforma/eventos';
+import type { AvisarEnvioPorVencer } from '../application/avisos/avisar-envio-por-vencer.js';
 import type { AvisarIntegridadRota } from '../application/avisos/avisar-integridad-rota.js';
 import type { AvisarSoporteSolicitado } from '../application/avisos/avisar-soporte-solicitado.js';
 import type { AvisarSuscripcionPorVencer } from '../application/avisos/avisar-suscripcion-por-vencer.js';
@@ -6,6 +7,7 @@ import type { AvisarTenantSuspendido } from '../application/avisos/avisar-tenant
 import type { EventoDeAviso } from '../application/avisos/envio-avisos.js';
 import {
   EVENTOS_AVISADOS,
+  type CargaEnvioPorVencer,
   type CargaIntegridadRota,
   type CargaSoporteSolicitado,
   type CargaSuscripcionPorVencer,
@@ -19,13 +21,14 @@ export interface CasosDeUsoAvisos {
   tenantSuspendido: AvisarTenantSuspendido;
   soporteSolicitado: AvisarSoporteSolicitado;
   integridadRota: AvisarIntegridadRota;
+  envioPorVencer: AvisarEnvioPorVencer;
 }
 
 function eventoDeAviso<Carga>(evento: EventoEntregado): EventoDeAviso<Carga> {
   return { eventId: evento.eventId, tenantId: evento.tenantId, payload: evento.payload as Carga };
 }
 
-/** Correos de los eventos de plataforma (spec 44). Idempotente por `event_id`; EventosModule.registrarWorker lo descubre. */
+/** Correos de los eventos de plataforma (spec 44) y del envío a SUNAT por vencer (spec 56). Idempotente por `event_id`; EventosModule.registrarWorker lo descubre. */
 export class AvisosPlataformaConsumidor {
   constructor(private readonly avisos: CasosDeUsoAvisos) {}
 
@@ -47,5 +50,10 @@ export class AvisosPlataformaConsumidor {
   @SuscribirEvento(EVENTOS_AVISADOS.integridadRota, { consumidor: CONSUMIDOR_AVISOS })
   integridadRota(evento: EventoEntregado): Promise<void> {
     return this.avisos.integridadRota.ejecutar(eventoDeAviso<CargaIntegridadRota>(evento));
+  }
+
+  @SuscribirEvento(EVENTOS_AVISADOS.cpeEnvioPorVencer, { consumidor: CONSUMIDOR_AVISOS })
+  envioPorVencer(evento: EventoEntregado): Promise<void> {
+    return this.avisos.envioPorVencer.ejecutar(eventoDeAviso<CargaEnvioPorVencer>(evento));
   }
 }

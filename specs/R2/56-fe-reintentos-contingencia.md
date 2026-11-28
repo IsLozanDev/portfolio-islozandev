@@ -1,6 +1,6 @@
 # SPEC 56 — Facturación electrónica: calendario de reintentos de envío hasta el plazo y alerta a 24 h del vencimiento
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 52, SPEC 44, SPEC 09
 > **Date:** 2026-11-28
 > **Objective:** Agregar a `libs/plataforma/comprobantes` la tabla `fe.reintento_envio` y un barrido por minuto en el worker, que vuelven a enviar los comprobantes que quedaron en `PENDIENTE_ENVIO` a los 1, 5, 15 y 60 min y después cada hora, y que publican `cpe.envio_por_vencer` una sola vez a 24 h del plazo, con un error crítico en Sentry y un correo a los propietarios del tenant (TR-RF-060, primera parte).
@@ -57,7 +57,7 @@ Lo que hay en el código hoy (revisado al redactar):
 - **Evento `cpe.envio_por_vencer`** con esquema registrado en `registrarEsquemasFe`:
   - carga `{ comprobante_id, tipo, serie, numero, fecha_emision, vence_envio_en, intentos, ultimo_resultado }`;
   - clave de aviso por `event_id`.
-- **Métricas OTel:** gauges `fe.reintentos.pendientes` y `fe.reintentos.vencidos`, como `registrarMetricasOutbox`.
+- **Métricas OTel:** gauges `fe.reintentos.pendientes` y `fe.reintentos.vencidos`, como `registrarMetricasOutbox`. Cuentan con la función `fe.reintentos_conteo()`, que cruza tenants y solo devuelve cuentas.
 - Manifiesto PLAT: el parámetro `plat.fe.plazo_envio_dias`.
 - Migraciones con inverso y prueba SQL: `db/02f_fe_reintentos.sql` y `db/02g_not_aviso_envio_por_vencer.sql`.
 
@@ -107,6 +107,7 @@ CREATE FUNCTION fe.reintentos_debidos(p_ahora timestamptz, p_limite integer)
 RETURNS TABLE (comprobante_id uuid, tenant_id uuid, intentos smallint)
 LANGUAGE sql STABLE STRICT SECURITY DEFINER SET search_path = fe, pg_temp AS $$ … $$;
 -- y fe.reintentos_por_alertar(p_ahora, p_limite) con la misma forma.
+-- y fe.reintentos_conteo() RETURNS TABLE (pendientes bigint, vencidos bigint), solo para los gauges.
 ```
 
 - RLS `ENABLE + FORCE` por `app.tenant_id` y `REVOKE` a `anon, authenticated`. Las funciones tienen dueño `org_lector` con `SELECT` y política de lectura, como `01t`.
@@ -185,7 +186,7 @@ Semilla de la plantilla base `CPE_ENVIO_POR_VENCER` (CORREO, `es`), con las vari
 - [ ] Los gauges `fe.reintentos.pendientes` y `fe.reintentos.vencidos` se publican.
 - [ ] Migraciones `02f_fe_reintentos` y `02g_not_aviso_envio_por_vencer` reversibles y probadas en CI contra PostgreSQL 16.
 - [ ] Cobertura de dominio de `comprobantes` ≥ 70 %.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`; persistencia con TypeORM, y el único SQL crudo son las dos funciones, con la razón en este spec.
+- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`; persistencia con TypeORM, y el único SQL crudo son las tres funciones (`reintentos_debidos`, `reintentos_por_alertar` y `reintentos_conteo`), con la razón en este spec.
 - [ ] `npx nx run-many -t lint test -p comprobantes notificaciones worker migrar` verde; `nx affected` verde en el CI del PR.
 
 ## Decisiones
@@ -202,6 +203,7 @@ Semilla de la plantilla base `CPE_ENVIO_POR_VENCER` (CORREO, `es`), con las vari
 - **Sí:** plazo por parámetro de empresa, 3 días por defecto, a verificar contra la norma vigente antes de producción. TR-RN-020 dice «verificar plazos vigentes» y TR-CA-154 se prueba con el parámetro, no con un número fijo.
 - **Sí:** el trabajo del calendario tiene un solo intento. Si no, el backoff de BullMQ se sumaría al calendario y lo desordenaría.
 - **Sí:** función `SECURITY DEFINER` para leer los debidos de todos los tenants. Es el patrón del 45 y devuelve solo ids; el envío relee con la RLS.
+- **Sí:** una tercera función, `fe.reintentos_conteo()`, para los gauges. Decisión del usuario al implementar: con RLS FORCE y funciones con límite no hay otra forma de contar exacto entre tenants; solo devuelve cuentas.
 
 ## Riesgos
 

@@ -1,4 +1,4 @@
-const ZONA_HORARIA_EMISION = 'America/Lima';
+export const ZONA_HORARIA_EMISION = 'America/Lima';
 
 const formatoHoraLima = new Intl.DateTimeFormat('en-GB', {
   timeZone: ZONA_HORARIA_EMISION,

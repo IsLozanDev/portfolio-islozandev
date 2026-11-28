@@ -1,6 +1,6 @@
 # SPEC 60 — Correlativos: pantalla de series con filtros, alta en panel lateral, detalle y activar o inactivar
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 10, SPEC 17c, SPEC 15b, SPEC 15c, SPEC 15d
 > **Date:** 2026-11-27
 > **Objective:** Dar al administrador del cliente, en `admin-cliente`, la pantalla `/admin/series` con la lista de series del tenant filtrable por empresa, sucursal, grupo, tipo y estado, el alta en panel lateral (con la opción de crear a la vez las series de notas de una boleta o factura), el detalle de lectura y el cambio de estado, todo detrás de aal2 (UI de TR-RF-035).

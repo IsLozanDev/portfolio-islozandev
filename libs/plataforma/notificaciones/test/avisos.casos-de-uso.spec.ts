@@ -1,6 +1,7 @@
 import type { EventoEntregado } from '@vitrina/plataforma/eventos';
 import { uuidV7 } from '@vitrina/plataforma/kernel-infra';
 import type { PropietarioTenant } from '@vitrina/plataforma/seguridad';
+import { AvisarEnvioPorVencer } from '../src/application/avisos/avisar-envio-por-vencer.js';
 import { AvisarIntegridadRota } from '../src/application/avisos/avisar-integridad-rota.js';
 import { AvisarSoporteSolicitado } from '../src/application/avisos/avisar-soporte-solicitado.js';
 import { AvisarSuscripcionPorVencer } from '../src/application/avisos/avisar-suscripcion-por-vencer.js';
@@ -40,6 +41,16 @@ const POR_VENCER = { producto_codigo: 'REST', vigente_hasta: '2026-11-27', dias_
 const SUSPENDIDO = { estado_anterior: 'ACTIVO', motivo: 'Fin del periodo de gracia', fecha_efectiva: '2026-11-24T15:00:00.000Z' };
 const SOPORTE = { acceso_id: uuidV7(), tenant_id: TENANT_A, agente_id: uuidV7(), ticket: 'SOP-1024', modo: 'LECTURA', horas_solicitadas: 4 };
 const INTEGRIDAD = { numero_roto: '1532', motivo: 'HASH', modo: 'INCREMENTAL', desde_numero: '1' };
+const ENVIO_POR_VENCER = {
+  comprobante_id: '0193f3a0-0000-7000-8000-0000000000c1',
+  tipo: '01',
+  serie: 'F001',
+  numero: 100,
+  fecha_emision: '2026-11-25',
+  vence_envio_en: '2026-11-29T04:59:59.999Z',
+  intentos: 12,
+  ultimo_resultado: 'ERROR_TECNICO',
+};
 
 describe('avisos de plataforma (spec 44)', () => {
   let piezas: ReturnType<typeof escenario>;
@@ -65,6 +76,7 @@ describe('avisos de plataforma (spec 44)', () => {
       tenantSuspendido: new AvisarTenantSuspendido(envio),
       soporteSolicitado: new AvisarSoporteSolicitado(envio),
       integridadRota: new AvisarIntegridadRota(envio),
+      envioPorVencer: new AvisarEnvioPorVencer(envio),
     });
   }
 
@@ -112,6 +124,30 @@ describe('avisos de plataforma (spec 44)', () => {
     expect(soportes.map((mensaje) => mensaje.destino).sort()).toEqual([ANA.correo, LUIS.correo]);
     expect(soportes[0].asunto).toBe(`Soporte pide acceso a ${NOMBRE_TENANT_A} (ticket SOP-1024)`);
     expect(soportes[0].cuerpo).toContain('Modo: LECTURA. Horas solicitadas: 4.');
+  });
+
+  it('TR-CA-154: cpe.envio_por_vencer manda CPE_ENVIO_POR_VENCER a cada propietario del tenant, con la serie-número y el plazo', async () => {
+    await entregar((entregado) => consumidor.envioPorVencer(entregado), evento('cpe.envio_por_vencer', ENVIO_POR_VENCER));
+
+    const guardados = mensajes();
+    expect(guardados.map((mensaje) => mensaje.destino).sort()).toEqual([ANA.correo, LUIS.correo]);
+    for (const mensaje of guardados) {
+      expect(mensaje).toMatchObject({ tenantId: TENANT_A, estado: 'ENCOLADO', finalidad: 'TRANSACCIONAL', plantillaId: '56000000-0000-0000-0000-000000000001' });
+      expect(mensaje.asunto).toBe(`${NOMBRE_TENANT_A}: Factura electrónica F001-00000100 sin enviar a SUNAT`);
+      expect(mensaje.cuerpo).toContain('emitida el 25/11/2026');
+      expect(mensaje.cuerpo).toContain('después de 12 reintentos');
+      expect(mensaje.cuerpo).toContain('vence el 28/11/2026 23:59');
+    }
+    expect(mensajes().some((mensaje) => mensaje.destino === PEDRO.correo)).toBe(false);
+  });
+
+  it('cpe.envio_por_vencer repetido (mismo event_id) no duplica los correos', async () => {
+    const entregado = evento('cpe.envio_por_vencer', ENVIO_POR_VENCER);
+
+    await entregar((recibido) => consumidor.envioPorVencer(recibido), entregado);
+    await entregar((recibido) => consumidor.envioPorVencer(recibido), entregado);
+
+    expect(mensajes()).toHaveLength(2);
   });
 
   it('aud.integridad.rota: un mensaje a NOT_CORREO_OPERACION con el tenant del evento; ningún propietario lo recibe', async () => {

@@ -2,6 +2,7 @@ import { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
 import { ErrorTecnicoPseError } from '../src/application/ejecutar-prueba-emisor.js';
 import { EmitirComprobante } from '../src/application/emitir-comprobante.js';
 import { EnviarComprobante, EVENTOS_LOG_ENVIO } from '../src/application/enviar-comprobante.js';
+import { ORIGEN_CALENDARIO } from '../src/application/ports/cola-envios-fe.js';
 import type { EmitirComprobanteComando } from '../src/application/ports/comprobante.port.js';
 import { EVENTOS_FE } from '../src/domain/eventos-fe.js';
 import { registrarEsquemasFe } from '../src/infrastructure/event-schemas.js';
@@ -223,4 +224,143 @@ describe('EnviarComprobante (TR-RF-059)', () => {
     expect(texto).not.toContain(TOKEN_ACEPTA);
   });
 
+  describe('calendario de reintentos (spec 56)', () => {
+    const MINUTO = 60_000;
+    const HORA = 60 * MINUTO;
+    /** AHORA es el 2026-11-22 en Lima: con 3 días, vence el 2026-11-25 a las 23:59:59.999 de Lima. */
+    const VENCE_CON_TRES_DIAS = new Date('2026-11-26T04:59:59.999Z');
+    const DEL_CALENDARIO = { numero: 1, esUltimo: true };
+
+    const delCalendario = (comprobanteId: string) => envio.ejecutar({ tenantId: TENANT_A, comprobanteId, origen: ORIGEN_CALENDARIO }, DEL_CALENDARIO);
+    const avanzar = (milisegundos: number) => (dobles.reloj.instante = new Date(dobles.reloj.instante.getTime() + milisegundos));
+    const minutosHastaElProximo = (comprobanteId: string) =>
+      ((dobles.reintentos.de(comprobanteId)?.proximoIntentoEn.getTime() ?? Number.NaN) - dobles.reloj.now().getTime()) / MINUTO;
+    const alertas = () => dobles.registros.filter((registro) => registro.nivel === 'alertar');
+
+    it('ERROR_TECNICO agotado entra PENDIENTE con el primer reintento a 1 min y el plazo de la empresa', async () => {
+      await dobles.configurarEmisor({ token: TOKEN_SIMULAR_ERROR });
+      const id = await emitir();
+
+      await expect(enviar(id, PRIMER_INTENTO)).rejects.toBeInstanceOf(ErrorTecnicoPseError);
+      expect(dobles.reintentos.de(id)).toBeUndefined();
+      await enviar(id, ULTIMO_INTENTO);
+
+      expect(dobles.reintentos.de(id)).toMatchObject({
+        tenantId: TENANT_A,
+        estado: 'PENDIENTE',
+        intentos: 1,
+        ultimoResultado: 'ERROR_TECNICO',
+        venceEnvioEn: VENCE_CON_TRES_DIAS,
+        vencido: false,
+        alertadoEn: null,
+      });
+      expect(minutosHastaElProximo(id)).toBe(1);
+      expect(dobles.plazo.consultas).toEqual([EMPRESA]);
+      expect(dobles.registros).toContainEqual(
+        expect.objectContaining({ nivel: 'informar', mensaje: EVENTOS_LOG_ENVIO.reintentoAgendado, datos: expect.objectContaining({ intentos: 1, espera_min: 1 }) }),
+      );
+    });
+
+    it('un trabajo del calendario con ERROR_TECNICO no relanza: el calendario sigue a 5 y 15 min', async () => {
+      await dobles.configurarEmisor({ token: TOKEN_SIMULAR_ERROR });
+      const id = await emitir();
+      await enviar(id, ULTIMO_INTENTO);
+
+      avanzar(MINUTO);
+      await delCalendario(id);
+      expect(minutosHastaElProximo(id)).toBe(5);
+      avanzar(5 * MINUTO);
+      await delCalendario(id);
+      expect(minutosHastaElProximo(id)).toBe(15);
+      expect(dobles.reintentos.de(id)).toMatchObject({ intentos: 3, estado: 'PENDIENTE' });
+      expect(dobles.envios.de(id)).toHaveLength(3);
+    });
+
+    it('aceptado al reintento: RESUELTO en la misma transacción que cpe.aceptado', async () => {
+      await dobles.configurarEmisor({ token: TOKEN_SIMULAR_ERROR });
+      const id = await emitir();
+      await enviar(id, ULTIMO_INTENTO);
+      await dobles.configurarEmisor({ token: TOKEN_ACEPTA });
+
+      avanzar(MINUTO);
+      await delCalendario(id);
+
+      expect((await leer(id))?.datos.estado).toBe('ACEPTADO');
+      expect(dobles.reintentos.de(id)).toMatchObject({ estado: 'RESUELTO', intentos: 1 });
+      expect(dobles.publicador.tipos()).toEqual([EVENTOS_FE.comprobanteAceptado]);
+    });
+
+    it('CREDENCIAL_INVALIDA entra desde el primer intento y se reintenta cada 60 min', async () => {
+      await dobles.configurarEmisor({ token: TOKEN_SIMULAR_CREDENCIAL });
+      const id = await emitir();
+
+      await enviar(id, PRIMER_INTENTO);
+      expect(dobles.reintentos.de(id)).toMatchObject({ intentos: 1, ultimoResultado: 'CREDENCIAL_INVALIDA' });
+      expect(minutosHastaElProximo(id)).toBe(60);
+
+      avanzar(HORA);
+      await delCalendario(id);
+      expect(minutosHastaElProximo(id)).toBe(60);
+    });
+
+    it('NO_ENVIADO entra al calendario cada 60 min', async () => {
+      const id = await emitir();
+      await dobles.configurarEmisor({ proveedor: NUBEFACT });
+
+      await enviar(id);
+
+      expect(dobles.reintentos.de(id)).toMatchObject({ intentos: 1, ultimoResultado: 'NO_ENVIADO' });
+      expect(minutosHastaElProximo(id)).toBe(60);
+    });
+
+    it('una boleta RESUMEN no entra al calendario', async () => {
+      const id = await emitir(boleta({ modoEnvio: 'RESUMEN' }));
+
+      await enviar(id, ULTIMO_INTENTO);
+
+      expect(dobles.reintentos.filas.size).toBe(0);
+    });
+
+    it('el plazo sale del parámetro de la empresa al entrar', async () => {
+      dobles.plazo.porEmpresa.set(EMPRESA, 1);
+      await dobles.configurarEmisor({ token: TOKEN_SIMULAR_CREDENCIAL });
+      const id = await emitir();
+
+      await enviar(id);
+
+      expect(dobles.reintentos.de(id)?.venceEnvioEn).toEqual(new Date('2026-11-24T04:59:59.999Z'));
+    });
+
+    it('pasado el plazo sigue cada hora, queda vencido y el log crítico sale una sola vez', async () => {
+      await dobles.configurarEmisor({ token: TOKEN_SIMULAR_ERROR });
+      const id = await emitir();
+      await enviar(id, ULTIMO_INTENTO);
+      for (const espera of [1, 5, 15]) {
+        avanzar(espera * MINUTO);
+        await delCalendario(id);
+      }
+      expect(alertas()).toEqual([]);
+
+      dobles.reloj.instante = new Date(VENCE_CON_TRES_DIAS.getTime() + MINUTO);
+      await delCalendario(id);
+      avanzar(HORA);
+      await delCalendario(id);
+
+      expect(dobles.reintentos.de(id)).toMatchObject({ estado: 'PENDIENTE', vencido: true, intentos: 6 });
+      expect(minutosHastaElProximo(id)).toBe(60);
+      expect(alertas()).toEqual([
+        { nivel: 'alertar', mensaje: EVENTOS_LOG_ENVIO.plazoVencido, datos: expect.objectContaining({ comprobante_id: id, comprobante: expect.stringMatching(/^B001-/) }) },
+      ]);
+    });
+
+    it('si guardar el calendario falla, el intento también se revierte', async () => {
+      await dobles.configurarEmisor({ token: TOKEN_SIMULAR_CREDENCIAL });
+      const id = await emitir();
+      dobles.reintentos.guardar = () => Promise.reject(new Error('base caída'));
+
+      await expect(enviar(id)).rejects.toThrow('base caída');
+
+      expect(dobles.envios.de(id)).toEqual([]);
+    });
+  });
 });

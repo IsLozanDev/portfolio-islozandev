@@ -103,6 +103,8 @@ export class WorkerModule {
         EnviosFeModule.register({
           redisUrl: config.REDIS_URL,
           entorno: config,
+          dataSource,
+          reintentosCadaMs: config.FE_REINTENTOS_CADA_MS,
           secretos: secretosModulo,
           archivos: archivosModulo,
           notificaciones: notificacionesModulo,

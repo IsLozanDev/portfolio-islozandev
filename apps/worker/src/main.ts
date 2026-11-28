@@ -5,7 +5,7 @@ import { DataSource } from 'typeorm';
 import { ENTIDADES_ARC } from '@vitrina/plataforma/archivos';
 import { ENTIDADES_AUDITORIA } from '@vitrina/plataforma/auditoria';
 import { ENTIDADES_CAT } from '@vitrina/plataforma/catalogos';
-import { ENTIDADES_FE } from '@vitrina/plataforma/comprobantes';
+import { ENTIDADES_FE, registrarMetricasReintentos, ReintentosEntreTenantsSql } from '@vitrina/plataforma/comprobantes';
 import { ENTIDADES_EVT, LectorEstadoOutboxTypeOrm } from '@vitrina/plataforma/eventos';
 import { ENTIDADES_IDN } from '@vitrina/plataforma/identidad';
 import { ENTIDADES_NOT } from '@vitrina/plataforma/notificaciones';
@@ -29,7 +29,13 @@ usarLoggerDeObservabilidad(app);
 // Spec 21: las métricas del outbox solo se leen si OpenTelemetry está activo.
 const loggerMetricas = new Logger('MetricasOutbox');
 registrarMetricasOutbox(new LectorEstadoOutboxTypeOrm(dataSource), avisarLecturaFallida);
+// Spec 56: pendientes y vencidos del calendario de reintentos de envío a SUNAT.
+registrarMetricasReintentos(new ReintentosEntreTenantsSql(dataSource), avisarLecturaReintentosFallida);
 app.enableShutdownHooks();
+
+function avisarLecturaReintentosFallida(error: unknown): void {
+  loggerMetricas.warn({ mensaje: 'No se pudo leer el calendario de reintentos de FE', error: error instanceof Error ? error.name : typeof error });
+}
 
 function avisarLecturaFallida(error: unknown): void {
   loggerMetricas.warn({ mensaje: 'No se pudo leer el estado del outbox', error: error instanceof Error ? error.name : typeof error });

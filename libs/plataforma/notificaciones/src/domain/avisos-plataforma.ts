@@ -1,21 +1,23 @@
 import type { ValoresVariables } from './renderizador-plantilla.js';
 
-/** Plantillas base de los avisos de plataforma (db/01s_not_avisos_plataforma.sql). */
+/** Plantillas base de los avisos de plataforma (db/01s_not_avisos_plataforma.sql y, la de FE, 02g). */
 export const CODIGOS_AVISO = {
   suscripcionPorVencer: 'SUSCRIPCION_POR_VENCER',
   tenantSuspendido: 'TENANT_SUSPENDIDO',
   soporteSolicitado: 'SOPORTE_SOLICITADO',
   integridadRota: 'INTEGRIDAD_ROTA',
+  cpeEnvioPorVencer: 'CPE_ENVIO_POR_VENCER',
 } as const;
 
 export type CodigoAviso = (typeof CODIGOS_AVISO)[keyof typeof CODIGOS_AVISO];
 
-/** Eventos de ORG, SEG y AUD que NOT convierte en correo (spec 44). */
+/** Eventos de ORG, SEG, AUD (spec 44) y FE (spec 56) que NOT convierte en correo. */
 export const EVENTOS_AVISADOS = {
   suscripcionPorVencer: 'suscripcion.por_vencer',
   tenantSuspendido: 'tenant.suspendido',
   soporteSolicitado: 'soporte.solicitado',
   integridadRota: 'aud.integridad.rota',
+  cpeEnvioPorVencer: 'cpe.envio_por_vencer',
 } as const;
 
 /** Carga de `suscripcion.por_vencer` (org). `vigente_hasta` es una fecha de calendario `YYYY-MM-DD`. */
@@ -46,6 +48,31 @@ export interface CargaIntegridadRota {
   modo: string;
 }
 
+/**
+ * Carga de `cpe.envio_por_vencer` (fe, spec 56): sin datos del adquirente. `tipo` es el código SUNAT del cat. 01,
+ * `fecha_emision` una fecha de calendario y `vence_envio_en` ISO 8601 UTC. NOT no importa de fe: la carga trae todo.
+ */
+export interface CargaEnvioPorVencer {
+  comprobante_id: string;
+  tipo: string;
+  serie: string;
+  numero: number;
+  fecha_emision: string;
+  vence_envio_en: string;
+  intentos: number;
+  ultimo_resultado: string;
+}
+
+/** Cat. 01 de SUNAT, como lo muestra el correo de CPE_EMITIDO. */
+const NOMBRE_TIPO_CPE: Readonly<Record<string, string>> = {
+  '01': 'Factura electrónica',
+  '03': 'Boleta de venta electrónica',
+  '07': 'Nota de crédito electrónica',
+  '08': 'Nota de débito electrónica',
+};
+/** Ocho dígitos del correlativo, como `F001-00000100`. */
+const DIGITOS_NUMERO_CPE = 8;
+
 const FECHA_DE_CALENDARIO = /^(\d{4})-(\d{2})-(\d{2})$/;
 /** en-GB formatea como dd/mm/aaaa. */
 const LOCALE_DIA_MES_ANIO = 'en-GB';
@@ -63,6 +90,25 @@ export function instanteDiaMesAnio(instante: string, zonaHoraria: string): strin
   const fecha = new Date(instante);
   if (Number.isNaN(fecha.getTime())) return instante;
   return new Intl.DateTimeFormat(LOCALE_DIA_MES_ANIO, { timeZone: zonaHoraria, year: 'numeric', month: '2-digit', day: '2-digit' }).format(fecha);
+}
+
+/** Un instante ISO 8601 → `dd/mm/aaaa HH:mm` en la zona dada. */
+export function instanteDiaMesAnioHora(instante: string, zonaHoraria: string): string {
+  const fecha = new Date(instante);
+  if (Number.isNaN(fecha.getTime())) return instante;
+  const hora = new Intl.DateTimeFormat(LOCALE_DIA_MES_ANIO, { timeZone: zonaHoraria, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(fecha);
+  return `${instanteDiaMesAnio(instante, zonaHoraria)} ${hora}`;
+}
+
+export function variablesEnvioPorVencer(carga: CargaEnvioPorVencer, tenant: string, zonaHoraria: string): ValoresVariables {
+  return {
+    tenant,
+    tipo: NOMBRE_TIPO_CPE[carga.tipo] ?? carga.tipo,
+    serie_numero: `${carga.serie}-${String(carga.numero).padStart(DIGITOS_NUMERO_CPE, '0')}`,
+    fecha_emision: fechaDeCalendarioDiaMesAnio(carga.fecha_emision),
+    vence_envio_en: instanteDiaMesAnioHora(carga.vence_envio_en, zonaHoraria),
+    intentos: carga.intentos,
+  };
 }
 
 export function variablesSuscripcionPorVencer(carga: CargaSuscripcionPorVencer, tenant: string): ValoresVariables {

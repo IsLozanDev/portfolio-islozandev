@@ -19,6 +19,8 @@ export const EVENTOS_FE = {
   comprobanteRechazado: 'cpe.rechazado',
   /** Con el nombre del SRS (spec 54): la nota, además de su `cpe.emitido`. */
   notaEmitida: 'cpe.nota_emitida',
+  /** Spec 56: el comprobante sigue pendiente a 24 h del plazo de envío. Lo consume NOT (correo a los propietarios). */
+  envioPorVencer: 'cpe.envio_por_vencer',
 } as const;
 
 export const AGREGADO_COMPROBANTE = 'comprobante_fe';
@@ -92,6 +94,36 @@ export function comprobanteRechazado(version: number, carga: ComprobanteRechazad
 
 export function notaEmitida(version: number, carga: NotaEmitidaEvento, ocurridoEn: Date): DomainEvent<NotaEmitidaEvento> {
   return eventoDeComprobante(EVENTOS_FE.notaEmitida, version, carga, ocurridoEn);
+}
+
+export const AGREGADO_REINTENTO_ENVIO = 'reintento_envio_fe';
+
+/**
+ * Sin datos del adquirente (TR-RNF-026). `fecha_emision` es `YYYY-MM-DD`; `vence_envio_en`, ISO en UTC. `intentos`
+ * son los fallos del calendario y `ultimo_resultado`, el del último intento.
+ */
+export interface EnvioPorVencerEvento {
+  comprobante_id: string;
+  tipo: string;
+  serie: string;
+  numero: number;
+  fecha_emision: string;
+  vence_envio_en: string;
+  intentos: number;
+  ultimo_resultado: string;
+}
+
+/** `version` es la del reintento, no la del comprobante. */
+export function envioPorVencer(version: number, carga: EnvioPorVencerEvento, ocurridoEn: Date): DomainEvent<EnvioPorVencerEvento> {
+  return {
+    eventType: EVENTOS_FE.envioPorVencer,
+    aggregateType: AGREGADO_REINTENTO_ENVIO,
+    aggregateId: carga.comprobante_id,
+    aggregateVersion: version,
+    schemaVersion: VERSION_ESQUEMA_FE,
+    payload: carga,
+    occurredAt: ocurridoEn,
+  };
 }
 
 /** Sin usuario ni clave del proveedor ni nada del certificado. */

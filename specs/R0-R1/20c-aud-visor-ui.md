@@ -1,6 +1,6 @@
 # SPEC 20c — Auditoría: visor en `plataforma-admin` con lista filtrable, detalle con diferencias, exportación y franja de integridad
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 20b, SPEC 15, SPEC 15b, SPEC 15c, SPEC 15d, SPEC 17c
 > **Date:** 2026-11-10
 > **Objective:** Dar en `/admin/auditoria` una lista paginada de `aud.evento_auditoria` con filtros en la URL, el detalle de cada evento con la tabla de cambios antes/después, la exportación XLSX con MFA y una franja con el último resultado de la verificación de integridad, con su opción «Auditoría» en el menú de Seguridad.

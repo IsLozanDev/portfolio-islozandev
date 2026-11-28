@@ -1,6 +1,6 @@
 # SPEC 53 — Facturación electrónica: representación impresa en PDF A4 y ticket de 80 mm con QR, guardada en ARC
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 51, SPEC 52, SPEC 33, SPEC 49, SPEC 17d
 > **Date:** 2026-11-26
 > **Objective:** Agregar a `libs/plataforma/comprobantes` el endpoint `GET /v1/fe/comprobantes/{id}/representacion?formato=A4|TICKET80`, que arma la representación impresa (emisor con logo y contacto, adquirente, líneas, totales, monto en letras, leyendas y QR), la genera en PDF con pdfkit, la guarda en TR-ARC y la devuelve como URL firmada (A4) o como bytes (ticket).

@@ -52,6 +52,9 @@ import { PseSimulador, TOKEN_SIMULAR_ERROR } from '../src/infrastructure/pse/sim
 import { RepositorioComprobantesTypeOrm } from '../src/infrastructure/typeorm/comprobantes.repositorio.js';
 import { RepositorioEmisoresTypeOrm } from '../src/infrastructure/typeorm/emisores.repositorio.js';
 import { RepositorioEnviosTypeOrm } from '../src/infrastructure/typeorm/envios.repositorio.js';
+import { ReintentosEntreTenantsSql } from '../src/infrastructure/typeorm/reintentos-entre-tenants.sql.js';
+import { RepositorioReintentosTypeOrm } from '../src/infrastructure/typeorm/reintentos.repositorio.js';
+import { PLAZO_ENVIO_DIAS_POR_DEFECTO } from '../src/domain/reintento/plazo-envio.js';
 import { ENTIDADES_FE } from '../src/infrastructure/typeorm/entidades.js';
 import { createTempDb, describeConDb, type TempDb } from './support/temp-db.js';
 
@@ -331,8 +334,11 @@ describeConDb('Emisión de boleta y factura con TypeORM, SEQ y RLS (spec 51, Pos
         boveda: { leer: () => Promise.resolve(new TextEncoder().encode(token)) },
         resolutor: new ResolutorPseMapa({ SIMULADO: new PseSimulador() }),
         archivos: { guardarXml: guardarArchivo, guardarCdr: guardarArchivo },
+        reintentos: new RepositorioReintentosTypeOrm(unidadDeTrabajo, contexto, new ReintentosEntreTenantsSql(dataSource)),
+        plazo: { dias: () => Promise.resolve(PLAZO_ENVIO_DIAS_POR_DEFECTO) },
         informar: () => undefined,
         avisar: () => undefined,
+        alertar: () => undefined,
       });
     });
 
