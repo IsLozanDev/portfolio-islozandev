@@ -8,6 +8,14 @@ export type { Destinatario } from '../../domain/destinatario.js';
 
 export const NOTIFICACION_PORT = Symbol('NotificacionPort');
 
+/** Un archivo de TR-ARC del tenant del contexto (spec 59). NOT lo lee de ARC al enviar. */
+export interface AdjuntoNotificacion {
+  archivoId: string;
+  /** Con extensión; es el nombre que ve el destinatario. */
+  nombre: string;
+  mime: string;
+}
+
 export interface EnviarNotificacionComando {
   /** Código de la plantilla, p. ej. `PRUEBA_CORREO`. */
   plantilla: string;
@@ -18,6 +26,8 @@ export interface EnviarNotificacionComando {
   finalidad: FinalidadNotificacion;
   /** UUID: la misma clave en el tenant devuelve el mensaje existente. */
   claveIdempotencia: string;
+  /** Hasta 5 (DemasiadosAdjuntosError); al enviar, hasta 10 MB sumados o el mensaje queda FALLIDO. */
+  adjuntos?: readonly AdjuntoNotificacion[];
 }
 
 export interface NotificacionRegistrada {
@@ -27,9 +37,12 @@ export interface NotificacionRegistrada {
   programadoPara?: Date;
   /** Misma clave: devuelve el mensaje existente. */
   repetida: boolean;
+  /** El hash del destino (NOT_SAL_DESTINO): lo único del destino que el llamador puede registrar o llevar a logs. */
+  destinoHash: string;
 }
 
-export interface ProgramarNotificacionComando extends Omit<EnviarNotificacionComando, 'claveIdempotencia'> {
+/** Sin adjuntos: la programación no los guarda. */
+export interface ProgramarNotificacionComando extends Omit<EnviarNotificacionComando, 'claveIdempotencia' | 'adjuntos'> {
   /** Futura y a no más de 366 días. */
   enviarEn: Date;
   referencia: ReferenciaProgramacion;

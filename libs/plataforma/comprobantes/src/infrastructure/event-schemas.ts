@@ -33,6 +33,27 @@ function cargaComprobante(estados: readonly string[] = ESTADOS_COMPROBANTE): Rec
   };
 }
 
+const codigoTipoNota = { type: 'string', pattern: '^[0-9]{2}$' };
+
+/** La nota con el comprobante que modifica (spec 54). */
+function cargaNota(): Record<string, object> {
+  const { comprobante_id, serie, numero, total, moneda, origen_producto, origen_id } = cargaComprobante();
+  return {
+    comprobante_id,
+    tipo: { type: 'string', enum: [CODIGO_SUNAT_POR_TIPO.NOTA_CREDITO, CODIGO_SUNAT_POR_TIPO.NOTA_DEBITO] },
+    serie,
+    numero,
+    total,
+    moneda,
+    tipo_nota: codigoTipoNota,
+    comprobante_origen_id: uuid,
+    serie_origen: serie,
+    numero_origen: numero,
+    origen_producto,
+    origen_id,
+  };
+}
+
 const objeto = (properties: Record<string, object>) => ({
   type: 'object',
   properties,
@@ -73,6 +94,8 @@ export const ESQUEMAS_FE: Readonly<Record<string, object>> = {
     descripcion_respuesta: textoONulo(LARGO_MAXIMO_DESCRIPCION_RESPUESTA),
     xml_archivo_id: uuidONulo,
   }),
+  // Spec 54: sin campos del adquirente; `tipo` es el de la nota y `tipo_nota`, su código del cat. 09 o 10.
+  [EVENTOS_FE.notaEmitida]: objeto(cargaNota()),
 };
 
 export function registrarEsquemasFe(validador: Pick<InMemoryEventSchemaValidator, 'register'>): void {

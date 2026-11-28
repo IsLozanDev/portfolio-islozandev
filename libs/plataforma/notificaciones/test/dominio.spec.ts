@@ -27,6 +27,7 @@ function nuevo(cambios: Partial<MensajeNuevo> = {}): Mensaje {
     motivoFallo: null,
     programadoPara: null,
     creadoPor: null,
+    adjuntos: [],
     ...cambios,
   });
 }

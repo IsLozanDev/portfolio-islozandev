@@ -1,7 +1,9 @@
-import { formatearNumero } from '../../domain/comprobante/tipo-comprobante.js';
-import type { DocumentoElectronico } from '../../domain/documento-electronico.js';
+import type { DocumentoElectronico, TipoDocumentoElectronico } from '../../domain/documento-electronico.js';
+import { nombreArchivoCpe } from '../../domain/entrega/nombre-adjunto.js';
 import { firmarXml } from './firma/firmador-xml.js';
 import { llaveDesdePfx } from './firma/llave-desde-pfx.js';
+import { generarCreditNoteUbl } from './ubl/credit-note-ubl.js';
+import { generarDebitNoteUbl } from './ubl/debit-note-ubl.js';
 import { generarInvoiceUbl } from './ubl/invoice-ubl.js';
 
 export interface CertificadoDeFirma {
@@ -19,12 +21,20 @@ export interface DocumentoFirmado {
 
 const codificador = new TextEncoder();
 
+/** Factura y boleta van en `Invoice`; la nota de crédito en `CreditNote` y la de débito en `DebitNote` (spec 54). */
+const GENERADOR_POR_TIPO: Readonly<Record<TipoDocumentoElectronico, (documento: DocumentoElectronico) => string>> = {
+  '01': generarInvoiceUbl,
+  '03': generarInvoiceUbl,
+  '07': generarCreditNoteUbl,
+  '08': generarDebitNoteUbl,
+};
+
 export function nombreArchivoSunat({ emisor, tipo, serie, numero }: DocumentoElectronico): string {
-  return `${emisor.ruc}-${tipo}-${formatearNumero(serie, numero)}`;
+  return nombreArchivoCpe({ ruc: emisor.ruc, tipo, serie, numero });
 }
 
 /** UBL 2.1 firmado con el .pfx del emisor: lo que el adaptador SUNAT directo comprime y envía. */
 export function generarXmlFirmado(documento: DocumentoElectronico, certificado: CertificadoDeFirma): DocumentoFirmado {
-  const { xmlFirmado, hash } = firmarXml(generarInvoiceUbl(documento), llaveDesdePfx(certificado.pfx, certificado.clave));
+  const { xmlFirmado, hash } = firmarXml(GENERADOR_POR_TIPO[documento.tipo](documento), llaveDesdePfx(certificado.pfx, certificado.clave));
   return { xml: codificador.encode(xmlFirmado), hash, nombreArchivo: nombreArchivoSunat(documento) };
 }

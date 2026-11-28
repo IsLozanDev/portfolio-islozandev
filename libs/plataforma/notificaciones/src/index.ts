@@ -2,6 +2,7 @@
 // (spec 42). Solo este archivo es público.
 export {
   NOTIFICACION_PORT,
+  type AdjuntoNotificacion,
   type Destinatario,
   type EnviarNotificacionComando,
   type NotificacionPort,
@@ -14,10 +15,12 @@ export { ESTADOS_MENSAJE, type EstadoMensaje } from './domain/estado-mensaje.js'
 export { FINALIDADES_NOTIFICACION, type FinalidadNotificacion } from './domain/finalidad-notificacion.js';
 export { EVENTOS_NOT, type MensajeSolicitado } from './domain/eventos-not.js';
 export {
+  AdjuntosDemasiadoGrandesError,
   AsuntoDemasiadoLargoError,
   CanalNoHabilitadoError,
   ClaveIdempotenciaInvalidaError,
   ContenidoPlantillaInvalidoError,
+  DemasiadosAdjuntosError,
   DestinoInvalidoError,
   FirmaWebhookInvalidaError,
   MensajeModificadoError,
@@ -31,6 +34,9 @@ export {
   VariablesIncompletasError,
   VersionObsoletaPlantillaError,
 } from './domain/errores.js';
+// Adjuntos y la plantilla de entrega del comprobante electrónico (spec 59).
+export { MAXIMO_ADJUNTOS, MAXIMO_BYTES_ADJUNTOS } from './domain/adjunto.js';
+export { CODIGO_CPE_EMITIDO } from './domain/plantillas-fe.js';
 // Plantillas personalizables por tenant (spec 43).
 export { PERMISOS_PLANTILLAS } from './domain/permisos-not.js';
 // Recordatorios programados por referencia (spec 45).

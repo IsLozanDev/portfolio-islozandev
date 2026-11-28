@@ -3,6 +3,7 @@ import { Decimal, ESCALA_TASA, ESCALA_UNITARIO, monto } from '../../domain/compr
 import { esGrupoAfectacion, type GrupoAfectacion, type LineaCalculada } from '../../domain/comprobante/linea-comprobante.js';
 import type { Cuota } from '../../domain/comprobante/reglas-factura.js';
 import type { RespuestaComprobante } from '../../domain/comprobante/respuesta-comprobante.js';
+import type { ReferenciaNota } from '../../domain/nota/referencia-nota.js';
 import {
   CODIGO_SUNAT_POR_TIPO,
   tipoDesdeCodigo,
@@ -63,8 +64,29 @@ function respuestaDesdeFila(fila: FilaComprobante): RespuestaComprobante | null 
   };
 }
 
+/** Lo que la referencia de una nota lee de la fila de su origen. */
+export type FilaOrigenNota = Pick<FilaComprobante, 'id' | 'tipo' | 'serie' | 'numero'>;
+
+/** ck_comprobante_nota garantiza que una nota trae origen, tipo y motivo. */
+export function referenciaDesdeFilas(fila: FilaComprobante, origen: FilaOrigenNota | null): ReferenciaNota | null {
+  if (origen === null || fila.tipoNota === null || fila.motivoNota === null) return null;
+  return {
+    comprobanteOrigenId: origen.id,
+    tipoOrigen: tipoDesdeCodigo(origen.tipo),
+    serieOrigen: origen.serie,
+    numeroOrigen: Number(origen.numero),
+    tipoNota: fila.tipoNota,
+    motivo: fila.motivoNota,
+  };
+}
+
 /** Los CHECK de las tablas garantizan tipo, moneda, forma de pago, modo, estado y régimen. */
-export function comprobanteDesdeFilas(fila: FilaComprobante, lineas: FilaLineaComprobante[], cuotas: FilaCuotaComprobante[]): Comprobante {
+export function comprobanteDesdeFilas(
+  fila: FilaComprobante,
+  lineas: FilaLineaComprobante[],
+  cuotas: FilaCuotaComprobante[],
+  referencia: ReferenciaNota | null,
+): Comprobante {
   return Comprobante.reconstituir({
     id: fila.id,
     tenantId: fila.tenantId,
@@ -106,6 +128,7 @@ export function comprobanteDesdeFilas(fila: FilaComprobante, lineas: FilaLineaCo
     creadoEn: fila.creadoEn,
     modificadoEn: fila.modificadoEn,
     respuesta: respuestaDesdeFila(fila),
+    referencia,
   });
 }
 
@@ -143,6 +166,9 @@ export function filaDesdeComprobante(comprobante: Comprobante): FilaComprobante 
     huellaSolicitud: datos.huellaSolicitud,
     creadoPor: datos.creadoPor,
     creadoEn: datos.creadoEn,
+    comprobanteOrigenId: datos.referencia?.comprobanteOrigenId ?? null,
+    tipoNota: datos.referencia?.tipoNota ?? null,
+    motivoNota: datos.referencia?.motivo ?? null,
     ...cambiosDeRespuesta(comprobante),
   };
 }

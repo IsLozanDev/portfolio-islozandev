@@ -60,6 +60,8 @@ export class WorkerModule {
       antivirus: opcionesAntivirusDe(config),
       patronReencolado: config.ARC_REENCOLADO_CRON,
     });
+    // La misma referencia en WorkerModule y EnviosFeModule: FE entrega el comprobante con NOTIFICACION_PORT (spec 59).
+    const notificacionesModulo = NotificacionesWorkerModule.register({ redisUrl: config.REDIS_URL, entorno: config, dataSource, archivos: archivosModulo });
     return {
       module: WorkerModule,
       imports: [
@@ -92,11 +94,19 @@ export class WorkerModule {
         archivosModulo,
         // Spec 42: consumidor de not.mensaje.solicitado y cola not-envios hacia Resend.
         // Spec 45: consumidor de not.programacion.registrada, cola not-programaciones y su barrido.
-        NotificacionesWorkerModule.register({ redisUrl: config.REDIS_URL, entorno: config, dataSource }),
+        // Spec 59: la entrega lee los adjuntos de TR-ARC.
+        notificacionesModulo,
         // Spec 50: consumidor de fe.prueba.solicitada y cola fe-pruebas hacia el PSE.
         PruebasFeModule.register({ redisUrl: config.REDIS_URL, entorno: config, secretos: secretosModulo }),
         // Spec 52: consumidor de cpe.emitido y cola fe-envios hacia SUNAT, con el XML y el CDR en TR-ARC.
-        EnviosFeModule.register({ redisUrl: config.REDIS_URL, entorno: config, secretos: secretosModulo, archivos: archivosModulo }),
+        // Spec 59: consumidor de cpe.aceptado que entrega el comprobante al adquirente por TR-NOT.
+        EnviosFeModule.register({
+          redisUrl: config.REDIS_URL,
+          entorno: config,
+          secretos: secretosModulo,
+          archivos: archivosModulo,
+          notificaciones: notificacionesModulo,
+        }),
       ],
       providers: [{ provide: CierreBaseDeDatos, useValue: new CierreBaseDeDatos(dataSource) }],
     };

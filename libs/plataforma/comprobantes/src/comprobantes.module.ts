@@ -2,6 +2,7 @@ import { Logger, Module, type DynamicModule, type ModuleMetadata, type OnModuleD
 import { ARCHIVO_PORT, ARCHIVO_SISTEMA_PORT, type ArchivoPort, type ArchivoSistemaPort } from '@vitrina/plataforma/archivos';
 import { AUDITORIA, type AuditoriaPort } from '@vitrina/plataforma/auditoria';
 import { CATALOGO_PORT, type CatalogoPort } from '@vitrina/plataforma/catalogos';
+import { NOTIFICACION_PORT, type NotificacionPort } from '@vitrina/plataforma/notificaciones';
 import type { Clock, EventPublisher, IdGenerator, TenantContext } from '@vitrina/plataforma/kernel';
 import { CLOCK, EVENT_PUBLISHER, ID_GENERATOR, TENANT_CONTEXT, TypeOrmUnitOfWork } from '@vitrina/plataforma/kernel-infra';
 import { CORRELATIVO_PORT, SERIES_ACTIVAS_PORT, type CorrelativoPort, type SeriesActivasPort } from '@vitrina/plataforma/correlativos';
@@ -15,11 +16,13 @@ import { ConsultarComprobante } from './application/consultar-comprobante.js';
 import { ConsultarEmisor } from './application/consultar-emisor.js';
 import { EmitirComprobante } from './application/emitir-comprobante.js';
 import { EmitirComprobanteAuditado } from './application/emitir-comprobante-auditado.js';
+import { EmitirNota } from './application/emitir-nota.js';
 import { COMPROBANTE_PORT, type ComprobantePort } from './application/ports/comprobante.port.js';
 import type { DependenciasEmisor, ReglasEntornoFe } from './application/dependencias-fe.js';
 import { EjecutarPruebaEmisor } from './application/ejecutar-prueba-emisor.js';
 import { EncolarEnvioComprobante } from './application/encolar-envio-comprobante.js';
 import { EncolarPruebaEmisor } from './application/encolar-prueba-emisor.js';
+import { EntregarComprobante } from './application/entregar-comprobante.js';
 import { EnviarComprobante } from './application/enviar-comprobante.js';
 import { HabilitarProduccion } from './application/habilitar-produccion.js';
 import { ListarEmisores } from './application/listar-emisores.js';
@@ -28,7 +31,7 @@ import { ObtenerRepresentacion } from './application/representacion/obtener-repr
 import { SolicitarPruebaEmisor } from './application/solicitar-prueba-emisor.js';
 import { PROVEEDORES_CON_ADAPTADOR } from './domain/proveedores-fe.js';
 import { ArchivosCpeArc } from './infrastructure/arc/archivos-cpe.arc.js';
-import { ArchivosRepresentacionArc } from './infrastructure/arc/archivos-representacion.arc.js';
+import { ArchivosRepresentacionArc, SIN_URL_DESCARGA } from './infrastructure/arc/archivos-representacion.arc.js';
 import { abrirColaEnviosFe, EVENTO_ERROR_COLA_ENVIOS_FE, type ColaEnviosFeAbierta } from './infrastructure/bullmq/cola-envios.js';
 import { abrirColaPruebasFe, EVENTO_ERROR_COLA_PRUEBAS_FE, type ColaPruebasFeAbierta } from './infrastructure/bullmq/cola-pruebas.js';
 import { CatalogosSunatCatalogo } from './infrastructure/catalogos/catalogos-sunat.catalogo.js';
@@ -51,11 +54,13 @@ import { RepositorioAvisosCertificadoTypeOrm } from './infrastructure/typeorm/av
 import { CertificadosConAvisoPendienteSql, type EjecutorSql } from './infrastructure/typeorm/certificados-con-aviso-pendiente.sql.js';
 import { RepositorioComprobantesTypeOrm } from './infrastructure/typeorm/comprobantes.repositorio.js';
 import { RepositorioEmisoresTypeOrm } from './infrastructure/typeorm/emisores.repositorio.js';
+import { RepositorioEntregasTypeOrm } from './infrastructure/typeorm/entregas.repositorio.js';
 import { RepositorioEnviosTypeOrm } from './infrastructure/typeorm/envios.repositorio.js';
 import { RepositorioRepresentacionesTypeOrm } from './infrastructure/typeorm/representaciones.repositorio.js';
 import { ComprobantesController } from './interface/comprobantes.controller.js';
 import { EmisoresController } from './interface/emisores.controller.js';
 import { reglasEntornoFe, type EntornoFe } from './interface/entorno-fe.js';
+import { EntregasFeConsumidor } from './interface/entregas-fe.consumidor.js';
 import { EnviosFeConsumidor } from './interface/envios-fe.consumidor.js';
 import { PruebasFeConsumidor } from './interface/pruebas-fe.consumidor.js';
 
@@ -68,8 +73,8 @@ export interface ComprobantesOpciones {
   /**
    * Módulos que exportan ConsultarEmpresa, ListarEmpresas, ConsultarSucursal y PADRON_RUC (OrgModule), CATALOGO_PORT (CatalogosModule),
    * BOVEDA_SECRETOS (SecretosModule), PARAMETRO_PORT (ParametrosModule), CORRELATIVO_PORT y SERIES_ACTIVAS_PORT
-   * (CorrelativosModule) y ARCHIVO_PORT y ARCHIVO_SISTEMA_PORT (ArchivosModule, spec 53). La misma referencia que en la
-   * app: cada uno registra sus controladores.
+   * (CorrelativosModule), ARCHIVO_PORT y ARCHIVO_SISTEMA_PORT (ArchivosModule, spec 53) y NOTIFICACION_PORT
+   * (NotificacionesModule, spec 59). La misma referencia que en la app: cada uno registra sus controladores.
    */
   imports: ModuleMetadata['imports'];
   /** FE_PRODUCCION_PERMITIDA y FE_SIMULADO_PERMITIDO (spec 50). */
@@ -97,7 +102,8 @@ export interface ComprobantesEnviosOpciones {
   entorno: EntornoFe;
   /**
    * Módulos que exportan ConsultarEmpresa, ListarEmpresas y ConsultarSucursal (OrgModule), CATALOGO_PORT (CatalogosModule),
-   * BOVEDA_SECRETOS (SecretosModule) y ARCHIVO_SISTEMA_PORT (ArchivosModule.registrarWorker).
+   * BOVEDA_SECRETOS (SecretosModule), ARCHIVO_SISTEMA_PORT (ArchivosModule.registrarWorker) y NOTIFICACION_PORT
+   * (NotificacionesModule.registerWorker, spec 59).
    */
   imports: ModuleMetadata['imports'];
 }
@@ -108,6 +114,76 @@ function casoDeUsoDelEmisor<CasoDeUso>(clase: new (dependencias: DependenciasEmi
 }
 
 type Registrar = (mensaje: string, datos: Record<string, unknown>) => void;
+
+/** Lo que cambia entre la API y el worker al armar la entrega del comprobante (spec 59). */
+interface ComposicionEntrega {
+  informar: Registrar;
+  avisar: Registrar;
+}
+
+/**
+ * `EntregarComprobante` sobre la `ObtenerRepresentacion` del mismo módulo, NOTIFICACION_PORT de los imports y
+ * AUDITORIA (global).
+ */
+function proveedorEntregarComprobante({ informar, avisar }: ComposicionEntrega): Provider {
+  return {
+    provide: EntregarComprobante,
+    useFactory: (
+      unidadDeTrabajo: TypeOrmUnitOfWork,
+      contexto: TenantContext,
+      reloj: Clock,
+      ids: IdGenerator,
+      consultarEmpresa: ConsultarEmpresa,
+      listarEmpresas: ListarEmpresas,
+      representacion: ObtenerRepresentacion,
+      notificaciones: NotificacionPort,
+      auditoria: AuditoriaPort,
+    ) =>
+      new EntregarComprobante({
+        unidadDeTrabajo,
+        contexto,
+        reloj,
+        ids,
+        comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto),
+        empresas: new EmpresaEmisoraOrg(consultarEmpresa, listarEmpresas),
+        representacion,
+        notificaciones,
+        entregas: new RepositorioEntregasTypeOrm(unidadDeTrabajo, contexto),
+        auditoria,
+        informar,
+        avisar,
+      }),
+    inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CLOCK, ID_GENERATOR, ConsultarEmpresa, ListarEmpresas, ObtenerRepresentacion, NOTIFICACION_PORT, AUDITORIA],
+  };
+}
+
+/** La representación impresa con el ARCHIVO_PORT que la app tenga: en el worker, SIN_URL_DESCARGA. */
+function proveedorObtenerRepresentacion(avisar: Registrar, archivoPort: symbol | null): Provider {
+  return {
+    provide: ObtenerRepresentacion,
+    useFactory: (
+      unidadDeTrabajo: TypeOrmUnitOfWork,
+      contexto: TenantContext,
+      catalogo: CatalogoPort,
+      consultarEmpresa: ConsultarEmpresa,
+      listarEmpresas: ListarEmpresas,
+      sistema: ArchivoSistemaPort,
+      archivos?: ArchivoPort,
+    ) =>
+      new ObtenerRepresentacion({
+        unidadDeTrabajo,
+        comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto),
+        emisores: new RepositorioEmisoresTypeOrm(unidadDeTrabajo, contexto),
+        empresas: new EmpresaEmisoraOrg(consultarEmpresa, listarEmpresas),
+        catalogos: new CatalogosSunatCatalogo(catalogo),
+        representaciones: new RepositorioRepresentacionesTypeOrm(unidadDeTrabajo, contexto),
+        archivos: new ArchivosRepresentacionArc(sistema, archivos ?? SIN_URL_DESCARGA),
+        generador: new GeneradorRepresentacionPdfkit(),
+        avisar,
+      }),
+    inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CATALOGO_PORT, ConsultarEmpresa, ListarEmpresas, ARCHIVO_SISTEMA_PORT, ...(archivoPort ? [archivoPort] : [])],
+  };
+}
 
 /** El simulador solo existe donde el ambiente lo permite: en los demás, un emisor SIMULADO no tiene adaptador. */
 function adaptadoresPse(reglas: ReglasEntornoFe, reloj: Clock, proveedores: ProveedoresFeCatalogo, informar: Registrar): Record<string, PseOsePort> {
@@ -141,6 +217,34 @@ export class ComprobantesModule {
       controllers: [EmisoresController, ComprobantesController],
       providers: [
         {
+          provide: EmitirNota,
+          useFactory: (
+            unidadDeTrabajo: TypeOrmUnitOfWork,
+            contexto: TenantContext,
+            reloj: Clock,
+            ids: IdGenerator,
+            publicador: EventPublisher,
+            auditoria: AuditoriaPort,
+            catalogo: CatalogoPort,
+            series: SeriesActivasPort,
+            correlativo: CorrelativoPort,
+          ) =>
+            new EmitirNota({
+              unidadDeTrabajo,
+              contexto,
+              reloj,
+              ids,
+              publicador,
+              auditoria,
+              emisores: new RepositorioEmisoresTypeOrm(unidadDeTrabajo, contexto),
+              series,
+              correlativo,
+              catalogos: new CatalogosSunatCatalogo(catalogo),
+              comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto),
+            }),
+          inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CLOCK, ID_GENERATOR, EVENT_PUBLISHER, AUDITORIA, CATALOGO_PORT, SERIES_ACTIVAS_PORT, CORRELATIVO_PORT],
+        },
+        {
           provide: COMPROBANTE_PORT,
           useFactory: (
             unidadDeTrabajo: TypeOrmUnitOfWork,
@@ -154,8 +258,9 @@ export class ComprobantesModule {
             consultarSucursal: ConsultarSucursal,
             series: SeriesActivasPort,
             correlativo: CorrelativoPort,
-          ): ComprobantePort =>
-            new EmitirComprobante({
+            notas: EmitirNota,
+          ): ComprobantePort => {
+            const emision = new EmitirComprobante({
               unidadDeTrabajo,
               contexto,
               reloj,
@@ -170,7 +275,13 @@ export class ComprobantesModule {
               umbral: new UmbralBoletaParametros(parametros),
               padron: new PadronAdquirenteOrg(padron, (mensaje, datos) => logger.warn({ evento: mensaje, ...datos })),
               comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto),
-            }),
+            });
+            return {
+              emitir: (comando) => emision.emitir(comando),
+              emitirNotaCredito: (comando) => notas.emitirNotaCredito(comando),
+              emitirNotaDebito: (comando) => notas.emitirNotaDebito(comando),
+            };
+          },
           inject: [
             TypeOrmUnitOfWork,
             TENANT_CONTEXT,
@@ -183,6 +294,7 @@ export class ComprobantesModule {
             ConsultarSucursal,
             SERIES_ACTIVAS_PORT,
             CORRELATIVO_PORT,
+            EmitirNota,
           ],
         },
         {
@@ -197,30 +309,12 @@ export class ComprobantesModule {
             new ConsultarComprobante({ unidadDeTrabajo, comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto) }),
           inject: [TypeOrmUnitOfWork, TENANT_CONTEXT],
         },
-        {
-          provide: ObtenerRepresentacion,
-          useFactory: (
-            unidadDeTrabajo: TypeOrmUnitOfWork,
-            contexto: TenantContext,
-            catalogo: CatalogoPort,
-            consultarEmpresa: ConsultarEmpresa,
-            listarEmpresas: ListarEmpresas,
-            sistema: ArchivoSistemaPort,
-            archivos: ArchivoPort,
-          ) =>
-            new ObtenerRepresentacion({
-              unidadDeTrabajo,
-              comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto),
-              emisores: new RepositorioEmisoresTypeOrm(unidadDeTrabajo, contexto),
-              empresas: new EmpresaEmisoraOrg(consultarEmpresa, listarEmpresas),
-              catalogos: new CatalogosSunatCatalogo(catalogo),
-              representaciones: new RepositorioRepresentacionesTypeOrm(unidadDeTrabajo, contexto),
-              archivos: new ArchivosRepresentacionArc(sistema, archivos),
-              generador: new GeneradorRepresentacionPdfkit(),
-              avisar: (mensaje, datos) => logger.warn({ evento: mensaje, ...datos }),
-            }),
-          inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CATALOGO_PORT, ConsultarEmpresa, ListarEmpresas, ARCHIVO_SISTEMA_PORT, ARCHIVO_PORT],
-        },
+        proveedorObtenerRepresentacion((mensaje, datos) => logger.warn({ evento: mensaje, ...datos }), ARCHIVO_PORT),
+        // Spec 59: el reenvío manual del comprobante por TR-NOT.
+        proveedorEntregarComprobante({
+          informar: (mensaje, datos) => logger.log({ evento: mensaje, ...datos }),
+          avisar: (mensaje, datos) => logger.warn({ evento: mensaje, ...datos }),
+        }),
         {
           provide: DEPENDENCIAS_EMISOR,
           useFactory: (
@@ -257,7 +351,7 @@ export class ComprobantesModule {
         casoDeUsoDelEmisor(SolicitarPruebaEmisor),
         casoDeUsoDelEmisor(HabilitarProduccion),
       ],
-      // COMPROBANTE_PORT: la emisión en proceso para los productos del monorepo, en su transacción (spec 51).
+      // COMPROBANTE_PORT: la emisión y las notas en proceso para los productos del monorepo, en su transacción (specs 51 y 54).
       exports: [COMPROBANTE_PORT],
     };
   }
@@ -361,7 +455,9 @@ export class ComprobantesModule {
   /**
    * El envío de comprobantes a SUNAT en apps/worker (spec 52): el consumidor de `cpe.emitido` (EventosModule.registrarWorker
    * lo descubre por `@SuscribirEvento`), que encola en `fe-envios`, y `EnviarComprobante`, que procesa esa cola. Mismos
-   * adaptadores que la prueba en beta; el XML y el CDR van a TR-ARC por ARCHIVO_SISTEMA_PORT.
+   * adaptadores que la prueba en beta; el XML y el CDR van a TR-ARC por ARCHIVO_SISTEMA_PORT. También el consumidor de
+   * `cpe.aceptado` (spec 59), que entrega el comprobante al adquirente por NOTIFICACION_PORT con el PDF A4, que asegura
+   * aquí mismo, y el XML adjuntos.
    */
   static registerEnvios({ redisUrl, entorno, imports }: ComprobantesEnviosOpciones): DynamicModule {
     const logger = new Logger(CONTEXTO_LOG);
@@ -382,6 +478,13 @@ export class ComprobantesModule {
           provide: EnviosFeConsumidor,
           useFactory: (abierta: ColaEnviosFeAbierta) => new EnviosFeConsumidor(new EncolarEnvioComprobante(abierta.cola)),
           inject: [COLA_ENVIOS_ABIERTA],
+        },
+        proveedorObtenerRepresentacion(avisar, null),
+        proveedorEntregarComprobante({ informar, avisar }),
+        {
+          provide: EntregasFeConsumidor,
+          useFactory: (entregar: EntregarComprobante) => new EntregasFeConsumidor(entregar),
+          inject: [EntregarComprobante],
         },
         {
           provide: EnviarComprobante,

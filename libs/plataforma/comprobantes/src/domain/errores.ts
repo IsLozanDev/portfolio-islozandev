@@ -310,6 +310,71 @@ export class SucursalNoEncontradaError extends NotFoundError {
 }
 
 // ---------------------------------------------------------------------
+// Notas de crédito y de débito (spec 54).
+// ---------------------------------------------------------------------
+
+/** TR-CA-145: una nota solo modifica un comprobante que SUNAT ya aceptó. */
+export class OrigenNoAceptadoError extends ConflictError {
+  override readonly code = 'ORIGEN_NO_ACEPTADO';
+
+  constructor() {
+    super('Solo se emiten notas sobre comprobantes aceptados');
+  }
+}
+
+export class NotaSobreNotaError extends ComprobanteNoAceptadoError {
+  override readonly code = 'NOTA_SOBRE_NOTA';
+
+  constructor() {
+    super('Una nota se emite sobre una factura o una boleta, no sobre otra nota');
+  }
+}
+
+/** Cat. 09: 08, 10, 11, 12 y 13 (bonificación, otros, exportación, IVAP y cuotas) aún no se emiten. */
+export class TipoNotaNoSoportadoError extends ComprobanteNoAceptadoError {
+  override readonly code = 'TIPO_NOTA_NO_SOPORTADO';
+
+  constructor(tipoNota: string) {
+    super(`El tipo de nota ${tipoNota} no se admite`);
+  }
+}
+
+/** TR-CA-143. `saldo` ya formateado: «S/ 18,00». */
+export class MontoSuperaSaldoError extends ComprobanteNoAceptadoError {
+  override readonly code = 'MONTO_SUPERA_SALDO';
+
+  constructor(saldo: string) {
+    super(`El monto supera el saldo disponible del comprobante (${saldo})`);
+  }
+}
+
+/** Anular o devolver todo sobre un saldo ya reducido lo dejaría negativo. */
+export class NotaTotalConNotasPreviasError extends ComprobanteNoAceptadoError {
+  override readonly code = 'NOTA_TOTAL_CON_NOTAS_PREVIAS';
+
+  constructor() {
+    super('El comprobante ya tiene notas de crédito: emita una nota parcial por el saldo');
+  }
+}
+
+/** TR-RN-017. `nombreNota` es «nota de crédito» o «nota de débito»; `letra`, la de la serie del origen. */
+export class SerieNotaNoConfiguradaError extends ComprobanteNoAceptadoError {
+  override readonly code = 'SERIE_NOTA_NO_CONFIGURADA';
+
+  constructor(nombreNota: string, letra: string) {
+    super(`Configure una serie de ${nombreNota} que empiece con ${letra} en la sucursal`);
+  }
+}
+
+export class MonedaDistintaError extends ComprobanteNoAceptadoError {
+  override readonly code = 'MONEDA_DISTINTA';
+
+  constructor() {
+    super('La nota va en la moneda del comprobante que modifica');
+  }
+}
+
+// ---------------------------------------------------------------------
 // Representación impresa (spec 53).
 // ---------------------------------------------------------------------
 
@@ -328,5 +393,27 @@ export class FormatoRepresentacionInvalidoError extends ValidationError {
 
   constructor() {
     super('formato: debe ser A4 o TICKET80');
+  }
+}
+
+// ---------------------------------------------------------------------
+// Entrega del comprobante al adquirente (spec 59).
+// ---------------------------------------------------------------------
+
+/** Solo se entrega un comprobante aceptado por SUNAT (con o sin observaciones). */
+export class ComprobanteNoEntregableError extends ConflictError {
+  override readonly code = 'COMPROBANTE_NO_ENTREGABLE';
+
+  constructor(estado: string) {
+    super(`El comprobante en estado ${estado} no se entrega: solo los aceptados por SUNAT`);
+  }
+}
+
+/** HTTP 422: ni el cuerpo ni el comprobante traen a quién mandarlo. El mensaje no lleva el correo (TR-RNF-026). */
+export class EntregaSinDestinatarioError extends ValidationError {
+  override readonly code = 'ENTREGA_SIN_DESTINATARIO';
+
+  constructor() {
+    super('El comprobante no tiene correo ni persona del adquirente: indique el correo de destino');
   }
 }

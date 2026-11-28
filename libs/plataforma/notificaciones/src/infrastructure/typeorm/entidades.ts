@@ -45,6 +45,15 @@ export interface FilaMensaje {
   modificadoEn: Date | null;
 }
 
+export interface FilaMensajeAdjunto {
+  mensajeId: string;
+  orden: number;
+  tenantId: string;
+  archivoId: string;
+  nombre: string;
+  mime: string;
+}
+
 export interface FilaIntentoEntrega {
   id: string;
   tenantId: string;
@@ -114,6 +123,20 @@ export const MensajeEntidad = new EntitySchema<FilaMensaje>({
     creadoPor: { name: 'creado_por', type: 'uuid', nullable: true },
     creadoEn: { name: 'creado_en', type: 'timestamptz', createDate: true },
     modificadoEn: { name: 'modificado_en', type: 'timestamptz', nullable: true },
+  },
+});
+
+export const MensajeAdjuntoEntidad = new EntitySchema<FilaMensajeAdjunto>({
+  name: 'MensajeAdjuntoNotificacion',
+  schema: 'ntf',
+  tableName: 'mensaje_adjunto',
+  columns: {
+    mensajeId: { name: 'mensaje_id', type: 'uuid', primary: true },
+    orden: { type: 'smallint', primary: true },
+    tenantId: { name: 'tenant_id', type: 'uuid' },
+    archivoId: { name: 'archivo_id', type: 'uuid' },
+    nombre: { type: 'varchar', length: 150 },
+    mime: { type: 'varchar', length: 100 },
   },
 });
 
@@ -216,4 +239,12 @@ export const BajaEntidad = new EntitySchema<FilaBaja>({
   },
 });
 
-export const ENTIDADES_NOT = [PlantillaEntidad, MensajeEntidad, IntentoEntregaEntidad, ContactoInvalidoEntidad, ProgramacionEntidad, BajaEntidad];
+export const ENTIDADES_NOT = [
+  PlantillaEntidad,
+  MensajeEntidad,
+  MensajeAdjuntoEntidad,
+  IntentoEntregaEntidad,
+  ContactoInvalidoEntidad,
+  ProgramacionEntidad,
+  BajaEntidad,
+];

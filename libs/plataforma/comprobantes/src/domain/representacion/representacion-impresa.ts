@@ -41,10 +41,19 @@ export interface CuotaImpresa {
 
 export type MarcaAgua = 'ANULADO';
 
+/** Lo que imprime una nota (spec 54) sobre el comprobante que modifica. */
+export interface NotaImpresa {
+  /** «F001-00000100». */
+  documentoQueModifica: string;
+  /** «01 - Anulación de la operación». */
+  tipoNota: string;
+  motivo: string;
+}
+
 /** Datos listos para dibujar: textos ya formateados, sin dependencias del comprobante ni de pdfkit. */
 export interface RepresentacionImpresa {
   emisor: EmisorImpreso;
-  /** «FACTURA ELECTRÓNICA» o «BOLETA DE VENTA ELECTRÓNICA». */
+  /** «FACTURA ELECTRÓNICA», «BOLETA DE VENTA ELECTRÓNICA», «NOTA DE CRÉDITO ELECTRÓNICA» o «NOTA DE DÉBITO ELECTRÓNICA». */
   titulo: string;
   /** «F001-00000123». */
   serieNumero: string;
@@ -53,6 +62,8 @@ export interface RepresentacionImpresa {
   moneda: string;
   formaPago: string;
   adquirente: AdquirenteImpreso;
+  /** null si no es una nota. */
+  nota: NotaImpresa | null;
   lineas: LineaImpresa[];
   /** Solo las que tienen importe, más el IGV y el total. */
   totales: FilaTotal[];

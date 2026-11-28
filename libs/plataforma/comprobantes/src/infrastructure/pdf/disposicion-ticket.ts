@@ -12,7 +12,7 @@ import {
   type DocumentoPdf,
 } from './bloques-pdf.js';
 import { bloqueQr } from './qr-vectorial.js';
-import { lineaDeHash, lineasDeAdquirente, lineasDeContacto, lineasDeOperacion, milimetros } from './textos-impresos.js';
+import { lineaDeHash, lineasDeAdquirente, lineasDeContacto, lineasDeNota, lineasDeOperacion, milimetros } from './textos-impresos.js';
 
 /** Papel de 80 mm con 72 mm útiles. */
 export const ANCHO_TICKET = milimetros(80);
@@ -117,6 +117,7 @@ export function contenidoTicket(documento: DocumentoPdf, representacion: Represe
     separador(),
     ...lineasDeOperacion(representacion).map((linea) => izquierda(documento, linea)),
     ...lineasDeAdquirente(representacion.adquirente).map((linea) => izquierda(documento, linea)),
+    ...lineasDeNota(representacion.nota).map((linea) => izquierda(documento, linea)),
     separador(),
     ...lineas(documento, representacion),
     separador(),

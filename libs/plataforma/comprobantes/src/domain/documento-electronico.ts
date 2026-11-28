@@ -65,7 +65,18 @@ export interface TotalesDocumento {
   total: string;
 }
 
-/** Factura o boleta lista para UBL o para un PSE. Montos como texto decimal: el UBL exige el importe exacto. */
+/** El comprobante que modifica una nota (spec 54): va en `DiscrepancyResponse` y `BillingReference`. */
+export interface ReferenciaDocumento {
+  /** Cat. 01 del origen: 01 o 03. */
+  tipo: TipoDocumentoElectronico;
+  /** «F001-00000100». */
+  serieNumero: string;
+  /** Cat. 09 o 10. */
+  tipoNota: string;
+  motivo: string;
+}
+
+/** Factura, boleta o nota lista para UBL o para un PSE. Montos como texto decimal: el UBL exige el importe exacto. */
 export interface DocumentoElectronico {
   tipo: TipoDocumentoElectronico;
   serie: string;
@@ -84,6 +95,8 @@ export interface DocumentoElectronico {
   lineas: LineaDocumento[];
   totales: TotalesDocumento;
   montoEnLetras: string;
+  /** Solo en una nota de crédito (07) o de débito (08). */
+  referencia?: ReferenciaDocumento;
 }
 
 const MONEDA_PRUEBA: Moneda = 'PEN';

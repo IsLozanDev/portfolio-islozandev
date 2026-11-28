@@ -4,12 +4,30 @@ import type { Comprobante } from '../comprobante/comprobante.js';
 import { Decimal, ESCALA_MONTO, redondear2 } from '../comprobante/dinero.js';
 import type { LineaCalculada } from '../comprobante/linea-comprobante.js';
 import type { Cuota } from '../comprobante/reglas-factura.js';
-import { CODIGO_SUNAT_POR_TIPO, DIGITOS_NUMERO_COMPROBANTE, type FormaPago, type Moneda, type TipoComprobante } from '../comprobante/tipo-comprobante.js';
+import {
+  CODIGO_SUNAT_POR_TIPO,
+  DIGITOS_NUMERO_COMPROBANTE,
+  esNota,
+  formatearNumero,
+  type FormaPago,
+  type Moneda,
+  type TipoComprobante,
+} from '../comprobante/tipo-comprobante.js';
 import type { Totales } from '../comprobante/totales.js';
 import { montoEnLetras } from '../monto-en-letras.js';
+import type { ReferenciaNota } from '../nota/referencia-nota.js';
+import { DESCRIPCION_TIPO_NOTA } from '../nota/tipo-nota.js';
 import { cadenaQr } from './cadena-qr.js';
 import { exigirImprimible } from './huella-representacion.js';
-import type { AdquirenteImpreso, CuotaImpresa, EmisorImpreso, FilaTotal, LineaImpresa, RepresentacionImpresa } from './representacion-impresa.js';
+import type {
+  AdquirenteImpreso,
+  CuotaImpresa,
+  EmisorImpreso,
+  FilaTotal,
+  LineaImpresa,
+  NotaImpresa,
+  RepresentacionImpresa,
+} from './representacion-impresa.js';
 
 /** Lo que se imprime de la empresa (spec 17d): `EmpresaEmisora` lo cumple. Teléfono en E.164. */
 export interface EmpresaImpresa {
@@ -26,13 +44,18 @@ export interface EmisorRepresentado {
   leyendaPie: string | null;
 }
 
-const TITULO_POR_TIPO: Readonly<Record<TipoComprobante, string>> = {
+/** También es el tipo que nombra el correo de entrega (spec 59). */
+export const TITULO_POR_TIPO: Readonly<Record<TipoComprobante, string>> = {
   FACTURA: 'FACTURA ELECTRÓNICA',
   BOLETA: 'BOLETA DE VENTA ELECTRÓNICA',
+  NOTA_CREDITO: 'NOTA DE CRÉDITO ELECTRÓNICA',
+  NOTA_DEBITO: 'NOTA DE DÉBITO ELECTRÓNICA',
 };
 const NOMBRE_DOCUMENTO_POR_TIPO: Readonly<Record<TipoComprobante, string>> = {
   FACTURA: 'factura',
   BOLETA: 'boleta de venta',
+  NOTA_CREDITO: 'nota de crédito',
+  NOTA_DEBITO: 'nota de débito',
 };
 const NOMBRE_MONEDA: Readonly<Record<Moneda, string>> = { PEN: 'SOLES', USD: 'DÓLARES AMERICANOS' };
 const SIMBOLO_MONEDA: Readonly<Record<Moneda, string>> = { PEN: 'S/', USD: 'US$' };
@@ -51,7 +74,7 @@ function sinCerosFinales(texto: string): string {
 }
 
 /** `AAAA-MM-DD` → «DD/MM/AAAA». */
-function fechaImpresa(fechaIso: string): string {
+export function fechaImpresa(fechaIso: string): string {
   const partes = FECHA_ISO.exec(fechaIso);
   if (!partes) return fechaIso;
   const [, anio, mes, dia] = partes;
@@ -79,6 +102,21 @@ function emisorImpreso(empresa: EmpresaImpresa, logo: Uint8Array | null): Emisor
 function adquirenteImpreso(adquirente: Adquirente): AdquirenteImpreso {
   const sinDocumento = adquirente.tipoDocumento === TIPO_DOCUMENTO_SIN_DOCUMENTO;
   return { nombre: adquirente.nombre, documento: sinDocumento ? null : `${adquirente.tipoDocumento} ${adquirente.numero}` };
+}
+
+/** «01 - Anulación de la operación»; solo el código si el tipo no está entre los soportados. */
+function tipoNotaImpreso(tipo: TipoComprobante, referencia: ReferenciaNota): string {
+  const descripcion = esNota(tipo) ? DESCRIPCION_TIPO_NOTA[tipo][referencia.tipoNota] : undefined;
+  return descripcion === undefined ? referencia.tipoNota : `${referencia.tipoNota} - ${descripcion}`;
+}
+
+function notaImpresa(tipo: TipoComprobante, referencia: ReferenciaNota | null): NotaImpresa | null {
+  if (referencia === null) return null;
+  return {
+    documentoQueModifica: formatearNumero(referencia.serieOrigen, referencia.numeroOrigen),
+    tipoNota: tipoNotaImpreso(tipo, referencia),
+    motivo: referencia.motivo,
+  };
 }
 
 function lineaImpresa(linea: LineaCalculada): LineaImpresa {
@@ -143,6 +181,7 @@ export function armarRepresentacion(
     moneda: NOMBRE_MONEDA[datos.moneda],
     formaPago: NOMBRE_FORMA_PAGO[datos.formaPago],
     adquirente: adquirenteImpreso(datos.adquirente),
+    nota: notaImpresa(datos.tipo, datos.referencia),
     lineas: datos.lineas.map(lineaImpresa),
     totales: filasTotales(datos.totales, datos.tasaIgv, datos.moneda),
     cuotas: datos.cuotas.map((cuota) => cuotaImpresa(cuota, datos.moneda)),

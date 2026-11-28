@@ -1,6 +1,8 @@
 import type { DomainEvent } from '@vitrina/plataforma/kernel';
 import { DatosComprobanteInvalidosError, TransicionComprobanteInvalidaError } from '../errores.js';
-import { comprobanteAceptado, comprobanteEmitido, comprobanteRechazado, type ComprobanteEmitidoEvento } from '../eventos-fe.js';
+import { comprobanteAceptado, comprobanteEmitido, comprobanteRechazado, notaEmitida, type ComprobanteEmitidoEvento } from '../eventos-fe.js';
+import type { NotaPreparada } from '../nota/preparar-nota.js';
+import type { ReferenciaNota } from '../nota/referencia-nota.js';
 import type { RegimenIgv } from '../regimen-igv.js';
 import type { Adquirente } from './adquirente.js';
 import type { Decimal } from './dinero.js';
@@ -18,6 +20,7 @@ import {
   type ModoEnvio,
   type Moneda,
   type TipoComprobante,
+  type TipoEmision,
 } from './tipo-comprobante.js';
 import { calcularTotales, verificarTotalEsperado, type Totales } from './totales.js';
 
@@ -35,7 +38,7 @@ export interface DatosEmision {
   empresaId: string;
   sucursalId: string;
   emisorId: string;
-  tipo: TipoComprobante;
+  tipo: TipoEmision;
   serie: string;
   /** `YYYY-MM-DD` en Lima. */
   fechaEmision: string;
@@ -87,6 +90,8 @@ export interface ComprobanteProps {
   modificadoEn: Date | null;
   /** La respuesta de SUNAT, desde que el envío terminó (spec 52). */
   respuesta: RespuestaComprobante | null;
+  /** Solo en una nota (spec 54): el comprobante que modifica, el tipo de nota y el motivo. */
+  referencia: ReferenciaNota | null;
 }
 
 /** Validado y calculado, sin número: el número se pide al final de la transacción (TR-CA-095). */
@@ -158,9 +163,50 @@ export class Comprobante {
       creadoEn: datos.creadoEn,
       modificadoEn: null,
       respuesta: null,
+      referencia: null,
     });
     comprobante.eventos.push(comprobante.eventoEmitido());
     return comprobante;
+  }
+
+  /**
+   * TR-RF-055 y 056: la nota copia del origen la empresa, la sucursal, el adquirente, la moneda, el IGV y el modo de
+   * envío. Nace en PENDIENTE_ENVIO y levanta `cpe.emitido` (el 52 la envía sin cambios) y `cpe.nota_emitida`.
+   */
+  static emitirNota({ datos, origen, referencia, lineas, totales }: NotaPreparada, numero: number): Comprobante {
+    const nota = new Comprobante({
+      id: datos.id,
+      tenantId: datos.tenantId,
+      empresaId: origen.empresaId,
+      sucursalId: origen.sucursalId,
+      emisorId: datos.emisorId,
+      tipo: datos.tipo,
+      serie: datos.serie,
+      numero,
+      fechaEmision: datos.fechaEmision,
+      moneda: origen.moneda,
+      formaPago: origen.formaPago,
+      adquirente: { ...origen.adquirente },
+      regimenIgv: origen.regimenIgv,
+      tasaIgv: origen.tasaIgv,
+      totales,
+      modoEnvio: origen.modoEnvio,
+      estado: ESTADO_INICIAL_COMPROBANTE,
+      advertencias: [],
+      origen: datos.origen,
+      claveIdempotencia: datos.claveIdempotencia,
+      huellaSolicitud: datos.huellaSolicitud,
+      lineas,
+      cuotas: [],
+      version: VERSION_INICIAL_COMPROBANTE,
+      creadoPor: datos.creadoPor,
+      creadoEn: datos.creadoEn,
+      modificadoEn: null,
+      respuesta: null,
+      referencia,
+    });
+    nota.eventos.push(nota.eventoEmitido(), nota.eventoNotaEmitida(referencia));
+    return nota;
   }
 
   get datos(): Readonly<ComprobanteProps> {
@@ -202,6 +248,26 @@ export class Comprobante {
 
   private eventoEmitido(): DomainEvent {
     return comprobanteEmitido(this.props.version, this.cargaComun(), this.props.creadoEn);
+  }
+
+  /** Sin datos del adquirente (TR-RNF-026). */
+  private eventoNotaEmitida(referencia: ReferenciaNota): DomainEvent {
+    const { id, tipo, serie, numero, totales, moneda, origen, version, creadoEn } = this.props;
+    const carga = {
+      comprobante_id: id,
+      tipo: CODIGO_SUNAT_POR_TIPO[tipo],
+      serie,
+      numero,
+      total: totales.total.aTexto(),
+      moneda,
+      tipo_nota: referencia.tipoNota,
+      comprobante_origen_id: referencia.comprobanteOrigenId,
+      serie_origen: referencia.serieOrigen,
+      numero_origen: referencia.numeroOrigen,
+      origen_producto: origen?.producto ?? null,
+      origen_id: origen?.id ?? null,
+    };
+    return notaEmitida(version, carga, creadoEn);
   }
 
   private eventoRespuesta(respuesta: RespuestaComprobante): DomainEvent {

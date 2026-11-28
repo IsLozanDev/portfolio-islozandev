@@ -63,6 +63,7 @@ afterAll(async () => {
   for (const rol of ['outbox_test_app', 'org_test_app', 'org_alta_test_app', 'org_alta_test_sin_permiso', 'org_consola_test_app', 'org_consola_test_sin_permiso', 'seg_test_app', 'cfg_test_app', 'seq_test_app', 'cat_test_app', 'sync_test_app', 'sync_test_sin_permiso', 'aud_test_app', 'aud_integridad_test_app', 'obs_test_app', 'obs_test_sin_permiso', 'idn_test_app', 'idn_cuota_test_app', 'idn_cuota_test_sin_permiso', 'per_test_app', 'arc_test_app', 'arc_test_sin_permiso', 'arc_fk_test_dueno', ...creados]) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   for (const rol of ['sec_test_app', 'sec_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   for (const rol of ['not_test_app', 'not_test_sin_permiso', 'not_plantillas_test_app', 'fe_test_app', 'fe_prueba_test_app', 'fe_comprobante_test_app', 'org_identidad_test_app']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
+  for (const rol of ['not_adjuntos_test_app', 'fe_entrega_test_app']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
 }, TIMEOUT_MS);
 
 // Una sola base para todas: los roles anon/authenticated son del clúster y dos archivos de Jest
@@ -116,6 +117,9 @@ const CASOS = [
   { migracion: '01z_fe_representacion.sql', esquema: 'fe', prueba: 'tests/01z_fe_representacion.test.sql' },
   { migracion: '02a_not_bajas.sql', esquema: 'ntf', prueba: 'tests/02a_not_bajas.test.sql' },
   { migracion: '02b_not_plantilla_personalizable.sql', esquema: 'ntf', prueba: 'tests/02b_not_plantilla_personalizable.test.sql' },
+  { migracion: '02c_fe_notas.sql', esquema: 'fe', prueba: 'tests/02c_fe_notas.test.sql' },
+  { migracion: '02d_not_adjuntos.sql', esquema: 'ntf', prueba: 'tests/02d_not_adjuntos.test.sql' },
+  { migracion: '02e_fe_entrega.sql', esquema: 'fe', prueba: 'tests/02e_fe_entrega.test.sql' },
 ];
 
 // Definiciones de las tablas SUNAT de facturación electrónica que siembra 01f_cat_tablas_fe (6 en total).
@@ -262,6 +266,117 @@ async function inversoBajasConFilas() {
        VALUES (gen_random_uuid(), '${tenantId}', 'CORREO', 'CANAL', 'sha256:prueba')`,
     );
     return await c.query(await readFile(rutaDb('rollback/02a_not_bajas.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
+
+// Tabla, función del trigger y plantilla base CPE_EMITIDO que agrega 02d_not_adjuntos (3 en total).
+const objetosAdjuntos = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT table_name::text AS o FROM information_schema.tables WHERE table_schema = 'ntf' AND table_name = 'mensaje_adjunto'
+       UNION ALL SELECT proname::text FROM pg_proc WHERE proname = 'mensaje_adjunto_solo_insercion'
+       UNION ALL SELECT codigo::text FROM ntf.plantilla WHERE tenant_id IS NULL AND codigo = 'CPE_EMITIDO'`,
+    )
+  ).rows.map((r) => r.o);
+
+const OBJETOS_ADJUNTOS = ['CPE_EMITIDO', 'mensaje_adjunto', 'mensaje_adjunto_solo_insercion'];
+const PLANTILLA_CPE_EMITIDO = '59000000-0000-0000-0000-000000000001';
+const TENANT_ADJUNTOS = '59000000-0000-0000-0000-0000000000ff';
+
+// Ejecuta `preparar` en una transacción, corre el inverso de 02d_not_adjuntos y devuelve el SQLSTATE con que falla
+// (o null); la transacción se revierte.
+async function inversoAdjuntosCon(preparar) {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    await preparar(c);
+    return await c.query(await readFile(rutaDb('rollback/02d_not_adjuntos.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
+
+async function personalizacionCpeEmitido(cliente) {
+  await cliente.query(`SELECT set_config('app.tenant_id', '${TENANT_ADJUNTOS}', true)`);
+  await cliente.query(
+    `INSERT INTO ntf.plantilla (id, tenant_id, codigo, nombre, canal, version, asunto, cuerpo, plantilla_base_id)
+     VALUES (gen_random_uuid(), '${TENANT_ADJUNTOS}', 'CPE_EMITIDO', 'Entrega de comprobante electrónico', 'CORREO', 1,
+             'Tu comprobante', '<p>Comprobante</p>', '${PLANTILLA_CPE_EMITIDO}')`,
+  );
+}
+
+async function mensajeConAdjunto(cliente) {
+  const mensajeId = '59000000-0000-0000-0000-0000000000fe';
+  await cliente.query(`SELECT set_config('app.tenant_id', '${TENANT_ADJUNTOS}', true)`);
+  await cliente.query(
+    `INSERT INTO ntf.mensaje (id, tenant_id, plantilla_id, canal, destino, destino_hash, finalidad, asunto, cuerpo, clave_idempotencia, estado)
+     VALUES ('${mensajeId}', '${TENANT_ADJUNTOS}', '42000000-0000-0000-0000-000000000001', 'CORREO', 'prueba@ejemplo.pe',
+             'sha256:prueba', 'TRANSACCIONAL', 'Prueba', '<p>Prueba</p>', gen_random_uuid(), 'ENCOLADO')`,
+  );
+  await cliente.query(
+    `INSERT INTO ntf.mensaje_adjunto (mensaje_id, orden, tenant_id, archivo_id, nombre, mime)
+     VALUES ('${mensajeId}', 1, '${TENANT_ADJUNTOS}', gen_random_uuid(), 'prueba.pdf', 'application/pdf')`,
+  );
+}
+
+// La tabla y la función del trigger que agrega 02e_fe_entrega (2 en total).
+const objetosEntrega = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT table_name::text AS o FROM information_schema.tables WHERE table_schema = 'fe' AND table_name = 'entrega'
+       UNION ALL SELECT proname::text FROM pg_proc WHERE proname = 'proteger_entrega'`,
+    )
+  ).rows.map((r) => r.o);
+
+// Con una entrega registrada el inverso de 02e_fe_entrega se niega (spec 59); la transacción se revierte.
+async function inversoEntregaConFilas() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    const tenantId = '59000000-0000-0000-0000-0000000000ef';
+    const empresaId = '59000000-0000-0000-0000-0000000000ee';
+    const sucursalId = '59000000-0000-0000-0000-0000000000ed';
+    const emisorId = '59000000-0000-0000-0000-0000000000ec';
+    const comprobanteId = '59000000-0000-0000-0000-0000000000eb';
+    await c.query(`INSERT INTO org.tenant (id, codigo, nombre, estado, version) VALUES ('${tenantId}', 'fe-entrega-inverso', 'FE entrega inverso', 'ACTIVO', 1)`);
+    await c.query(
+      `INSERT INTO org.empresa (id, tenant_id, ruc, razon_social, version) VALUES ('${empresaId}', '${tenantId}', '20601234561', 'FE entrega inverso SAC', 1)`,
+    );
+    await c.query(
+      `INSERT INTO org.sucursal (id, tenant_id, empresa_id, codigo, nombre, codigo_establecimiento_sunat, es_principal, version)
+       VALUES ('${sucursalId}', '${tenantId}', '${empresaId}', 'PRI', 'Principal', '0000', true, 1)`,
+    );
+    await c.query(`SELECT set_config('app.tenant_id', '${tenantId}', true)`);
+    await c.query(
+      `INSERT INTO fe.emisor (id, tenant_id, empresa_id, proveedor, creado_por, estado)
+       VALUES ('${emisorId}', '${tenantId}', '${empresaId}', 'SIMULADO', gen_random_uuid(), 'CONFIGURADO')`,
+    );
+    await c.query(
+      `INSERT INTO fe.comprobante (id, tenant_id, empresa_id, sucursal_id, emisor_id, tipo, serie, numero, fecha_emision, moneda, forma_pago,
+                                   adquirente_tipo_doc, adquirente_numero, adquirente_nombre, regimen_igv, tasa_igv, total_gravado,
+                                   total_exonerado, total_inafecto, igv, total, estado, clave_idempotencia, huella_solicitud)
+       VALUES ('${comprobanteId}', '${tenantId}', '${empresaId}', '${sucursalId}', '${emisorId}', '03', 'B001', 1, '2026-11-28', 'PEN', 'CONTADO',
+               'DOC_0', '0', 'CLIENTES VARIOS', 'GENERAL', 0.18, 10, 0, 0, 1.80, 11.80, 'PENDIENTE_ENVIO', gen_random_uuid(), repeat('c', 64))`,
+    );
+    await c.query(
+      `INSERT INTO fe.entrega (id, tenant_id, comprobante_id, mensaje_id, origen, destino_hash, con_xml)
+       VALUES (gen_random_uuid(), '${tenantId}', '${comprobanteId}', gen_random_uuid(), 'AUTOMATICA', 'sha256:prueba', true)`,
+    );
+    return await c.query(await readFile(rutaDb('rollback/02e_fe_entrega.sql'), 'utf8')).then(
       () => null,
       (error) => error.code,
     );
@@ -539,6 +654,65 @@ async function inversoEnvioConIntentos() {
        VALUES (gen_random_uuid(), '${tenantId}', '${comprobanteId}', 1, 'SIMULADO', 'ERROR_TECNICO', now())`,
     );
     return await c.query(await readFile(rutaDb('rollback/01x_fe_envio.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
+
+// Columnas, CHECK e índice que agrega 02c_fe_notas (6 en total).
+const objetosNotas = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT column_name::text AS o FROM information_schema.columns
+        WHERE table_schema = 'fe' AND table_name = 'comprobante' AND column_name IN ('comprobante_origen_id', 'tipo_nota', 'motivo_nota')
+       UNION ALL SELECT conname::text FROM pg_constraint WHERE conname IN ('ck_comprobante_nota', 'ck_comprobante_motivo')
+       UNION ALL SELECT indexname::text FROM pg_indexes WHERE schemaname = 'fe' AND indexname = 'ix_comprobante_origen'`,
+    )
+  ).rows.map((r) => r.o);
+const OBJETOS_NOTAS = ['ck_comprobante_motivo', 'ck_comprobante_nota', 'comprobante_origen_id', 'ix_comprobante_origen', 'motivo_nota', 'tipo_nota'];
+
+// Con una nota emitida el inverso de 02c_fe_notas se niega (spec 54); la transacción se revierte.
+async function inversoNotasConFilas() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    const tenantId = '54000000-0000-0000-0000-0000000000ff';
+    const empresaId = '54000000-0000-0000-0000-0000000000fe';
+    const sucursalId = '54000000-0000-0000-0000-0000000000fd';
+    const emisorId = '54000000-0000-0000-0000-0000000000fc';
+    const facturaId = '54000000-0000-0000-0000-0000000000fb';
+    await c.query(`INSERT INTO org.tenant (id, codigo, nombre, estado, version) VALUES ('${tenantId}', 'fe-notas-inverso', 'FE notas inverso', 'ACTIVO', 1)`);
+    await c.query(
+      `INSERT INTO org.empresa (id, tenant_id, ruc, razon_social, version) VALUES ('${empresaId}', '${tenantId}', '20601234561', 'FE notas inverso SAC', 1)`,
+    );
+    await c.query(
+      `INSERT INTO org.sucursal (id, tenant_id, empresa_id, codigo, nombre, codigo_establecimiento_sunat, es_principal, version)
+       VALUES ('${sucursalId}', '${tenantId}', '${empresaId}', 'PRI', 'Principal', '0000', true, 1)`,
+    );
+    await c.query(`SELECT set_config('app.tenant_id', '${tenantId}', true)`);
+    await c.query(
+      `INSERT INTO fe.emisor (id, tenant_id, empresa_id, proveedor, creado_por, estado)
+       VALUES ('${emisorId}', '${tenantId}', '${empresaId}', 'SIMULADO', gen_random_uuid(), 'CONFIGURADO')`,
+    );
+    const columnas = `id, tenant_id, empresa_id, sucursal_id, emisor_id, tipo, serie, numero, fecha_emision, moneda, forma_pago,
+                      adquirente_tipo_doc, adquirente_numero, adquirente_nombre, regimen_igv, tasa_igv, total_gravado,
+                      total_exonerado, total_inafecto, igv, total, estado, clave_idempotencia, huella_solicitud,
+                      comprobante_origen_id, tipo_nota, motivo_nota`;
+    const comunes = `'${tenantId}', '${empresaId}', '${sucursalId}', '${emisorId}'`;
+    const montos = `'2026-11-28', 'PEN', 'CONTADO', 'RUC', '20512345671', 'CLIENTE SAC', 'GENERAL', 0.18, 100, 0, 0, 18, 118`;
+    await c.query(
+      `INSERT INTO fe.comprobante (${columnas}) VALUES
+         ('${facturaId}', ${comunes}, '01', 'F001', 1, ${montos}, 'PENDIENTE_ENVIO', gen_random_uuid(), repeat('c', 64), NULL, NULL, NULL),
+         (gen_random_uuid(), ${comunes}, '07', 'F001', 1, ${montos}, 'PENDIENTE_ENVIO', gen_random_uuid(), repeat('d', 64),
+          '${facturaId}', '01', 'Anulación de la operación')`,
+    );
+    return await c.query(await readFile(rutaDb('rollback/02c_fe_notas.sql'), 'utf8')).then(
       () => null,
       (error) => error.code,
     );
@@ -1214,9 +1388,42 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
+    // El inverso de 02e_fe_entrega se niega con entregas; sin ellas borra la tabla y su trigger, y se puede reaplicar.
+    // Va primero: es la última migración. Queda revertida hasta reaplicar 01z_fe_representacion.
+    expect((await objetosEntrega()).sort()).toEqual(['entrega', 'proteger_entrega']);
+    expect(await inversoEntregaConFilas()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02e_fe_entrega.sql'), 'utf8'));
+    expect(await objetosEntrega()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02e_fe_entrega.sql'), 'utf8'));
+    expect((await objetosEntrega()).sort()).toEqual(['entrega', 'proteger_entrega']);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02e_fe_entrega.sql'), 'utf8'));
+
+    // El inverso de 02d_not_adjuntos se niega con personalizaciones de CPE_EMITIDO o mensajes con adjuntos; sin ellos
+    // borra la tabla, su trigger y la plantilla base, y se puede reaplicar. Va después del de 02e_fe_entrega. Queda
+    // revertida hasta reaplicar 02b_not_plantilla_personalizable.
+    expect((await objetosAdjuntos()).sort()).toEqual(OBJETOS_ADJUNTOS);
+    expect(await inversoAdjuntosCon(personalizacionCpeEmitido)).toBe('55006');
+    expect(await inversoAdjuntosCon(mensajeConAdjunto)).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02d_not_adjuntos.sql'), 'utf8'));
+    expect(await objetosAdjuntos()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02d_not_adjuntos.sql'), 'utf8'));
+    expect((await objetosAdjuntos()).sort()).toEqual(OBJETOS_ADJUNTOS);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02d_not_adjuntos.sql'), 'utf8'));
+
+    // El inverso de 02c_fe_notas se niega con notas; sin ellas quita las columnas, los CHECK y el índice de la nota y
+    // repone los CHECK de 01u, y se puede reaplicar. Va después del de 02d_not_adjuntos. Queda revertida hasta
+    // reaplicar 01z_fe_representacion.
+    expect((await objetosNotas()).sort()).toEqual(OBJETOS_NOTAS);
+    expect(await inversoNotasConFilas()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02c_fe_notas.sql'), 'utf8'));
+    expect(await objetosNotas()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02c_fe_notas.sql'), 'utf8'));
+    expect((await objetosNotas()).sort()).toEqual(OBJETOS_NOTAS);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02c_fe_notas.sql'), 'utf8'));
+
     // El inverso de 02b_not_plantilla_personalizable quita las columnas y el CHECK, y se puede reaplicar; reaplicada
-    // sobre personalizaciones, desactiva la de INTEGRIDAD_ROTA y copia el nombre de la base. Va primero: es la última
-    // migración. Queda revertida hasta reaplicar 01o_not y 02a_not_bajas.
+    // sobre personalizaciones, desactiva la de INTEGRIDAD_ROTA y copia el nombre de la base. Va después del de
+    // 02c_fe_notas. Queda revertida hasta reaplicar 01o_not y 02a_not_bajas.
     const OBJETOS_PERSONALIZABLE = ['ck_plantilla_nombre', 'nombre', 'personalizable'];
     expect((await objetosPlantillaPersonalizable()).sort()).toEqual(OBJETOS_PERSONALIZABLE);
     expect(await personalizacionesTrasReaplicarPersonalizable()).toEqual([
@@ -1357,6 +1564,10 @@ describeConDb('db/ y supabase/migrations', () => {
     await ejecutar(urlDb, await readFile(rutaDb('01x_fe_envio.sql'), 'utf8'));
     expect((await objetosEnvio()).sort()).toEqual(['cdr_archivo_id', 'envio', 'respondido_en']);
     await ejecutar(urlDb, await readFile(rutaDb('01z_fe_representacion.sql'), 'utf8'));
+    await ejecutar(urlDb, await readFile(rutaDb('02c_fe_notas.sql'), 'utf8'));
+    expect((await objetosNotas()).sort()).toEqual(OBJETOS_NOTAS);
+    await ejecutar(urlDb, await readFile(rutaDb('02e_fe_entrega.sql'), 'utf8'));
+    expect((await objetosEntrega()).sort()).toEqual(['entrega', 'proteger_entrega']);
 
     // Después, el de 01o_not se niega con mensajes ENCOLADO; sin ellos borra ntf y se puede reaplicar.
     expect(await inversoNotificacionesConEncolados()).toBe('55006');
@@ -1375,6 +1586,8 @@ describeConDb('db/ y supabase/migrations', () => {
     expect(await objetosBajas()).toHaveLength(2);
     await ejecutar(urlDb, await readFile(rutaDb('02b_not_plantilla_personalizable.sql'), 'utf8'));
     expect(await objetosPlantillaPersonalizable()).toHaveLength(3);
+    await ejecutar(urlDb, await readFile(rutaDb('02d_not_adjuntos.sql'), 'utf8'));
+    expect(await objetosAdjuntos()).toHaveLength(3);
 
     // El inverso de 01n_sec se niega con secretos guardados; sin ellos borra sec y se puede reaplicar.
     expect(await inversoSecretosConFilas()).toBe('55006');

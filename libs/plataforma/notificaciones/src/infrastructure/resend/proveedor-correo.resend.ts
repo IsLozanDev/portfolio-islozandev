@@ -1,5 +1,11 @@
-import type { ErrorResponse, Resend } from 'resend';
-import { ErrorDefinitivoProveedor, ErrorTemporalProveedor, type CorreoSaliente, type ProveedorCorreo } from '../../application/ports/proveedor-correo.js';
+import type { Attachment, CreateEmailOptions, ErrorResponse, Resend } from 'resend';
+import {
+  ErrorDefinitivoProveedor,
+  ErrorTemporalProveedor,
+  type AdjuntoSaliente,
+  type CorreoSaliente,
+  type ProveedorCorreo,
+} from '../../application/ports/proveedor-correo.js';
 import type { CircuitBreaker } from './circuit-breaker.js';
 
 export const TIMEOUT_ENVIO_MS = 10_000;
@@ -16,7 +22,8 @@ export type EnvioResend = Pick<Resend['emails'], 'send'>;
 /**
  * Envío por el SDK oficial `resend`. `Idempotency-Key` = id del mensaje. El SDK no lanza: devuelve `error` con
  * `statusCode` nulo ante timeout o red. Temporal: sin respuesta, 5xx, 429 y circuito abierto; el resto es
- * definitivo y no cuenta como fallo del proveedor en el circuito.
+ * definitivo y no cuenta como fallo del proveedor en el circuito. Los adjuntos van en `attachments` como
+ * `{ filename, content, contentType }`; el SDK pasa los bytes a Base64 (spec 59). Sin adjuntos el campo no se manda.
  */
 export class ProveedorCorreoResend implements ProveedorCorreo {
   constructor(
@@ -40,14 +47,21 @@ export class ProveedorCorreoResend implements ProveedorCorreo {
 
   private async llamar(correo: CorreoSaliente) {
     try {
-      return await this.emails.send(
-        { from: correo.remitente, to: [correo.destino], subject: correo.asunto, html: correo.html },
-        { idempotencyKey: correo.mensajeId, signal: AbortSignal.timeout(this.timeoutMs) },
-      );
+      return await this.emails.send(opcionesDe(correo), { idempotencyKey: correo.mensajeId, signal: AbortSignal.timeout(this.timeoutMs) });
     } catch {
       return { data: null, error: sinRespuesta() };
     }
   }
+}
+
+function opcionesDe(correo: CorreoSaliente): CreateEmailOptions {
+  const base = { from: correo.remitente, to: [correo.destino], subject: correo.asunto, html: correo.html };
+  if (correo.adjuntos.length === 0) return base;
+  return { ...base, attachments: correo.adjuntos.map(adjuntoDe) };
+}
+
+function adjuntoDe(adjunto: AdjuntoSaliente): Attachment {
+  return { filename: adjunto.nombre, content: adjunto.bytes, contentType: adjunto.mime };
 }
 
 function sinRespuesta(): ErrorResponse {

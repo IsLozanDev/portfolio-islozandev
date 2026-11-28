@@ -1,7 +1,10 @@
 import { Comprobante, prepararEmision, type DatosEmision } from '../../src/domain/comprobante/comprobante.js';
 import { Decimal, ESCALA_TASA, ESCALA_UNITARIO, monto } from '../../src/domain/comprobante/dinero.js';
 import type { EntradaLinea, GrupoAfectacion } from '../../src/domain/comprobante/linea-comprobante.js';
+import type { EstadoFinal } from '../../src/domain/comprobante/tipo-comprobante.js';
 import type { DatosEmisor } from '../../src/domain/emisor-documento.js';
+import { prepararNota, type DatosNota } from '../../src/domain/nota/preparar-nota.js';
+import type { NotaDelOrigen } from '../../src/domain/nota/saldo.js';
 
 /** TR-CA-136: F001 en 99, factura a RUC con dos líneas de S/ 100,00 de valor de venta. */
 export const RUC_ADQUIRENTE = '20512345671';
@@ -57,4 +60,41 @@ export function comprobante(cambios: Partial<DatosEmision> = {}, numero = 100): 
     ...cambios,
   };
   return Comprobante.emitir(prepararEmision(datos), numero);
+}
+
+/** El comprobante con la respuesta de SUNAT y sin eventos pendientes: listo para ser origen de una nota (spec 54). */
+export function respondido(origen: Comprobante, resultado: EstadoFinal = 'ACEPTADO'): Comprobante {
+  origen.registrarRespuesta(
+    { resultado, codigo: '0', descripcion: 'Aceptada', observaciones: [], hash: 'hash-origen' },
+    { xmlArchivoId: null, cdrArchivoId: null },
+    new Date(`${FECHA}T16:00:00Z`),
+  );
+  origen.extraerEventos();
+  return origen;
+}
+
+export function datosNota(cambios: Partial<DatosNota> = {}): DatosNota {
+  return {
+    id: '0193f3a0-0000-7000-8000-0000000000d1',
+    tenantId: 't',
+    emisorId: 'em',
+    tipo: 'NOTA_CREDITO',
+    serie: 'F001',
+    fechaEmision: FECHA,
+    tipoNota: '01',
+    motivo: 'Anulación de la operación',
+    lineas: null,
+    moneda: null,
+    origen: null,
+    claveIdempotencia: 'clave-nota',
+    huellaSolicitud: 'b'.repeat(64),
+    creadoPor: null,
+    creadoEn: new Date(`${FECHA}T17:04:05Z`),
+    ...cambios,
+  };
+}
+
+/** TR-CA-142 por defecto: NC 01 sobre la F001-00000100 aceptada por S/ 118,00. */
+export function nota(cambios: Partial<DatosNota> = {}, origen = respondido(comprobante()), previas: NotaDelOrigen[] = [], numero = 1): Comprobante {
+  return Comprobante.emitirNota(prepararNota(datosNota(cambios), origen, previas), numero);
 }

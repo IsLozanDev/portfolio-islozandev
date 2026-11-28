@@ -9,6 +9,19 @@ const MIME_PDF = 'application/pdf';
 export const VIGENCIA_URL_SEGUNDOS = 900;
 const DESCARGA_COMO_ADJUNTO = 'attachment';
 
+/** El worker no tiene ARCHIVO_PORT: allí solo se asegura el PDF para adjuntarlo (spec 59), sin URL firmada. */
+export class UrlDescargaNoDisponibleError extends Error {
+  override readonly name = 'UrlDescargaNoDisponibleError';
+
+  constructor() {
+    super('La URL firmada de la representación no está disponible en el worker');
+  }
+}
+
+export const SIN_URL_DESCARGA: Pick<ArchivoPort, 'urlDescarga'> = {
+  urlDescarga: () => Promise.reject(new UrlDescargaNoDisponibleError()),
+};
+
 /** Sobre `ARCHIVO_SISTEMA_PORT` (guardar y leer) y `ARCHIVO_PORT` (URL firmada) de TR-ARC, con el tenant del contexto. */
 export class ArchivosRepresentacionArc implements ArchivosRepresentacion {
   constructor(

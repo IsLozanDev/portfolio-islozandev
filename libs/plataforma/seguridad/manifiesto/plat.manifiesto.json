@@ -1,7 +1,7 @@
 {
   "producto_codigo": "PLAT",
   "nombre": "Plataforma",
-  "version": "1.33.0",
+  "version": "1.34.0",
   "modulos": [
     { "codigo": "seguridad", "nombre": "Seguridad", "orden": 1 },
     { "codigo": "configuracion", "nombre": "Configuración", "orden": 2 },
@@ -94,6 +94,9 @@
     { "codigo": "plat.fe.consultar", "descripcion": "Ver el emisor electrónico", "alcance_minimo": "TENANT", "sensible": false },
     { "codigo": "plat.fe.emitir", "descripcion": "Emitir comprobantes electrónicos (TR-RF-053 y TR-RF-054)", "alcance_minimo": "TENANT", "sensible": false },
     { "codigo": "plat.fe.pdf", "descripcion": "Obtener la representación impresa de un comprobante (TR-RF-061)", "alcance_minimo": "TENANT", "sensible": false },
+    { "codigo": "plat.fe.nota_credito", "descripcion": "Emitir notas de crédito electrónicas (TR-RF-055)", "alcance_minimo": "TENANT", "sensible": true },
+    { "codigo": "plat.fe.nota_debito", "descripcion": "Emitir notas de débito electrónicas (TR-RF-056)", "alcance_minimo": "TENANT", "sensible": false },
+    { "codigo": "plat.fe.entregar", "descripcion": "Reenviar el comprobante aceptado al correo del adquirente (TR-RF-062)", "alcance_minimo": "TENANT", "sensible": false },
     { "codigo": "plat.plantilla_notificacion.consultar", "descripcion": "Ver plantillas de notificación", "alcance_minimo": "TENANT", "sensible": false },
     { "codigo": "plat.plantilla_notificacion.gestionar", "descripcion": "Personalizar plantillas de notificación (SRS: plat.notificacion.plantilla)", "alcance_minimo": "TENANT", "sensible": false }
   ],
@@ -142,7 +145,8 @@
         "plat.catalogo.gestionar", "plat.catalogo.item_gestionar", "plat.catalogo.leer", "plat.catalogo.personalizar",
         "plat.catalogo.item_propio", "plat.catalogo.importar", "plat.feriado.gestionar", "plat.auditoria.consultar",
         "plat.auditoria.exportar", "plat.identidad.validar", "plat.identidad.consultar", "plat.identidad.cuota",
-        "plat.fe.configurar", "plat.fe.consultar", "plat.fe.emitir", "plat.fe.pdf", "plat.plantilla_notificacion.consultar",
+        "plat.fe.configurar", "plat.fe.consultar", "plat.fe.emitir", "plat.fe.pdf", "plat.fe.nota_credito", "plat.fe.nota_debito",
+        "plat.fe.entregar", "plat.plantilla_notificacion.consultar",
         "plat.plantilla_notificacion.gestionar", "plat.archivo.subir", "plat.archivo.descargar"
       ]
     },

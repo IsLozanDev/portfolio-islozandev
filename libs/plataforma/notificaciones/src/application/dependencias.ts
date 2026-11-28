@@ -4,6 +4,7 @@ import type { ConsentimientoPort, PersonaPort } from '@vitrina/plataforma/person
 import type { ColaEnvios } from './ports/cola-envios.js';
 import type { ColaProgramaciones } from './ports/cola-programaciones.js';
 import type { FirmadorEnlace } from './ports/firmador-enlace.js';
+import type { LectorAdjuntos } from './ports/lector-adjuntos.js';
 import type { NotificacionPort } from './ports/notificacion.port.js';
 import type { ProveedorCorreo } from './ports/proveedor-correo.js';
 import type { SaneadorHtml } from './ports/saneador-html.js';
@@ -64,6 +65,8 @@ export interface DependenciasEntrega extends Transaccional {
   proveedor: ProveedorCorreo;
   /** `NOT_REMITENTE`. Sin él, ProveedorNoConfiguradoError y el mensaje sigue ENCOLADO. */
   remitente: string | undefined;
+  /** Los bytes de los adjuntos, de TR-ARC (spec 59). */
+  lectorAdjuntos: LectorAdjuntos;
   avisar: Registrar;
 }
 

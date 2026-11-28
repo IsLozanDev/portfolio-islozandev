@@ -34,7 +34,7 @@ export const URL_SIMULADOR = 'https://simulador.invalid/api/v1/ruta-demo';
 export const URL_NUBEFACT = 'https://api.nubefact.com/api/v1/48239908-7ae7-4353-824d-071765d4';
 
 /** Lo que una transacción deshace si falla. */
-interface Transaccional {
+export interface Transaccional {
   instantanea(): () => void;
 }
 

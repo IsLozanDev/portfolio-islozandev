@@ -5,7 +5,7 @@ import { TIPO_DOCUMENTO_RUC, type Adquirente } from '../domain/comprobante/adqui
 import { Comprobante, prepararEmision } from '../domain/comprobante/comprobante.js';
 import type { EntradaLinea } from '../domain/comprobante/linea-comprobante.js';
 import { advertenciasDelPadron, type Advertencia } from '../domain/comprobante/reglas-factura.js';
-import type { TipoComprobante } from '../domain/comprobante/tipo-comprobante.js';
+import type { TipoEmision } from '../domain/comprobante/tipo-comprobante.js';
 import type { Emisor } from '../domain/emisor.js';
 import {
   CodigoSunatInvalidoError,
@@ -38,6 +38,18 @@ export interface DependenciasEmision {
   comprobantes: RepositorioComprobantes;
 }
 
+/** UNIDAD_MEDIDA y AFECTACION_IGV de cada línea, con el grupo de afectación que decide el IGV (también en las notas). */
+export async function lineasConGrupo(catalogos: CatalogosSunat, lineas: readonly LineaSolicitada[]): Promise<EntradaLinea[]> {
+  const conGrupo: EntradaLinea[] = [];
+  for (const [indice, linea] of lineas.entries()) {
+    if (!(await catalogos.existeUnidad(linea.unidad))) throw new CodigoSunatInvalidoError(`lineas.${indice}.unidad`, linea.unidad);
+    const grupo = await catalogos.grupoAfectacion(linea.afectacionIgv);
+    if (grupo === null) throw new CodigoSunatInvalidoError(`lineas.${indice}.afectacionIgv`, linea.afectacionIgv);
+    conGrupo.push({ ...linea, grupo });
+  }
+  return conGrupo;
+}
+
 /** Campos del comando que se validan contra CAT, como los nombra el error. */
 const CAMPOS = { moneda: 'moneda', tipoDocumento: 'adquirente.tipoDocumento' } as const;
 
@@ -46,7 +58,7 @@ const CAMPOS = { moneda: 'moneda', tipoDocumento: 'adquirente.tipoDocumento' } a
  * transacción (bloquea la serie hasta el commit). Una carrera con la misma clave la resuelve
  * uq_comprobante_idempotencia: el perdedor revierte sin consumir número (EmisionConcurrenteError).
  */
-export class EmitirComprobante implements ComprobantePort {
+export class EmitirComprobante implements Pick<ComprobantePort, 'emitir'> {
   constructor(private readonly dependencias: DependenciasEmision) {}
 
   async emitir(comando: EmitirComprobanteComando): Promise<ComprobanteEmitido> {
@@ -70,7 +82,7 @@ export class EmitirComprobante implements ComprobantePort {
     await sucursales.exigirDeLaEmpresa(comando.sucursalId, comando.empresaId);
     const serie = await this.serieDeLaSucursal(comando.tipo, comando.sucursalId, comando.serie);
     await this.validarCodigosDeCabecera(comando.moneda, solicitud.adquirente);
-    const lineas = await this.lineasConGrupo(solicitud.lineas);
+    const lineas = await lineasConGrupo(this.dependencias.catalogos, solicitud.lineas);
     const advertencias = await this.advertenciasDelAdquirente(comando.tipo, solicitud.adquirente);
     const { tenantId, actorId } = contexto.current();
     const ahora = reloj.now();
@@ -117,7 +129,7 @@ export class EmitirComprobante implements ComprobantePort {
   }
 
   /** La enviada debe estar entre las activas de la sucursal; sin serie, la única activa del tipo. */
-  private async serieDeLaSucursal(tipo: TipoComprobante, sucursalId: string, serieEnviada: string | undefined): Promise<string> {
+  private async serieDeLaSucursal(tipo: TipoEmision, sucursalId: string, serieEnviada: string | undefined): Promise<string> {
     const activas = await this.dependencias.series.deSucursal(sucursalId, tipo);
     if (serieEnviada !== undefined) {
       if (!activas.includes(serieEnviada)) {
@@ -139,20 +151,8 @@ export class EmitirComprobante implements ComprobantePort {
     }
   }
 
-  private async lineasConGrupo(lineas: readonly LineaSolicitada[]): Promise<EntradaLinea[]> {
-    const { catalogos } = this.dependencias;
-    const conGrupo: EntradaLinea[] = [];
-    for (const [indice, linea] of lineas.entries()) {
-      if (!(await catalogos.existeUnidad(linea.unidad))) throw new CodigoSunatInvalidoError(`lineas.${indice}.unidad`, linea.unidad);
-      const grupo = await catalogos.grupoAfectacion(linea.afectacionIgv);
-      if (grupo === null) throw new CodigoSunatInvalidoError(`lineas.${indice}.afectacionIgv`, linea.afectacionIgv);
-      conGrupo.push({ ...linea, grupo });
-    }
-    return conGrupo;
-  }
-
   /** TR-RN-019: solo la factura a un RUC consulta el padrón; advierte, no bloquea. */
-  private async advertenciasDelAdquirente(tipo: TipoComprobante, adquirente: Adquirente | null): Promise<Advertencia[]> {
+  private async advertenciasDelAdquirente(tipo: TipoEmision, adquirente: Adquirente | null): Promise<Advertencia[]> {
     if (tipo !== 'FACTURA' || adquirente?.tipoDocumento !== TIPO_DOCUMENTO_RUC) return [];
     return advertenciasDelPadron(await this.dependencias.padron.situacion(adquirente.numero));
   }

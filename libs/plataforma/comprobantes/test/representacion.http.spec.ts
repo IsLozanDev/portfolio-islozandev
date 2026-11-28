@@ -7,6 +7,8 @@ import { PermisoGuard } from '@vitrina/plataforma/seguridad';
 import request from 'supertest';
 import { ConsultarComprobante } from '../src/application/consultar-comprobante.js';
 import { EmitirComprobanteAuditado } from '../src/application/emitir-comprobante-auditado.js';
+import { EmitirNota } from '../src/application/emitir-nota.js';
+import { EntregarComprobante } from '../src/application/entregar-comprobante.js';
 import { ObtenerRepresentacion } from '../src/application/representacion/obtener-representacion.js';
 import { PERMISOS_FE } from '../src/domain/permisos-fe.js';
 import { GeneradorRepresentacionPdfkit } from '../src/infrastructure/pdf/generador-representacion.pdfkit.js';
@@ -59,6 +61,8 @@ describe('HTTP /v1/fe/comprobantes/{id}/representacion (spec 53)', () => {
         { provide: EmitirComprobanteAuditado, useValue: {} },
         { provide: ConsultarComprobante, useValue: {} },
         { provide: ObtenerRepresentacion, useValue: dobles.caso },
+        { provide: EmitirNota, useValue: {} },
+        { provide: EntregarComprobante, useValue: {} },
       ],
     }).compile();
     app = modulo.createNestApplication({ logger: false });

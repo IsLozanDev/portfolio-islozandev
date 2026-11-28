@@ -1,7 +1,7 @@
 import type { Adquirente } from '../domain/comprobante/adquirente.js';
 import type { Comprobante } from '../domain/comprobante/comprobante.js';
 import type { Advertencia } from '../domain/comprobante/reglas-factura.js';
-import type { EstadoComprobante, FormaPago, ModoEnvio, Moneda, TipoComprobante } from '../domain/comprobante/tipo-comprobante.js';
+import { formatearNumero, type EstadoComprobante, type FormaPago, type ModoEnvio, type Moneda, type TipoComprobante } from '../domain/comprobante/tipo-comprobante.js';
 import type { Totales } from '../domain/comprobante/totales.js';
 import type { RegimenIgv } from '../domain/regimen-igv.js';
 import type { ComprobanteEmitido, TotalesEmitidos } from './ports/comprobante.port.js';
@@ -36,6 +36,15 @@ export interface CuotaVista {
   fechaVencimiento: string;
 }
 
+/** De una nota (spec 54): el tipo de nota, el motivo y el comprobante que modifica. */
+export interface VistaNota {
+  tipoNota: string;
+  motivo: string;
+  comprobanteOrigenId: string;
+  /** «F001-00000100». */
+  numeroOrigen: string;
+}
+
 /** El comprobante para `GET /v1/fe/comprobantes/{id}`, con montos como texto decimal. */
 export interface VistaComprobante {
   comprobanteId: string;
@@ -61,6 +70,10 @@ export interface VistaComprobante {
   creadoEn: Date;
   /** null mientras el envío no tenga respuesta final. */
   respuesta: RespuestaVista | null;
+  /** null si no es una nota. */
+  nota: VistaNota | null;
+  /** De una factura o boleta: total − notas de crédito + notas de débito, sin las rechazadas. null en una nota. */
+  saldo: string | null;
 }
 
 function totalesEmitidos(totales: Totales): TotalesEmitidos {
@@ -87,7 +100,7 @@ export function comprobanteEmitidoDe(comprobante: Comprobante, repetido: boolean
   };
 }
 
-export function vistaComprobanteDe(comprobante: Comprobante): VistaComprobante {
+export function vistaComprobanteDe(comprobante: Comprobante, saldo: string | null): VistaComprobante {
   const datos = comprobante.datos;
   return {
     comprobanteId: datos.id,
@@ -123,6 +136,19 @@ export function vistaComprobanteDe(comprobante: Comprobante): VistaComprobante {
     cuotas: datos.cuotas.map((cuota) => ({ numero: cuota.numero, monto: cuota.monto.aTexto(), fechaVencimiento: cuota.fechaVencimiento })),
     creadoEn: datos.creadoEn,
     respuesta: respuestaVistaDe(comprobante),
+    nota: notaVistaDe(comprobante),
+    saldo,
+  };
+}
+
+function notaVistaDe(comprobante: Comprobante): VistaNota | null {
+  const { referencia } = comprobante.datos;
+  if (referencia === null) return null;
+  return {
+    tipoNota: referencia.tipoNota,
+    motivo: referencia.motivo,
+    comprobanteOrigenId: referencia.comprobanteOrigenId,
+    numeroOrigen: formatearNumero(referencia.serieOrigen, referencia.numeroOrigen),
   };
 }
 

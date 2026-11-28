@@ -1,3 +1,4 @@
+import { numerarAdjuntos, type AdjuntoMensaje, type AdjuntoSolicitado } from './adjunto.js';
 import type { CanalNotificacion } from './canal.js';
 import { avanzar, type EstadoMensaje } from './estado-mensaje.js';
 import type { FinalidadNotificacion } from './finalidad-notificacion.js';
@@ -29,17 +30,23 @@ export interface DatosMensaje {
   version: number;
   creadoPor: string | null;
   modificadoEn: Date | null;
+  /** En orden (spec 59). Referencias a TR-ARC: los bytes se leen al enviar. */
+  adjuntos: readonly AdjuntoMensaje[];
 }
 
-export type MensajeNuevo = Omit<DatosMensaje, 'idExterno' | 'enviadoEn' | 'entregadoEn' | 'version' | 'modificadoEn'>;
+export type MensajeNuevo = Omit<DatosMensaje, 'idExterno' | 'enviadoEn' | 'entregadoEn' | 'version' | 'modificadoEn' | 'adjuntos'> & {
+  adjuntos: readonly AdjuntoSolicitado[];
+};
 
 /** Un mensaje de un canal. Sus estados solo avanzan (`avanzar`); cada cambio devuelve si hubo cambio. */
 export class Mensaje {
   private constructor(private datos: DatosMensaje) {}
 
+  /** DemasiadosAdjuntosError si trae más de MAXIMO_ADJUNTOS. */
   static registrar(nuevo: MensajeNuevo): Mensaje {
     return new Mensaje({
       ...nuevo,
+      adjuntos: numerarAdjuntos(nuevo.adjuntos),
       motivoFallo: recortarMotivo(nuevo.motivoFallo),
       idExterno: null,
       enviadoEn: null,
@@ -50,7 +57,7 @@ export class Mensaje {
   }
 
   static reconstituir(datos: DatosMensaje): Mensaje {
-    return new Mensaje({ ...datos });
+    return new Mensaje({ ...datos, adjuntos: [...datos.adjuntos] });
   }
 
   get id(): string {
@@ -75,7 +82,7 @@ export class Mensaje {
 
   /** Copia de los datos, para persistir y para enviar. */
   instantanea(): DatosMensaje {
-    return { ...this.datos };
+    return { ...this.datos, adjuntos: this.datos.adjuntos.map((adjunto) => ({ ...adjunto })) };
   }
 
   marcarEnviado(idExterno: string, en: Date): boolean {

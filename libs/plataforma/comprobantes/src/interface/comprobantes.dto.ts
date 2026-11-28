@@ -1,7 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ESTADOS_MENSAJE, type EstadoMensaje } from '@vitrina/plataforma/notificaciones';
+import type { EntregaRegistrada } from '../application/entregar-comprobante.js';
 import type { ComprobanteEmitido } from '../application/ports/comprobante.port.js';
 import type { VistaComprobante } from '../application/vista-comprobante.js';
-import { ESTADOS_COMPROBANTE, FORMAS_PAGO, MODOS_ENVIO, MONEDAS, TIPOS_COMPROBANTE } from '../domain/comprobante/tipo-comprobante.js';
+import { ESTADOS_COMPROBANTE, FORMAS_PAGO, MODOS_ENVIO, MONEDAS, TIPOS_COMPROBANTE, TIPOS_NOTA } from '../domain/comprobante/tipo-comprobante.js';
+import { LARGO_MAXIMO_MOTIVO, LARGO_MINIMO_MOTIVO } from '../domain/nota/referencia-nota.js';
 import { REGIMENES_IGV } from '../domain/regimen-igv.js';
 
 const MONTO = { type: String, pattern: '^\\d{1,12}(\\.\\d{1,2})?$' } as const;
@@ -96,6 +99,45 @@ export class EmitirComprobanteDto {
 
   @ApiPropertyOptional({ type: OrigenDto })
   origen?: OrigenDto;
+}
+
+/** Spec 54: el cuerpo de `POST …/{id}/notas-credito` y `…/notas-debito`. */
+export class EmitirNotaDto {
+  @ApiProperty({
+    example: '01',
+    description: 'NC (cat. 09): 01, 02, 03, 04, 05, 06, 07 o 09; ND (cat. 10): 01, 02 o 03. Los demás → 422 TIPO_NOTA_NO_SOPORTADO',
+  })
+  tipo_nota!: string;
+
+  @ApiProperty({ minLength: LARGO_MINIMO_MOTIVO, maxLength: LARGO_MAXIMO_MOTIVO, example: 'Anulación de la operación' })
+  motivo!: string;
+
+  @ApiPropertyOptional({
+    example: 'F001',
+    description: 'Una serie activa de la nota en la sucursal del origen, con su letra (F o B). Sin ella, la única; si hay varias, 422 SERIE_AMBIGUA',
+  })
+  serie?: string;
+
+  @ApiPropertyOptional({
+    type: [LineaDto],
+    description: 'Obligatorias salvo en las NC 01, 02 y 06, que copian las del origen. NC 03: monto 0. ND: monto mayor que 0',
+  })
+  lineas?: LineaDto[];
+}
+
+/** De una nota: el comprobante que modifica, el tipo de nota y el motivo. */
+class NotaDetalleDto {
+  @ApiProperty({ example: '01', description: 'Cat. 09 (NC) o 10 (ND)' })
+  tipo_nota!: string;
+
+  @ApiProperty({ example: 'Anulación de la operación' })
+  motivo!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  comprobante_origen_id!: string;
+
+  @ApiProperty({ example: 'F001-00000100' })
+  numero_origen!: string;
 }
 
 class TotalesDto {
@@ -195,7 +237,7 @@ class RespuestaSunatDto {
 }
 
 export class ComprobanteDetalleDto extends ComprobanteBaseDto {
-  @ApiProperty({ enum: TIPOS_COMPROBANTE })
+  @ApiProperty({ enum: [...TIPOS_COMPROBANTE, ...TIPOS_NOTA] })
   tipo!: string;
 
   @ApiProperty({ format: 'uuid' })
@@ -239,6 +281,16 @@ export class ComprobanteDetalleDto extends ComprobanteBaseDto {
 
   @ApiProperty({ type: RespuestaSunatDto, nullable: true, description: 'null mientras el comprobante está PENDIENTE_ENVIO' })
   respuesta!: RespuestaSunatDto | null;
+
+  @ApiProperty({ type: NotaDetalleDto, nullable: true, description: 'Spec 54: solo en una nota de crédito o de débito' })
+  nota!: NotaDetalleDto | null;
+
+  @ApiProperty({
+    example: '18.00',
+    nullable: true,
+    description: 'Spec 54: de una factura o boleta, total − notas de crédito + notas de débito (sin las rechazadas). null en una nota',
+  })
+  saldo!: string | null;
 }
 
 export function comprobanteEmitidoDto(emitido: ComprobanteEmitido): ComprobanteEmitidoDto {
@@ -304,6 +356,13 @@ export function comprobanteDetalleDto(vista: VistaComprobante): ComprobanteDetal
       cdr_archivo_id: vista.respuesta.cdrArchivoId,
       respondido_en: vista.respuesta.respondidoEn.toISOString(),
     },
+    nota: vista.nota && {
+      tipo_nota: vista.nota.tipoNota,
+      motivo: vista.nota.motivo,
+      comprobante_origen_id: vista.nota.comprobanteOrigenId,
+      numero_origen: vista.nota.numeroOrigen,
+    },
+    saldo: vista.saldo,
   };
 }
 
@@ -318,4 +377,32 @@ export class RepresentacionUrlDto {
 
 export function representacionUrlDto(url: string, expiraEn: Date): RepresentacionUrlDto {
   return { url, expira_en: expiraEn.toISOString() };
+}
+
+export class EntregarComprobanteDto {
+  @ApiPropertyOptional({
+    format: 'email',
+    maxLength: 254,
+    description: 'Si viene, se manda a este correo y el comprobante no cambia; sin él, al correo o a la persona del adquirente',
+  })
+  correo?: string;
+}
+
+export class EntregaRegistradaDto {
+  @ApiProperty({ format: 'uuid' })
+  entrega_id!: string;
+
+  @ApiProperty({ format: 'uuid', description: 'El mensaje de TR-NOT que lleva el correo' })
+  mensaje_id!: string;
+
+  @ApiProperty({
+    enum: ESTADOS_MENSAJE,
+    example: 'ENCOLADO',
+    description: 'El estado del mensaje en TR-NOT: DESCARTADO si el destinatario se dio de baja del canal (TR-RN-025)',
+  })
+  estado!: EstadoMensaje;
+}
+
+export function entregaRegistradaDto(entrega: EntregaRegistrada): EntregaRegistradaDto {
+  return { entrega_id: entrega.entregaId, mensaje_id: entrega.mensajeId, estado: entrega.estado };
 }

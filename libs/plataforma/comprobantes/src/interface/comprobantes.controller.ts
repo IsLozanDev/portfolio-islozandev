@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Headers, HttpStatus, Inject, Param, Post, Query, Res, StreamableFile, UseFilters } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Inject, Param, Post, Query, Res, StreamableFile, UseFilters } from '@nestjs/common';
 import {
+  ApiAcceptedResponse,
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiBody,
@@ -21,25 +22,32 @@ import { Permiso } from '@vitrina/plataforma/seguridad';
 import { z } from 'zod';
 import { ConsultarComprobante } from '../application/consultar-comprobante.js';
 import { EmitirComprobanteAuditado } from '../application/emitir-comprobante-auditado.js';
+import { EmitirNota } from '../application/emitir-nota.js';
+import { EntregarComprobante } from '../application/entregar-comprobante.js';
 import { ObtenerRepresentacion } from '../application/representacion/obtener-representacion.js';
-import type { EmitirComprobanteComando } from '../application/ports/comprobante.port.js';
+import type { EmitirComprobanteComando, EmitirNotaComando, LineaComando } from '../application/ports/comprobante.port.js';
 import {
   LARGO_MAXIMO_CORREO_ADQUIRENTE,
   LARGO_MAXIMO_NOMBRE_ADQUIRENTE,
   LARGO_MAXIMO_NUMERO_DOCUMENTO,
   LARGO_MAXIMO_TIPO_DOCUMENTO,
 } from '../domain/comprobante/adquirente.js';
-import { FORMAS_PAGO, MODOS_ENVIO, MONEDAS, TIPOS_COMPROBANTE } from '../domain/comprobante/tipo-comprobante.js';
+import { FORMAS_PAGO, MODOS_ENVIO, MONEDAS, TIPOS_COMPROBANTE, type TipoNotaComprobante } from '../domain/comprobante/tipo-comprobante.js';
+import { LARGO_MAXIMO_MOTIVO, LARGO_MINIMO_MOTIVO } from '../domain/nota/referencia-nota.js';
 import { FORMATOS_REPRESENTACION } from '../domain/representacion/formato-representacion.js';
 import { PERMISOS_FE } from '../domain/permisos-fe.js';
 import {
   ComprobanteDetalleDto,
   ComprobanteEmitidoDto,
   EmitirComprobanteDto,
+  EmitirNotaDto,
   RepresentacionUrlDto,
   comprobanteDetalleDto,
   comprobanteEmitidoDto,
   representacionUrlDto,
+  EntregaRegistradaDto,
+  EntregarComprobanteDto,
+  entregaRegistradaDto,
 } from './comprobantes.dto.js';
 import { ErrorFeDto } from './emisores.dto.js';
 import { ComprobantesFiltro, validar } from './emisores.http.js';
@@ -59,6 +67,14 @@ const CABECERA_IDEMPOTENCIA = 'idempotency-key';
 const monto = z.string().regex(/^\d{1,12}(\.\d{1,2})?$/);
 const unitario = z.string().regex(/^\d{1,10}(\.\d{1,4})?$/);
 const texto = (largoMaximo: number) => z.string().trim().min(1).max(largoMaximo);
+const EsquemaLinea = z.object({
+  codigo: texto(LARGO_MAXIMO_CODIGO).optional(),
+  descripcion: texto(LARGO_MAXIMO_DESCRIPCION),
+  unidad: texto(LARGO_MAXIMO_UNIDAD),
+  cantidad: unitario.refine((valor) => Number(valor) > 0),
+  valor_unitario: unitario,
+  afectacion_igv: z.string().length(LARGO_AFECTACION),
+});
 
 const EsquemaEmision = z.object({
   tipo: z.enum(TIPOS_COMPROBANTE),
@@ -77,33 +93,54 @@ const EsquemaEmision = z.object({
       persona_id: z.uuid().optional(),
     })
     .optional(),
-  lineas: z
-    .array(
-      z.object({
-        codigo: texto(LARGO_MAXIMO_CODIGO).optional(),
-        descripcion: texto(LARGO_MAXIMO_DESCRIPCION),
-        unidad: texto(LARGO_MAXIMO_UNIDAD),
-        cantidad: unitario.refine((valor) => Number(valor) > 0),
-        valor_unitario: unitario,
-        afectacion_igv: z.string().length(LARGO_AFECTACION),
-      }),
-    )
-    .min(1)
-    .max(LINEAS_MAXIMAS),
+  lineas: z.array(EsquemaLinea).min(1).max(LINEAS_MAXIMAS),
   total_esperado: monto.optional(),
   modo_envio: z.enum(MODOS_ENVIO).optional(),
   origen: z.object({ producto: texto(LARGO_MAXIMO_PRODUCTO), id: texto(LARGO_MAXIMO_ORIGEN) }).optional(),
 });
+const LARGO_TIPO_NOTA = 2;
+/** Spec 54: sin `lineas` en las NC 01, 02 y 06, que copian las del origen. */
+const EsquemaNota = z.object({
+  tipo_nota: z.string().regex(/^\d{2}$/).length(LARGO_TIPO_NOTA),
+  motivo: z.string().trim().min(LARGO_MINIMO_MOTIVO).max(LARGO_MAXIMO_MOTIVO),
+  serie: z.string().length(LARGO_MAXIMO_SERIE).optional(),
+  lineas: z.array(EsquemaLinea).min(1).max(LINEAS_MAXIMAS).optional(),
+});
 const EsquemaClave = z.uuid();
 const EsquemaId = z.object({ id: z.uuid() });
 const EsquemaRepresentacion = z.object({ formato: z.enum(FORMATOS_REPRESENTACION) });
+const EsquemaEntrega = z.object({ correo: z.email().max(LARGO_MAXIMO_CORREO_ADQUIRENTE).optional() }).optional();
 const TIPO_PDF = 'application/pdf';
 const TIPO_JSON = 'application/json';
 
 type CuerpoEmision = z.infer<typeof EsquemaEmision>;
+type CuerpoLinea = z.infer<typeof EsquemaLinea>;
+type CuerpoNota = z.infer<typeof EsquemaNota>;
 
 interface RespuestaConEstado {
   status(codigo: number): unknown;
+}
+
+function lineaComandoDe(linea: CuerpoLinea): LineaComando {
+  return {
+    codigo: linea.codigo,
+    descripcion: linea.descripcion,
+    unidad: linea.unidad,
+    cantidad: linea.cantidad,
+    valorUnitario: linea.valor_unitario,
+    afectacionIgv: linea.afectacion_igv,
+  };
+}
+
+function comandoNotaDe(comprobanteOrigenId: string, cuerpo: CuerpoNota, claveIdempotencia: string): EmitirNotaComando {
+  return {
+    comprobanteOrigenId,
+    tipoNota: cuerpo.tipo_nota,
+    motivo: cuerpo.motivo,
+    serie: cuerpo.serie,
+    lineas: cuerpo.lineas?.map(lineaComandoDe),
+    claveIdempotencia,
+  };
 }
 
 function comandoDe(cuerpo: CuerpoEmision, claveIdempotencia: string): EmitirComprobanteComando {
@@ -123,14 +160,7 @@ function comandoDe(cuerpo: CuerpoEmision, claveIdempotencia: string): EmitirComp
       correo: adquirente.correo,
       personaId: adquirente.persona_id,
     },
-    lineas: cuerpo.lineas.map((linea) => ({
-      codigo: linea.codigo,
-      descripcion: linea.descripcion,
-      unidad: linea.unidad,
-      cantidad: linea.cantidad,
-      valorUnitario: linea.valor_unitario,
-      afectacionIgv: linea.afectacion_igv,
-    })),
+    lineas: cuerpo.lineas.map(lineaComandoDe),
     totalEsperado: cuerpo.total_esperado,
     modoEnvio: cuerpo.modo_envio,
     origen: cuerpo.origen,
@@ -160,13 +190,33 @@ const EJEMPLO_BOLETA = {
   lineas: [{ descripcion: 'Menú ejecutivo', unidad: 'NIU', cantidad: '1', valor_unitario: '38.56', afectacion_igv: '10' }],
 };
 
+const EJEMPLO_NC_ANULACION = { tipo_nota: '01', motivo: 'Anulación de la operación' };
+const EJEMPLO_NC_PARCIAL = {
+  tipo_nota: '07',
+  motivo: 'Devolución de 2 bebidas',
+  lineas: [{ descripcion: 'Bebidas', unidad: 'NIU', cantidad: '2', valor_unitario: '10.00', afectacion_igv: '10' }],
+};
+const EJEMPLO_ND_INTERESES = {
+  tipo_nota: '01',
+  motivo: 'Intereses por mora de 30 días',
+  lineas: [{ descripcion: 'Intereses por mora', unidad: 'ZZ', cantidad: '1', valor_unitario: '21.19', afectacion_igv: '10' }],
+};
+const ERRORES_NOTA_409 =
+  'ORIGEN_NO_ACEPTADO («Solo se emiten notas sobre comprobantes aceptados»), EMISOR_NO_HABILITADO o IDEMPOTENCIA_CONFLICTO';
+const ERRORES_NOTA_422 =
+  'TIPO_NOTA_NO_SOPORTADO, NOTA_SOBRE_NOTA, MONTO_SUPERA_SALDO («El monto supera el saldo disponible del comprobante (S/ 18,00)»), ' +
+  'NOTA_TOTAL_CON_NOTAS_PREVIAS, SERIE_NOTA_NO_CONFIGURADA, SERIE_NO_CORRESPONDE, SERIE_AMBIGUA o CODIGO_SUNAT_INVALIDO. Ninguno consume número';
+const ERRORES_NOTA_400 = 'SOLICITUD_INVALIDA (cuerpo, id o Idempotency-Key) o DATOS_COMPROBANTE_INVALIDOS (líneas que la forma de la nota no admite)';
+
 /** TR-RF-053 y 054: boleta y factura para productos externos (los del monorepo usan COMPROBANTE_PORT en proceso). */
 @ApiTags('facturacion-electronica')
 @ApiBearerAuth()
 @ApiHeader({ name: 'X-Sucursal-Id', required: true })
-@ApiExtraModels(EmitirComprobanteDto)
+@ApiExtraModels(EmitirComprobanteDto, EmitirNotaDto)
 @ApiUnauthorizedResponse({ description: 'TOKEN_INVALIDO' })
-@ApiForbiddenResponse({ description: 'SIN_PERMISO (falta plat.fe.emitir, o plat.fe.pdf en la representación) o SUCURSAL_NO_ASIGNADA' })
+@ApiForbiddenResponse({
+  description: 'SIN_PERMISO (falta plat.fe.emitir, plat.fe.pdf en la representación o plat.fe.entregar en la entrega) o SUCURSAL_NO_ASIGNADA',
+})
 @UseFilters(ComprobantesFiltro)
 @Controller('fe/comprobantes')
 export class ComprobantesController {
@@ -174,6 +224,8 @@ export class ComprobantesController {
     @Inject(EmitirComprobanteAuditado) private readonly emitirComprobante: EmitirComprobanteAuditado,
     @Inject(ConsultarComprobante) private readonly consultarComprobante: ConsultarComprobante,
     @Inject(ObtenerRepresentacion) private readonly obtenerRepresentacion: ObtenerRepresentacion,
+    @Inject(EmitirNota) private readonly emitirNota: EmitirNota,
+    @Inject(EntregarComprobante) private readonly entregarComprobante: EntregarComprobante,
   ) {}
 
   @Post()
@@ -214,10 +266,51 @@ export class ComprobantesController {
     return comprobanteEmitidoDto(emitido);
   }
 
+  @Post(':id/notas-credito')
+  @Permiso(PERMISOS_FE.notaCredito)
+  @ApiParam({ name: 'id', format: 'uuid', description: 'La factura o boleta aceptada que la nota modifica' })
+  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'uuid. La misma clave con el mismo contenido devuelve la nota (200)' })
+  @ApiBody({ type: EmitirNotaDto, examples: { anulacion: { value: EJEMPLO_NC_ANULACION }, devolucion_por_item: { value: EJEMPLO_NC_PARCIAL } } })
+  @ApiCreatedResponse({ type: ComprobanteEmitidoDto, description: 'TR-RF-055. NC 07 en PENDIENTE_ENVIO; plat.fe.nota_credito es sensible: exige aal2' })
+  @ApiOkResponse({ type: ComprobanteEmitidoDto, description: 'repetido: la Idempotency-Key ya se usó con el mismo contenido' })
+  @ApiBadRequestResponse({ type: ErrorFeDto, description: ERRORES_NOTA_400 })
+  @ApiUnauthorizedResponse({ description: 'TOKEN_INVALIDO o MFA_REQUERIDA: `plat.fe.nota_credito` es sensible y exige aal2 (TR-RN-009)' })
+  @ApiNotFoundResponse({ type: ErrorFeDto, description: 'COMPROBANTE_NO_ENCONTRADO (también de otro tenant) o EMISOR_NO_ENCONTRADO' })
+  @ApiConflictResponse({ type: ErrorFeDto, description: ERRORES_NOTA_409 })
+  @ApiUnprocessableEntityResponse({ type: ErrorFeDto, description: ERRORES_NOTA_422 })
+  notaCredito(
+    @Param() parametros: unknown,
+    @Body() cuerpo: unknown,
+    @Headers(CABECERA_IDEMPOTENCIA) clave: unknown,
+    @Res({ passthrough: true }) respuesta: RespuestaConEstado,
+  ): Promise<ComprobanteEmitidoDto> {
+    return this.emitirNotaDe('NOTA_CREDITO', parametros, cuerpo, clave, respuesta);
+  }
+
+  @Post(':id/notas-debito')
+  @Permiso(PERMISOS_FE.notaDebito)
+  @ApiParam({ name: 'id', format: 'uuid', description: 'La factura o boleta aceptada que la nota modifica' })
+  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'uuid. La misma clave con el mismo contenido devuelve la nota (200)' })
+  @ApiBody({ type: EmitirNotaDto, examples: { intereses: { value: EJEMPLO_ND_INTERESES } } })
+  @ApiCreatedResponse({ type: ComprobanteEmitidoDto, description: 'TR-RF-056. ND 08 en PENDIENTE_ENVIO; sin step-up' })
+  @ApiOkResponse({ type: ComprobanteEmitidoDto, description: 'repetido: la Idempotency-Key ya se usó con el mismo contenido' })
+  @ApiBadRequestResponse({ type: ErrorFeDto, description: ERRORES_NOTA_400 })
+  @ApiNotFoundResponse({ type: ErrorFeDto, description: 'COMPROBANTE_NO_ENCONTRADO (también de otro tenant) o EMISOR_NO_ENCONTRADO' })
+  @ApiConflictResponse({ type: ErrorFeDto, description: ERRORES_NOTA_409 })
+  @ApiUnprocessableEntityResponse({ type: ErrorFeDto, description: ERRORES_NOTA_422 })
+  notaDebito(
+    @Param() parametros: unknown,
+    @Body() cuerpo: unknown,
+    @Headers(CABECERA_IDEMPOTENCIA) clave: unknown,
+    @Res({ passthrough: true }) respuesta: RespuestaConEstado,
+  ): Promise<ComprobanteEmitidoDto> {
+    return this.emitirNotaDe('NOTA_DEBITO', parametros, cuerpo, clave, respuesta);
+  }
+
   @Get(':id')
   @Permiso(PERMISOS_FE.emitir)
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiOkResponse({ type: ComprobanteDetalleDto, description: 'Con líneas, cuotas y advertencias' })
+  @ApiOkResponse({ type: ComprobanteDetalleDto, description: 'Con líneas, cuotas y advertencias; una nota trae su origen y una factura o boleta, su saldo' })
   @ApiBadRequestResponse({ description: 'SOLICITUD_INVALIDA (id no es uuid)' })
   @ApiNotFoundResponse({ type: ErrorFeDto, description: 'COMPROBANTE_NO_ENCONTRADO, también si es de otro tenant' })
   async consultar(@Param() parametros: unknown): Promise<ComprobanteDetalleDto> {
@@ -250,5 +343,46 @@ export class ComprobantesController {
     const obtenida = await this.obtenerRepresentacion.ejecutar(id, formato);
     if (obtenida.formato === 'A4') return representacionUrlDto(obtenida.url, obtenida.expiraEn);
     return new StreamableFile(obtenida.pdf, { type: TIPO_PDF, disposition: `inline; filename="${obtenida.nombre}"` });
+  }
+
+  @Post(':id/entrega')
+  @Permiso(PERMISOS_FE.entregar)
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'uuid. La misma clave sobre el mismo comprobante no manda otro correo' })
+  @ApiBody({ type: EntregarComprobanteDto, required: false })
+  @ApiAcceptedResponse({
+    type: EntregaRegistradaDto,
+    description:
+      'TR-RF-062. Correo CPE_EMITIDO por TR-NOT con el PDF A4 y el XML firmado adjuntos; el envío es asíncrono. ' +
+      'Con `correo` va a ese correo y el comprobante no cambia (TR-RN-022)',
+  })
+  @ApiBadRequestResponse({ type: ErrorFeDto, description: 'SOLICITUD_INVALIDA (id o Idempotency-Key sin formato uuid, o correo inválido)' })
+  @ApiNotFoundResponse({ type: ErrorFeDto, description: 'COMPROBANTE_NO_ENCONTRADO, también si es de otro tenant' })
+  @ApiConflictResponse({ type: ErrorFeDto, description: 'COMPROBANTE_NO_ENTREGABLE: solo se entrega un comprobante aceptado por SUNAT' })
+  @ApiUnprocessableEntityResponse({
+    type: ErrorFeDto,
+    description: 'ENTREGA_SIN_DESTINATARIO: ni el cuerpo ni el comprobante traen correo o persona del adquirente con correo',
+  })
+  async entregar(@Param() parametros: unknown, @Body() cuerpo: unknown, @Headers(CABECERA_IDEMPOTENCIA) clave: unknown): Promise<EntregaRegistradaDto> {
+    const { id } = validar(EsquemaId, parametros);
+    const datos = validar(EsquemaEntrega, cuerpo);
+    const claveIdempotencia = validar(EsquemaClave, clave);
+    return entregaRegistradaDto(await this.entregarComprobante.manual(id, { correo: datos?.correo, claveIdempotencia }));
+  }
+
+  private async emitirNotaDe(
+    tipo: TipoNotaComprobante,
+    parametros: unknown,
+    cuerpo: unknown,
+    clave: unknown,
+    respuesta: RespuestaConEstado,
+  ): Promise<ComprobanteEmitidoDto> {
+    const { id } = validar(EsquemaId, parametros);
+    const datos = validar(EsquemaNota, cuerpo);
+    const claveIdempotencia = validar(EsquemaClave, clave);
+    const emitida = await this.emitirNota.ejecutarConReintento(tipo, comandoNotaDe(id, datos, claveIdempotencia));
+    respuesta.status(emitida.repetido ? HttpStatus.OK : HttpStatus.CREATED);
+    return comprobanteEmitidoDto(emitida);
   }
 }

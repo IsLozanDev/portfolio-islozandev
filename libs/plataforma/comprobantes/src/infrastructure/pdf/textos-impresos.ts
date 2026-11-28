@@ -1,4 +1,4 @@
-import type { AdquirenteImpreso, EmisorImpreso, RepresentacionImpresa } from '../../domain/representacion/representacion-impresa.js';
+import type { AdquirenteImpreso, EmisorImpreso, NotaImpresa, RepresentacionImpresa } from '../../domain/representacion/representacion-impresa.js';
 
 const PUNTOS_POR_PULGADA = 72;
 const MILIMETROS_POR_PULGADA = 25.4;
@@ -27,6 +27,12 @@ export function lineasDeOperacion(representacion: RepresentacionImpresa): string
     `Moneda: ${representacion.moneda}`,
     `Forma de pago: ${representacion.formaPago}`,
   ];
+}
+
+/** El documento que modifica la nota, su tipo y su motivo; nada si no es una nota. */
+export function lineasDeNota(nota: NotaImpresa | null): string[] {
+  if (nota === null) return [];
+  return [`Documento que modifica: ${nota.documentoQueModifica}`, `Tipo de nota: ${nota.tipoNota}`, `Motivo: ${nota.motivo}`];
 }
 
 export function lineaDeHash(hash: string | null): string | null {

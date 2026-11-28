@@ -34,7 +34,7 @@ function exigirFecha(texto: string, campo: string): string {
   return texto;
 }
 
-function lineaSolicitada(linea: LineaComando, indice: number): LineaSolicitada {
+export function lineaSolicitada(linea: LineaComando, indice: number): LineaSolicitada {
   const campo = `lineas.${indice}`;
   return {
     codigo: linea.codigo ?? null,

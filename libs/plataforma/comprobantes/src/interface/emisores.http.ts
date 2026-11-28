@@ -3,7 +3,7 @@ import { ConflictError, DomainError, ForbiddenError, NotFoundError, ValidationEr
 import { BovedaNoConfiguradaError } from '@vitrina/plataforma/secretos';
 import type { z } from 'zod';
 import { KB_MAXIMOS_CERTIFICADO } from '../application/cargar-certificado.js';
-import { CertificadoNoAceptadoError, ComprobanteNoAceptadoError } from '../domain/errores.js';
+import { CertificadoNoAceptadoError, ComprobanteNoAceptadoError, EntregaSinDestinatarioError } from '../domain/errores.js';
 
 interface Respuesta {
   status(codigo: number): { json(cuerpo: unknown): unknown };
@@ -14,6 +14,8 @@ const ESTADOS: ReadonlyArray<readonly [abstract new (...argumentos: never[]) => 
   [CertificadoNoAceptadoError, HttpStatus.UNPROCESSABLE_ENTITY],
   // Los errores normativos de la emisión (spec 51): la solicitud se entendió, pero la norma no la admite.
   [ComprobanteNoAceptadoError, HttpStatus.UNPROCESSABLE_ENTITY],
+  // El reenvío sin correo en el cuerpo ni en el comprobante (spec 59).
+  [EntregaSinDestinatarioError, HttpStatus.UNPROCESSABLE_ENTITY],
   // DATOS_COMPROBANTE_INVALIDOS, PROVEEDOR_FE_INVALIDO, DATOS_EMISOR_INVALIDOS, ARCHIVO_CERTIFICADO_INVALIDO, CLAVE_CERTIFICADO_INCORRECTA y CERTIFICADO_SIN_RUC.
   [ValidationError, HttpStatus.BAD_REQUEST],
   [ForbiddenError, HttpStatus.FORBIDDEN],

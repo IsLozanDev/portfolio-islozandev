@@ -40,7 +40,7 @@ describe('EnviarNotificacion (TR-RF-075, TR-RN-025)', () => {
   it('TR-CA-187: un TRANSACCIONAL a un correo directo queda ENCOLADO y publica la solicitud sin destino', async () => {
     const registrada = await enA(comando());
 
-    expect(registrada).toEqual({ mensajeId: expect.any(String), estado: 'ENCOLADO', repetida: false });
+    expect(registrada).toEqual({ mensajeId: expect.any(String), estado: 'ENCOLADO', repetida: false, destinoHash: 'sha256:ana@ejemplo.pe' });
     const guardado = piezas.mensajes.guardado(registrada.mensajeId).instantanea();
     expect(guardado).toMatchObject({
       tenantId: TENANT_A,

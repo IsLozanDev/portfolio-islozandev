@@ -41,6 +41,10 @@ export class CatalogosSunatCatalogo implements CatalogosSunat {
     return grupo;
   }
 
+  existeTipoNota(catalogo: string, codigo: string): Promise<boolean> {
+    return this.esValido(catalogo, codigo);
+  }
+
   private async esValido(catalogo: string, codigo: string): Promise<boolean> {
     return (await this.catalogo.validarItem(catalogo, codigo)).valido;
   }

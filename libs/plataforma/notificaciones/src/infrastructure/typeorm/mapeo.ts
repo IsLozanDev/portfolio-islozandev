@@ -1,10 +1,11 @@
+import type { AdjuntoMensaje } from '../../domain/adjunto.js';
 import type { CanalNotificacion } from '../../domain/canal.js';
 import type { EstadoMensaje } from '../../domain/estado-mensaje.js';
 import type { FinalidadNotificacion } from '../../domain/finalidad-notificacion.js';
 import type { IntentoEntrega } from '../../domain/intento-entrega.js';
 import { Mensaje, type DatosMensaje } from '../../domain/mensaje.js';
 import type { Plantilla } from '../../domain/plantilla.js';
-import type { FilaIntentoEntrega, FilaMensaje, FilaPlantilla } from './entidades.js';
+import type { FilaIntentoEntrega, FilaMensaje, FilaMensajeAdjunto, FilaPlantilla } from './entidades.js';
 
 // Los CHECK de la tabla garantizan que canal, estado y finalidad son de la lista.
 
@@ -35,7 +36,7 @@ export function filaDesdePlantilla(plantilla: Plantilla): FilaPlantilla {
   return { ...plantilla, variables: plantilla.variables.map((variable) => ({ ...variable })) };
 }
 
-export function mensajeDesdeFila(fila: FilaMensaje): Mensaje {
+export function mensajeDesdeFila(fila: FilaMensaje, adjuntos: readonly FilaMensajeAdjunto[]): Mensaje {
   return Mensaje.reconstituir({
     id: fila.id,
     tenantId: fila.tenantId,
@@ -57,11 +58,44 @@ export function mensajeDesdeFila(fila: FilaMensaje): Mensaje {
     version: fila.version,
     creadoPor: fila.creadoPor,
     modificadoEn: fila.modificadoEn,
+    adjuntos: adjuntos.map(adjuntoDesdeFila),
   });
 }
 
+/** Los adjuntos van en su propia tabla (filasDeAdjuntos). */
 export function filaDesdeMensaje(mensaje: Mensaje): FilaMensajeNueva {
-  return mensaje.instantanea();
+  const datos = mensaje.instantanea();
+  return {
+    id: datos.id,
+    tenantId: datos.tenantId,
+    plantillaId: datos.plantillaId,
+    canal: datos.canal,
+    destino: datos.destino,
+    destinoHash: datos.destinoHash,
+    personaId: datos.personaId,
+    finalidad: datos.finalidad,
+    asunto: datos.asunto,
+    cuerpo: datos.cuerpo,
+    claveIdempotencia: datos.claveIdempotencia,
+    estado: datos.estado,
+    idExterno: datos.idExterno,
+    motivoFallo: datos.motivoFallo,
+    programadoPara: datos.programadoPara,
+    enviadoEn: datos.enviadoEn,
+    entregadoEn: datos.entregadoEn,
+    version: datos.version,
+    creadoPor: datos.creadoPor,
+    modificadoEn: datos.modificadoEn,
+  };
+}
+
+function adjuntoDesdeFila(fila: FilaMensajeAdjunto): AdjuntoMensaje {
+  return { orden: fila.orden, archivoId: fila.archivoId, nombre: fila.nombre, mime: fila.mime };
+}
+
+export function filasDeAdjuntos(mensaje: Mensaje): FilaMensajeAdjunto[] {
+  const { id, tenantId, adjuntos } = mensaje.instantanea();
+  return adjuntos.map((adjunto) => ({ ...adjunto, mensajeId: id, tenantId }));
 }
 
 export function cambiosDeMensaje(mensaje: Mensaje): CambiosMensaje {

@@ -1,4 +1,4 @@
-import type { EstadoComprobante, FormaPago, ModoEnvio, Moneda, TipoComprobante } from '../../domain/comprobante/tipo-comprobante.js';
+import type { EstadoComprobante, FormaPago, ModoEnvio, Moneda, TipoEmision } from '../../domain/comprobante/tipo-comprobante.js';
 
 export const COMPROBANTE_PORT = Symbol('ComprobantePort');
 
@@ -30,7 +30,7 @@ export interface LineaComando {
 }
 
 export interface EmitirComprobanteComando {
-  tipo: TipoComprobante;
+  tipo: TipoEmision;
   empresaId: string;
   sucursalId: string;
   /** Sin serie, FE toma la única activa del tipo en la sucursal. */
@@ -46,6 +46,24 @@ export interface EmitirComprobanteComando {
   modoEnvio?: ModoEnvio;
   origen?: { producto: string; id: string };
   /** uuid. La misma clave con el mismo contenido devuelve el comprobante existente. */
+  claveIdempotencia: string;
+}
+
+/** Nota de crédito o de débito sobre una factura o boleta aceptada (spec 54). */
+export interface EmitirNotaComando {
+  comprobanteOrigenId: string;
+  /** Código del cat. 09 (crédito) o 10 (débito). */
+  tipoNota: string;
+  /** De 5 a 250 caracteres. */
+  motivo: string;
+  /** Sin serie, FE toma la única serie activa de la nota en la sucursal del origen con la letra del origen. */
+  serie?: string;
+  /** Obligatorias salvo en las NC 01, 02 y 06, que copian las del origen. */
+  lineas?: LineaComando[];
+  /** Si se envía, debe ser la del origen; si no, la nota toma la del origen. */
+  moneda?: Moneda;
+  origen?: { producto: string; id: string };
+  /** uuid. La misma clave con el mismo contenido devuelve la nota existente. */
   claveIdempotencia: string;
 }
 
@@ -80,4 +98,8 @@ export interface ComprobanteEmitido {
  */
 export interface ComprobantePort {
   emitir(comando: EmitirComprobanteComando): Promise<ComprobanteEmitido>;
+  /** TR-RF-055: valida el saldo con la fila del origen bloqueada y numera en la serie de NC de la sucursal del origen. */
+  emitirNotaCredito(comando: EmitirNotaComando): Promise<ComprobanteEmitido>;
+  /** TR-RF-056. */
+  emitirNotaDebito(comando: EmitirNotaComando): Promise<ComprobanteEmitido>;
 }

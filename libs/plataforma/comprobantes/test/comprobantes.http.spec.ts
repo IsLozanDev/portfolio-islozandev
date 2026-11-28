@@ -8,6 +8,8 @@ import request from 'supertest';
 import { ConsultarComprobante } from '../src/application/consultar-comprobante.js';
 import { EmitirComprobante } from '../src/application/emitir-comprobante.js';
 import { EmitirComprobanteAuditado } from '../src/application/emitir-comprobante-auditado.js';
+import { EmitirNota } from '../src/application/emitir-nota.js';
+import { EntregarComprobante } from '../src/application/entregar-comprobante.js';
 import { ObtenerRepresentacion } from '../src/application/representacion/obtener-representacion.js';
 import { PERMISOS_FE } from '../src/domain/permisos-fe.js';
 import { ComprobantesController } from '../src/interface/comprobantes.controller.js';
@@ -68,6 +70,8 @@ describe('HTTP /v1/fe/comprobantes (TR-RF-053 y 054)', () => {
         },
         { provide: ConsultarComprobante, useValue: new ConsultarComprobante(dobles) },
         { provide: ObtenerRepresentacion, useValue: {} },
+        { provide: EmitirNota, useValue: {} },
+        { provide: EntregarComprobante, useValue: {} },
       ],
     }).compile();
     app = modulo.createNestApplication({ logger: false });
@@ -124,6 +128,8 @@ describe('HTTP /v1/fe/comprobantes (TR-RF-053 y 054)', () => {
       ],
       cuotas: [],
       respuesta: null,
+      nota: null,
+      saldo: '118.00',
     });
     const ausente = await http().get(`${RUTA}/0193f3a0-0000-7000-8000-0000000000ff`).set('X-Sucursal-Id', SUCURSAL);
     expect([ausente.status, ausente.body.codigo]).toEqual([404, 'COMPROBANTE_NO_ENCONTRADO']);

@@ -41,6 +41,11 @@ interface Vigente {
   pdf: Uint8Array | null;
 }
 
+interface Asegurada {
+  nombre: string;
+  vigente: Vigente;
+}
+
 interface DatosDelEmisor {
   empresa: EmpresaEmisora;
   emisor: EmisorRepresentado;
@@ -50,12 +55,25 @@ interface DatosDelEmisor {
 /**
  * TR-RF-061: la representación impresa de un comprobante del tenant del contexto. Usa el PDF guardado si la huella
  * (estado impreso, hash y versión de la plantilla) no cambió; si cambió, lo genera, lo guarda en ARC y reemplaza la
- * fila. Las lecturas van en transacciones cortas; la generación y la subida, fuera de ellas.
+ * fila. Las lecturas van en transacciones cortas; la generación y la subida, fuera de ellas. `asegurarArchivo` hace lo
+ * mismo y devuelve solo el archivo de ARC, para adjuntarlo (spec 59).
  */
 export class ObtenerRepresentacion {
   constructor(private readonly dependencias: DependenciasRepresentacion) {}
 
   async ejecutar(comprobanteId: string, formato: FormatoRepresentacion): Promise<RepresentacionObtenida> {
+    const { nombre, vigente } = await this.asegurar(comprobanteId, formato);
+    if (formato === 'A4') return { formato, ...(await this.dependencias.archivos.urlDescarga(vigente.archivoId)) };
+    return { formato, nombre, pdf: vigente.pdf ?? (await this.dependencias.archivos.leer(vigente.archivoId)) };
+  }
+
+  /** El id en ARC del PDF vigente, generado si su huella cambió. Mismos errores que `ejecutar`. */
+  async asegurarArchivo(comprobanteId: string, formato: FormatoRepresentacion): Promise<string> {
+    const { vigente } = await this.asegurar(comprobanteId, formato);
+    return vigente.archivoId;
+  }
+
+  private async asegurar(comprobanteId: string, formato: FormatoRepresentacion): Promise<Asegurada> {
     const { unidadDeTrabajo, representaciones } = this.dependencias;
     const { comprobante, guardada } = await unidadDeTrabajo.run(async () => {
       const encontrado = await this.comprobanteImprimible(comprobanteId);
@@ -64,10 +82,8 @@ export class ObtenerRepresentacion {
     const { estado, respuesta } = comprobante.datos;
     const huella = huellaRepresentacion(estado, respuesta?.hash ?? null);
     const nombre = `${comprobante.numeroFormateado}${EXTENSION_PDF}`;
-    const vigente: Vigente = guardada?.huella === huella ? { archivoId: guardada.archivoId, pdf: null } : await this.generarYGuardar(comprobante, formato, huella, nombre);
-
-    if (formato === 'A4') return { formato, ...(await this.dependencias.archivos.urlDescarga(vigente.archivoId)) };
-    return { formato, nombre, pdf: vigente.pdf ?? (await this.dependencias.archivos.leer(vigente.archivoId)) };
+    if (guardada?.huella === huella) return { nombre, vigente: { archivoId: guardada.archivoId, pdf: null } };
+    return { nombre, vigente: await this.generarYGuardar(comprobante, formato, huella, nombre) };
   }
 
   /** ComprobanteNoEncontradoError también si es de otro tenant (RLS); ComprobanteRechazadoError si es RECHAZADO. */

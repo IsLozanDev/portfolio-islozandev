@@ -67,13 +67,15 @@ export default [
             comp('sec', 'kernel', 'aud'),
             // R2: notificaciones publica por outbox y consume en el worker (EVT), lee persona y consentimiento (PER),
             // hashea el destino (OBS), marca el webhook @Publico (SEG) y toma la zona de Lima (ORG) (spec 42).
-            // Audita la personalización y la restauración de plantillas (AUD) (spec 43).
-            comp('not', 'kernel', 'seg', 'org', 'evt', 'per', 'obs', 'aud'),
+            // Audita la personalización y la restauración de plantillas (AUD) (spec 43). Lee de ARC los adjuntos al
+            // enviar (spec 59).
+            comp('not', 'kernel', 'seg', 'org', 'evt', 'per', 'obs', 'aud', 'arc'),
             // R2: el emisor electrónico lee la empresa, guarda sus secretos en la bóveda, valida el proveedor en
             // catálogos, lee el parámetro de aviso, audita y autoriza (spec 49); consume su prueba en beta en el
             // worker (EVT, spec 50). Numera boletas y facturas con SEQ en la transacción de la emisión (spec 51).
-            // Guarda el XML firmado y el CDR en ARC desde el worker (spec 52).
-            comp('fe', 'kernel', 'org', 'sec', 'cat', 'cfg', 'aud', 'seg', 'evt', 'seq', 'arc'),
+            // Guarda el XML firmado y el CDR en ARC desde el worker (spec 52). Entrega el comprobante al adquirente
+            // por NOT (spec 59).
+            comp('fe', 'kernel', 'org', 'sec', 'cat', 'cfg', 'aud', 'seg', 'evt', 'seq', 'arc', 'not'),
           ],
         },
       ],

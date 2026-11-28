@@ -5,7 +5,14 @@ import { APERTURA_MS, CircuitBreaker, UMBRAL_FALLOS } from '../src/infrastructur
 import { ProveedorCorreoResend, type EnvioResend } from '../src/infrastructure/resend/proveedor-correo.resend.js';
 import { RelojFijo } from './support/dobles.js';
 
-const CORREO = { mensajeId: '42000000-0000-7000-8000-0000000000a1', remitente: 'Vitrina <a@vitrina.pe>', destino: 'ana@ejemplo.pe', asunto: 'Hola', html: '<p>Hola</p>' };
+const CORREO = {
+  mensajeId: '42000000-0000-7000-8000-0000000000a1',
+  remitente: 'Vitrina <a@vitrina.pe>',
+  destino: 'ana@ejemplo.pe',
+  asunto: 'Hola',
+  html: '<p>Hola</p>',
+  adjuntos: [],
+};
 
 type Respuesta = CreateEmailResponse | Error | 'colgado';
 
@@ -48,6 +55,30 @@ describe('ProveedorCorreoResend', () => {
 
     expect(emails.llamadas[0].carga).toEqual({ from: CORREO.remitente, to: [CORREO.destino], subject: 'Hola', html: '<p>Hola</p>' });
     expect(emails.llamadas[0].opciones).toMatchObject({ idempotencyKey: CORREO.mensajeId, signal: expect.any(AbortSignal) });
+  });
+
+  it('spec 59: los adjuntos van en attachments con filename, content (los bytes) y contentType, en orden', async () => {
+    const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
+    const xml = new TextEncoder().encode('<Invoice/>');
+
+    await proveedor.enviar({
+      ...CORREO,
+      adjuntos: [
+        { nombre: '20601234561-01-F001-00000100.pdf', mime: 'application/pdf', bytes: pdf },
+        { nombre: '20601234561-01-F001-00000100.xml', mime: 'application/xml', bytes: xml },
+      ],
+    });
+
+    expect(emails.llamadas[0].carga).toEqual({
+      from: CORREO.remitente,
+      to: [CORREO.destino],
+      subject: 'Hola',
+      html: '<p>Hola</p>',
+      attachments: [
+        { filename: '20601234561-01-F001-00000100.pdf', content: pdf, contentType: 'application/pdf' },
+        { filename: '20601234561-01-F001-00000100.xml', content: xml, contentType: 'application/xml' },
+      ],
+    });
   });
 
   it.each([
