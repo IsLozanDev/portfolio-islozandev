@@ -8,6 +8,7 @@ import request from 'supertest';
 import { ConsultarComprobante } from '../src/application/consultar-comprobante.js';
 import { EmitirComprobante } from '../src/application/emitir-comprobante.js';
 import { EmitirComprobanteAuditado } from '../src/application/emitir-comprobante-auditado.js';
+import { ObtenerRepresentacion } from '../src/application/representacion/obtener-representacion.js';
 import { PERMISOS_FE } from '../src/domain/permisos-fe.js';
 import { ComprobantesController } from '../src/interface/comprobantes.controller.js';
 import { EMPRESA, TENANT_A, USUARIO } from './support/dobles.js';
@@ -66,6 +67,7 @@ describe('HTTP /v1/fe/comprobantes (TR-RF-053 y 054)', () => {
           useValue: new EmitirComprobanteAuditado({ unidadDeTrabajo: dobles.unidadDeTrabajo, auditoria: dobles.base.auditoria, emision }),
         },
         { provide: ConsultarComprobante, useValue: new ConsultarComprobante(dobles) },
+        { provide: ObtenerRepresentacion, useValue: {} },
       ],
     }).compile();
     app = modulo.createNestApplication({ logger: false });

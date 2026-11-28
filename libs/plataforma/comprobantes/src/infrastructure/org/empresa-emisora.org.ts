@@ -38,5 +38,9 @@ function empresaEmisoraDe(empresa: EmpresaListada): EmpresaEmisora {
     nombreComercial: empresa.nombreComercial,
     domicilioFiscal: empresa.direccionFiscal,
     ubigeo: empresa.ubigeo,
+    logoArchivoId: empresa.logoArchivoId,
+    telefono: empresa.telefono,
+    correo: empresa.correo,
+    sitioWeb: empresa.sitioWeb,
   };
 }

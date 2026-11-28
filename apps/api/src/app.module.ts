@@ -184,8 +184,9 @@ export class AppModule {
         archivosModulo,
         // Spec 41: la bóveda de secretos; FE la usa desde el spec 49, PAG y NOT la integran en sus specs.
         secretosModulo,
+        // Spec 53: archivosModulo guarda y firma la representación impresa.
         ComprobantesModule.register({
-          imports: [orgModulo, catalogosModulo, secretosModulo, parametros, correlativosModulo],
+          imports: [orgModulo, catalogosModulo, secretosModulo, parametros, correlativosModulo, archivosModulo],
           entorno: facturacion,
         }),
         // Spec 42: NotificacionPort en proceso y el webhook de Resend.

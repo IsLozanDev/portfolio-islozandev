@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpStatus, Inject, Param, Post, Res, UseFilters } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpStatus, Inject, Param, Post, Query, Res, StreamableFile, UseFilters } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -11,6 +11,8 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiParam,
+  ApiProduces,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
@@ -19,6 +21,7 @@ import { Permiso } from '@vitrina/plataforma/seguridad';
 import { z } from 'zod';
 import { ConsultarComprobante } from '../application/consultar-comprobante.js';
 import { EmitirComprobanteAuditado } from '../application/emitir-comprobante-auditado.js';
+import { ObtenerRepresentacion } from '../application/representacion/obtener-representacion.js';
 import type { EmitirComprobanteComando } from '../application/ports/comprobante.port.js';
 import {
   LARGO_MAXIMO_CORREO_ADQUIRENTE,
@@ -27,8 +30,17 @@ import {
   LARGO_MAXIMO_TIPO_DOCUMENTO,
 } from '../domain/comprobante/adquirente.js';
 import { FORMAS_PAGO, MODOS_ENVIO, MONEDAS, TIPOS_COMPROBANTE } from '../domain/comprobante/tipo-comprobante.js';
+import { FORMATOS_REPRESENTACION } from '../domain/representacion/formato-representacion.js';
 import { PERMISOS_FE } from '../domain/permisos-fe.js';
-import { ComprobanteDetalleDto, ComprobanteEmitidoDto, EmitirComprobanteDto, comprobanteDetalleDto, comprobanteEmitidoDto } from './comprobantes.dto.js';
+import {
+  ComprobanteDetalleDto,
+  ComprobanteEmitidoDto,
+  EmitirComprobanteDto,
+  RepresentacionUrlDto,
+  comprobanteDetalleDto,
+  comprobanteEmitidoDto,
+  representacionUrlDto,
+} from './comprobantes.dto.js';
 import { ErrorFeDto } from './emisores.dto.js';
 import { ComprobantesFiltro, validar } from './emisores.http.js';
 
@@ -84,6 +96,9 @@ const EsquemaEmision = z.object({
 });
 const EsquemaClave = z.uuid();
 const EsquemaId = z.object({ id: z.uuid() });
+const EsquemaRepresentacion = z.object({ formato: z.enum(FORMATOS_REPRESENTACION) });
+const TIPO_PDF = 'application/pdf';
+const TIPO_JSON = 'application/json';
 
 type CuerpoEmision = z.infer<typeof EsquemaEmision>;
 
@@ -151,13 +166,14 @@ const EJEMPLO_BOLETA = {
 @ApiHeader({ name: 'X-Sucursal-Id', required: true })
 @ApiExtraModels(EmitirComprobanteDto)
 @ApiUnauthorizedResponse({ description: 'TOKEN_INVALIDO' })
-@ApiForbiddenResponse({ description: 'SIN_PERMISO (falta plat.fe.emitir) o SUCURSAL_NO_ASIGNADA' })
+@ApiForbiddenResponse({ description: 'SIN_PERMISO (falta plat.fe.emitir, o plat.fe.pdf en la representación) o SUCURSAL_NO_ASIGNADA' })
 @UseFilters(ComprobantesFiltro)
 @Controller('fe/comprobantes')
 export class ComprobantesController {
   constructor(
     @Inject(EmitirComprobanteAuditado) private readonly emitirComprobante: EmitirComprobanteAuditado,
     @Inject(ConsultarComprobante) private readonly consultarComprobante: ConsultarComprobante,
+    @Inject(ObtenerRepresentacion) private readonly obtenerRepresentacion: ObtenerRepresentacion,
   ) {}
 
   @Post()
@@ -207,5 +223,32 @@ export class ComprobantesController {
   async consultar(@Param() parametros: unknown): Promise<ComprobanteDetalleDto> {
     const { id } = validar(EsquemaId, parametros);
     return comprobanteDetalleDto(await this.consultarComprobante.ejecutar(id));
+  }
+
+  @Get(':id/representacion')
+  @Permiso(PERMISOS_FE.pdf)
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiQuery({ name: 'formato', enum: FORMATOS_REPRESENTACION, required: true })
+  @ApiProduces(TIPO_JSON, TIPO_PDF)
+  @ApiOkResponse({
+    description:
+      'TR-RF-061. A4: `{ url, expira_en }`, URL firmada de 900 s que descarga `F001-00000123.pdf` (TR-RN-027). ' +
+      'TICKET80: el PDF de 80 mm en línea (`inline; filename=B002-00000125.pdf`) para imprimir al instante. ' +
+      'Antes de la respuesta de SUNAT el QR va sin hash; al llegar, el siguiente pedido regenera. ANULADO lleva marca de agua',
+    content: {
+      [TIPO_JSON]: { schema: { $ref: '#/components/schemas/RepresentacionUrlDto' } },
+      [TIPO_PDF]: { schema: { type: 'string', format: 'binary' } },
+    },
+  })
+  @ApiExtraModels(RepresentacionUrlDto)
+  @ApiBadRequestResponse({ type: ErrorFeDto, description: 'SOLICITUD_INVALIDA (id no es uuid o formato no es A4 ni TICKET80)' })
+  @ApiNotFoundResponse({ type: ErrorFeDto, description: 'COMPROBANTE_NO_ENCONTRADO, también si es de otro tenant' })
+  @ApiConflictResponse({ type: ErrorFeDto, description: 'COMPROBANTE_RECHAZADO: un comprobante rechazado no vale ante SUNAT y no se imprime' })
+  async representacion(@Param() parametros: unknown, @Query() consulta: unknown): Promise<RepresentacionUrlDto | StreamableFile> {
+    const { id } = validar(EsquemaId, parametros);
+    const { formato } = validar(EsquemaRepresentacion, consulta);
+    const obtenida = await this.obtenerRepresentacion.ejecutar(id, formato);
+    if (obtenida.formato === 'A4') return representacionUrlDto(obtenida.url, obtenida.expiraEn);
+    return new StreamableFile(obtenida.pdf, { type: TIPO_PDF, disposition: `inline; filename="${obtenida.nombre}"` });
   }
 }

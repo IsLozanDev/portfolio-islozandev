@@ -301,7 +301,7 @@ describeConDb('Emisión de boleta y factura con TypeORM, SEQ y RLS (spec 51, Pos
     let token = 'token-del-simulador';
     const archivosGuardados: string[] = [];
     const empresaConDomicilio = (id: string): Promise<EmpresaEmisora> =>
-      Promise.resolve({ id, ruc: '20601234561', activa: true, razonSocial: 'FE A SAC', nombreComercial: null, domicilioFiscal: 'AV. LARCO 123', ubigeo: '150122' });
+      Promise.resolve({ id, ruc: '20601234561', activa: true, razonSocial: 'FE A SAC', nombreComercial: null, domicilioFiscal: 'AV. LARCO 123', ubigeo: '150122', logoArchivoId: null, telefono: null, correo: null, sitioWeb: null });
     const guardarArchivo = () => {
       const archivoId = uuidV7();
       archivosGuardados.push(archivoId);

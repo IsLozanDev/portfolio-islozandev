@@ -25,7 +25,7 @@ Lo que hay en el código hoy (revisado al redactar):
   - `AlmacenArchivos.leer`, interno de ARC.
   - Categorías: `IMAGEN` (jpeg, png, webp), `DOCUMENTO` (sensible), `CPE_XML`. No hay una para el PDF del comprobante.
 - No hay ninguna librería de PDF ni de QR en `package.json`.
-- Manifiesto PLAT en `1.30.0`; `plat.fe.*` en `PLAT_PROPIETARIO` y `PLAT_ENCARGADO_FACTURACION` (este sin `plat.fe.emitir`).
+- Manifiesto PLAT en `1.32.0` al implementar (el 62 tomó la `1.31.0` y el 47 la `1.32.0`); `plat.fe.*` en `PLAT_PROPIETARIO` y `PLAT_ENCARGADO_FACTURACION` (este sin `plat.fe.emitir`).
 - Última letra de migración: `01x`. El 46, en paralelo, usa `01y`; este, `01z`.
 
 ## Alcance
@@ -54,7 +54,7 @@ Lo que hay en el código hoy (revisado al redactar):
   - `ACEPTADO` y `ACEPTADO_CON_OBSERVACIONES`: con hash;
   - `ANULADO`: con marca de agua «ANULADO»;
   - `RECHAZADO`: `409 COMPROBANTE_RECHAZADO`, porque un comprobante rechazado no vale ante SUNAT.
-- Permiso `plat.fe.pdf` (no sensible) en el manifiesto `1.31.0`, en `PLAT_PROPIETARIO` y `PLAT_ENCARGADO_FACTURACION`.
+- Permiso `plat.fe.pdf` (no sensible) en el manifiesto `1.33.0`, en `PLAT_PROPIETARIO` y `PLAT_ENCARGADO_FACTURACION`.
 - Migraciones `db/01z_arc_categoria_cpe_pdf.sql` y `db/01z_fe_representacion.sql`, con inversos y pruebas SQL.
 
 **No entra (specs futuros):**
@@ -181,7 +181,7 @@ OpenAPI completo en las dos.
 
 ### Adaptador (`infrastructure/pdf/`)
 
-- `generador-representacion.pdfkit.ts`: dibuja con Helvetica estándar (cubre tildes y ñ). QR con `qrcode.toBuffer` en PNG, nivel de corrección M.
+- `generador-representacion.pdfkit.ts`: dibuja con Helvetica estándar (cubre tildes y ñ). QR vectorial: la matriz de `qrcode.create` (nivel de corrección M) dibujada con cuadrados de pdfkit (cambio del 2026-11-27, ver Decisiones).
   - **A4:** logo arriba a la izquierda, con domicilio fiscal, teléfono, correo y web debajo; recuadro del RUC, título y serie-número arriba a la derecha; datos del adquirente; tabla de líneas; totales; cuotas; leyendas, hash y QR al pie.
   - **TICKET80:** una columna con lo mismo en orden vertical. El alto se mide primero con `heightOfString` y luego se crea la página con ese alto.
 - La API exacta de pdfkit y qrcode se verifica con ctx7 al implementar.
@@ -204,7 +204,7 @@ OpenAPI completo en las dos.
    - segundo pedido con la misma huella no regenera (el generador se llama una vez);
    - llega el hash y se regenera;
    - otro tenant → 404.
-6. **HTTP.** Ruta nueva y permiso `plat.fe.pdf` en el manifiesto `1.31.0`. Pruebas HTTP: `TICKET80` con `Content-Type: application/pdf`, A4 con URL de 900 s.
+6. **HTTP.** Ruta nueva y permiso `plat.fe.pdf` en el manifiesto `1.33.0`. Pruebas HTTP: `TICKET80` con `Content-Type: application/pdf`, A4 con URL de 900 s.
 7. **Cierre.**
    - `code-simplifier` sobre los archivos tocados.
    - `pnpm db:up:remoto` en dev y sincronización del manifiesto.
@@ -227,7 +227,7 @@ OpenAPI completo en las dos.
 - [ ] Empresa con teléfono, correo y web → aparecen bajo el domicilio fiscal en A4 y en el ticket; sin ellos no queda línea vacía.
 - [ ] Logo asignado pero ilegible en ARC → el PDF se genera con el nombre comercial, sin error.
 - [ ] Generación de un ticket de 20 líneas < 200 ms en la prueba del adaptador (base de TR-RNF-001).
-- [ ] Permiso `plat.fe.pdf` en el manifiesto `1.31.0`, en `PLAT_PROPIETARIO` y `PLAT_ENCARGADO_FACTURACION`; sin él → `403 SIN_PERMISO`.
+- [ ] Permiso `plat.fe.pdf` en el manifiesto `1.33.0`, en `PLAT_PROPIETARIO` y `PLAT_ENCARGADO_FACTURACION`; sin él → `403 SIN_PERMISO`.
 - [ ] Endpoints con OpenAPI bajo `/v1`.
 - [ ] Logs sin datos del adquirente (TR-RNF-026).
 - [ ] Migraciones `01z_arc_categoria_cpe_pdf` y `01z_fe_representacion` reversibles y probadas en CI contra PostgreSQL 16.
@@ -244,6 +244,7 @@ OpenAPI completo en las dos.
 - **No:** `logo_archivo_id` en `fe.emisor` con `PUT`/`DELETE .../logo`. Era la versión anterior de este spec.
 - **Sí:** URL firmada para A4 y bytes en línea para TICKET80; los dos guardados en ARC. Decisión del usuario.
 - **Sí:** pdfkit 0.21 + qrcode 1.5.4 (MIT). Decisión del usuario. Sin navegador y rápido para la caja; más código de dibujo que pdfmake.
+- **Sí (cambio del 2026-11-27):** QR vectorial con la matriz de `qrcode.create`, no un PNG de `qrcode.toBuffer`. Decisión del usuario. Codificar el PNG con pngjs tomaba ~490 ms dentro de Jest (~6 ms en Node), y la prueba de < 200 ms del adaptador no pasaba; el vectorial sale nítido en la térmica y no codifica ni decodifica una imagen por pedido. La prueba decodifica con jsqr la matriz que se dibuja.
 - **No:** HTML + Chromium. Pesado y lento para TR-RNF-001.
 - **Sí:** solo jpeg y png en el logo, exigido por el 17d al asignarlo. pdfkit no lee webp; convertirlo sumaría una dependencia de imágenes.
 - **Sí:** generar al primer pedido y guardar, con una huella de estado, hash y versión de la plantilla. Un cambio posterior del logo o de la leyenda no regenera lo ya impreso: la representación refleja el comprobante tal como se emitió.
@@ -253,6 +254,7 @@ OpenAPI completo en las dos.
 - **Sí:** el código de unidad (`NIU`, `ZZ`) se imprime tal cual, sin descripción del catálogo. Evita otro puerto; es lo habitual en las representaciones.
 - **Sí:** la dirección impresa es el domicilio fiscal de la empresa, no la del establecimiento.
 - **Sí:** migraciones `01z`. El 46, en paralelo, usa `01y`.
+- **Sí (cambio del 2026-11-27):** manifiesto `1.33.0`, no `1.31.0`. Al implementar ya iba por `1.32.0` (specs 62 y 47); se toma la siguiente libre, como hizo el 47.
 
 ## Riesgos
 
@@ -272,7 +274,7 @@ OpenAPI completo en las dos.
 - Archivos compartidos con el 46:
   - `apps/api` y `apps/worker` (registro de módulos): líneas distintas;
   - letras de migración: `01z` aquí, `01y` en el 46.
-- Solo este spec toca el manifiesto PLAT (`1.31.0`) y `package.json` (pdfkit, qrcode).
+- Solo este spec toca el manifiesto PLAT (`1.33.0`) y `package.json` (pdfkit, qrcode).
 - El segundo PR se rebasa sobre el primero.
 
 ## Lo que **no** entra en este spec

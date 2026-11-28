@@ -112,6 +112,8 @@ const CASOS = [
   { migracion: '01w_arc_carga_sistema.sql', esquema: 'arc', prueba: 'tests/01w_arc_carga_sistema.test.sql' },
   { migracion: '01x_fe_envio.sql', esquema: 'fe', prueba: 'tests/01x_fe_envio.test.sql' },
   { migracion: '01y_org_identidad_empresa.sql', esquema: 'org', prueba: 'tests/01y_org_identidad_empresa.test.sql' },
+  { migracion: '01z_arc_categoria_cpe_pdf.sql', esquema: 'arc', prueba: 'tests/01z_arc_categoria_cpe_pdf.test.sql' },
+  { migracion: '01z_fe_representacion.sql', esquema: 'fe', prueba: 'tests/01z_fe_representacion.test.sql' },
   { migracion: '02a_not_bajas.sql', esquema: 'ntf', prueba: 'tests/02a_not_bajas.test.sql' },
   { migracion: '02b_not_plantilla_personalizable.sql', esquema: 'ntf', prueba: 'tests/02b_not_plantilla_personalizable.test.sql' },
 ];
@@ -537,6 +539,38 @@ async function inversoEnvioConIntentos() {
        VALUES (gen_random_uuid(), '${tenantId}', '${comprobanteId}', 1, 'SIMULADO', 'ERROR_TECNICO', now())`,
     );
     return await c.query(await readFile(rutaDb('rollback/01x_fe_envio.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
+
+// La tabla que agrega 01z_fe_representacion y la categoría que agrega 01z_arc_categoria_cpe_pdf (spec 53).
+const objetosRepresentacion = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT table_name AS o FROM information_schema.tables WHERE table_schema = 'fe' AND table_name = 'representacion'
+       UNION ALL SELECT codigo FROM arc.categoria WHERE codigo = 'CPE_PDF'`,
+    )
+  ).rows.map((r) => r.o);
+
+// Con un archivo CPE_PDF el inverso de 01z_arc_categoria_cpe_pdf se niega (spec 53); la transacción se revierte.
+async function inversoCategoriaCpePdfConArchivos() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    const tenantId = '53000000-0000-0000-0000-0000000000ff';
+    await c.query(`SELECT set_config('app.tenant_id', '${tenantId}', true)`);
+    await c.query(
+      `INSERT INTO arc.archivo (id, tenant_id, categoria, entidad_tipo, entidad_id, nombre_original, estado, origen)
+       VALUES (gen_random_uuid(), '${tenantId}', 'CPE_PDF', 'CPE', gen_random_uuid()::text, 'B002-00000125.pdf', 'PENDIENTE_CARGA', 'SISTEMA')`,
+    );
+    return await c.query(await readFile(rutaDb('rollback/01z_arc_categoria_cpe_pdf.sql'), 'utf8')).then(
       () => null,
       (error) => error.code,
     );
@@ -1205,6 +1239,21 @@ describeConDb('db/ y supabase/migrations', () => {
     expect((await objetosBajas()).sort()).toEqual(['baja', 'baja_solo_insercion']);
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02a_not_bajas.sql'), 'utf8'));
 
+    // Los inversos de 01z_fe_representacion (borra la tabla) y de 01z_arc_categoria_cpe_pdf (se niega con archivos
+    // CPE_PDF; sin ellos borra la categoría) se pueden reaplicar. Van después del de 02a_not_bajas. Quedan revertidos
+    // hasta reaplicar 01x_fe_envio y 01w_arc_carga_sistema.
+    expect((await objetosRepresentacion()).sort()).toEqual(['CPE_PDF', 'representacion']);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/01z_fe_representacion.sql'), 'utf8'));
+    expect(await objetosRepresentacion()).toEqual(['CPE_PDF']);
+    expect(await inversoCategoriaCpePdfConArchivos()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/01z_arc_categoria_cpe_pdf.sql'), 'utf8'));
+    expect(await objetosRepresentacion()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('01z_arc_categoria_cpe_pdf.sql'), 'utf8'));
+    await ejecutar(urlDb, await readFile(rutaDb('01z_fe_representacion.sql'), 'utf8'));
+    expect((await objetosRepresentacion()).sort()).toEqual(['CPE_PDF', 'representacion']);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/01z_fe_representacion.sql'), 'utf8'));
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/01z_arc_categoria_cpe_pdf.sql'), 'utf8'));
+
     // El inverso de 01y_org_identidad_empresa se niega con archivos LOGO o empresas con datos de contacto; sin ellos
     // quita las columnas, el CHECK de sucursal y la categoría, y se puede reaplicar. Al reaplicarla normaliza los
     // teléfonos de sucursal que puede y deja los demás. Va después del de 02a_not_bajas.
@@ -1307,6 +1356,7 @@ describeConDb('db/ y supabase/migrations', () => {
     expect(await proveedoresFe()).toEqual(['NUBEFACT', 'SIMULADO', 'SUNAT']);
     await ejecutar(urlDb, await readFile(rutaDb('01x_fe_envio.sql'), 'utf8'));
     expect((await objetosEnvio()).sort()).toEqual(['cdr_archivo_id', 'envio', 'respondido_en']);
+    await ejecutar(urlDb, await readFile(rutaDb('01z_fe_representacion.sql'), 'utf8'));
 
     // Después, el de 01o_not se niega con mensajes ENCOLADO; sin ellos borra ntf y se puede reaplicar.
     expect(await inversoNotificacionesConEncolados()).toBe('55006');
@@ -1373,6 +1423,8 @@ describeConDb('db/ y supabase/migrations', () => {
     expect(await objetosVersiones()).toHaveLength(8);
     await ejecutar(urlDb, await readFile(rutaDb('01w_arc_carga_sistema.sql'), 'utf8'));
     expect((await objetosCargaSistema()).sort()).toEqual(['ck_archivo_actor', 'origen']);
+    await ejecutar(urlDb, await readFile(rutaDb('01z_arc_categoria_cpe_pdf.sql'), 'utf8'));
+    expect((await objetosRepresentacion()).sort()).toEqual(['CPE_PDF', 'representacion']);
 
     // El inverso de 01l_per_fusion se niega con personas fusionadas; sin ellas quita alias, fusiones y descartes,
     // y se puede reaplicar (spec 39). Va antes que los demás de per.
