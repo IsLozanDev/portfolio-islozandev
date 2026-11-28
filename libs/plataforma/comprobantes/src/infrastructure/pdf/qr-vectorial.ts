@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import type { Alineacion, Bloque } from './bloques-pdf.js';
+import { desplazamientoPorAlineacion, type Alineacion, type Bloque } from './bloques-pdf.js';
 
 /**
  * El QR (TR-RF-061) se dibuja con cuadrados en vez de incrustar un PNG: sale nítido en la térmica y evita codificar y
@@ -24,7 +24,7 @@ export function matrizQr(cadena: string): MatrizQr {
 export function bloqueQr(cadena: string, x: number, ancho: number, lado: number, alineacion: Alineacion): Bloque {
   const matriz = matrizQr(cadena);
   const modulo = lado / (matriz.tamano + MODULOS_DE_MARGEN_QR * 2);
-  const desplazamiento = { left: 0, center: (ancho - lado) / 2, right: ancho - lado }[alineacion];
+  const desplazamiento = desplazamientoPorAlineacion(ancho, lado, alineacion);
   return {
     alto: lado,
     dibujar(destino, y) {

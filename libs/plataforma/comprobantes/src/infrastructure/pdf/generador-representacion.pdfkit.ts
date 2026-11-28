@@ -28,14 +28,18 @@ function bytesDe(documento: DocumentoPdf): Promise<Uint8Array> {
   });
 }
 
+function agregarPaginaA4(documento: DocumentoPdf): void {
+  documento.addPage({ size: [ANCHO_A4, ALTO_A4], margin: SIN_MARGEN });
+}
+
 /** Reparte los bloques en páginas A4 sin cortar ninguno. */
 function dibujarA4(documento: DocumentoPdf, bloques: readonly Bloque[]): void {
   const limite = ALTO_A4 - MARGEN_A4;
-  documento.addPage({ size: [ANCHO_A4, ALTO_A4], margin: SIN_MARGEN });
+  agregarPaginaA4(documento);
   let y = MARGEN_A4;
   for (const bloque of bloques) {
     if (y + bloque.alto > limite && y > MARGEN_A4) {
-      documento.addPage({ size: [ANCHO_A4, ALTO_A4], margin: SIN_MARGEN });
+      agregarPaginaA4(documento);
       y = MARGEN_A4;
     }
     bloque.dibujar(documento, y);

@@ -1,63 +1,12 @@
-import { ObtenerRepresentacion, EVENTO_LOGO_NO_LEIDO } from '../src/application/representacion/obtener-representacion.js';
-import type { EmpresaEmisora } from '../src/application/ports/empresa-emisora.port.js';
-import { Comprobante } from '../src/domain/comprobante/comprobante.js';
-import type { EstadoComprobante } from '../src/domain/comprobante/tipo-comprobante.js';
+import { EVENTO_LOGO_NO_LEIDO } from '../src/application/representacion/obtener-representacion.js';
 import { ComprobanteNoEncontradoError, ComprobanteRechazadoError } from '../src/domain/errores.js';
-import { comprobante, linea } from './support/comprobante-de-prueba.js';
-import { ComprobantesMemoria, emisorEn } from './support/dobles-emision.js';
-import { ArchivosRepresentacionMemoria, GeneradorEspia, RepresentacionesMemoria, VIGENCIA_URL_MS } from './support/dobles-representacion.js';
-import { ContextoFijo, EMPRESA, TENANT_A, TENANT_B, UnidadDeTrabajoMemoria } from './support/dobles.js';
+import { ADQUIRENTE_REPRESENTACION as ADQUIRENTE, crearDoblesRepresentacion, empresaImpresa as empresa, VIGENCIA_URL_MS } from './support/dobles-representacion.js';
+import { TENANT_A, TENANT_B } from './support/dobles.js';
 
 const HASH = 'qZyB0E1Yx3cH4kq0xU1n8Yp3m6Q=';
 const LOGO = 'logo-1';
 const BYTES_LOGO = Uint8Array.from([0x89, 0x50, 0x4e, 0x47]);
-const ADQUIRENTE = { tipoDocumento: 'DNI', numero: '45781236', nombre: 'JUANA QUISPE', correo: null, personaId: null };
-
-function empresa(cambios: Partial<EmpresaEmisora> = {}): EmpresaEmisora {
-  return {
-    id: EMPRESA,
-    ruc: '20601234561',
-    activa: true,
-    razonSocial: 'RESTAURANTE EL SAZON SAC',
-    nombreComercial: 'EL SAZON',
-    domicilioFiscal: 'AV. LARCO 123',
-    ubigeo: '150122',
-    logoArchivoId: null,
-    telefono: null,
-    correo: null,
-    sitioWeb: null,
-    ...cambios,
-  };
-}
-
-function armar(datosEmpresa: EmpresaEmisora = empresa()) {
-  const contexto = new ContextoFijo({ tenantId: TENANT_A });
-  const emisor = emisorEn('VERIFICADO');
-  const comprobantes = new ComprobantesMemoria(contexto);
-  const representaciones = new RepresentacionesMemoria(contexto);
-  const archivos = new ArchivosRepresentacionMemoria();
-  const generador = new GeneradorEspia();
-  const avisos: { mensaje: string; datos: Record<string, unknown> }[] = [];
-  const caso = new ObtenerRepresentacion({
-    unidadDeTrabajo: new UnidadDeTrabajoMemoria(),
-    comprobantes,
-    emisores: { porId: (id) => Promise.resolve(id === emisor.id ? emisor : null) },
-    empresas: { obtener: () => Promise.resolve(datosEmpresa) },
-    catalogos: { codigoSunatTipoDocumento: (codigo) => Promise.resolve(codigo === 'DNI' ? '1' : null) },
-    representaciones,
-    archivos,
-    generador,
-    avisar: (mensaje, datos) => avisos.push({ mensaje, datos }),
-  });
-  const boleta = comprobante({ tenantId: TENANT_A, empresaId: EMPRESA, emisorId: emisor.id, tipo: 'BOLETA', serie: 'B002', adquirente: ADQUIRENTE, lineas: [linea('1', '100')] }, 125);
-  comprobantes.filas.push(boleta);
-  /** Lo que deja el 52 (o la baja del 55) en la fila, sin pasar por las transiciones del agregado. */
-  const cambiarEstado = (estado: EstadoComprobante, hash: string | null = null) => {
-    const respuesta = hash === null ? null : { resultado: 'ACEPTADO' as const, codigo: '0', descripcion: null, observaciones: [], hash, xmlArchivoId: null, cdrArchivoId: null, respondidoEn: new Date() };
-    comprobantes.filas = [Comprobante.reconstituir({ ...boleta.datos, estado, respuesta })];
-  };
-  return { caso, contexto, boleta, representaciones, archivos, generador, avisos, cambiarEstado };
-}
+const armar = crearDoblesRepresentacion;
 
 describe('ObtenerRepresentacion (TR-RF-061)', () => {
   it('TR-CA-155: el primer TICKET80 se genera, se guarda en ARC como B002-00000125.pdf y se devuelve en bytes', async () => {

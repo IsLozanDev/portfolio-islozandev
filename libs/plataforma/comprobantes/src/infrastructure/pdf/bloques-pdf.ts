@@ -27,6 +27,12 @@ export const FUENTE_NORMAL = 'Helvetica';
 export const FUENTE_NEGRITA = 'Helvetica-Bold';
 const GROSOR_SEPARADOR = 0.5;
 
+/** Cuánto se corre desde `x` algo de `anchoContenido` para quedar alineado dentro de `ancho`. */
+export function desplazamientoPorAlineacion(ancho: number, anchoContenido: number, alineacion: Alineacion): number {
+  const sobrante = ancho - anchoContenido;
+  return { left: 0, center: sobrante / 2, right: sobrante }[alineacion];
+}
+
 function aplicarEstilo(documento: DocumentoPdf, estilo: EstiloTexto): DocumentoPdf {
   return documento.font(estilo.fuente).fontSize(estilo.tamano);
 }
@@ -71,7 +77,7 @@ export function bloqueImagen(
   const escala = Math.min(maximo.ancho / imagen.width, maximo.alto / imagen.height, 1);
   const anchoFinal = imagen.width * escala;
   const altoFinal = imagen.height * escala;
-  const desplazamiento = { left: 0, center: (ancho - anchoFinal) / 2, right: ancho - anchoFinal }[alineacion];
+  const desplazamiento = desplazamientoPorAlineacion(ancho, anchoFinal, alineacion);
   return {
     alto: altoFinal,
     dibujar(destino, y) {

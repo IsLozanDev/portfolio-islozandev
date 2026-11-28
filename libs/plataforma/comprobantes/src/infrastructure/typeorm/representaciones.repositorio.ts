@@ -6,6 +6,8 @@ import { exigirFormatoRepresentacion, type FormatoRepresentacion } from '../../d
 import { RepresentacionEntidad, type FilaRepresentacion } from './entidades-representacion.js';
 
 const VERSION_INICIAL = 1;
+const AHORA = (): string => 'now()';
+const VERSION_SIGUIENTE = (): string => 'version + 1';
 
 /** fe.representacion sobre el EntityManager de la transacción activa; filtra por tenant además de la RLS. */
 export class RepositorioRepresentacionesTypeOrm implements RepositorioRepresentaciones {
@@ -29,7 +31,7 @@ export class RepositorioRepresentacionesTypeOrm implements RepositorioRepresenta
       .getRepository(RepresentacionEntidad)
       .createQueryBuilder()
       .update()
-      .set({ huella: representacion.huella, archivoId: representacion.archivoId, generadoEn: () => 'now()', version: () => 'version + 1' })
+      .set({ huella: representacion.huella, archivoId: representacion.archivoId, generadoEn: AHORA, version: VERSION_SIGUIENTE })
       .where({ tenantId: this.tenantId, comprobanteId: representacion.comprobanteId, formato: representacion.formato })
       .execute();
   }
@@ -39,7 +41,7 @@ export class RepositorioRepresentacionesTypeOrm implements RepositorioRepresenta
       .getRepository(RepresentacionEntidad)
       .createQueryBuilder()
       .insert()
-      .values({ ...representacion, tenantId: this.tenantId, generadoEn: () => 'now()', version: VERSION_INICIAL })
+      .values({ ...representacion, tenantId: this.tenantId, generadoEn: AHORA, version: VERSION_INICIAL })
       .orIgnore()
       .returning('comprobante_id')
       .execute();

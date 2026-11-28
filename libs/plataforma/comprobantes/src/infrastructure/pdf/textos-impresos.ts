@@ -1,6 +1,8 @@
 import type { AdquirenteImpreso, EmisorImpreso, RepresentacionImpresa } from '../../domain/representacion/representacion-impresa.js';
 
-export const PUNTOS_POR_MILIMETRO = 72 / 25.4;
+const PUNTOS_POR_PULGADA = 72;
+const MILIMETROS_POR_PULGADA = 25.4;
+export const PUNTOS_POR_MILIMETRO = PUNTOS_POR_PULGADA / MILIMETROS_POR_PULGADA;
 
 export function milimetros(cantidad: number): number {
   return cantidad * PUNTOS_POR_MILIMETRO;

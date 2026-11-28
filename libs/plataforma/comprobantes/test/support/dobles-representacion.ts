@@ -1,10 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import type { TenantContext } from '@vitrina/plataforma/kernel';
 import type { ArchivosRepresentacion, UrlFirmada } from '../../src/application/ports/archivos-representacion.js';
+import type { EmpresaEmisora } from '../../src/application/ports/empresa-emisora.port.js';
 import type { GeneradorRepresentacion } from '../../src/application/ports/generador-representacion.js';
 import type { RepositorioRepresentaciones, RepresentacionGuardada } from '../../src/application/ports/repositorio-representaciones.js';
 import type { FormatoRepresentacion } from '../../src/domain/representacion/formato-representacion.js';
 import type { RepresentacionImpresa } from '../../src/domain/representacion/representacion-impresa.js';
+import { ObtenerRepresentacion } from '../../src/application/representacion/obtener-representacion.js';
+import { Comprobante } from '../../src/domain/comprobante/comprobante.js';
+import type { EstadoComprobante } from '../../src/domain/comprobante/tipo-comprobante.js';
+import { comprobante, linea } from './comprobante-de-prueba.js';
+import { ComprobantesMemoria, emisorEn } from './dobles-emision.js';
+import { ContextoFijo, EMPRESA, TENANT_A, UnidadDeTrabajoMemoria } from './dobles.js';
 
 export const VIGENCIA_URL_MS = 900_000;
 
@@ -69,4 +76,62 @@ export class ArchivosRepresentacionMemoria implements ArchivosRepresentacion {
   urlDescarga(archivoId: string): Promise<UrlFirmada> {
     return Promise.resolve({ url: `https://storage.invalid/${archivoId}?token=firmado`, expiraEn: new Date(Date.now() + VIGENCIA_URL_MS) });
   }
+}
+
+export const ADQUIRENTE_REPRESENTACION = { tipoDocumento: 'DNI', numero: '45781236', nombre: 'JUANA QUISPE', correo: null, personaId: null };
+
+export function empresaImpresa(cambios: Partial<EmpresaEmisora> = {}): EmpresaEmisora {
+  return {
+    id: EMPRESA,
+    ruc: '20601234561',
+    activa: true,
+    razonSocial: 'RESTAURANTE EL SAZON SAC',
+    nombreComercial: 'EL SAZON',
+    domicilioFiscal: 'AV. LARCO 123',
+    ubigeo: '150122',
+    logoArchivoId: null,
+    telefono: null,
+    correo: null,
+    sitioWeb: null,
+    ...cambios,
+  };
+}
+
+/**
+ * La boleta B002-00000125 (S/ 118,00, a DNI) del tenant A en PENDIENTE_ENVIO, con ObtenerRepresentacion sobre dobles.
+ * Con `generadorReal` (las pruebas HTTP) el espía queda sin usar.
+ */
+export function crearDoblesRepresentacion(datosEmpresa: EmpresaEmisora = empresaImpresa(), generadorReal?: GeneradorRepresentacion) {
+  const generador = new GeneradorEspia();
+  const contexto = new ContextoFijo({ tenantId: TENANT_A });
+  const emisor = emisorEn('VERIFICADO');
+  const comprobantes = new ComprobantesMemoria(contexto);
+  const representaciones = new RepresentacionesMemoria(contexto);
+  const archivos = new ArchivosRepresentacionMemoria();
+  const avisos: { mensaje: string; datos: Record<string, unknown> }[] = [];
+  const caso = new ObtenerRepresentacion({
+    unidadDeTrabajo: new UnidadDeTrabajoMemoria(),
+    comprobantes,
+    emisores: { porId: (id) => Promise.resolve(id === emisor.id ? emisor : null) },
+    empresas: { obtener: () => Promise.resolve(datosEmpresa) },
+    catalogos: { codigoSunatTipoDocumento: (codigo) => Promise.resolve(codigo === 'DNI' ? '1' : null) },
+    representaciones,
+    archivos,
+    generador: generadorReal ?? generador,
+    avisar: (mensaje, datos) => avisos.push({ mensaje, datos }),
+  });
+  const boleta = comprobante(
+    { tenantId: TENANT_A, empresaId: EMPRESA, emisorId: emisor.id, tipo: 'BOLETA', serie: 'B002', adquirente: ADQUIRENTE_REPRESENTACION, lineas: [linea('1', '100')] },
+    125,
+  );
+  comprobantes.filas.push(boleta);
+  /** Lo que deja el 52 (o la baja del 55) en la fila, sin pasar por las transiciones del agregado. */
+  const cambiarEstado = (estado: EstadoComprobante, hash: string | null = null) => {
+    const respuesta =
+      hash === null
+        ? null
+        : { resultado: 'ACEPTADO' as const, codigo: '0', descripcion: null, observaciones: [], hash, xmlArchivoId: null, cdrArchivoId: null, respondidoEn: new Date() };
+    comprobantes.filas = [Comprobante.reconstituir({ ...boleta.datos, estado, respuesta })];
+  };
+  return { caso, contexto, boleta, representaciones, archivos, generador, avisos, cambiarEstado };
 }

@@ -306,3 +306,16 @@ export function comprobanteDetalleDto(vista: VistaComprobante): ComprobanteDetal
     },
   };
 }
+
+/** A4 (spec 53): URL firmada de TR-ARC que descarga `F001-00000123.pdf` (TR-RN-027). */
+export class RepresentacionUrlDto {
+  @ApiProperty({ example: 'https://xyz.supabase.co/storage/v1/object/sign/arc/...?token=...' })
+  url!: string;
+
+  @ApiProperty({ format: 'date-time', description: 'A los 900 s o antes' })
+  expira_en!: string;
+}
+
+export function representacionUrlDto(url: string, expiraEn: Date): RepresentacionUrlDto {
+  return { url, expira_en: expiraEn.toISOString() };
+}

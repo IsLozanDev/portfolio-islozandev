@@ -1,5 +1,5 @@
 import { Logger, Module, type DynamicModule, type ModuleMetadata, type OnModuleDestroy, type Provider } from '@nestjs/common';
-import { ARCHIVO_SISTEMA_PORT, type ArchivoSistemaPort } from '@vitrina/plataforma/archivos';
+import { ARCHIVO_PORT, ARCHIVO_SISTEMA_PORT, type ArchivoPort, type ArchivoSistemaPort } from '@vitrina/plataforma/archivos';
 import { AUDITORIA, type AuditoriaPort } from '@vitrina/plataforma/auditoria';
 import { CATALOGO_PORT, type CatalogoPort } from '@vitrina/plataforma/catalogos';
 import type { Clock, EventPublisher, IdGenerator, TenantContext } from '@vitrina/plataforma/kernel';
@@ -24,9 +24,11 @@ import { EnviarComprobante } from './application/enviar-comprobante.js';
 import { HabilitarProduccion } from './application/habilitar-produccion.js';
 import { ListarEmisores } from './application/listar-emisores.js';
 import type { PseOsePort } from './application/ports/pse-ose.port.js';
+import { ObtenerRepresentacion } from './application/representacion/obtener-representacion.js';
 import { SolicitarPruebaEmisor } from './application/solicitar-prueba-emisor.js';
 import { PROVEEDORES_CON_ADAPTADOR } from './domain/proveedores-fe.js';
 import { ArchivosCpeArc } from './infrastructure/arc/archivos-cpe.arc.js';
+import { ArchivosRepresentacionArc } from './infrastructure/arc/archivos-representacion.arc.js';
 import { abrirColaEnviosFe, EVENTO_ERROR_COLA_ENVIOS_FE, type ColaEnviosFeAbierta } from './infrastructure/bullmq/cola-envios.js';
 import { abrirColaPruebasFe, EVENTO_ERROR_COLA_PRUEBAS_FE, type ColaPruebasFeAbierta } from './infrastructure/bullmq/cola-pruebas.js';
 import { CatalogosSunatCatalogo } from './infrastructure/catalogos/catalogos-sunat.catalogo.js';
@@ -43,12 +45,14 @@ import { CircuitBreaker } from './infrastructure/pse/circuit-breaker.js';
 import { PseNubefact } from './infrastructure/pse/nubefact/pse.nubefact.js';
 import { ResolutorPseMapa } from './infrastructure/pse/resolutor-pse.js';
 import { PseSimulador } from './infrastructure/pse/simulador/pse.simulador.js';
+import { GeneradorRepresentacionPdfkit } from './infrastructure/pdf/generador-representacion.pdfkit.js';
 import { PseSunat } from './infrastructure/pse/sunat/pse.sunat.js';
 import { RepositorioAvisosCertificadoTypeOrm } from './infrastructure/typeorm/avisos-certificado.repositorio.js';
 import { CertificadosConAvisoPendienteSql, type EjecutorSql } from './infrastructure/typeorm/certificados-con-aviso-pendiente.sql.js';
 import { RepositorioComprobantesTypeOrm } from './infrastructure/typeorm/comprobantes.repositorio.js';
 import { RepositorioEmisoresTypeOrm } from './infrastructure/typeorm/emisores.repositorio.js';
 import { RepositorioEnviosTypeOrm } from './infrastructure/typeorm/envios.repositorio.js';
+import { RepositorioRepresentacionesTypeOrm } from './infrastructure/typeorm/representaciones.repositorio.js';
 import { ComprobantesController } from './interface/comprobantes.controller.js';
 import { EmisoresController } from './interface/emisores.controller.js';
 import { reglasEntornoFe, type EntornoFe } from './interface/entorno-fe.js';
@@ -63,8 +67,9 @@ const CONTEXTO_LOG = 'Comprobantes';
 export interface ComprobantesOpciones {
   /**
    * Módulos que exportan ConsultarEmpresa, ListarEmpresas, ConsultarSucursal y PADRON_RUC (OrgModule), CATALOGO_PORT (CatalogosModule),
-   * BOVEDA_SECRETOS (SecretosModule), PARAMETRO_PORT (ParametrosModule) y CORRELATIVO_PORT y SERIES_ACTIVAS_PORT
-   * (CorrelativosModule). La misma referencia que en la app: cada uno registra sus controladores.
+   * BOVEDA_SECRETOS (SecretosModule), PARAMETRO_PORT (ParametrosModule), CORRELATIVO_PORT y SERIES_ACTIVAS_PORT
+   * (CorrelativosModule) y ARCHIVO_PORT y ARCHIVO_SISTEMA_PORT (ArchivosModule, spec 53). La misma referencia que en la
+   * app: cada uno registra sus controladores.
    */
   imports: ModuleMetadata['imports'];
   /** FE_PRODUCCION_PERMITIDA y FE_SIMULADO_PERMITIDO (spec 50). */
@@ -191,6 +196,30 @@ export class ComprobantesModule {
           useFactory: (unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext) =>
             new ConsultarComprobante({ unidadDeTrabajo, comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto) }),
           inject: [TypeOrmUnitOfWork, TENANT_CONTEXT],
+        },
+        {
+          provide: ObtenerRepresentacion,
+          useFactory: (
+            unidadDeTrabajo: TypeOrmUnitOfWork,
+            contexto: TenantContext,
+            catalogo: CatalogoPort,
+            consultarEmpresa: ConsultarEmpresa,
+            listarEmpresas: ListarEmpresas,
+            sistema: ArchivoSistemaPort,
+            archivos: ArchivoPort,
+          ) =>
+            new ObtenerRepresentacion({
+              unidadDeTrabajo,
+              comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto),
+              emisores: new RepositorioEmisoresTypeOrm(unidadDeTrabajo, contexto),
+              empresas: new EmpresaEmisoraOrg(consultarEmpresa, listarEmpresas),
+              catalogos: new CatalogosSunatCatalogo(catalogo),
+              representaciones: new RepositorioRepresentacionesTypeOrm(unidadDeTrabajo, contexto),
+              archivos: new ArchivosRepresentacionArc(sistema, archivos),
+              generador: new GeneradorRepresentacionPdfkit(),
+              avisar: (mensaje, datos) => logger.warn({ evento: mensaje, ...datos }),
+            }),
+          inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CATALOGO_PORT, ConsultarEmpresa, ListarEmpresas, ARCHIVO_SISTEMA_PORT, ARCHIVO_PORT],
         },
         {
           provide: DEPENDENCIAS_EMISOR,

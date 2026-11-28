@@ -33,6 +33,7 @@ export type RepresentacionObtenida =
 /** Sin datos del adquirente (TR-RNF-026): solo ids y el nombre del error. */
 export const EVENTO_LOGO_NO_LEIDO = 'fe.representacion.logo_no_leido';
 const EXTENSION_PDF = '.pdf';
+const ERROR_DESCONOCIDO = 'desconocido';
 
 /** El PDF que se sirve: `pdf` solo si se acaba de generar; si no, se lee de ARC cuando hace falta. */
 interface Vigente {
@@ -109,7 +110,7 @@ export class ObtenerRepresentacion {
       this.dependencias.avisar(EVENTO_LOGO_NO_LEIDO, {
         comprobante_id: comprobanteId,
         logo_archivo_id: logoArchivoId,
-        error: error instanceof Error ? error.name : 'desconocido',
+        error: error instanceof Error ? error.name : ERROR_DESCONOCIDO,
       });
       return null;
     }
