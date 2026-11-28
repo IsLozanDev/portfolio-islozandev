@@ -1,5 +1,5 @@
 import type { NuevaSerie, TipoSerie } from '../models/serie';
-import { digitosFijos, errorDeCodigo, errorDeDigitos, errorDeUltimoNumero, grupoDeTipo, seriesDeNotas, siguienteFormateado } from './reglas-serie';
+import { errorDeCodigo, errorDeDigitos, errorDeUltimoNumero, grupoDeTipo, seriesDeNotas, siguienteFormateado } from './reglas-serie';
 
 const FORMATO_GENERAL = 'La serie debe tener de 1 a 10 letras mayúsculas o dígitos';
 const FORMATO_BOLETA = 'Las series de boleta deben iniciar con B y tener 4 caracteres';
@@ -13,12 +13,6 @@ describe('reglas de serie (TR-RN-017, mismos casos que serie.spec.ts del spec 10
     ['HC', 'OTROS'],
   ] as const)('%s es del grupo %s', (tipo, grupo) => {
     expect(grupoDeTipo(tipo)).toBe(grupo);
-  });
-
-  it('los comprobantes usan 8 dígitos fijos y los demás tipos no los fijan', () => {
-    expect(digitosFijos('FACTURA')).toBe(8);
-    expect(digitosFijos('NOTA_CREDITO')).toBe(8);
-    expect(digitosFijos('KARDEX')).toBeNull();
   });
 
   it('TR-CA-091: «B001» como factura da el mensaje exacto del servidor', () => {

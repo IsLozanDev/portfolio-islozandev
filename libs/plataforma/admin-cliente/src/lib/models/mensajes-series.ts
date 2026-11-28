@@ -27,7 +27,6 @@ export const ETIQUETAS_GRUPO_SERIE: Readonly<Record<GrupoSerie, string>> = {
 export const MENSAJES_SERIES = {
   titulo: 'Series',
   subtitulo: 'Series de numeración de comprobantes electrónicos y de otros documentos de cada empresa.',
-  buscar: 'Buscar serie',
   sinSeries: 'Aún no hay series',
   sinCoincidencias: 'Ninguna serie coincide con los filtros',
   activa: 'Activa',
@@ -73,20 +72,24 @@ export const MENSAJES_ALTA_SERIE = {
   nuevaSerie: 'Nueva serie',
   titulo: 'Nueva serie',
   empresa: 'Empresa',
-  tipo: 'Tipo',
+  tipo: 'Tipo de documento',
   serie: 'Serie',
   sucursal: 'Sucursal',
+  sucursalOpcional: 'Sucursal (opcional)',
   sinSucursal: 'Sin sucursal (de la empresa)',
-  unidad: 'Unidad',
-  sinUnidad: 'Sin unidad',
+  unidad: 'Unidad (opcional)',
+  sinUnidad: 'Ninguna',
   digitos: 'Dígitos',
-  ayudaDigitosComprobante: 'Los comprobantes electrónicos usan 8 dígitos',
+  ayudaDigitosComprobante: 'Los comprobantes electrónicos usan 8 dígitos.',
+  ayudaDigitosOtros: 'De 1 a 10.',
   reinicio: 'Reinicio',
   ultimoNumero: 'Último número',
-  ayudaUltimoNumero: '0 en una serie nueva; el último ya emitido si migras una serie',
-  siguienteNumero: (formateado: string) => `Siguiente número: ${formateado}`,
+  ayudaUltimoNumero: '0 en una serie nueva; el último ya emitido si migras una serie.',
+  siguienteNumero: 'Siguiente número',
   crearNotas: 'Crear también las series de nota de crédito y nota de débito con el mismo código',
-  ayudaNotas: 'Empiezan en 0',
+  ayudaNotas: 'Empiezan en 0, en la misma sucursal. Si alguna ya existe, se avisa y se crean las demás.',
+  crearUna: 'Crear serie',
+  crearConNotas: 'Crear 3 series',
   creada: (codigo: string) => `Serie ${codigo} creada`,
   conAvisos: (codigo: string) => `Serie ${codigo} creada, con avisos en las notas`,
   duplicada: (codigo: string, tipo: string) => `Ya existe la serie ${codigo} de ${tipo} en la empresa`,
@@ -96,12 +99,23 @@ export const MENSAJES_ALTA_SERIE = {
   separadorResumen: '. ',
 } as const;
 
+/** Formato esperado de la serie según el tipo, bajo el campo mientras no hay error. */
+export const AYUDAS_SERIE = {
+  FACTURA: 'F y 3 letras o dígitos: F001.',
+  BOLETA: 'B y 3 letras o dígitos: B001.',
+  notas: 'F o B y 3 letras o dígitos, según el comprobante que corrigen.',
+  otros: 'De 1 a 10 letras mayúsculas o dígitos.',
+} as const;
+
 export const FILTROS_SERIES = {
   empresa: 'Empresa',
   sucursal: 'Sucursal',
   grupo: 'Grupo',
   tipo: 'Tipo',
   estado: 'Estado',
+  buscar: 'Buscar serie',
+  todas: 'Todas',
+  todos: 'Todos',
 } as const;
 
 export const COLUMNAS_SERIES = {
@@ -122,5 +136,6 @@ export const ERRORES_SERIE = {
   boleta: 'Las series de boleta deben iniciar con B y tener 4 caracteres',
   notas: 'Las series de notas deben iniciar con F o B y tener 4 caracteres',
   digitosFueraDeRango: 'Los dígitos deben estar entre 1 y 10',
+  digitosComprobante: 'Los comprobantes electrónicos usan 8 dígitos',
   ultimoNumeroNoCabe: (digitos: number) => `El último número no cabe en ${digitos} dígitos`,
 } as const;

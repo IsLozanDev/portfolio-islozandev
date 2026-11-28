@@ -2,23 +2,22 @@ import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatSelectModule } from '@angular/material/select';
 import {
   AccionesFilaDirective,
   CeldaTablaDirective,
   EstadoVacioComponent,
   filasDePagina,
-  FiltrosComponent,
   PanelLateralService,
   TablaComponent,
   TAMANO_PAGINA_POR_DEFECTO,
   type CambioPagina,
   type ColumnaTabla,
-  type DefinicionFiltro,
-  type OpcionFiltro,
   type TonoEstado,
-  type ValorFiltros,
 } from '@vitrina/shared/ui';
 import { map } from 'rxjs';
 import { SerieDetalleComponent, type DatosDetalleSerie, type ResultadoDetalleSerie } from '../../components/serie-detalle/serie-detalle.component';
@@ -45,17 +44,13 @@ import { CambioEstadoSerieService } from '../../services/cambio-estado-serie.ser
 import { OrganizacionCliente } from '../../services/organizacion.cliente';
 import { SeriesCliente } from '../../services/series.cliente';
 import {
+  aplicarCambio,
   cambiaConsultaDeApi,
-  CLAVE_FILTRO_SERIE,
-  corregirDependencias,
   ESTADOS_FILTRO_SERIE,
   FILTRO_SERIES_VACIO,
   filtrarEnCliente,
   filtroDeApi,
-  filtroDesdeValor,
-  hayFiltros,
-  mismoFiltro,
-  valorDeFiltro,
+  hayFiltrosAdemasDeEmpresa,
   type EstadoFiltroSerie,
   type FiltroListaSeries,
 } from '../../utils/filtro-series';
@@ -104,7 +99,18 @@ const ETIQUETAS_ESTADO_FILTRO: Readonly<Record<EstadoFiltroSerie, string>> = { A
 /** Series de numeración del tenant con filtros (spec 60, UI de TR-RF-035). La ruta exige aal2. */
 @Component({
   selector: 'vit-series-lista',
-  imports: [MatButtonModule, MatIconModule, MatMenuModule, AccionesFilaDirective, CeldaTablaDirective, EstadoVacioComponent, FiltrosComponent, TablaComponent],
+  imports: [
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatMenuModule,
+    MatSelectModule,
+    AccionesFilaDirective,
+    CeldaTablaDirective,
+    EstadoVacioComponent,
+    TablaComponent,
+  ],
   templateUrl: './series-lista.page.html',
 })
 export class SeriesListaPage {
@@ -116,6 +122,13 @@ export class SeriesListaPage {
   protected readonly mensajes = MENSAJES_SERIES;
   protected readonly mensajesEstado = MENSAJES_ESTADO_SERIE;
   protected readonly mensajesAlta = MENSAJES_ALTA_SERIE;
+  protected readonly etiquetasFiltro = FILTROS_SERIES;
+  protected readonly grupos = GRUPOS_SERIE;
+  protected readonly etiquetasGrupo = ETIQUETAS_GRUPO_SERIE;
+  protected readonly tipos = TIPOS_SERIE;
+  protected readonly etiquetasTipo = ETIQUETAS_TIPO_SERIE;
+  protected readonly estados = ESTADOS_FILTRO_SERIE;
+  protected readonly etiquetasEstado = ETIQUETAS_ESTADO_FILTRO;
   /** En celular las acciones de la fila van en un menú. */
   protected readonly esMovil = toSignal(
     inject(BreakpointObserver)
@@ -125,40 +138,33 @@ export class SeriesListaPage {
   );
   protected readonly columnas = computed(() => (this.esMovil() ? COLUMNAS_MOVIL : COLUMNAS_ESCRITORIO));
 
-  private readonly empresas = signal<Ubicacion[]>([]);
-  private readonly sucursales = signal<Ubicacion[]>([]);
+  protected readonly empresas = signal<Ubicacion[]>([]);
+  protected readonly sucursales = signal<Ubicacion[]>([]);
   private readonly seriesDeApi = signal<Serie[]>([]);
   protected readonly filtro = signal<FiltroListaSeries>(FILTRO_SERIES_VACIO);
-  /** Cambia cuando la página corrige un filtro dependiente: `vit-filtros` se recrea con el valor corregido. */
-  protected readonly versionFiltros = signal(0);
   protected readonly cargando = signal(true);
   protected readonly procesando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly paginaActual = signal<CambioPagina>(PRIMERA_PAGINA);
 
-  protected readonly definiciones = computed(() => this.definicionesDeFiltros());
-  protected readonly valorInicialFiltros = computed(() => valorDeFiltro(this.filtro()));
   protected readonly filas = computed(() => filtrarEnCliente(this.seriesDeApi(), this.filtro()).map(filaDe));
   protected readonly filasVisibles = computed(() => filasDePagina(this.filas(), this.paginaActual()));
-  protected readonly tenantSinSeries = computed(() => !this.cargando() && this.seriesDeApi().length === 0 && !hayFiltros(this.filtro()));
+  protected readonly tenantSinSeries = computed(() => !this.cargando() && this.seriesDeApi().length === 0 && !hayFiltrosAdemasDeEmpresa(this.filtro()));
 
   /** Solo se pinta la respuesta de la última consulta: un filtro rápido no la pisa con una vieja. */
   private consultaActual = 0;
 
   constructor() {
-    void this.cargarEmpresas();
-    void this.cargar();
+    void this.iniciar();
   }
 
-  protected filtrar(valor: ValorFiltros): void {
+  protected actualizarFiltro(cambios: Partial<FiltroListaSeries>): void {
     const anterior = this.filtro();
-    const elegido = filtroDesdeValor(valor);
-    const corregido = corregirDependencias(anterior, elegido);
-    if (!mismoFiltro(corregido, elegido)) this.versionFiltros.update((version) => version + 1);
-    this.filtro.set(corregido);
+    const nuevo = aplicarCambio(anterior, cambios);
+    this.filtro.set(nuevo);
     this.paginaActual.set({ ...this.paginaActual(), indice: PRIMERA_PAGINA.indice });
-    if (corregido.empresaId !== anterior.empresaId) void this.cargarSucursales(corregido.empresaId);
-    if (cambiaConsultaDeApi(anterior, corregido)) void this.cargar();
+    if (nuevo.empresaId !== anterior.empresaId) void this.cargarSucursales(nuevo.empresaId);
+    if (cambiaConsultaDeApi(anterior, nuevo)) void this.cargar();
   }
 
   protected paginar(cambio: CambioPagina): void {
@@ -214,6 +220,17 @@ export class SeriesListaPage {
     }
   }
 
+  /** Como en el canvas, la lista abre con la primera empresa elegida; «Todas» sigue disponible. */
+  private async iniciar(): Promise<void> {
+    await this.cargarEmpresas();
+    const [primera] = this.empresas();
+    if (primera) {
+      this.filtro.set({ ...this.filtro(), empresaId: primera.id });
+      void this.cargarSucursales(primera.id);
+    }
+    await this.cargar();
+  }
+
   private async cargarEmpresas(): Promise<void> {
     try {
       this.empresas.set(await this.organizacion.empresas());
@@ -232,28 +249,6 @@ export class SeriesListaPage {
       this.error.set(aErrorAdmin(error).message);
     }
   }
-
-  /** Sin empresa elegida no hay sucursales que ofrecer: el filtro de sucursal no aparece. */
-  private definicionesDeFiltros(): DefinicionFiltro[] {
-    const empresa = { clave: CLAVE_FILTRO_SERIE.empresa, etiqueta: FILTROS_SERIES.empresa, opciones: this.empresas().map(opcionDeUbicacion) };
-    const sucursal = { clave: CLAVE_FILTRO_SERIE.sucursal, etiqueta: FILTROS_SERIES.sucursal, opciones: this.sucursales().map(opcionDeUbicacion) };
-    const grupo = {
-      clave: CLAVE_FILTRO_SERIE.grupo,
-      etiqueta: FILTROS_SERIES.grupo,
-      opciones: GRUPOS_SERIE.map((valor) => ({ valor, etiqueta: ETIQUETAS_GRUPO_SERIE[valor] })),
-    };
-    const tipo = { clave: CLAVE_FILTRO_SERIE.tipo, etiqueta: FILTROS_SERIES.tipo, opciones: TIPOS_SERIE.map((valor) => ({ valor, etiqueta: ETIQUETAS_TIPO_SERIE[valor] })) };
-    const estado = {
-      clave: CLAVE_FILTRO_SERIE.estado,
-      etiqueta: FILTROS_SERIES.estado,
-      opciones: ESTADOS_FILTRO_SERIE.map((valor) => ({ valor, etiqueta: ETIQUETAS_ESTADO_FILTRO[valor] })),
-    };
-    return this.filtro().empresaId ? [empresa, sucursal, grupo, tipo, estado] : [empresa, grupo, tipo, estado];
-  }
-}
-
-function opcionDeUbicacion(ubicacion: Ubicacion): OpcionFiltro {
-  return { valor: ubicacion.id, etiqueta: ubicacion.nombre };
 }
 
 function filaDe(serie: Serie): FilaSerie {

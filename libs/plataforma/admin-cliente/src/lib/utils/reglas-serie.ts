@@ -1,5 +1,5 @@
 import { ERRORES_SERIE } from '../models/mensajes-series';
-import { DIGITOS_COMPROBANTE, DIGITOS_MAXIMOS, DIGITOS_MINIMOS, TIPOS_COMPROBANTE, type GrupoSerie, type NuevaSerie, type TipoSerie } from '../models/serie';
+import { DIGITOS_MAXIMOS, DIGITOS_MINIMOS, TIPOS_COMPROBANTE, type GrupoSerie, type NuevaSerie, type TipoSerie } from '../models/serie';
 
 /** TR-RN-017, repetidas de `Serie.crear` del spec 10. El servidor sigue siendo la validación que vale. */
 const FORMATO_GENERAL = /^[A-Z0-9]{1,10}$/;
@@ -20,11 +20,6 @@ export function esComprobante(tipo: TipoSerie): boolean {
 
 export function grupoDeTipo(tipo: TipoSerie): GrupoSerie {
   return esComprobante(tipo) ? 'COMPROBANTES' : 'OTROS';
-}
-
-/** Los comprobantes electrónicos usan 8 dígitos; los demás tipos, los que elija el usuario (null). */
-export function digitosFijos(tipo: TipoSerie): number | null {
-  return esComprobante(tipo) ? DIGITOS_COMPROBANTE : null;
 }
 
 export function errorDeCodigo(tipo: TipoSerie, codigo: string): string | null {

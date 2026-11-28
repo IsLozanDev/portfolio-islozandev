@@ -14,7 +14,7 @@ const CODIGO_SERIE_INVALIDA = 'SERIE_INVALIDA';
 const CODIGO_AMBITO_INVALIDO = 'AMBITO_INVALIDO';
 /** Los textos de `Serie.crear` y `CrearSerie` (spec 10) dicen a qué campo se refieren. */
 const PREFIJO_ULTIMO_NUMERO = 'El último número';
-const MENSAJES_DE_DIGITOS: readonly string[] = [ERRORES_SERIE.digitosFueraDeRango, MENSAJES_ALTA_SERIE.ayudaDigitosComprobante];
+const MENSAJES_DE_DIGITOS: readonly string[] = [ERRORES_SERIE.digitosFueraDeRango, ERRORES_SERIE.digitosComprobante];
 const MARCA_UNIDAD = 'unidad';
 
 /** El 400 o 409 del alta bajo su campo; null si no es de un campo (403, 401, red…). */

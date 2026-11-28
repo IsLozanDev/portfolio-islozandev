@@ -4,12 +4,13 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators, type AbstractC
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { AccionesFormularioComponent, AvisosService, mensajeDeValidacion, PanelLateralComponent } from '@vitrina/shared/ui';
 import { map } from 'rxjs';
-import { aErrorAdmin, type ErrorAdmin } from '../../models/error-admin';
-import { ETIQUETAS_GRUPO_SERIE, ETIQUETAS_REINICIO_SERIE, ETIQUETAS_TIPO_SERIE, MENSAJES_ALTA_SERIE } from '../../models/mensajes-series';
+import { aErrorAdmin, CODIGO_ACTOR_SIN_ALCANCE, type ErrorAdmin } from '../../models/error-admin';
+import { AYUDAS_SERIE, ETIQUETAS_GRUPO_SERIE, ETIQUETAS_REINICIO_SERIE, ETIQUETAS_TIPO_SERIE, MENSAJES_ALTA_SERIE } from '../../models/mensajes-series';
 import {
   DIGITOS_COMPROBANTE,
   DIGITOS_POR_DEFECTO,
@@ -38,7 +39,6 @@ export type ResultadoSerieFormulario = 'creada';
 
 /** Clave del error con texto propio: el de TR-RN-017 o el que devolvió el servidor para el campo. */
 const CLAVE_MENSAJE = 'mensaje';
-const CODIGO_ACTOR_SIN_ALCANCE = 'ACTOR_SIN_ALCANCE';
 const TIPOS_CON_NOTAS: readonly TipoSerie[] = ['BOLETA', 'FACTURA'];
 const ULTIMO_NUMERO_INICIAL = 0;
 const REINICIO_INICIAL: ReinicioSerie = 'NUNCA';
@@ -54,7 +54,7 @@ const GRUPOS_DE_TIPOS = [
 /** Contenido del panel «Nueva serie» (spec 60, TR-RF-035, TR-RN-017). */
 @Component({
   selector: 'vit-serie-formulario',
-  imports: [ReactiveFormsModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule, AccionesFormularioComponent, PanelLateralComponent],
+  imports: [ReactiveFormsModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, AccionesFormularioComponent, PanelLateralComponent],
   templateUrl: './serie-formulario.component.html',
 })
 export class SerieFormularioComponent {
@@ -98,6 +98,11 @@ export class SerieFormularioComponent {
     return tipo !== null && esComprobante(tipo);
   });
   protected readonly conCasillaNotas = computed(() => TIPOS_CON_NOTAS.includes(this.valor().tipo as TipoSerie));
+  protected readonly ayudaSerie = computed(() => ayudaDeSerie(this.valor().tipo));
+  protected readonly etiquetaSucursal = computed(() => (this.esComprobante() ? MENSAJES_ALTA_SERIE.sucursal : MENSAJES_ALTA_SERIE.sucursalOpcional));
+  protected readonly textoGuardar = computed(() =>
+    this.conCasillaNotas() && this.valor().crearNotas ? MENSAJES_ALTA_SERIE.crearConNotas : MENSAJES_ALTA_SERIE.crearUna,
+  );
   /** Solo las de la sucursal elegida, si hay una. */
   protected readonly unidadesVisibles = computed(() => {
     const sucursalId = this.valor().sucursalId;
@@ -106,7 +111,7 @@ export class SerieFormularioComponent {
   protected readonly vistaPrevia = computed(() => {
     const { tipo, serie, digitos, ultimoNumero } = this.valor();
     if (!tipo || errorDeCodigo(tipo, serie) || errorDeDigitos(digitos) || errorDeUltimoNumero(ultimoNumero, digitos)) return null;
-    return MENSAJES_ALTA_SERIE.siguienteNumero(siguienteFormateado(serie, ultimoNumero, digitos));
+    return siguienteFormateado(serie, ultimoNumero, digitos);
   });
 
   constructor() {
@@ -116,7 +121,7 @@ export class SerieFormularioComponent {
     sucursalId.valueChanges.pipe(takeUntilDestroyed()).subscribe((sucursal) => this.soltarUnidadDeOtraSucursal(sucursal));
     unidadId.valueChanges.pipe(takeUntilDestroyed()).subscribe((unidad) => this.tomarSucursalDeUnidad(unidad));
     digitos.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => ultimoNumero.updateValueAndValidity());
-    void this.cargarUbicaciones(this.formulario.controls.empresaId.value);
+    void this.cargarUbicaciones(empresaId.value);
   }
 
   protected mensajeDe(control: AbstractControl): string | null {
@@ -171,19 +176,18 @@ export class SerieFormularioComponent {
   }
 
   private soltarUnidadDeOtraSucursal(sucursalId: string | null): void {
-    const unidad = this.unidadElegida();
+    const unidad = this.unidadDe(this.formulario.controls.unidadId.value);
     if (sucursalId && unidad && unidad.sucursalId !== sucursalId) this.formulario.controls.unidadId.setValue(null);
   }
 
   private tomarSucursalDeUnidad(unidadId: string | null): void {
-    const unidad = this.unidades().find((candidata) => candidata.id === unidadId);
+    const unidad = this.unidadDe(unidadId);
     if (unidad?.sucursalId && unidad.sucursalId !== this.formulario.controls.sucursalId.value) {
       this.formulario.controls.sucursalId.setValue(unidad.sucursalId);
     }
   }
 
-  private unidadElegida(): Unidad | undefined {
-    const unidadId = this.formulario.controls.unidadId.value;
+  private unidadDe(unidadId: string | null): Unidad | undefined {
     return this.unidades().find((unidad) => unidad.id === unidadId);
   }
 
@@ -250,6 +254,11 @@ export class SerieFormularioComponent {
 function empresaInicial({ empresaId, empresas }: DatosSerieFormulario): string | null {
   if (empresaId) return empresaId;
   return empresas.length === 1 ? empresas[0].id : null;
+}
+
+function ayudaDeSerie(tipo: TipoSerie | null): string {
+  if (tipo === 'FACTURA' || tipo === 'BOLETA') return AYUDAS_SERIE[tipo];
+  return tipo && esComprobante(tipo) ? AYUDAS_SERIE.notas : AYUDAS_SERIE.otros;
 }
 
 function tipoDe(control: AbstractControl): TipoSerie | null {

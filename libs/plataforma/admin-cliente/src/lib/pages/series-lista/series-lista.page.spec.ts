@@ -1,11 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, type TestRequest } from '@angular/common/http/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
 import { CONFIG_AUTH } from '@vitrina/shared/auth';
-import { MATERIAL_ANIMATIONS } from '@angular/material/core';
-import { AvisosService, FiltrosComponent, type ValorFiltros } from '@vitrina/shared/ui';
+import { AvisosService } from '@vitrina/shared/ui';
 import { crearDobleAvisos, type DobleAvisosCatalogos } from '../../../testing/catalogos-de-prueba';
 import { estable } from '../../../testing/estable';
 import { API_URL } from '../../../testing/http-de-prueba';
@@ -24,12 +23,12 @@ import {
   urlSucursalesDe,
 } from '../../../testing/series-de-prueba';
 import { MENSAJES_SERIES } from '../../models/mensajes-series';
+import type { FiltroListaSeries } from '../../utils/filtro-series';
 import { SeriesListaPage } from './series-lista.page';
 
 const B002 = filaSerie();
 /** Sin la columna de acciones. */
 const COLUMNAS_DE_DATOS = 8;
-const SIN_FILTROS: ValorFiltros = { busqueda: '', empresa: null, grupo: null, tipo: null, estado: null };
 
 describe('SeriesListaPage (spec 60)', () => {
   let fixture: ComponentFixture<SeriesListaPage>;
@@ -39,10 +38,12 @@ describe('SeriesListaPage (spec 60)', () => {
   const elemento = () => fixture.nativeElement as HTMLElement;
   const filas = () => [...elemento().querySelectorAll('tr[mat-row]')].map((fila) => [...fila.querySelectorAll('td')].slice(0, COLUMNAS_DE_DATOS).map((celda) => celda.textContent?.replace(/\s+/g, ' ').trim()));
   const codigos = () => filas().map((fila) => fila[0]);
-  const filtros = () => fixture.debugElement.query(By.directive(FiltrosComponent)).componentInstance as FiltrosComponent;
+  const pagina = () => fixture.componentInstance as unknown as { actualizarFiltro(cambios: Partial<FiltroListaSeries>): void; filtro(): FiltroListaSeries };
   const pedidosDeSeries = () => http.match((pedido) => pedido.method === 'GET' && pedido.url === URL_SERIES);
-  const filtrar = async (cambios: Partial<ValorFiltros>) => {
-    filtros().cambio.emit({ ...SIN_FILTROS, ...cambios } as ValorFiltros);
+  const responderSucursales = (empresaId: string, sucursales: object[]) =>
+    http.expectOne((pedido) => pedido.url === urlSucursalesDe(empresaId)).flush({ items: sucursales, total: sucursales.length });
+  const filtrar = async (cambios: Partial<FiltroListaSeries>) => {
+    pagina().actualizarFiltro(cambios);
     await estable(fixture);
   };
   const responder = async (pedido: TestRequest, series: object[]) => {
@@ -50,6 +51,7 @@ describe('SeriesListaPage (spec 60)', () => {
     await estable(fixture);
   };
 
+  /** Como en el canvas, la lista abre con la primera empresa elegida. */
   async function abrir(series: object[] = [B002, F001, TICKET_A, KARDEX_DE_EMPRESA]): Promise<void> {
     avisos = crearDobleAvisos();
     TestBed.configureTestingModule({
@@ -67,8 +69,10 @@ describe('SeriesListaPage (spec 60)', () => {
     fixture = TestBed.createComponent(SeriesListaPage);
     await fixture.whenStable();
     http.expectOne((pedido) => pedido.url === URL_EMPRESAS).flush({ items: [EMPRESA_SABORES, EMPRESA_ANDINA], total: 2 });
+    await estable(fixture);
+    responderSucursales(EMPRESA_SABORES.id, [SUCURSAL_CAYMA, SUCURSAL_YANAHUARA]);
     const [pedido] = pedidosDeSeries();
-    expect(pedido.request.params.keys()).toEqual([]);
+    expect(pedido.request.params.toString()).toBe('empresa_id=e-sabores');
     await responder(pedido, series);
   }
 
@@ -81,6 +85,22 @@ describe('SeriesListaPage (spec 60)', () => {
     [...elemento().querySelectorAll<HTMLElement>('tr[mat-row]')]
       .find((fila) => fila.querySelector('td')?.textContent?.trim() === codigo)
       ?.querySelector<HTMLButtonElement>(`[data-accion="${nombre}"]`) ?? null;
+
+  it('los filtros siguen el canvas: Empresa y Sucursal en una fila; Grupo, Tipo, Estado y Buscar serie en otra; sin «Limpiar»', async () => {
+    await abrir();
+
+    const filasDeFiltros = [...elemento().querySelectorAll('[role="search"] > div')].map((fila) =>
+      [...fila.querySelectorAll('[data-filtro]')].map((campo) => campo.getAttribute('data-filtro')),
+    );
+    expect(filasDeFiltros).toEqual([
+      ['empresa', 'sucursal'],
+      ['grupo', 'tipo', 'estado', 'texto'],
+    ]);
+    expect(elemento().querySelector('[data-filtro="empresa"]')?.textContent).toContain('Sabores SAC');
+    expect(elemento().querySelector('[data-filtro="sucursal"]')?.textContent).toContain('Todas');
+    expect(elemento().querySelector('[data-filtro="grupo"]')?.textContent).toContain('Todos');
+    expect(elemento().textContent).not.toContain('Limpiar');
+  });
 
   it('muestra serie, tipo, ámbito con nombres, dígitos, reinicio, último número, siguiente y estado', async () => {
     await abrir();
@@ -101,40 +121,37 @@ describe('SeriesListaPage (spec 60)', () => {
     expect(clases[1]).toContain('bg-chip-neutro');
   });
 
-  it('empresa, tipo y estado viajan como parámetros a la API', async () => {
+  it('sucursal, tipo y estado viajan como parámetros a la API junto con la empresa', async () => {
     await abrir();
 
-    await filtrar({ empresa: EMPRESA_SABORES.id, tipo: 'BOLETA', estado: 'INACTIVA' });
-    http.expectOne((pedido) => pedido.url === urlSucursalesDe(EMPRESA_SABORES.id)).flush({ items: [SUCURSAL_CAYMA], total: 1 });
+    await filtrar({ sucursalId: SUCURSAL_CAYMA.id });
+    await responder(pedidosDeSeries()[0], [B002]);
+    await filtrar({ tipo: 'BOLETA' });
+    await responder(pedidosDeSeries()[0], [B002]);
+    await filtrar({ estado: 'INACTIVA' });
     const [pedido] = pedidosDeSeries();
 
-    expect(pedido.request.params.toString()).toBe('empresa_id=e-sabores&tipo=BOLETA&activa=false');
-    await responder(pedido, [B002]);
+    expect(pedido.request.params.toString()).toBe('empresa_id=e-sabores&sucursal_id=s-cayma&tipo=BOLETA&activa=false');
+    await responder(pedido, []);
   });
 
-  it('con empresa elegida aparece el filtro de sucursal, que viaja a la API; otra empresa lo limpia', async () => {
+  it('otra empresa limpia la sucursal y pide sus sucursales; «Todas» deshabilita el filtro de sucursal', async () => {
     await abrir();
-    expect(filtros().definiciones().map((definicion) => definicion.clave)).toEqual(['empresa', 'grupo', 'tipo', 'estado']);
-
-    await filtrar({ empresa: EMPRESA_SABORES.id });
-    http.expectOne((pedido) => pedido.url === urlSucursalesDe(EMPRESA_SABORES.id)).flush({ items: [SUCURSAL_CAYMA, SUCURSAL_YANAHUARA], total: 2 });
+    await filtrar({ sucursalId: SUCURSAL_CAYMA.id });
     await responder(pedidosDeSeries()[0], [B002]);
-    expect(filtros().definiciones()[1].opciones).toEqual([
-      { valor: SUCURSAL_CAYMA.id, etiqueta: 'Cayma' },
-      { valor: SUCURSAL_YANAHUARA.id, etiqueta: 'Yanahuara' },
-    ]);
 
-    await filtrar({ empresa: EMPRESA_SABORES.id, sucursal: SUCURSAL_CAYMA.id });
-    const [conSucursal] = pedidosDeSeries();
-    expect(conSucursal.request.params.get('sucursal_id')).toBe(SUCURSAL_CAYMA.id);
-    await responder(conSucursal, [B002]);
-
-    await filtrar({ empresa: EMPRESA_ANDINA.id, sucursal: SUCURSAL_CAYMA.id });
-    http.expectOne((pedido) => pedido.url === urlSucursalesDe(EMPRESA_ANDINA.id)).flush({ items: [], total: 0 });
+    await filtrar({ empresaId: EMPRESA_ANDINA.id });
+    responderSucursales(EMPRESA_ANDINA.id, []);
     const [otraEmpresa] = pedidosDeSeries();
     expect(otraEmpresa.request.params.toString()).toBe('empresa_id=e-andina');
     await responder(otraEmpresa, []);
-    expect(filtros().valorInicial()['sucursal']).toBeNull();
+    expect(pagina().filtro().sucursalId).toBeNull();
+
+    await filtrar({ empresaId: null });
+    const [todas] = pedidosDeSeries();
+    expect(todas.request.params.keys()).toEqual([]);
+    await responder(todas, [B002]);
+    expect(elemento().querySelector('[data-filtro="sucursal"]')?.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('grupo y texto filtran en el navegador, sin volver a la API', async () => {
@@ -146,25 +163,24 @@ describe('SeriesListaPage (spec 60)', () => {
     await filtrar({ grupo: 'OTROS' });
     expect(codigos()).toEqual(['A', 'K']);
 
-    await filtrar({ busqueda: ' b0 ' });
+    await filtrar({ grupo: null, texto: ' b0 ' });
     expect(codigos()).toEqual(['B002']);
     expect(pedidosDeSeries()).toEqual([]);
   });
 
-  it('elegir un tipo fija su grupo y vit-filtros se recrea con el grupo corregido', async () => {
+  it('elegir un tipo fija su grupo', async () => {
     await abrir();
     await filtrar({ grupo: 'COMPROBANTES' });
-    const antes = filtros();
 
-    await filtrar({ grupo: 'COMPROBANTES', tipo: 'TICKET' });
+    await filtrar({ tipo: 'TICKET' });
     await responder(pedidosDeSeries()[0], [TICKET_A]);
 
-    expect(filtros()).not.toBe(antes);
-    expect(filtros().valorInicial()).toMatchObject({ grupo: 'OTROS', tipo: 'TICKET' });
+    expect(pagina().filtro()).toMatchObject({ grupo: 'OTROS', tipo: 'TICKET' });
+    expect(elemento().querySelector('[data-filtro="grupo"]')?.textContent).toContain('Otros');
     expect(codigos()).toEqual(['A']);
   });
 
-  it('sin series en el tenant se ve «Aún no hay series»; con filtros y sin resultados, «Ninguna serie coincide»', async () => {
+  it('sin series en la empresa se ve «Aún no hay series»; con filtros y sin resultados, «Ninguna serie coincide»', async () => {
     await abrir([]);
     expect(elemento().querySelector('vit-estado-vacio')?.textContent).toContain(MENSAJES_SERIES.sinSeries);
     expect(elemento().querySelector('vit-tabla')).toBeNull();
@@ -255,9 +271,6 @@ describe('SeriesListaPage (spec 60)', () => {
 
   it('«Nueva serie» abre el alta en el panel lateral con la empresa del filtro', async () => {
     await abrir();
-    await filtrar({ empresa: EMPRESA_SABORES.id });
-    http.expectOne((pedido) => pedido.url === urlSucursalesDe(EMPRESA_SABORES.id)).flush({ items: [SUCURSAL_CAYMA], total: 1 });
-    await responder(pedidosDeSeries()[0], [B002]);
 
     elemento().querySelector<HTMLButtonElement>('[data-accion="nueva"]')?.click();
     await estable(fixture);

@@ -126,7 +126,7 @@ describe('SerieFormularioComponent (spec 60)', () => {
     expect(elemento().querySelector('[data-campo="unidad"]')).toBeNull();
     expect(formulario().controls['digitos'].disabled).toBe(true);
     expect(formulario().getRawValue().digitos).toBe(8);
-    expect(textoDe('[data-ayuda="digitos"]')).toBe('Los comprobantes electrónicos usan 8 dígitos');
+    expect(textoDe('[data-ayuda="digitos"]')).toBe('Los comprobantes electrónicos usan 8 dígitos.');
     expect(formulario().controls['sucursalId'].hasError('required')).toBe(true);
     expect(guardar()?.disabled).toBe(true);
 
@@ -161,10 +161,10 @@ describe('SerieFormularioComponent (spec 60)', () => {
 
     await llenar({ tipo: 'BOLETA', sucursalId: SUCURSAL_CAYMA.id });
     await escribirSerie('B002');
-    expect(textoDe('[data-vista-previa]')).toBe('Siguiente número: B002-00000001');
+    expect(textoDe('[data-siguiente]')).toBe('B002-00000001');
 
     await llenar({ ultimoNumero: 124 });
-    expect(textoDe('[data-vista-previa]')).toBe('Siguiente número: B002-00000125');
+    expect(textoDe('[data-siguiente]')).toBe('B002-00000125');
   });
 
   it('TR-CA-090: B002 de boleta en Cayma sin la casilla hace un POST, cierra y avisa «Serie B002 creada»', async () => {
@@ -260,5 +260,21 @@ describe('SerieFormularioComponent (spec 60)', () => {
 
     expect(textoDe('[data-error="panel"]')).toBe('Confirma tu identidad');
     expect(formulario().getRawValue()).toMatchObject({ serie: 'B002' });
+  });
+
+  it('como en el canvas: ayuda del formato bajo Serie, Sucursal opcional fuera de comprobantes y «Crear 3 series» con la casilla', async () => {
+    await abrir();
+    await llenar({ tipo: 'FACTURA', sucursalId: SUCURSAL_CAYMA.id });
+    await escribirSerie('F003');
+
+    expect(textoDe('[data-ayuda="serie"]')).toBe('F y 3 letras o dígitos: F001.');
+    expect(guardar()?.textContent?.trim()).toBe('Crear 3 series');
+
+    await llenar({ crearNotas: false });
+    expect(guardar()?.textContent?.trim()).toBe('Crear serie');
+
+    await llenar({ tipo: 'TICKET' });
+    expect(elemento().querySelector('[data-campo="sucursal"]')?.closest('mat-form-field')?.querySelector('mat-label')?.textContent?.trim()).toBe('Sucursal (opcional)');
+    expect(textoDe('[data-ayuda="digitos"]')).toBe('De 1 a 10.');
   });
 });

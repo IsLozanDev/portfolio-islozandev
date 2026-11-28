@@ -10,10 +10,69 @@
     </button>
   </header>
 
-  <!-- Se recrea al corregir un filtro dependiente: vit-filtros solo lee valorInicial al iniciar. -->
-  @for (version of [versionFiltros()]; track version) {
-    <vit-filtros [definiciones]="definiciones()" [placeholderBusqueda]="mensajes.buscar" [valorInicial]="valorInicialFiltros()" (cambio)="filtrar($event)" />
-  }
+  <!-- Distribución del canvas «SEQ-Series»: Empresa | Sucursal; Grupo | Tipo | Estado | Buscar serie. -->
+  <div class="flex flex-col gap-4" role="search">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+        <mat-label>{{ etiquetasFiltro.empresa }}</mat-label>
+        <mat-select [value]="filtro().empresaId" [placeholder]="etiquetasFiltro.todas" (selectionChange)="actualizarFiltro({ empresaId: $event.value })" data-filtro="empresa">
+          <mat-option [value]="null">{{ etiquetasFiltro.todas }}</mat-option>
+          @for (empresa of empresas(); track empresa.id) {
+            <mat-option [value]="empresa.id">{{ empresa.nombre }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+        <mat-label>{{ etiquetasFiltro.sucursal }}</mat-label>
+        <mat-select
+          [value]="filtro().sucursalId"
+          [placeholder]="etiquetasFiltro.todas"
+          [disabled]="!filtro().empresaId"
+          (selectionChange)="actualizarFiltro({ sucursalId: $event.value })"
+          data-filtro="sucursal"
+        >
+          <mat-option [value]="null">{{ etiquetasFiltro.todas }}</mat-option>
+          @for (sucursal of sucursales(); track sucursal.id) {
+            <mat-option [value]="sucursal.id">{{ sucursal.nombre }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+        <mat-label>{{ etiquetasFiltro.grupo }}</mat-label>
+        <mat-select [value]="filtro().grupo" [placeholder]="etiquetasFiltro.todos" (selectionChange)="actualizarFiltro({ grupo: $event.value })" data-filtro="grupo">
+          <mat-option [value]="null">{{ etiquetasFiltro.todos }}</mat-option>
+          @for (grupo of grupos; track grupo) {
+            <mat-option [value]="grupo">{{ etiquetasGrupo[grupo] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+        <mat-label>{{ etiquetasFiltro.tipo }}</mat-label>
+        <mat-select [value]="filtro().tipo" [placeholder]="etiquetasFiltro.todos" (selectionChange)="actualizarFiltro({ tipo: $event.value })" data-filtro="tipo">
+          <mat-option [value]="null">{{ etiquetasFiltro.todos }}</mat-option>
+          @for (tipo of tipos; track tipo) {
+            <mat-option [value]="tipo">{{ etiquetasTipo[tipo] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+        <mat-label>{{ etiquetasFiltro.estado }}</mat-label>
+        <mat-select [value]="filtro().estado" [placeholder]="etiquetasFiltro.todos" (selectionChange)="actualizarFiltro({ estado: $event.value })" data-filtro="estado">
+          <mat-option [value]="null">{{ etiquetasFiltro.todos }}</mat-option>
+          @for (estado of estados; track estado) {
+            <mat-option [value]="estado">{{ etiquetasEstado[estado] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+        <mat-label>{{ etiquetasFiltro.buscar }}</mat-label>
+        <input #campoBusqueda matInput type="search" autocomplete="off" [value]="filtro().texto" (input)="actualizarFiltro({ texto: campoBusqueda.value })" data-filtro="texto" />
+        <mat-icon matSuffix aria-hidden="true">search</mat-icon>
+      </mat-form-field>
+    </div>
+  </div>
 
   @if (error(); as mensajeError) {
     <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="api">{{ mensajeError }}</p>
