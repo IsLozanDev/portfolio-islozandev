@@ -252,4 +252,27 @@ describe('SeriesListaPage (spec 60)', () => {
     await responder(pedidosDeSeries()[0], []);
     expect(avisos.toast).toHaveBeenCalledWith('error', 'La serie ya no existe');
   });
+
+  it('«Nueva serie» abre el alta en el panel lateral con la empresa del filtro', async () => {
+    await abrir();
+    await filtrar({ empresa: EMPRESA_SABORES.id });
+    http.expectOne((pedido) => pedido.url === urlSucursalesDe(EMPRESA_SABORES.id)).flush({ items: [SUCURSAL_CAYMA], total: 1 });
+    await responder(pedidosDeSeries()[0], [B002]);
+
+    elemento().querySelector<HTMLButtonElement>('[data-accion="nueva"]')?.click();
+    await estable(fixture);
+    http.expectOne((pedido) => pedido.url === urlSucursalesDe(EMPRESA_SABORES.id)).flush({ items: [SUCURSAL_CAYMA], total: 1 });
+    http.expectOne((pedido) => pedido.url === `${API_URL}/org/unidades`).flush({ items: [], total: 0 });
+    await estable(fixture);
+
+    const panel = document.querySelector<HTMLElement>('.vit-panel-lateral');
+    expect(panel?.querySelector('h2')?.textContent).toContain('Nueva serie');
+    expect(panel?.querySelector('[data-campo="empresa"]')?.textContent).toContain('Sabores SAC');
+  });
+
+  it('sin series, el estado vacío ofrece «Nueva serie»', async () => {
+    await abrir([]);
+
+    expect(elemento().querySelector('vit-estado-vacio [data-accion="nueva-vacio"]')?.textContent).toContain('Nueva serie');
+  });
 });

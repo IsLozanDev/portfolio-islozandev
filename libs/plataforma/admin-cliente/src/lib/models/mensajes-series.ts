@@ -69,6 +69,33 @@ export const MENSAJES_DETALLE_SERIE = {
   sinDato: '—',
 } as const;
 
+export const MENSAJES_ALTA_SERIE = {
+  nuevaSerie: 'Nueva serie',
+  titulo: 'Nueva serie',
+  empresa: 'Empresa',
+  tipo: 'Tipo',
+  serie: 'Serie',
+  sucursal: 'Sucursal',
+  sinSucursal: 'Sin sucursal (de la empresa)',
+  unidad: 'Unidad',
+  sinUnidad: 'Sin unidad',
+  digitos: 'Dígitos',
+  ayudaDigitosComprobante: 'Los comprobantes electrónicos usan 8 dígitos',
+  reinicio: 'Reinicio',
+  ultimoNumero: 'Último número',
+  ayudaUltimoNumero: '0 en una serie nueva; el último ya emitido si migras una serie',
+  siguienteNumero: (formateado: string) => `Siguiente número: ${formateado}`,
+  crearNotas: 'Crear también las series de nota de crédito y nota de débito con el mismo código',
+  ayudaNotas: 'Empiezan en 0',
+  creada: (codigo: string) => `Serie ${codigo} creada`,
+  conAvisos: (codigo: string) => `Serie ${codigo} creada, con avisos en las notas`,
+  duplicada: (codigo: string, tipo: string) => `Ya existe la serie ${codigo} de ${tipo} en la empresa`,
+  notaCreada: 'creada',
+  notaYaExistia: 'ya existía',
+  lineaResumen: (tipo: string, codigo: string, resultado: string) => `${tipo} ${codigo}: ${resultado}`,
+  separadorResumen: '. ',
+} as const;
+
 export const FILTROS_SERIES = {
   empresa: 'Empresa',
   sucursal: 'Sucursal',
@@ -94,5 +121,6 @@ export const ERRORES_SERIE = {
   factura: 'Las series de factura deben iniciar con F y tener 4 caracteres',
   boleta: 'Las series de boleta deben iniciar con B y tener 4 caracteres',
   notas: 'Las series de notas deben iniciar con F o B y tener 4 caracteres',
+  digitosFueraDeRango: 'Los dígitos deben estar entre 1 y 10',
   ultimoNumeroNoCabe: (digitos: number) => `El último número no cabe en ${digitos} dígitos`,
 } as const;

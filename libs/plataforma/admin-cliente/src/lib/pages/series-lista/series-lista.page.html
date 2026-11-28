@@ -1,7 +1,13 @@
 <section class="flex flex-col gap-4">
-  <header class="flex flex-col gap-1">
-    <h1 class="m-0 text-2xl font-medium">{{ mensajes.titulo }}</h1>
-    <p class="m-0 max-w-[720px] text-sm text-sobre-superficie-variante">{{ mensajes.subtitulo }}</p>
+  <header class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <h1 class="m-0 text-2xl font-medium">{{ mensajes.titulo }}</h1>
+      <p class="m-0 max-w-[720px] text-sm text-sobre-superficie-variante">{{ mensajes.subtitulo }}</p>
+    </div>
+    <button mat-flat-button type="button" (click)="nuevaSerie()" data-accion="nueva">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      {{ mensajesAlta.nuevaSerie }}
+    </button>
   </header>
 
   <!-- Se recrea al corregir un filtro dependiente: vit-filtros solo lee valorInicial al iniciar. -->
@@ -14,7 +20,12 @@
   }
 
   @if (tenantSinSeries()) {
-    <vit-estado-vacio icono="format_list_numbered" [titulo]="mensajes.sinSeries" />
+    <vit-estado-vacio icono="format_list_numbered" [titulo]="mensajes.sinSeries">
+      <button mat-stroked-button type="button" (click)="nuevaSerie()" data-accion="nueva-vacio">
+        <mat-icon aria-hidden="true">add</mat-icon>
+        {{ mensajesAlta.nuevaSerie }}
+      </button>
+    </vit-estado-vacio>
   } @else {
     <vit-tabla
       [columnas]="columnas()"

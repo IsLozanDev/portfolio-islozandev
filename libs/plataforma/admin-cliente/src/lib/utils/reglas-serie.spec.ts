@@ -1,5 +1,5 @@
 import type { NuevaSerie, TipoSerie } from '../models/serie';
-import { digitosFijos, errorDeCodigo, errorDeUltimoNumero, grupoDeTipo, seriesDeNotas, siguienteFormateado } from './reglas-serie';
+import { digitosFijos, errorDeCodigo, errorDeDigitos, errorDeUltimoNumero, grupoDeTipo, seriesDeNotas, siguienteFormateado } from './reglas-serie';
 
 const FORMATO_GENERAL = 'La serie debe tener de 1 a 10 letras mayúsculas o dígitos';
 const FORMATO_BOLETA = 'Las series de boleta deben iniciar con B y tener 4 caracteres';
@@ -48,6 +48,10 @@ describe('reglas de serie (TR-RN-017, mismos casos que serie.spec.ts del spec 10
   it('acepta códigos válidos', () => {
     expect(errorDeCodigo('BOLETA', 'B002')).toBeNull();
     expect(errorDeCodigo('EXPEDIENTE', 'EXP2026')).toBeNull();
+  });
+
+  it.each([0, 11, 2.5])('rechaza %p dígitos', (digitos) => {
+    expect(errorDeDigitos(digitos)).toBe('Los dígitos deben estar entre 1 y 10');
   });
 
   it.each([-1, 1000, 1.5])('rechaza el último número %p con 3 dígitos', (ultimoNumero) => {

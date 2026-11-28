@@ -22,6 +22,11 @@ import {
 } from '@vitrina/shared/ui';
 import { map } from 'rxjs';
 import { SerieDetalleComponent, type DatosDetalleSerie, type ResultadoDetalleSerie } from '../../components/serie-detalle/serie-detalle.component';
+import {
+  SerieFormularioComponent,
+  type DatosSerieFormulario,
+  type ResultadoSerieFormulario,
+} from '../../components/serie-formulario/serie-formulario.component';
 import { aErrorAdmin } from '../../models/error-admin';
 import {
   COLUMNAS_SERIES,
@@ -29,6 +34,7 @@ import {
   ETIQUETAS_REINICIO_SERIE,
   ETIQUETAS_TIPO_SERIE,
   FILTROS_SERIES,
+  MENSAJES_ALTA_SERIE,
   MENSAJES_ESTADO_SERIE,
   MENSAJES_SERIES,
 } from '../../models/mensajes-series';
@@ -109,6 +115,7 @@ export class SeriesListaPage {
 
   protected readonly mensajes = MENSAJES_SERIES;
   protected readonly mensajesEstado = MENSAJES_ESTADO_SERIE;
+  protected readonly mensajesAlta = MENSAJES_ALTA_SERIE;
   /** En celular las acciones de la fila van en un menú. */
   protected readonly esMovil = toSignal(
     inject(BreakpointObserver)
@@ -156,6 +163,16 @@ export class SeriesListaPage {
 
   protected paginar(cambio: CambioPagina): void {
     this.paginaActual.set(cambio);
+  }
+
+  protected nuevaSerie(): void {
+    const datos: DatosSerieFormulario = { empresas: this.empresas(), empresaId: this.filtro().empresaId };
+    this.panel
+      .abrir<SerieFormularioComponent, DatosSerieFormulario, ResultadoSerieFormulario>(SerieFormularioComponent, { datos })
+      .afterClosed()
+      .subscribe((resultado) => {
+        if (resultado === 'creada') void this.cargar();
+      });
   }
 
   protected ver(fila: FilaSerie): void {

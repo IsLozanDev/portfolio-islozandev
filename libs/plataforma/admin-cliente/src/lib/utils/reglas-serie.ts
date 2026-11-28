@@ -1,5 +1,5 @@
 import { ERRORES_SERIE } from '../models/mensajes-series';
-import { DIGITOS_COMPROBANTE, TIPOS_COMPROBANTE, type GrupoSerie, type NuevaSerie, type TipoSerie } from '../models/serie';
+import { DIGITOS_COMPROBANTE, DIGITOS_MAXIMOS, DIGITOS_MINIMOS, TIPOS_COMPROBANTE, type GrupoSerie, type NuevaSerie, type TipoSerie } from '../models/serie';
 
 /** TR-RN-017, repetidas de `Serie.crear` del spec 10. El servidor sigue siendo la validación que vale. */
 const FORMATO_GENERAL = /^[A-Z0-9]{1,10}$/;
@@ -32,6 +32,11 @@ export function errorDeCodigo(tipo: TipoSerie, codigo: string): string | null {
   const formato = FORMATO_POR_TIPO[tipo];
   if (formato && !formato.patron.test(codigo)) return formato.mensaje;
   return null;
+}
+
+export function errorDeDigitos(digitos: number): string | null {
+  const enRango = Number.isInteger(digitos) && digitos >= DIGITOS_MINIMOS && digitos <= DIGITOS_MAXIMOS;
+  return enRango ? null : ERRORES_SERIE.digitosFueraDeRango;
 }
 
 /** Con 10 dígitos el máximo es 9 999 999 999: cabe en un entero seguro de JavaScript. */
