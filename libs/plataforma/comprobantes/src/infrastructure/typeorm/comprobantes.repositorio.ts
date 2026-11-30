@@ -95,6 +95,14 @@ export class RepositorioComprobantesTypeOrm implements RepositorioComprobantes {
     if (resultado.affected !== 1) throw new ConflictError('Otro envío cambió el comprobante; se reintenta');
   }
 
+  async actualizarCdr(comprobante: Comprobante, versionEsperada: number): Promise<void> {
+    const { version, modificadoEn, respuesta } = comprobante.datos;
+    const resultado = await this.manager
+      .getRepository(ComprobanteEntidad)
+      .update({ id: comprobante.id, tenantId: this.tenantId, version: versionEsperada }, { cdrArchivoId: respuesta?.cdrArchivoId ?? null, version, modificadoEn });
+    if (resultado.affected !== 1) throw new ConflictError('Otro barrido completó el CDR del comprobante');
+  }
+
   private async buscarDelTenant(criterio: FindOptionsWhere<FilaComprobante>): Promise<Comprobante | null> {
     const fila = await this.manager.getRepository(ComprobanteEntidad).findOneBy({ ...criterio, tenantId: this.tenantId });
     return fila ? this.completar(fila) : null;

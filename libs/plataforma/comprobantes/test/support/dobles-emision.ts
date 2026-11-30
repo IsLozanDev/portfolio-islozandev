@@ -192,6 +192,11 @@ export class ComprobantesMemoria implements RepositorioComprobantes {
     return Promise.resolve();
   }
 
+  /** Spec 56b: el mismo bloqueo optimista; el trigger de 02h lo cubre la prueba SQL. */
+  actualizarCdr(comprobante: Comprobante, versionEsperada: number): Promise<void> {
+    return this.actualizarRespuesta(comprobante, versionEsperada);
+  }
+
   instantanea(): () => void {
     const antes = [...this.filas];
     return () => (this.filas = antes);

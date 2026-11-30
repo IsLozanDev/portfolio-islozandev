@@ -12,10 +12,26 @@ export interface CredencialesPse {
   certificado?: { pfx: Uint8Array; clave: string };
 }
 
+/** El comprobante por el que se pregunta al proveedor (spec 56b). `tipo` es el código SUNAT (cat. 01). */
+export interface ConsultaCdr {
+  ruc: string;
+  tipo: string;
+  serie: string;
+  numero: number;
+}
+
 /** Contrato a nivel de comprobante de dominio: un adaptador OSE o SUNAT directo (51b) se agrega sin tocar el dominio. */
 export interface PseOsePort {
-  /** Nunca lanza por rechazo: RECHAZADO es respuesta. Timeout, red, 5xx, 429 y circuito abierto → ERROR_TECNICO. */
+  /**
+   * Nunca lanza por rechazo: RECHAZADO es respuesta. Timeout, red, 5xx, 429 y circuito abierto → ERROR_TECNICO.
+   * YA_REGISTRADO: el proveedor ya tenía el comprobante; se pregunta con `consultarCdr` (spec 56b).
+   */
   enviarComprobante(credenciales: CredencialesPse, documento: DocumentoElectronico): Promise<RespuestaPse>;
+  /**
+   * Cómo quedó un comprobante ya enviado: ACEPTADO o RECHAZADO con el CDR, NO_EXISTE, ERROR_TECNICO o, si el
+   * proveedor no tiene el servicio en el ambiente del emisor, CONSULTA_NO_DISPONIBLE. Nunca lanza.
+   */
+  consultarCdr(credenciales: CredencialesPse, consulta: ConsultaCdr): Promise<RespuestaPse>;
 }
 
 export interface ResolutorPse {

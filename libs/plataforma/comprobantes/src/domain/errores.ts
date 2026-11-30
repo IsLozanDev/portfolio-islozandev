@@ -292,6 +292,15 @@ export class TransicionComprobanteInvalidaError extends ConflictError {
   }
 }
 
+/** Spec 56b: el CDR recuperado solo completa un comprobante en estado final que no lo tiene. */
+export class CdrNoCorrespondeError extends ConflictError {
+  override readonly code = 'CDR_NO_CORRESPONDE';
+
+  constructor(estado: string) {
+    super(`El comprobante en estado ${estado} no admite un CDR recuperado: no es final o ya tiene CDR`);
+  }
+}
+
 export class ComprobanteNoEncontradoError extends NotFoundError {
   override readonly code = 'COMPROBANTE_NO_ENCONTRADO';
 

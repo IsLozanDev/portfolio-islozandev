@@ -261,9 +261,9 @@ function sinTenant(empresa: EmpresaEmisora & { tenantId: string }): EmpresaEmiso
 
 export class ProveedoresMemoria implements ProveedoresFe {
   readonly proveedores = new Map<string, ProveedorFe>([
-    [SIMULADO, { codigo: SIMULADO, requiereCertificado: true, seriePrueba: 'B999', dominiosPermitidos: ['simulador.invalid'], urlBeta: null, urlProduccion: null }],
-    [SIN_CERTIFICADO, { codigo: SIN_CERTIFICADO, requiereCertificado: false, seriePrueba: 'B998', dominiosPermitidos: ['simulador.invalid'], urlBeta: null, urlProduccion: null }],
-    [NUBEFACT, { codigo: NUBEFACT, requiereCertificado: false, seriePrueba: 'B001', dominiosPermitidos: ['api.nubefact.com'], urlBeta: null, urlProduccion: null }],
+    [SIMULADO, { codigo: SIMULADO, requiereCertificado: true, seriePrueba: 'B999', dominiosPermitidos: ['simulador.invalid'], urlBeta: null, urlProduccion: null, urlConsultaProduccion: null }],
+    [SIN_CERTIFICADO, { codigo: SIN_CERTIFICADO, requiereCertificado: false, seriePrueba: 'B998', dominiosPermitidos: ['simulador.invalid'], urlBeta: null, urlProduccion: null, urlConsultaProduccion: null }],
+    [NUBEFACT, { codigo: NUBEFACT, requiereCertificado: false, seriePrueba: 'B001', dominiosPermitidos: ['api.nubefact.com'], urlBeta: null, urlProduccion: null, urlConsultaProduccion: null }],
     [
       SUNAT,
       {
@@ -273,6 +273,7 @@ export class ProveedoresMemoria implements ProveedoresFe {
         dominiosPermitidos: ['e-beta.sunat.gob.pe', 'e-factura.sunat.gob.pe'],
         urlBeta: URL_SUNAT_BETA,
         urlProduccion: URL_SUNAT_PRODUCCION,
+        urlConsultaProduccion: null,
       },
     ],
   ]);

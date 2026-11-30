@@ -22,6 +22,7 @@ const SUNAT: ProveedorFe = {
   dominiosPermitidos: ['e-beta.sunat.gob.pe', 'e-factura.sunat.gob.pe'],
   urlBeta: URL_BETA,
   urlProduccion: URL_PRODUCCION,
+  urlConsultaProduccion: null,
 };
 const pfx = crearPfx(AHORA);
 const credenciales: CredencialesPse = {

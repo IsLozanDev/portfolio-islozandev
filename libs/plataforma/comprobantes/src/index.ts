@@ -34,6 +34,7 @@ export type { IntentoPrueba, TrabajoPruebaFe } from './application/ports/cola-pr
 export { INTENTOS_PRUEBA_FE, NOMBRE_COLA_PRUEBAS_FE } from './infrastructure/bullmq/cola-pruebas.js';
 export { EnviarComprobante } from './application/enviar-comprobante.js';
 export { BarrerReintentosEnvio, type ResultadoBarridoReintentos } from './application/barrer-reintentos-envio.js';
+export { RecuperarCdrFaltante, type ResultadoRecuperacionCdr } from './application/recuperar-cdr-faltante.js';
 export { GAUGES_REINTENTOS, registrarMetricasReintentos } from './infrastructure/metricas-reintentos.js';
 export { ReintentosEntreTenantsSql } from './infrastructure/typeorm/reintentos-entre-tenants.sql.js';
 export type { IntentoTrabajoEnvio, TrabajoEnvioFe } from './application/ports/cola-envios-fe.js';

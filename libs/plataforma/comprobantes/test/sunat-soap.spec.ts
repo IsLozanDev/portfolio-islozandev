@@ -107,7 +107,7 @@ describe('resultadoDeCodigo', () => {
     ['0154', false, 'CREDENCIAL_INVALIDA'],
     ['0109', false, 'ERROR_TECNICO'],
     ['0100', false, 'ERROR_TECNICO'],
-    ['1033', false, 'ERROR_TECNICO'],
+    ['1033', false, 'YA_REGISTRADO'],
     ['sin-codigo', false, 'ERROR_TECNICO'],
   ] as const)('%s (observaciones: %s) → %s', (codigo, conObservaciones, resultado) => {
     expect(resultadoDeCodigo(codigo, conObservaciones)).toBe(resultado);

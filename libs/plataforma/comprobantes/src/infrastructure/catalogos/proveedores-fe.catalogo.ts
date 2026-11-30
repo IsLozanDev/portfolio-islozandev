@@ -8,6 +8,7 @@ const ATRIBUTO_SERIE_PRUEBA = 'serie_prueba';
 const ATRIBUTO_DOMINIOS_PERMITIDOS = 'dominios_permitidos';
 const ATRIBUTO_URL_BETA = 'url_beta';
 const ATRIBUTO_URL_PRODUCCION = 'url_produccion';
+const ATRIBUTO_URL_CONSULTA_PRODUCCION = 'url_consulta_produccion';
 
 function textoDe(atributos: AtributosItem | null, atributo: string): string | null {
   const valor = atributos?.[atributo];
@@ -36,6 +37,7 @@ export class ProveedoresFeCatalogo implements ProveedoresFe {
       dominiosPermitidos: dominiosDe(atributos),
       urlBeta: textoDe(atributos, ATRIBUTO_URL_BETA),
       urlProduccion: textoDe(atributos, ATRIBUTO_URL_PRODUCCION),
+      urlConsultaProduccion: textoDe(atributos, ATRIBUTO_URL_CONSULTA_PRODUCCION),
     };
   }
 }

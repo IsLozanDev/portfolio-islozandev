@@ -22,6 +22,8 @@ export const CODIGOS_ADAPTADOR_NUBEFACT = {
   tiempoAgotado: 'TIEMPO_AGOTADO',
   red: 'RED',
   respuestaInvalida: 'RESPUESTA_INVALIDA',
+  /** Spec 56b: Nubefact es alterno sin envío real; su consulta no está mapeada. */
+  sinConsulta: 'SIN_CONSULTA',
 } as const;
 
 /** Lo único que usa de `fetch`; las pruebas lo doblan con respuestas grabadas. */
@@ -66,6 +68,10 @@ export class PseNubefact implements PseOsePort {
       this.circuito.registrarFallo();
       return errorTecnico(esTiempoAgotado(error) ? CODIGOS_ADAPTADOR_NUBEFACT.tiempoAgotado : CODIGOS_ADAPTADOR_NUBEFACT.red);
     }
+  }
+
+  consultarCdr(): Promise<RespuestaPse> {
+    return Promise.resolve({ resultado: 'CONSULTA_NO_DISPONIBLE', codigo: CODIGOS_ADAPTADOR_NUBEFACT.sinConsulta, descripcion: null, observaciones: [] });
   }
 
   private async interpretar(respuesta: Pick<Response, 'status' | 'ok' | 'json'>): Promise<RespuestaPse> {

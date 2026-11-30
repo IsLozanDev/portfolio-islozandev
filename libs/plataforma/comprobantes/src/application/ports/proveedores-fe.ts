@@ -9,6 +9,8 @@ export interface ProveedorFe {
   urlBeta: string | null;
   /** URL fija del servicio en producción (atributo `url_produccion`); con ella, el tenant no escribe URL. */
   urlProduccion: string | null;
+  /** URL del servicio de consulta del CDR (atributo `url_consulta_produccion`, spec 56b); solo existe en producción. */
+  urlConsultaProduccion: string | null;
 }
 
 export interface ProveedoresFe {

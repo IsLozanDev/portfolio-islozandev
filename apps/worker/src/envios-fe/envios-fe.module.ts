@@ -1,6 +1,6 @@
 import { Logger, Module, type DynamicModule } from '@nestjs/common';
 import { CatalogosModule } from '@vitrina/plataforma/catalogos';
-import { BarrerReintentosEnvio, ComprobantesModule, EnviarComprobante, type EntornoFe } from '@vitrina/plataforma/comprobantes';
+import { BarrerReintentosEnvio, ComprobantesModule, EnviarComprobante, RecuperarCdrFaltante, type EntornoFe } from '@vitrina/plataforma/comprobantes';
 import { REPORTADOR_ERRORES, type ReportadorErrores } from '@vitrina/plataforma/kernel-infra';
 import { OrgModule } from '@vitrina/plataforma/org';
 import { ParametrosModule } from '@vitrina/plataforma/parametros';
@@ -29,7 +29,7 @@ export interface EnviosFeOpciones {
 /**
  * Spec 52: consumidor de `cpe.emitido` y cola `fe-envios` hacia SUNAT, con el XML y el CDR en TR-ARC. Spec 59:
  * consumidor de `cpe.aceptado` que entrega el comprobante al adquirente por TR-NOT. Spec 56: barrido del calendario
- * de reintentos y alerta a 24 h del plazo. Necesita
+ * de reintentos y alerta a 24 h del plazo. Spec 56b: circuito de envío en Redis y búsqueda horaria del CDR que faltó. Necesita
  * KernelInfraModule con registrarEsquemasFe; ENTIDADES_FE, ENTIDADES_ORG, ENTIDADES_CAT, ENTIDADES_SEC y ENTIDADES_ARC
  * van en el DataSource.
  */
@@ -64,9 +64,9 @@ export class EnviosFeModule {
         },
         {
           provide: TareaReintentosFe,
-          useFactory: (barrer: BarrerReintentosEnvio, reportador?: ReportadorErrores) =>
-            new TareaReintentosFe(redisUrl, reintentosCadaMs, barrer, informar, avisar, reportador),
-          inject: [BarrerReintentosEnvio, { token: REPORTADOR_ERRORES, optional: true }],
+          useFactory: (barrer: BarrerReintentosEnvio, recuperarCdr: RecuperarCdrFaltante, reportador?: ReportadorErrores) =>
+            new TareaReintentosFe(redisUrl, reintentosCadaMs, barrer, recuperarCdr, informar, avisar, reportador),
+          inject: [BarrerReintentosEnvio, RecuperarCdrFaltante, { token: REPORTADOR_ERRORES, optional: true }],
         },
       ],
     };

@@ -64,6 +64,7 @@ afterAll(async () => {
   for (const rol of ['sec_test_app', 'sec_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   for (const rol of ['not_test_app', 'not_test_sin_permiso', 'not_plantillas_test_app', 'fe_test_app', 'fe_prueba_test_app', 'fe_comprobante_test_app', 'org_identidad_test_app']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   for (const rol of ['not_adjuntos_test_app', 'fe_entrega_test_app', 'fe_reintentos_test_app', 'fe_reintentos_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
+  for (const rol of ['fe_consulta_cdr_test_app', 'fe_consulta_cdr_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
 }, TIMEOUT_MS);
 
 // Una sola base para todas: los roles anon/authenticated son del clúster y dos archivos de Jest
@@ -122,6 +123,7 @@ const CASOS = [
   { migracion: '02e_fe_entrega.sql', esquema: 'fe', prueba: 'tests/02e_fe_entrega.test.sql' },
   { migracion: '02f_fe_reintentos.sql', esquema: 'fe', prueba: 'tests/02f_fe_reintentos.test.sql' },
   { migracion: '02g_not_aviso_envio_por_vencer.sql', esquema: 'ntf', prueba: 'tests/02g_not_aviso_envio_por_vencer.test.sql' },
+  { migracion: '02h_fe_consulta_cdr.sql', esquema: 'fe', prueba: 'tests/02h_fe_consulta_cdr.test.sql' },
 ];
 
 // Definiciones de las tablas SUNAT de facturación electrónica que siembra 01f_cat_tablas_fe (6 en total).
@@ -436,6 +438,65 @@ async function inversoReintentosConPendiente() {
        VALUES ('${comprobanteId}', '${tenantId}', 'PENDIENTE', 3, 'ERROR_TECNICO', now(), now() + interval '3 days')`,
     );
     return await c.query(await readFile(rutaDb('rollback/02f_fe_reintentos.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
+
+// La función, el índice, las políticas de org_lector y el atributo del ítem SUNAT que agrega 02h_fe_consulta_cdr (5).
+const OBJETOS_CONSULTA_CDR = ['comprobante_lector', 'comprobantes_sin_cdr', 'envio_lector', 'ix_comprobante_sin_cdr', 'url_consulta_produccion'];
+const objetosConsultaCdr = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT proname::text AS o FROM pg_proc WHERE proname = 'comprobantes_sin_cdr'
+       UNION ALL SELECT indexname::text FROM pg_indexes WHERE schemaname = 'fe' AND indexname = 'ix_comprobante_sin_cdr'
+       UNION ALL SELECT policyname::text FROM pg_policies WHERE schemaname = 'fe' AND policyname IN ('comprobante_lector', 'envio_lector')
+       UNION ALL SELECT 'url_consulta_produccion' FROM cat.catalogo_item
+        WHERE id = 'ca700000-0000-0000-0020-000000000003' AND atributos ? 'url_consulta_produccion'`,
+    )
+  ).rows.map((r) => r.o);
+
+// Con un intento YA_REGISTRADO el inverso de 02h_fe_consulta_cdr se niega (spec 56b); la transacción se revierte.
+async function inversoConsultaCdrConYaRegistrado() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    const tenantId = '56b00000-0000-0000-0000-0000000000ef';
+    const empresaId = '56b00000-0000-0000-0000-0000000000ee';
+    const sucursalId = '56b00000-0000-0000-0000-0000000000ed';
+    const emisorId = '56b00000-0000-0000-0000-0000000000ec';
+    const comprobanteId = '56b00000-0000-0000-0000-0000000000eb';
+    await c.query(`INSERT INTO org.tenant (id, codigo, nombre, estado, version) VALUES ('${tenantId}', 'fe-consulta-inverso', 'FE consulta inverso', 'ACTIVO', 1)`);
+    await c.query(
+      `INSERT INTO org.empresa (id, tenant_id, ruc, razon_social, version) VALUES ('${empresaId}', '${tenantId}', '20601234561', 'FE consulta inverso SAC', 1)`,
+    );
+    await c.query(
+      `INSERT INTO org.sucursal (id, tenant_id, empresa_id, codigo, nombre, codigo_establecimiento_sunat, es_principal, version)
+       VALUES ('${sucursalId}', '${tenantId}', '${empresaId}', 'PRI', 'Principal', '0000', true, 1)`,
+    );
+    await c.query(`SELECT set_config('app.tenant_id', '${tenantId}', true)`);
+    await c.query(
+      `INSERT INTO fe.emisor (id, tenant_id, empresa_id, proveedor, creado_por, estado)
+       VALUES ('${emisorId}', '${tenantId}', '${empresaId}', 'SIMULADO', gen_random_uuid(), 'CONFIGURADO')`,
+    );
+    await c.query(
+      `INSERT INTO fe.comprobante (id, tenant_id, empresa_id, sucursal_id, emisor_id, tipo, serie, numero, fecha_emision, moneda, forma_pago,
+                                   adquirente_tipo_doc, adquirente_numero, adquirente_nombre, regimen_igv, tasa_igv, total_gravado,
+                                   total_exonerado, total_inafecto, igv, total, estado, clave_idempotencia, huella_solicitud)
+       VALUES ('${comprobanteId}', '${tenantId}', '${empresaId}', '${sucursalId}', '${emisorId}', '03', 'B001', 1, '2026-11-28', 'PEN', 'CONTADO',
+               'DOC_0', '0', 'CLIENTES VARIOS', 'GENERAL', 0.18, 10, 0, 0, 1.80, 11.80, 'PENDIENTE_ENVIO', gen_random_uuid(), repeat('c', 64))`,
+    );
+    await c.query(
+      `INSERT INTO fe.envio (id, tenant_id, comprobante_id, intento, proveedor, resultado, codigo, enviado_en)
+       VALUES (gen_random_uuid(), '${tenantId}', '${comprobanteId}', 1, 'SUNAT', 'YA_REGISTRADO', '1033', now())`,
+    );
+    return await c.query(await readFile(rutaDb('rollback/02h_fe_consulta_cdr.sql'), 'utf8')).then(
       () => null,
       (error) => error.code,
     );
@@ -1475,8 +1536,18 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
+    // El inverso de 02h_fe_consulta_cdr se niega con intentos YA_REGISTRADO; sin ellos restaura los CHECK y el trigger
+    // de 01x y 02f, y se puede reaplicar. Va primero: es la última migración. Queda revertida hasta reaplicar 02f.
+    expect((await objetosConsultaCdr()).sort()).toEqual(OBJETOS_CONSULTA_CDR);
+    expect(await inversoConsultaCdrConYaRegistrado()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02h_fe_consulta_cdr.sql'), 'utf8'));
+    expect(await objetosConsultaCdr()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02h_fe_consulta_cdr.sql'), 'utf8'));
+    expect((await objetosConsultaCdr()).sort()).toEqual(OBJETOS_CONSULTA_CDR);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02h_fe_consulta_cdr.sql'), 'utf8'));
+
     // El inverso de 02g_not_aviso_envio_por_vencer se niega con personalizaciones; sin ellas borra la plantilla base y
-    // se puede reaplicar. Va primero: es la última migración. Queda revertida hasta reaplicar 02d_not_adjuntos.
+    // se puede reaplicar. Va después del de 02h. Queda revertida hasta reaplicar 02d_not_adjuntos.
     expect(await plantillaEnvioPorVencer()).toEqual(['CPE_ENVIO_POR_VENCER']);
     expect(await inversoEnvioPorVencerPersonalizado()).toBe('55006');
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02g_not_aviso_envio_por_vencer.sql'), 'utf8'));
@@ -1677,6 +1748,8 @@ describeConDb('db/ y supabase/migrations', () => {
     expect((await objetosEntrega()).sort()).toEqual(['entrega', 'proteger_entrega']);
     await ejecutar(urlDb, await readFile(rutaDb('02f_fe_reintentos.sql'), 'utf8'));
     expect((await objetosReintentos()).sort()).toEqual(OBJETOS_REINTENTOS);
+    await ejecutar(urlDb, await readFile(rutaDb('02h_fe_consulta_cdr.sql'), 'utf8'));
+    expect((await objetosConsultaCdr()).sort()).toEqual(OBJETOS_CONSULTA_CDR);
 
     // Después, el de 01o_not se niega con mensajes ENCOLADO; sin ellos borra ntf y se puede reaplicar.
     expect(await inversoNotificacionesConEncolados()).toBe('55006');

@@ -1,5 +1,5 @@
 import type { ProveedoresFe } from '../../../application/ports/proveedores-fe.js';
-import type { CredencialesPse, PseOsePort } from '../../../application/ports/pse-ose.port.js';
+import type { ConsultaCdr, CredencialesPse, PseOsePort } from '../../../application/ports/pse-ose.port.js';
 import { formatearNumero } from '../../../domain/comprobante/tipo-comprobante.js';
 import type { DocumentoElectronico } from '../../../domain/documento-electronico.js';
 import { UrlProveedorNoPermitidaError } from '../../../domain/errores.js';
@@ -9,10 +9,13 @@ import { exigirUrlPermitida, urlSegunAmbiente } from '../../../domain/url-provee
 import { usuarioWsSecurity } from '../../../domain/usuario-sol.js';
 import { generarXmlFirmado, type DocumentoFirmado } from '../../sunat/generar-xml-firmado.js';
 import type { CircuitBreaker } from '../circuit-breaker.js';
+import { resultadoDeConsulta } from './codigos-consulta-sunat.js';
 import { resultadoDeCodigo } from './codigos-sunat.js';
 import { leerCdr, zipDeLaRespuesta } from './lectura-cdr.js';
 import { leerFault, type FaultLeido } from './lectura-fault.js';
+import { armarSobreGetStatusCdr, leerEstadoCdr } from './sobre-get-status-cdr.js';
 import { armarSobreSendBill } from './sobre-send-bill.js';
+import type { CredencialesSol } from './sobre-sol.js';
 import { CdrIlegibleError, comprimir, descomprimirCdr } from './zip-sunat.js';
 
 export const TIMEOUT_SUNAT_MS = 15_000;
@@ -21,6 +24,10 @@ const PRIMER_ERROR_DE_SERVIDOR = 500;
 const CONTENIDO_SOAP = 'text/xml; charset=utf-8';
 /** `soapAction` de la operación en el WSDL del billService. */
 const SOAP_ACTION_SEND_BILL = 'urn:sendBill';
+/** `soapAction` de la operación en el WSDL del billConsultService (spec 56b). */
+const SOAP_ACTION_GET_STATUS_CDR = 'urn:getStatusCdr';
+/** billConsultService solo existe en producción. */
+const AMBIENTE_CON_CONSULTA = 'PRODUCCION';
 
 /** Códigos propios del adaptador cuando SUNAT no dio uno; ninguno lleva la URL, el usuario ni la clave. */
 export const CODIGOS_ADAPTADOR_SUNAT = {
@@ -32,6 +39,8 @@ export const CODIGOS_ADAPTADOR_SUNAT = {
   tiempoAgotado: 'TIEMPO_AGOTADO',
   red: 'RED',
   respuestaInvalida: 'RESPUESTA_INVALIDA',
+  /** Spec 56b: el emisor no está en producción y la consulta del CDR no existe en beta. */
+  consultaSoloProduccion: 'CONSULTA_SOLO_PROD',
 } as const;
 
 /** Lo único que usa de `fetch`; las pruebas lo doblan con respuestas grabadas. */
@@ -63,6 +72,16 @@ function respuestaDesdeCdr(zip: Uint8Array): RespuestaPse {
   return { resultado: resultadoDeCodigo(codigo, notas.length > 0), codigo, descripcion, observaciones: notas, cdr: zip };
 }
 
+/** Un CDR ilegible es una respuesta inválida: técnica, se reintenta. */
+function respuestaDesdeCdrLegible(zip: Uint8Array): RespuestaPse {
+  try {
+    return respuestaDesdeCdr(zip);
+  } catch (error) {
+    if (!(error instanceof CdrIlegibleError)) throw error;
+    return respuestaSinSunat('ERROR_TECNICO', CODIGOS_ADAPTADOR_SUNAT.respuestaInvalida);
+  }
+}
+
 /** SOAP 1.1 devuelve los faults con HTTP 500: se lee el fault antes de mirar el estado. */
 function interpretar(estado: number, cuerpo: string): RespuestaPse {
   const fault = leerFault(cuerpo);
@@ -70,11 +89,31 @@ function interpretar(estado: number, cuerpo: string): RespuestaPse {
   if (esFallaDelServidor(estado)) return respuestaSinSunat('ERROR_TECNICO', `HTTP_${estado}`);
   const zip = zipDeLaRespuesta(cuerpo);
   if (zip === null) return respuestaSinSunat('ERROR_TECNICO', CODIGOS_ADAPTADOR_SUNAT.respuestaInvalida);
+  return respuestaDesdeCdrLegible(zip);
+}
+
+/** En la consulta todo fault es técnico. Con el CDR en `content` manda el CDR; sin él, el `statusCode`. */
+function interpretarConsulta(estado: number, cuerpo: string): RespuestaPse {
+  const fault = leerFault(cuerpo);
+  if (fault) return { resultado: 'ERROR_TECNICO', codigo: fault.codigo, descripcion: fault.descripcion, observaciones: [] };
+  if (esFallaDelServidor(estado)) return respuestaSinSunat('ERROR_TECNICO', `HTTP_${estado}`);
+  const leido = leerEstadoCdr(cuerpo);
+  if (leido === null) return respuestaSinSunat('ERROR_TECNICO', CODIGOS_ADAPTADOR_SUNAT.respuestaInvalida);
+  if (leido.cdr !== null) return respuestaDesdeCdrLegible(leido.cdr);
+  return { resultado: resultadoDeConsulta(leido.codigo), codigo: leido.codigo, descripcion: leido.descripcion, observaciones: [] };
+}
+
+function errorDeRed(error: unknown): RespuestaPse {
+  return respuestaSinSunat('ERROR_TECNICO', esTiempoAgotado(error) ? CODIGOS_ADAPTADOR_SUNAT.tiempoAgotado : CODIGOS_ADAPTADOR_SUNAT.red);
+}
+
+/** null si el catálogo no trae la URL o no está entre los dominios permitidos (anti-SSRF). */
+function urlPermitidaONula(url: string | null, dominiosPermitidos: readonly string[]): string | null {
   try {
-    return respuestaDesdeCdr(zip);
+    return exigirUrlPermitida(url ?? '', dominiosPermitidos);
   } catch (error) {
-    if (!(error instanceof CdrIlegibleError)) throw error;
-    return respuestaSinSunat('ERROR_TECNICO', CODIGOS_ADAPTADOR_SUNAT.respuestaInvalida);
+    if (error instanceof UrlProveedorNoPermitidaError) return null;
+    throw error;
   }
 }
 
@@ -93,13 +132,51 @@ export class PseSunat implements PseOsePort {
 
   async enviarComprobante(credenciales: CredencialesPse, documento: DocumentoElectronico): Promise<RespuestaPse> {
     const respuesta = await this.firmarYEnviar(credenciales, documento);
-    this.informar('Envío a SUNAT', {
-      ruc_emisor: documento.emisor.ruc,
-      comprobante: `${documento.tipo}-${formatearNumero(documento.serie, documento.numero)}`,
-      codigo: respuesta.codigo,
-      resultado: respuesta.resultado,
-    });
+    const { emisor, tipo, serie, numero } = documento;
+    this.informarRespuesta('Envío a SUNAT', { ruc: emisor.ruc, tipo, serie, numero }, respuesta);
     return respuesta;
+  }
+
+  /**
+   * Spec 56b: `getStatusCdr` con las mismas credenciales SOL. Un emisor fuera de producción no llama a SUNAT: el
+   * servicio no existe en beta. Sin breaker: es otro servicio que el de `sendBill`.
+   */
+  async consultarCdr(credenciales: CredencialesPse, consulta: ConsultaCdr): Promise<RespuestaPse> {
+    const respuesta = await this.consultarSiHayServicio(credenciales, consulta);
+    this.informarRespuesta('Consulta del CDR a SUNAT', consulta, respuesta);
+    return respuesta;
+  }
+
+  /** Sin el sobre, la clave ni el cuerpo de la respuesta. */
+  private informarRespuesta(mensaje: string, { ruc, tipo, serie, numero }: ConsultaCdr, { codigo, resultado }: RespuestaPse): void {
+    this.informar(mensaje, { ruc_emisor: ruc, comprobante: `${tipo}-${formatearNumero(serie, numero)}`, codigo, resultado });
+  }
+
+  private async consultarSiHayServicio(credenciales: CredencialesPse, consulta: ConsultaCdr): Promise<RespuestaPse> {
+    if (credenciales.ambiente !== AMBIENTE_CON_CONSULTA) {
+      return respuestaSinSunat('CONSULTA_NO_DISPONIBLE', CODIGOS_ADAPTADOR_SUNAT.consultaSoloProduccion);
+    }
+    const proveedor = await this.proveedores.obtener(PROVEEDORES_CON_ADAPTADOR.sunat);
+    const url = urlPermitidaONula(proveedor.urlConsultaProduccion, proveedor.dominiosPermitidos);
+    if (url === null) return respuestaSinSunat('CONSULTA_NO_DISPONIBLE', CODIGOS_ADAPTADOR_SUNAT.urlNoPermitida);
+    if (credenciales.usuario === null) return respuestaSinSunat('CONSULTA_NO_DISPONIBLE', CODIGOS_ADAPTADOR_SUNAT.sinUsuario);
+    const sol: CredencialesSol = { usuario: usuarioWsSecurity(consulta.ruc, credenciales.usuario), clave: credenciales.token };
+    return this.llamarSoap(url, SOAP_ACTION_GET_STATUS_CDR, armarSobreGetStatusCdr(sol, consulta), interpretarConsulta);
+  }
+
+  private async llamarSoap(url: string, accion: string, sobre: string, interpretarRespuesta: typeof interpretar): Promise<RespuestaPse> {
+    try {
+      const respuesta = await this.buscar(url, {
+        method: 'POST',
+        headers: { 'Content-Type': CONTENIDO_SOAP, SOAPAction: accion },
+        body: sobre,
+        signal: AbortSignal.timeout(TIMEOUT_SUNAT_MS),
+        redirect: 'error',
+      });
+      return interpretarRespuesta(respuesta.status, await respuesta.text());
+    } catch (error) {
+      return errorDeRed(error);
+    }
   }
 
   private async firmarYEnviar(credenciales: CredencialesPse, documento: DocumentoElectronico): Promise<RespuestaPse> {
@@ -123,13 +200,8 @@ export class PseSunat implements PseOsePort {
    */
   private async preparar(credenciales: CredencialesPse): Promise<Preparacion> {
     const proveedor = await this.proveedores.obtener(PROVEEDORES_CON_ADAPTADOR.sunat);
-    let url: string;
-    try {
-      url = exigirUrlPermitida(urlSegunAmbiente(proveedor, credenciales.ambiente) ?? '', proveedor.dominiosPermitidos);
-    } catch (error) {
-      if (error instanceof UrlProveedorNoPermitidaError) return { rechazo: respuestaSinSunat('CREDENCIAL_INVALIDA', CODIGOS_ADAPTADOR_SUNAT.urlNoPermitida) };
-      throw error;
-    }
+    const url = urlPermitidaONula(urlSegunAmbiente(proveedor, credenciales.ambiente), proveedor.dominiosPermitidos);
+    if (url === null) return { rechazo: respuestaSinSunat('CREDENCIAL_INVALIDA', CODIGOS_ADAPTADOR_SUNAT.urlNoPermitida) };
     if (credenciales.usuario === null) return { rechazo: respuestaSinSunat('CREDENCIAL_INVALIDA', CODIGOS_ADAPTADOR_SUNAT.sinUsuario) };
     if (!credenciales.certificado) return { rechazo: respuestaSinSunat('CREDENCIAL_INVALIDA', CODIGOS_ADAPTADOR_SUNAT.sinCertificado) };
     return { url, usuario: credenciales.usuario, certificado: credenciales.certificado };
@@ -143,19 +215,7 @@ export class PseSunat implements PseOsePort {
       nombreArchivo,
       zipBase64: Buffer.from(comprimir(nombreArchivo, xml)).toString('base64'),
     });
-    try {
-      const respuesta = await this.buscar(url, {
-        method: 'POST',
-        headers: { 'Content-Type': CONTENIDO_SOAP, SOAPAction: SOAP_ACTION_SEND_BILL },
-        body: sobre,
-        signal: AbortSignal.timeout(TIMEOUT_SUNAT_MS),
-        redirect: 'error',
-      });
-      return this.registrarSalud(interpretar(respuesta.status, await respuesta.text()));
-    } catch (error) {
-      this.circuito.registrarFallo();
-      return respuestaSinSunat('ERROR_TECNICO', esTiempoAgotado(error) ? CODIGOS_ADAPTADOR_SUNAT.tiempoAgotado : CODIGOS_ADAPTADOR_SUNAT.red);
-    }
+    return this.registrarSalud(await this.llamarSoap(url, SOAP_ACTION_SEND_BILL, sobre, interpretar));
   }
 
   /** Solo las fallas técnicas cuentan para el circuito: un rechazo es una respuesta sana de SUNAT. */

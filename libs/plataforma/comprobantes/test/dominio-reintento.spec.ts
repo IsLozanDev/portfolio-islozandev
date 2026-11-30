@@ -42,7 +42,7 @@ describe('Calendario de reintentos (spec 56, TR-RF-060)', () => {
   });
 
   it('solo los resultados no finales entran al calendario', () => {
-    expect(['ERROR_TECNICO', 'CREDENCIAL_INVALIDA', 'NO_ENVIADO', 'ACEPTADO', 'RECHAZADO', 'EN_PROCESO'].filter(esResultadoReintentable)).toEqual([
+    expect(['ERROR_TECNICO', 'CREDENCIAL_INVALIDA', 'NO_ENVIADO', 'YA_REGISTRADO', 'ACEPTADO', 'RECHAZADO', 'EN_PROCESO', 'CONSULTA_CDR'].filter(esResultadoReintentable)).toEqual([
       ...RESULTADOS_REINTENTABLES,
     ]);
   });

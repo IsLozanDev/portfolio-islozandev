@@ -30,6 +30,7 @@ const SUNAT_BETA: ProveedorFe = {
   dominiosPermitidos: ['e-beta.sunat.gob.pe'],
   urlBeta: URL_BETA,
   urlProduccion: 'https://e-factura.sunat.gob.pe/ol-ti-itcpfegem/billService',
+  urlConsultaProduccion: null,
 };
 
 const fechaDeHoyEnLima = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date());

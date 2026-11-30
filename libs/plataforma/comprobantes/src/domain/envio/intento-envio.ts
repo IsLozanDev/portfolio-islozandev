@@ -1,7 +1,20 @@
 import { recortar } from '../recortar.js';
 
-/** Los mismos que el CHECK de fe.envio.resultado. `NO_ENVIADO`: la configuración impidió llamar al proveedor. */
-export const RESULTADOS_ENVIO = ['ACEPTADO', 'ACEPTADO_CON_OBSERVACIONES', 'RECHAZADO', 'ERROR_TECNICO', 'CREDENCIAL_INVALIDA', 'NO_ENVIADO'] as const;
+/**
+ * Los mismos que el CHECK de fe.envio.resultado. `NO_ENVIADO`: la configuración impidió llamar al proveedor.
+ * `YA_REGISTRADO`: el proveedor ya tenía el comprobante (1033). `CONSULTA_CDR`: una consulta del CDR que no cerró
+ * nada; el código lleva lo que respondió (spec 56b).
+ */
+export const RESULTADOS_ENVIO = [
+  'ACEPTADO',
+  'ACEPTADO_CON_OBSERVACIONES',
+  'RECHAZADO',
+  'ERROR_TECNICO',
+  'CREDENCIAL_INVALIDA',
+  'NO_ENVIADO',
+  'YA_REGISTRADO',
+  'CONSULTA_CDR',
+] as const;
 export type ResultadoEnvio = (typeof RESULTADOS_ENVIO)[number];
 
 /** Los largos de las columnas de fe.envio. */
