@@ -7,7 +7,8 @@ DO $$ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM cat.catalogo c JOIN cat.catalogo_item i ON i.catalogo_id = c.id
      WHERE c.codigo = 'PROVEEDOR_FE' AND i.codigo = 'SUNAT' AND i.tenant_id IS NULL AND i.activo
-       AND i.atributos = '{"requiere_certificado": true, "soporta_resumen": true, "serie_prueba": "BP01",
+       -- 02h_fe_consulta_cdr suma url_consulta_produccion; su prueba la revisa.
+       AND (i.atributos - 'url_consulta_produccion') = '{"requiere_certificado": true, "soporta_resumen": true, "serie_prueba": "BP01",
                            "url_beta": "https://e-beta.sunat.gob.pe/ol-ti-itcpfegem-beta/billService",
                            "url_produccion": "https://e-factura.sunat.gob.pe/ol-ti-itcpfegem/billService",
                            "dominios_permitidos": ["e-beta.sunat.gob.pe", "e-factura.sunat.gob.pe"]}'::jsonb

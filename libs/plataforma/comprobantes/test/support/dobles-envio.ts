@@ -1,7 +1,7 @@
 import { ConflictError } from '@vitrina/plataforma/kernel';
 import type { DependenciasEnvio } from '../../src/application/enviar-comprobante.js';
 import type { ArchivosCpe } from '../../src/application/ports/archivos-cpe.js';
-import type { CredencialesPse, PseOsePort } from '../../src/application/ports/pse-ose.port.js';
+import type { ConsultaCdr, CredencialesPse, PseOsePort } from '../../src/application/ports/pse-ose.port.js';
 import type { RepositorioEnvios } from '../../src/application/ports/repositorio-envios.js';
 import type { ReintentoDebido, RepositorioReintentos } from '../../src/application/ports/repositorio-reintentos.js';
 import { inicioAlerta, PLAZO_ENVIO_DIAS_POR_DEFECTO } from '../../src/domain/reintento/plazo-envio.js';
@@ -135,14 +135,22 @@ export class ArchivosCpeMemoria implements ArchivosCpe {
   }
 }
 
-/** El simulador real, registrando cada documento que recibe. */
+/** El simulador real, registrando cada documento que recibe y cada consulta del CDR (spec 56b). */
 export class PseEspia implements PseOsePort {
   readonly documentos: DocumentoElectronico[] = [];
+  readonly consultas: ConsultaCdr[] = [];
+  /** Si se fija, la consulta responde esto en vez del simulador. */
+  respuestaConsulta: RespuestaPse | null = null;
   private readonly simulador = new PseSimulador();
 
   enviarComprobante(credenciales: CredencialesPse, documento: DocumentoElectronico): Promise<RespuestaPse> {
     this.documentos.push(documento);
     return this.simulador.enviarComprobante(credenciales, documento);
+  }
+
+  consultarCdr(credenciales: CredencialesPse, consulta: ConsultaCdr): Promise<RespuestaPse> {
+    this.consultas.push(consulta);
+    return this.respuestaConsulta ? Promise.resolve(this.respuestaConsulta) : this.simulador.consultarCdr(credenciales, consulta);
   }
 }
 

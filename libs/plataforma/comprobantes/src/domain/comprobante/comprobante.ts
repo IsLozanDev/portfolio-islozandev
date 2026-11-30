@@ -1,5 +1,5 @@
 import type { DomainEvent } from '@vitrina/plataforma/kernel';
-import { DatosComprobanteInvalidosError, TransicionComprobanteInvalidaError } from '../errores.js';
+import { CdrNoCorrespondeError, DatosComprobanteInvalidosError, TransicionComprobanteInvalidaError } from '../errores.js';
 import { comprobanteAceptado, comprobanteEmitido, comprobanteRechazado, notaEmitida, type ComprobanteEmitidoEvento } from '../eventos-fe.js';
 import type { NotaPreparada } from '../nota/preparar-nota.js';
 import type { ReferenciaNota } from '../nota/referencia-nota.js';
@@ -13,6 +13,7 @@ import type { ArchivosRespuesta, RespuestaComprobante, RespuestaFinal } from './
 import {
   CODIGO_SUNAT_POR_TIPO,
   ESTADO_INICIAL_COMPROBANTE,
+  esEstadoFinal,
   exigirSerieDelTipo,
   formatearNumero,
   type EstadoComprobante,
@@ -233,6 +234,18 @@ export class Comprobante {
     this.props.version += 1;
     this.props.modificadoEn = ahora;
     this.eventos.push(this.eventoRespuesta(registrada));
+  }
+
+  /**
+   * Spec 56b: el CDR que faltó porque ARC falló tras la respuesta. Solo en estado final y sin CDR; la única
+   * excepción a TR-RN-022 (el trigger de 02h la permite). Sube la versión y no levanta eventos: nada tributario cambia.
+   */
+  adjuntarCdrRecuperado(cdrArchivoId: string, ahora: Date): void {
+    const { estado, respuesta } = this.props;
+    if (!esEstadoFinal(estado) || !respuesta || respuesta.cdrArchivoId !== null) throw new CdrNoCorrespondeError(estado);
+    this.props.respuesta = { ...respuesta, cdrArchivoId };
+    this.props.version += 1;
+    this.props.modificadoEn = ahora;
   }
 
   /** ¿La solicitud repetida trae el mismo contenido que la original? */

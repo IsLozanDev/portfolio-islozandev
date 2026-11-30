@@ -59,6 +59,10 @@ class PseGrabado implements PseOsePort {
     this.envios.push({ credenciales, documento });
     return Promise.resolve(this.respuesta);
   }
+
+  consultarCdr(): Promise<RespuestaPse> {
+    return Promise.resolve({ resultado: 'CONSULTA_NO_DISPONIBLE', codigo: null, descripcion: null, observaciones: [] });
+  }
 }
 
 const comando = (cambios: Partial<ConfigurarEmisorComando> = {}): ConfigurarEmisorComando => ({

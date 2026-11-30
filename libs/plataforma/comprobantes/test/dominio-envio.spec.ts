@@ -145,7 +145,7 @@ describe('Comprobante.registrarRespuesta (TR-RF-059)', () => {
 
 describe('Intento de envío', () => {
   it('los resultados son los del CHECK de fe.envio', () => {
-    expect([...RESULTADOS_ENVIO]).toEqual(['ACEPTADO', 'ACEPTADO_CON_OBSERVACIONES', 'RECHAZADO', 'ERROR_TECNICO', 'CREDENCIAL_INVALIDA', 'NO_ENVIADO']);
+    expect([...RESULTADOS_ENVIO]).toEqual(['ACEPTADO', 'ACEPTADO_CON_OBSERVACIONES', 'RECHAZADO', 'ERROR_TECNICO', 'CREDENCIAL_INVALIDA', 'NO_ENVIADO', 'YA_REGISTRADO', 'CONSULTA_CDR']);
   });
 
   it('recorta código y descripción del proveedor al largo de sus columnas', () => {

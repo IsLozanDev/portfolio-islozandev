@@ -18,6 +18,8 @@ import { CORRELATIVO_PORT, SERIES_ACTIVAS_PORT, type CorrelativoPort, type Serie
 import { ConsultarEmpresa, ConsultarSucursal, ListarEmpresas, ListarSucursales, PADRON_RUC, type PadronRucPort } from '@vitrina/plataforma/org';
 import { PARAMETRO_PORT, type ParametroPort } from '@vitrina/plataforma/parametros';
 import { BOVEDA_SECRETOS, type BovedaSecretos } from '@vitrina/plataforma/secretos';
+import { crearClienteRedis } from '@vitrina/plataforma/seguridad';
+import type { Redis } from 'ioredis';
 import { AvisarCertificadosPorVencer } from './application/avisar-certificados-por-vencer.js';
 import { CargarCertificado } from './application/cargar-certificado.js';
 import { ConfigurarEmisor } from './application/configurar-emisor.js';
@@ -35,7 +37,9 @@ import { EntregarComprobante } from './application/entregar-comprobante.js';
 import { EnviarComprobante } from './application/enviar-comprobante.js';
 import { HabilitarProduccion } from './application/habilitar-produccion.js';
 import { ListarEmisores } from './application/listar-emisores.js';
+import type { CircuitoEnvio } from './application/ports/circuito-envio.js';
 import type { PseOsePort } from './application/ports/pse-ose.port.js';
+import { RecuperarCdrFaltante } from './application/recuperar-cdr-faltante.js';
 import { ObtenerRepresentacion } from './application/representacion/obtener-representacion.js';
 import { SolicitarPruebaEmisor } from './application/solicitar-prueba-emisor.js';
 import { PROVEEDORES_CON_ADAPTADOR } from './domain/proveedores-fe.js';
@@ -57,7 +61,11 @@ import { BarrerReintentosEnvio } from './application/barrer-reintentos-envio.js'
 import { ReintentosEntreTenantsSql } from './infrastructure/typeorm/reintentos-entre-tenants.sql.js';
 import { RepositorioReintentosTypeOrm } from './infrastructure/typeorm/reintentos.repositorio.js';
 import { UmbralBoletaParametros } from './infrastructure/parametros/umbral-boleta.parametros.js';
+import { EstadosCircuito, registrarMetricasCircuito } from './infrastructure/metricas-circuito.js';
 import { CircuitBreaker } from './infrastructure/pse/circuit-breaker.js';
+import { PseConCircuito } from './infrastructure/pse/pse-con-circuito.js';
+import { CircuitoEnvioRedis } from './infrastructure/redis/circuito-envio.redis.js';
+import { ComprobantesSinCdrSql } from './infrastructure/typeorm/comprobantes-sin-cdr.sql.js';
 import { PseNubefact } from './infrastructure/pse/nubefact/pse.nubefact.js';
 import { ResolutorPseMapa } from './infrastructure/pse/resolutor-pse.js';
 import { PseSimulador } from './infrastructure/pse/simulador/pse.simulador.js';
@@ -80,6 +88,10 @@ import { PruebasFeConsumidor } from './interface/pruebas-fe.consumidor.js';
 const DEPENDENCIAS_EMISOR = Symbol('DependenciasEmisor');
 const COLA_PRUEBAS_ABIERTA = Symbol('ColaPruebasFeAbierta');
 const COLA_ENVIOS_ABIERTA = Symbol('ColaEnviosFeAbierta');
+const CLIENTE_REDIS_CIRCUITO = Symbol('ClienteRedisCircuitoFe');
+const CIRCUITO_ENVIO = Symbol('CircuitoEnvioFe');
+const ADAPTADORES_ENVIO = Symbol('AdaptadoresEnvioFe');
+const EVENTO_ERROR_REDIS_CIRCUITO = 'fe.circuito.redis_error';
 const CONTEXTO_LOG = 'Comprobantes';
 
 export interface ComprobantesOpciones {
@@ -110,7 +122,7 @@ export interface ComprobantesPruebasOpciones {
 }
 
 export interface ComprobantesEnviosOpciones {
-  /** Cola `fe-envios`. */
+  /** Cola `fe-envios` y circuito de envío compartido (spec 56b). */
   redisUrl: string;
   entorno: EntornoFe;
   /** Para leer el calendario de reintentos de todos los tenants (spec 56), fuera de toda transacción. */
@@ -213,13 +225,32 @@ function proveedorObtenerRepresentacion(avisar: Registrar, archivoPort: symbol |
   };
 }
 
-/** El simulador solo existe donde el ambiente lo permite: en los demás, un emisor SIMULADO no tiene adaptador. */
-function adaptadoresPse(reglas: ReglasEntornoFe, reloj: Clock, proveedores: ProveedoresFeCatalogo, informar: Registrar): Record<string, PseOsePort> {
+/**
+ * El simulador solo existe donde el ambiente lo permite: en los demás, un emisor SIMULADO no tiene adaptador. Con
+ * `circuito` (el envío de comprobantes, spec 56b), SUNAT va detrás del circuito compartido en Redis.
+ */
+function adaptadoresPse(
+  reglas: ReglasEntornoFe,
+  reloj: Clock,
+  proveedores: ProveedoresFeCatalogo,
+  informar: Registrar,
+  circuito: CircuitoEnvio | null = null,
+): Record<string, PseOsePort> {
+  const sunat = new PseSunat(proveedores, new CircuitBreaker(reloj), informar);
   const reales = {
     [PROVEEDORES_CON_ADAPTADOR.nubefact]: new PseNubefact(new CircuitBreaker(reloj)),
-    [PROVEEDORES_CON_ADAPTADOR.sunat]: new PseSunat(proveedores, new CircuitBreaker(reloj), informar),
+    [PROVEEDORES_CON_ADAPTADOR.sunat]: circuito ? new PseConCircuito(PROVEEDORES_CON_ADAPTADOR.sunat, sunat, circuito) : sunat,
   };
   return reglas.simuladoPermitido ? { ...reales, [PROVEEDORES_CON_ADAPTADOR.simulado]: new PseSimulador() } : reales;
+}
+
+/** Spec 56b: cierra el cliente Redis del circuito con la app. */
+class CierreRedisCircuito implements OnModuleDestroy {
+  constructor(private readonly redis: Redis) {}
+
+  onModuleDestroy(): void {
+    this.redis.disconnect();
+  }
 }
 
 /** Cierra una cola de FE con la app (app.close() en pruebas y apagado). */
@@ -485,7 +516,8 @@ export class ComprobantesModule {
    * lo descubre por `@SuscribirEvento`), que encola en `fe-envios`, y `EnviarComprobante`, que procesa esa cola. Mismos
    * adaptadores que la prueba en beta; el XML y el CDR van a TR-ARC por ARCHIVO_SISTEMA_PORT. También el consumidor de
    * `cpe.aceptado` (spec 59), que entrega el comprobante al adquirente por NOTIFICACION_PORT con el PDF A4, que asegura
-   * aquí mismo, y el XML adjuntos.
+   * aquí mismo, y el XML adjuntos. Spec 56b: SUNAT detrás del circuito compartido en Redis y `RecuperarCdrFaltante`
+   * para el barrido del CDR que faltó.
    */
   static registerEnvios({ redisUrl, entorno, dataSource, imports }: ComprobantesEnviosOpciones): DynamicModule {
     const logger = new Logger(CONTEXTO_LOG);
@@ -502,6 +534,75 @@ export class ComprobantesModule {
           useFactory: (): ColaEnviosFeAbierta => abrirColaEnviosFe(redisUrl, (error) => logger.warn({ evento: EVENTO_ERROR_COLA_ENVIOS_FE, error: error.name })),
         },
         { provide: CierreColaFe, useFactory: (abierta: ColaEnviosFeAbierta) => new CierreColaFe(abierta), inject: [COLA_ENVIOS_ABIERTA] },
+        {
+          provide: CLIENTE_REDIS_CIRCUITO,
+          // Solo el nombre del error: el mensaje de Redis puede llevar la URL con su clave.
+          useFactory: (): Redis => crearClienteRedis(redisUrl, (error) => logger.warn({ evento: EVENTO_ERROR_REDIS_CIRCUITO, error: error.name })),
+        },
+        { provide: CierreRedisCircuito, useFactory: (redis: Redis) => new CierreRedisCircuito(redis), inject: [CLIENTE_REDIS_CIRCUITO] },
+        {
+          provide: CIRCUITO_ENVIO,
+          useFactory: (redis: Redis, reloj: Clock): CircuitoEnvio => {
+            const estados = new EstadosCircuito();
+            registrarMetricasCircuito(estados);
+            return new CircuitoEnvioRedis(redis, reloj, estados, informar, avisar);
+          },
+          inject: [CLIENTE_REDIS_CIRCUITO, CLOCK],
+        },
+        {
+          provide: ADAPTADORES_ENVIO,
+          useFactory: (reloj: Clock, catalogo: CatalogoPort, circuito: CircuitoEnvio) =>
+            new ResolutorPseMapa(adaptadoresPse(reglas, reloj, new ProveedoresFeCatalogo(catalogo), informar, circuito)),
+          inject: [CLOCK, CATALOGO_PORT, CIRCUITO_ENVIO],
+        },
+        {
+          provide: RecuperarCdrFaltante,
+          useFactory: (
+            unidadDeTrabajo: TypeOrmUnitOfWork,
+            contexto: TenantContext,
+            reloj: Clock,
+            ids: IdGenerator,
+            boveda: BovedaSecretos,
+            catalogo: CatalogoPort,
+            consultarEmpresa: ConsultarEmpresa,
+            consultarSucursal: ConsultarSucursal,
+            archivos: ArchivoSistemaPort,
+            listarEmpresas: ListarEmpresas,
+            resolutor: ResolutorPseMapa,
+          ) =>
+            new RecuperarCdrFaltante({
+              unidadDeTrabajo,
+              contexto,
+              reloj,
+              ids,
+              comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto),
+              envios: new RepositorioEnviosTypeOrm(unidadDeTrabajo, contexto),
+              emisores: new RepositorioEmisoresTypeOrm(unidadDeTrabajo, contexto),
+              empresas: new EmpresaEmisoraOrg(consultarEmpresa, listarEmpresas),
+              sucursales: new SucursalesEmisorasOrg(consultarSucursal),
+              catalogos: new CatalogosSunatCatalogo(catalogo),
+              proveedores: new ProveedoresFeCatalogo(catalogo),
+              boveda,
+              resolutor,
+              archivos: new ArchivosCpeArc(archivos, avisar),
+              sinCdr: new ComprobantesSinCdrSql(dataSource),
+              informar,
+              avisar,
+            }),
+          inject: [
+            TypeOrmUnitOfWork,
+            TENANT_CONTEXT,
+            CLOCK,
+            ID_GENERATOR,
+            BOVEDA_SECRETOS,
+            CATALOGO_PORT,
+            ConsultarEmpresa,
+            ConsultarSucursal,
+            ARCHIVO_SISTEMA_PORT,
+            ListarEmpresas,
+            ADAPTADORES_ENVIO,
+          ],
+        },
         {
           provide: EnviosFeConsumidor,
           useFactory: (abierta: ColaEnviosFeAbierta) => new EnviosFeConsumidor(new EncolarEnvioComprobante(abierta.cola)),
@@ -552,6 +653,7 @@ export class ComprobantesModule {
             archivos: ArchivoSistemaPort,
             listarEmpresas: ListarEmpresas,
             parametros: ParametroPort,
+            resolutor: ResolutorPseMapa,
             reportador: ReportadorErrores = REPORTADOR_SIN_ENVIO,
           ) => {
             const proveedores = new ProveedoresFeCatalogo(catalogo);
@@ -569,7 +671,7 @@ export class ComprobantesModule {
               catalogos: new CatalogosSunatCatalogo(catalogo),
               proveedores,
               boveda,
-              resolutor: new ResolutorPseMapa(adaptadoresPse(reglas, reloj, proveedores, informar)),
+              resolutor,
               archivos: new ArchivosCpeArc(archivos, avisar),
               reintentos: repositorioReintentos(unidadDeTrabajo, contexto, dataSource),
               plazo: new PlazoEnvioParametros(parametros),
@@ -591,11 +693,12 @@ export class ComprobantesModule {
             ARCHIVO_SISTEMA_PORT,
             ListarEmpresas,
             PARAMETRO_PORT,
+            ADAPTADORES_ENVIO,
             { token: REPORTADOR_ERRORES, optional: true },
           ],
         },
       ],
-      exports: [EnviarComprobante, BarrerReintentosEnvio],
+      exports: [EnviarComprobante, BarrerReintentosEnvio, RecuperarCdrFaltante],
     };
   }
 }

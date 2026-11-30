@@ -1,5 +1,8 @@
-/** Los mismos que el CHECK de fe.reintento_envio.ultimo_resultado: los resultados de envío que no son finales. */
-export const RESULTADOS_REINTENTABLES = ['ERROR_TECNICO', 'CREDENCIAL_INVALIDA', 'NO_ENVIADO'] as const;
+/**
+ * Los mismos que el CHECK de fe.reintento_envio.ultimo_resultado: los resultados de envío que no son finales.
+ * `YA_REGISTRADO` (spec 56b): la consulta del CDR no respondió; el reintento vuelve a enviar y a consultar.
+ */
+export const RESULTADOS_REINTENTABLES = ['ERROR_TECNICO', 'CREDENCIAL_INVALIDA', 'NO_ENVIADO', 'YA_REGISTRADO'] as const;
 export type ResultadoReintentable = (typeof RESULTADOS_REINTENTABLES)[number];
 
 /** El calendario del SRS (TR-RF-060): a los 1, 5, 15 y 60 min del último intento, y después cada hora. */
@@ -14,7 +17,7 @@ export function esResultadoReintentable(resultado: string): resultado is Resulta
 /**
  * Espera antes del siguiente intento. `intentosEnCalendario` cuenta los fallos ya registrados en el calendario (1 al
  * entrar). Credencial inválida y no enviado esperan siempre una hora: piden que el administrador corrija la
- * configuración.
+ * configuración. Ya registrado también: el comprobante llegó y la consulta (solo en producción) no tiene apuro.
  */
 export function esperaMinutos(resultado: ResultadoReintentable, intentosEnCalendario: number): number {
   if (resultado !== 'ERROR_TECNICO') return ESPERA_HORARIA_MIN;

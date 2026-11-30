@@ -13,4 +13,6 @@ export interface RepositorioComprobantes {
   guardar(comprobante: Comprobante): Promise<void>;
   /** La respuesta de SUNAT (spec 52), solo si la fila sigue en `versionEsperada`; si no, ConflictError. */
   actualizarRespuesta(comprobante: Comprobante, versionEsperada: number): Promise<void>;
+  /** El CDR recuperado (spec 56b): solo `cdr_archivo_id`, la versión y la modificación. ConflictError como arriba. */
+  actualizarCdr(comprobante: Comprobante, versionEsperada: number): Promise<void>;
 }
