@@ -104,4 +104,49 @@ describe('Esquemas de los eventos de FE', () => {
       expect(valida(EVENTOS_FE.envioPorVencer, { ...carga, adquirente_correo: 'cliente@ejemplo.pe' })).toThrow();
     });
   });
+
+  describe('resumen diario y baja (spec 55)', () => {
+    const COMPROBANTE = '0193f3a0-0000-7000-8000-0000000000c1';
+    const SOLICITUD = '0193f3a0-0000-7000-8000-0000000000d1';
+    const anulado = { comprobante_id: COMPROBANTE, tipo: '01', serie: 'F001', numero: 102, total: '118.00', moneda: 'PEN', estado: 'ANULADO', origen_producto: null, origen_id: null };
+    const resumen = {
+      resumen_id: '0193f3a0-0000-7000-8000-0000000000e1',
+      emisor_id: EMISOR,
+      empresa_id: EMPRESA,
+      identificador: 'RC-20261209-1',
+      fecha_emision: '2026-12-09',
+      comprobantes: 320,
+      codigo_respuesta: '0',
+      descripcion_respuesta: null,
+      cdr_archivo_id: null,
+    };
+    const bajaRechazada = {
+      solicitud_id: SOLICITUD,
+      comprobante_id: COMPROBANTE,
+      tipo: '01',
+      serie: 'F001',
+      numero: 102,
+      via: 'BAJA',
+      identificador: 'RA-20261209-1',
+      codigo_respuesta: '2105',
+      descripcion_respuesta: 'Rechazo',
+    };
+
+    it('aceptan su carga', () => {
+      expect(valida(EVENTOS_FE.comprobanteAnulado, anulado)).not.toThrow();
+      expect(valida(EVENTOS_FE.resumenAceptado, resumen)).not.toThrow();
+      expect(valida(EVENTOS_FE.resumenRechazado, { ...resumen, codigo_respuesta: '2072', descripcion_respuesta: 'Versión' })).not.toThrow();
+      expect(valida(EVENTOS_FE.bajaRechazada, bajaRechazada)).not.toThrow();
+      expect(valida(EVENTOS_FE.bajaRechazada, { ...bajaRechazada, via: 'RESUMEN', identificador: 'RC-20261209-2' })).not.toThrow();
+      expect(valida(EVENTOS_FE.bajaSolicitada, { solicitud_id: SOLICITUD, comprobante_id: COMPROBANTE, via: 'RESUMEN', comunicacion_baja_id: null })).not.toThrow();
+    });
+
+    it('rechazan otro estado, más de 500 comprobantes y los datos del adquirente', () => {
+      expect(valida(EVENTOS_FE.comprobanteAnulado, { ...anulado, estado: 'ACEPTADO' })).toThrow();
+      expect(valida(EVENTOS_FE.resumenAceptado, { ...resumen, comprobantes: 501 })).toThrow();
+      expect(valida(EVENTOS_FE.resumenAceptado, { ...resumen, identificador: 'RA-20261209-1' })).toThrow();
+      expect(valida(EVENTOS_FE.bajaRechazada, { ...bajaRechazada, adquirente_numero: '20512345678' })).toThrow();
+      expect(valida(EVENTOS_FE.bajaSolicitada, { solicitud_id: SOLICITUD, comprobante_id: COMPROBANTE, via: 'OTRA', comunicacion_baja_id: null })).toThrow();
+    });
+  });
 });

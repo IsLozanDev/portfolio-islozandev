@@ -1,14 +1,18 @@
 import { SuscribirEvento, type EventoEntregado } from '@vitrina/plataforma/eventos';
+import type { AvisarBajaRechazada } from '../application/avisos/avisar-baja-rechazada.js';
 import type { AvisarEnvioPorVencer } from '../application/avisos/avisar-envio-por-vencer.js';
 import type { AvisarIntegridadRota } from '../application/avisos/avisar-integridad-rota.js';
+import type { AvisarResumenRechazado } from '../application/avisos/avisar-resumen-rechazado.js';
 import type { AvisarSoporteSolicitado } from '../application/avisos/avisar-soporte-solicitado.js';
 import type { AvisarSuscripcionPorVencer } from '../application/avisos/avisar-suscripcion-por-vencer.js';
 import type { AvisarTenantSuspendido } from '../application/avisos/avisar-tenant-suspendido.js';
 import type { EventoDeAviso } from '../application/avisos/envio-avisos.js';
 import {
   EVENTOS_AVISADOS,
+  type CargaBajaRechazada,
   type CargaEnvioPorVencer,
   type CargaIntegridadRota,
+  type CargaResumenRechazado,
   type CargaSoporteSolicitado,
   type CargaSuscripcionPorVencer,
   type CargaTenantSuspendido,
@@ -22,13 +26,18 @@ export interface CasosDeUsoAvisos {
   soporteSolicitado: AvisarSoporteSolicitado;
   integridadRota: AvisarIntegridadRota;
   envioPorVencer: AvisarEnvioPorVencer;
+  resumenRechazado: AvisarResumenRechazado;
+  bajaRechazada: AvisarBajaRechazada;
 }
 
 function eventoDeAviso<Carga>(evento: EventoEntregado): EventoDeAviso<Carga> {
   return { eventId: evento.eventId, tenantId: evento.tenantId, payload: evento.payload as Carga };
 }
 
-/** Correos de los eventos de plataforma (spec 44) y del envío a SUNAT por vencer (spec 56). Idempotente por `event_id`; EventosModule.registrarWorker lo descubre. */
+/**
+ * Correos de los eventos de plataforma (spec 44), del envío a SUNAT por vencer (spec 56) y del resumen o la baja
+ * rechazados (spec 55). Idempotente por `event_id`; EventosModule.registrarWorker lo descubre.
+ */
 export class AvisosPlataformaConsumidor {
   constructor(private readonly avisos: CasosDeUsoAvisos) {}
 
@@ -55,5 +64,15 @@ export class AvisosPlataformaConsumidor {
   @SuscribirEvento(EVENTOS_AVISADOS.cpeEnvioPorVencer, { consumidor: CONSUMIDOR_AVISOS })
   envioPorVencer(evento: EventoEntregado): Promise<void> {
     return this.avisos.envioPorVencer.ejecutar(eventoDeAviso<CargaEnvioPorVencer>(evento));
+  }
+
+  @SuscribirEvento(EVENTOS_AVISADOS.feResumenRechazado, { consumidor: CONSUMIDOR_AVISOS })
+  resumenRechazado(evento: EventoEntregado): Promise<void> {
+    return this.avisos.resumenRechazado.ejecutar(eventoDeAviso<CargaResumenRechazado>(evento));
+  }
+
+  @SuscribirEvento(EVENTOS_AVISADOS.feBajaRechazada, { consumidor: CONSUMIDOR_AVISOS })
+  bajaRechazada(evento: EventoEntregado): Promise<void> {
+    return this.avisos.bajaRechazada.ejecutar(eventoDeAviso<CargaBajaRechazada>(evento));
   }
 }

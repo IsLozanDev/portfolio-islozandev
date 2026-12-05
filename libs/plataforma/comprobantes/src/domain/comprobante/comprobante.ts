@@ -1,6 +1,19 @@
 import type { DomainEvent } from '@vitrina/plataforma/kernel';
-import { CdrNoCorrespondeError, DatosComprobanteInvalidosError, TransicionComprobanteInvalidaError } from '../errores.js';
-import { comprobanteAceptado, comprobanteEmitido, comprobanteRechazado, notaEmitida, type ComprobanteEmitidoEvento } from '../eventos-fe.js';
+import {
+  AnulacionInvalidaError,
+  CdrNoCorrespondeError,
+  DatosComprobanteInvalidosError,
+  FirmaResumenNoCorrespondeError,
+  TransicionComprobanteInvalidaError,
+} from '../errores.js';
+import {
+  comprobanteAceptado,
+  comprobanteAnulado,
+  comprobanteEmitido,
+  comprobanteRechazado,
+  notaEmitida,
+  type ComprobanteEmitidoEvento,
+} from '../eventos-fe.js';
 import type { NotaPreparada } from '../nota/preparar-nota.js';
 import type { ReferenciaNota } from '../nota/referencia-nota.js';
 import type { RegimenIgv } from '../regimen-igv.js';
@@ -26,6 +39,16 @@ import {
 import { calcularTotales, verificarTotalEsperado, type Totales } from './totales.js';
 
 export const VERSION_INICIAL_COMPROBANTE = 1;
+
+/** Spec 55: los estados desde los que un comprobante se da de baja y pasa a ANULADO. */
+export const ESTADOS_ANULABLES: readonly EstadoComprobante[] = ['ACEPTADO', 'ACEPTADO_CON_OBSERVACIONES'];
+const ESTADO_ANULADO: EstadoComprobante = 'ANULADO';
+
+/** Spec 55: el XML firmado de un comprobante del resumen, anotado al enviar el resumen y antes de su respuesta. */
+export interface FirmaResumen {
+  hash: string;
+  xmlArchivoId: string | null;
+}
 
 export interface Origen {
   producto: string;
@@ -93,6 +116,8 @@ export interface ComprobanteProps {
   respuesta: RespuestaComprobante | null;
   /** Solo en una nota (spec 54): el comprobante que modifica, el tipo de nota y el motivo. */
   referencia: ReferenciaNota | null;
+  /** Spec 55: solo en un comprobante de modo RESUMEN que espera la respuesta del resumen. */
+  firmaResumen?: FirmaResumen | null;
 }
 
 /** Validado y calculado, sin número: el número se pide al final de la transacción (TR-CA-095). */
@@ -246,6 +271,30 @@ export class Comprobante {
     this.props.respuesta = { ...respuesta, cdrArchivoId };
     this.props.version += 1;
     this.props.modificadoEn = ahora;
+  }
+
+  /**
+   * Spec 55: el resumen firmó el XML del comprobante y lo guardó en ARC. Solo en modo RESUMEN y PENDIENTE_ENVIO (el
+   * trigger deja cambiar hash y xml_archivo_id antes del estado final); una sola vez.
+   */
+  anotarFirmaResumen(firma: FirmaResumen, ahora: Date): void {
+    const { estado, modoEnvio, firmaResumen } = this.props;
+    if (estado !== ESTADO_INICIAL_COMPROBANTE || modoEnvio !== 'RESUMEN' || firmaResumen) throw new FirmaResumenNoCorrespondeError(estado);
+    this.props.firmaResumen = { ...firma };
+    this.props.version += 1;
+    this.props.modificadoEn = ahora;
+  }
+
+  /**
+   * Spec 55 (TR-RF-058): SUNAT aceptó la baja. Solo desde un estado aceptado; cambia solo el estado, la versión y la
+   * modificación (el trigger de 02j no deja más) y levanta `cpe.anulado`.
+   */
+  anular(ahora: Date): void {
+    if (!ESTADOS_ANULABLES.includes(this.props.estado)) throw new AnulacionInvalidaError(this.props.estado);
+    this.props.estado = ESTADO_ANULADO;
+    this.props.version += 1;
+    this.props.modificadoEn = ahora;
+    this.eventos.push(comprobanteAnulado(this.props.version, this.cargaComun(), ahora));
   }
 
   /** ¿La solicitud repetida trae el mismo contenido que la original? */

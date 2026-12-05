@@ -115,7 +115,7 @@ Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden
 | 17d | org-identidad-empresa | Sin historia en el plan: `logo_archivo_id`, `telefono`, `correo` y `sitio_web` en `org.empresa`, con `ValidadorLogoPort` en ORG (adaptador sobre ARC en `apps/api`, porque ORG solo depende de kernel); logo en el alta y en la edición de `empresa-formulario` con `vit-archivo-carga`. Correo solo en la empresa. Categoría ARC `LOGO`; logo también en la lista de empresas y en el detalle de tenant de la consola. Además, ubigeo autocompletado («DEPARTAMENTO / PROVINCIA / DISTRITO») y teléfono con máscara guardado en E.164 en empresa y sucursal. Los lee el 53 para la cabecera del PDF. Pasa el tope de 10 h por decisión del usuario | 11-12 | 17a, 17b, 17c, 19a, 33, 36, 38 | — | Implementado |
 | 53 | fe-representacion-impresa | R2-06: TR-RF-061. Logo y contacto desde la empresa (17d), no desde `fe.emisor` | 6-7 | 51, 33, 17d | `tr-fe/fe-representacion-impresa.md` | Implementado |
 | 54 | fe-notas-credito-debito | R2-07: TR-RF-055, 056 | 7-8 | 52 | `tr-fe/fe-notas-resumen-baja.md` | Implementado |
-| 55 | fe-resumen-diario-baja | R2-07: TR-RF-057, 058 | 8-9 (real 13-15, un solo spec por decisión del usuario) | 54 | `tr-fe/fe-notas-resumen-baja.md` | Pendiente (spec en Draft) |
+| 55 | fe-resumen-diario-baja | R2-07: TR-RF-057, 058 | 8-9 (real 13-15, un solo spec por decisión del usuario) | 54 | `tr-fe/fe-notas-resumen-baja.md` | Implementado |
 | 56 | fe-reintentos-contingencia | R2-08: TR-RF-060 (calendario, plazo y alerta) | 6-7 | 52, 44 | `tr-fe/fe-contingencia-monitor.md` | Implementado |
 | 56b | fe-circuito-consulta-cdr | R2-08: TR-RF-060 (circuito en Redis y `getStatusCdr`) | 5-6 | 56, 51c | `tr-fe/fe-contingencia-monitor.md` | Implementado |
 | 57 | fe-monitor-api | R2-08: TR-RF-063 (back) | 4-5 | 52, 55, 33 | `tr-fe/fe-contingencia-monitor.md` | Pendiente |
@@ -141,7 +141,7 @@ Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden
 | 77 | pag-link-pago | R3-03: TR-RF-068 | 4 | 74, 42 | `tr-pag/pag-link-reembolso.md` | Pendiente |
 | 78 | pag-reembolso | R3-03: TR-RF-070 | 5 | 74 | `tr-pag/pag-link-reembolso.md` | Pendiente |
 | 79 | pag-pagos-admin-ui | UI de 068 y 070 | 6 | 76, 77, 78 | `tr-pag/pag-link-reembolso.md` | Pendiente |
-| 80 | rep-definiciones-motor | R3-04: TR-RF-096, 097 (síncrono) | 7 | 07, 20a | `tr-rep/rep-definiciones-ejecucion-exportacion.md` | Pendiente (spec en Draft) |
+| 80 | rep-definiciones-motor | R3-04: TR-RF-096, 097 (síncrono) | 7 | 07, 20a | `tr-rep/rep-definiciones-ejecucion-exportacion.md` | Implementado |
 | 81 | rep-exportacion-asincrona | R3-04: TR-RF-097 (segundo plano) | 8 | 80, 11, 33, 42 | `tr-rep/rep-definiciones-ejecucion-exportacion.md` | Pendiente |
 | 82 | rep-ui-admin | UI de reportes en admin-cliente | 6 | 80, 81, 15b-d, 17c | `tr-rep/rep-definiciones-ejecucion-exportacion.md` | Pendiente |
 | 83 | cms-sitio-dominio-marca | R3-05: TR-RF-119 | 8 | 07, 11, 15, 33 | `tr-cms/cms-sitio-dominio-seo.md` | Pendiente |

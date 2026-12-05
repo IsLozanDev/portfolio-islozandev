@@ -37,7 +37,7 @@ export interface NombresLinea {
   cantidad: string;
 }
 
-function porcentajeIgv(tasaIgv: string): string {
+export function porcentajeIgv(tasaIgv: string): string {
   return Decimal.desdeTexto(tasaIgv, ESCALA_TASA, 'tasaIgv').multiplicar(CIEN_POR_CIENTO, ESCALA_MONTO).aTexto();
 }
 

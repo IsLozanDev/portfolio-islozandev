@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ar:ApplicationResponse xmlns:ar="urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:UBLVersionID>2.0</cbc:UBLVersionID>
+  <cbc:CustomizationID>1.0</cbc:CustomizationID>
+  <cbc:ID>1764003612345</cbc:ID>
+  <cbc:IssueDate>2026-11-25</cbc:IssueDate>
+  <cbc:ResponseDate>2026-11-25</cbc:ResponseDate>
+  <cac:DocumentResponse>
+    <cac:Response>
+      <cbc:ReferenceID>RC-20261125-1</cbc:ReferenceID>
+      <cbc:ResponseCode>2072</cbc:ResponseCode>
+      <cbc:Description>CustomizationID - La versión del documento no es la correcta</cbc:Description>
+    </cac:Response>
+  </cac:DocumentResponse>
+</ar:ApplicationResponse>

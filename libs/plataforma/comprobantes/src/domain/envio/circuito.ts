@@ -1,4 +1,4 @@
-import type { ResultadoPse } from '../respuesta-pse.js';
+import type { ResultadoEnvioAsincrono, ResultadoPse } from '../respuesta-pse.js';
 
 /** Circuito de envío por proveedor y ambiente, compartido por todos los workers (spec 56b, TR-RF-060). */
 export const ESTADOS_CIRCUITO = ['CERRADO', 'ABIERTO', 'SEMIABIERTO'] as const;
@@ -30,7 +30,7 @@ export type ResultadoPrueba = 'EXITO' | 'FALLO';
 export const SIN_CONTADORES: ContadoresCircuito = { envios: 0, fallos: 0 };
 
 /** Solo el fallo técnico (red, timeout, 5xx) habla de la salud del proveedor: un rechazo es una respuesta sana. */
-export function cuentaComoFalloTecnico(resultado: ResultadoPse): boolean {
+export function cuentaComoFalloTecnico(resultado: ResultadoPse | ResultadoEnvioAsincrono): boolean {
   return resultado === 'ERROR_TECNICO';
 }
 

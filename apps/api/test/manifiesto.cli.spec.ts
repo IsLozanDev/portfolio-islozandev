@@ -101,4 +101,36 @@ describe('CLI manifiesto:aplicar', () => {
     expect(s.errores).toEqual(['DEFINICION_INVALIDA: Definición de parámetro inválida: parametros[0].editable: debe ser true o false']);
     expect(s.logs).toEqual([]);
   });
+
+  it('spec 80: un reporte con un permiso no declarado sale con 1 antes de aplicar seg y no se conecta a la base', async () => {
+    const manifiesto = {
+      producto_codigo: 'PLAT',
+      nombre: 'Plataforma',
+      version: '1.38.0',
+      modulos: [],
+      opciones: [],
+      permisos: [],
+      roles_predefinidos: [],
+      reportes: [
+        {
+          codigo: 'plat.ventas',
+          nombre: 'Ventas',
+          vista: 'rep_plat.ventas',
+          alcance: 'SUCURSAL',
+          permiso: 'plat.reporte.ventas',
+          datos_personales: false,
+          formatos: ['CSV'],
+          filtros: [],
+          columnas: [{ nombre: 'total', etiqueta: 'Total', tipo: 'MONEDA' }],
+          orden: [{ columna: 'total', direccion: 'ASC' }],
+        },
+      ],
+    };
+    const s = salida();
+    expect(await aplicarManifiestoCli([await archivo('reporte-malo.json', JSON.stringify(manifiesto))], ENV, s)).toBe(1);
+    expect(s.errores).toEqual([
+      'DEFINICION_REPORTE_INVALIDA: Definición de reporte inválida: reportes[0].permiso: plat.reporte.ventas no está declarado en los permisos del manifiesto',
+    ]);
+    expect(s.logs).toEqual([]);
+  });
 });

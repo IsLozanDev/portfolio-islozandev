@@ -77,6 +77,12 @@ const casos = [
   ['comprobantes (comp:fe) no importa de comp:per', `${PLAT}/comprobantes/src/probe.ts`, "import '@vitrina/plataforma/personas';", { regla: BOUNDARIES, mensaje: /comp:fe/ }],
   ['comprobantes (comp:fe) no importa de comp:idn', `${PLAT}/comprobantes/src/probe.ts`, "import '@vitrina/plataforma/identidad';", { regla: BOUNDARIES, mensaje: /comp:fe/ }],
   ['comp:cfg no importa de comp:fe', `${FX}/cfg/src/probe.ts`, "import '@vitrina/plataforma/comprobantes';", { regla: BOUNDARIES, mensaje: /comp:cfg/ }],
+  // Spec 80: TR-REP solo depende de kernel, seg, aud y evt.
+  ['reportes (comp:rep) importa de kernel, seguridad, auditoria, eventos y shared', `${PLAT}/reportes/src/probe.ts`, "import '@vitrina/plataforma/kernel'; import '@vitrina/plataforma/kernel-infra'; import '@vitrina/plataforma/seguridad'; import '@vitrina/plataforma/auditoria'; import '@vitrina/plataforma/eventos'; import '@vitrina/shared/util';", null],
+  ['reportes (comp:rep) no importa de org', `${PLAT}/reportes/src/probe.ts`, "import '@vitrina/plataforma/org';", { regla: BOUNDARIES, mensaje: /comp:rep/ }],
+  ['reportes (comp:rep) no importa de comp:fe', `${PLAT}/reportes/src/probe.ts`, "import '@vitrina/plataforma/comprobantes';", { regla: BOUNDARIES, mensaje: /comp:rep/ }],
+  ['reportes (comp:rep) no importa de comp:cfg', `${PLAT}/reportes/src/probe.ts`, "import '@vitrina/plataforma/parametros';", { regla: BOUNDARIES, mensaje: /comp:rep/ }],
+  ['comp:aud no importa de comp:rep', `${FX}/aud/src/probe.ts`, "import '@vitrina/plataforma/reportes';", { regla: BOUNDARIES, mensaje: /comp:aud/ }],
   ['observabilidad-arranque (comp:obs) no importa de seguridad', `${PLAT}/observabilidad-arranque/src/probe.ts`, "import '@vitrina/plataforma/seguridad';", { regla: BOUNDARIES, mensaje: /comp:obs/ }],
   ['comp:aud importa de comp:evt', `${FX}/aud/src/probe.ts`, "import '@vitrina-fixtures/evt';", null],
   ['componente solo vía index (ruta relativa a otro proyecto)', `${FX}/aud/src/probe.ts`, "import '../../evt/src/index';", { regla: BOUNDARIES, mensaje: /relative or absolute path/ }],

@@ -11,9 +11,18 @@ import {
   type RepositorioDefiniciones,
   type ResumenDefiniciones,
 } from '@vitrina/plataforma/parametros';
+import {
+  DefinicionesReporteRepositorioTypeOrm,
+  ENTIDADES_REP,
+  InspectorVistasSql,
+  RegistrarDefinicionesReporte,
+  type EntradaDefinicionesReporte,
+  type ResumenReportes,
+} from '@vitrina/plataforma/reportes';
 import { AplicarManifiesto, ManifiestoRepositorioTypeOrm, type RepositorioManifiestos } from '@vitrina/plataforma/seguridad';
 
 const SIN_CAMBIOS_PARAMETROS: ResumenDefiniciones = { insertadas: 0, actualizadas: 0, obsoletas: 0, reactivadas: 0 };
+const SIN_CAMBIOS_REPORTES: ResumenReportes = { creados: 0, actualizados: 0, desactivados: 0, sinCambios: 0 };
 
 export interface Salida {
   log(mensaje: string): void;
@@ -21,7 +30,7 @@ export interface Salida {
 }
 
 /**
- * `pnpm manifiesto:aplicar <archivo.json> [--remoto]` (TR-RF-008 y TR-RF-030). Devuelve el código de salida: 0 si
+ * `pnpm manifiesto:aplicar <archivo.json> [--remoto]` (TR-RF-008, TR-RF-030 y TR-RF-096). Devuelve el código de salida: 0 si
  * aplicó o no había cambios, 1 si el manifiesto es inválido o falla la base (el pipeline detiene el
  * despliegue). La conexión se abre recién después de validar: un manifiesto inválido no toca la base.
  */
@@ -53,7 +62,7 @@ export async function aplicarManifiestoCli(args: readonly string[], env: NodeJS.
     return 1;
   }
 
-  const dataSource = new DataSource({ type: 'postgres', url, entities: ENTIDADES_CFG });
+  const dataSource = new DataSource({ type: 'postgres', url, entities: [...ENTIDADES_CFG, ...ENTIDADES_REP] });
   const conectar = async (): Promise<DataSource> => (dataSource.isInitialized ? dataSource : dataSource.initialize());
   const repositorio: RepositorioManifiestos = {
     transaccion: async (trabajo) => new ManifiestoRepositorioTypeOrm(await conectar(), { next: uuidV7 }).transaccion(trabajo),
@@ -62,14 +71,22 @@ export async function aplicarManifiestoCli(args: readonly string[], env: NodeJS.
     transaccion: async (trabajo) => new DefinicionesRepositorioTypeOrm(await conectar()).transaccion(trabajo),
   };
   const registrar = new RegistrarDefiniciones(definiciones, new ValidadorEsquemaAjv());
+  const registrarReportes = new RegistrarDefinicionesReporte(
+    { transaccion: async (trabajo) => new DefinicionesReporteRepositorioTypeOrm(await conectar()).transaccion(trabajo) },
+    { estructuraDe: async (vista) => new InspectorVistasSql(await conectar()).estructuraDe(vista) },
+  );
   const entrada = entradaParametros(json);
+  const entradaDeReportes = entradaReportes(json);
   try {
-    // Los parámetros se validan antes de tocar seg: un defecto inválido rechaza todo el manifiesto (TR-CA-079).
+    // Parámetros y forma de los reportes se validan antes de tocar seg: uno inválido rechaza todo el manifiesto (TR-CA-079).
     if (entrada) registrar.validar(entrada);
+    if (entradaDeReportes) registrarReportes.validar(entradaDeReportes);
     const resultado = await new AplicarManifiesto(repositorio).ejecutar(json);
     // Transacción propia después de seg (cfg.parametro_def apunta a seg.producto). Repetir el CLI completa.
     const parametros = entrada ? await registrar.ejecutar(entrada) : SIN_CAMBIOS_PARAMETROS;
-    salida.log(JSON.stringify({ ...resultado, parametros }));
+    // Las vistas se revisan contra la base: si una falla no se registra ningún reporte y el CLI sale con 1 (TR-CA-236).
+    const reportes = entradaDeReportes ? await registrarReportes.ejecutar(entradaDeReportes) : SIN_CAMBIOS_REPORTES;
+    salida.log(JSON.stringify({ ...resultado, parametros, reportes }));
     return 0;
   } catch (error) {
     // Sin stack ni la URL: el mensaje de dominio ya nombra lo inválido (TR-CA-024).
@@ -85,4 +102,13 @@ function entradaParametros(json: unknown): EntradaDefiniciones | null {
   const raiz = json as Record<string, unknown> | null;
   if (typeof raiz?.producto_codigo !== 'string' || !Array.isArray(raiz.parametros)) return null;
   return { productoCodigo: raiz.producto_codigo, parametros: raiz.parametros };
+}
+
+/** Como entradaParametros; los permisos del mismo manifiesto son los que un reporte puede exigir. */
+function entradaReportes(json: unknown): EntradaDefinicionesReporte | null {
+  const raiz = json as Record<string, unknown> | null;
+  if (typeof raiz?.producto_codigo !== 'string' || typeof raiz.version !== 'string' || !Array.isArray(raiz.reportes)) return null;
+  const permisos = Array.isArray(raiz.permisos) ? (raiz.permisos as { codigo?: unknown }[]) : [];
+  const permisosDeclarados = permisos.map((permiso) => permiso?.codigo).filter((codigo): codigo is string => typeof codigo === 'string');
+  return { productoCodigo: raiz.producto_codigo, version: raiz.version, permisosDeclarados, reportes: raiz.reportes };
 }

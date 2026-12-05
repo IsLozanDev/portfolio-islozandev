@@ -1,4 +1,4 @@
-import { Comprobante } from '../../domain/comprobante/comprobante.js';
+import { Comprobante, type FirmaResumen } from '../../domain/comprobante/comprobante.js';
 import { Decimal, ESCALA_TASA, ESCALA_UNITARIO, monto } from '../../domain/comprobante/dinero.js';
 import { esGrupoAfectacion, type GrupoAfectacion, type LineaCalculada } from '../../domain/comprobante/linea-comprobante.js';
 import type { Cuota } from '../../domain/comprobante/reglas-factura.js';
@@ -9,6 +9,7 @@ import {
   tipoDesdeCodigo,
   esEstadoFinal,
   type EstadoComprobante,
+  type EstadoFinal,
   type FormaPago,
   type ModoEnvio,
   type Moneda,
@@ -49,11 +50,22 @@ function cuotaDesdeFila(fila: FilaCuotaComprobante): Cuota {
   return { numero: fila.numero, monto: monto(fila.monto, 'monto'), fechaVencimiento: fila.fechaVencimiento };
 }
 
-/** Solo un comprobante en estado final tiene respuesta: respondido_en la marca. */
+const ESTADO_ANULADO = 'ANULADO';
+const MODO_RESUMEN: ModoEnvio = 'RESUMEN';
+
+/** Un ANULADO (spec 55) fue aceptado antes de la baja: la respuesta es la de esa aceptación. */
+function resultadoRespondido(fila: FilaComprobante): EstadoFinal | null {
+  if (esEstadoFinal(fila.estado)) return fila.estado;
+  if (fila.estado !== ESTADO_ANULADO) return null;
+  return fila.observaciones.length > 0 ? 'ACEPTADO_CON_OBSERVACIONES' : 'ACEPTADO';
+}
+
+/** Solo un comprobante en estado final (o anulado) tiene respuesta: respondido_en la marca. */
 function respuestaDesdeFila(fila: FilaComprobante): RespuestaComprobante | null {
-  if (fila.respondidoEn === null || !esEstadoFinal(fila.estado)) return null;
+  const resultado = resultadoRespondido(fila);
+  if (fila.respondidoEn === null || resultado === null) return null;
   return {
-    resultado: fila.estado,
+    resultado,
     codigo: fila.codigoRespuesta,
     descripcion: fila.descripcionRespuesta,
     observaciones: fila.observaciones,
@@ -129,7 +141,14 @@ export function comprobanteDesdeFilas(
     modificadoEn: fila.modificadoEn,
     respuesta: respuestaDesdeFila(fila),
     referencia,
+    firmaResumen: firmaResumenDesdeFila(fila),
   });
+}
+
+/** Spec 55: un comprobante del resumen con el XML ya firmado y sin respuesta todavía. */
+function firmaResumenDesdeFila(fila: FilaComprobante): FirmaResumen | null {
+  if (fila.modoEnvio !== MODO_RESUMEN || fila.respondidoEn !== null || fila.hash === null) return null;
+  return { hash: fila.hash, xmlArchivoId: fila.xmlArchivoId };
 }
 
 export function filaDesdeComprobante(comprobante: Comprobante): FilaComprobante {
@@ -175,13 +194,13 @@ export function filaDesdeComprobante(comprobante: Comprobante): FilaComprobante 
 
 /** El estado, la versión y las columnas de la respuesta de SUNAT, vacías mientras no la haya. */
 export function cambiosDeRespuesta(comprobante: Comprobante): CambiosRespuestaComprobante {
-  const { estado, version, modificadoEn, respuesta } = comprobante.datos;
+  const { estado, version, modificadoEn, respuesta, firmaResumen } = comprobante.datos;
   return {
     estado,
     version,
     modificadoEn,
-    hash: respuesta?.hash ?? null,
-    xmlArchivoId: respuesta?.xmlArchivoId ?? null,
+    hash: respuesta?.hash ?? firmaResumen?.hash ?? null,
+    xmlArchivoId: respuesta?.xmlArchivoId ?? firmaResumen?.xmlArchivoId ?? null,
     cdrArchivoId: respuesta?.cdrArchivoId ?? null,
     codigoRespuesta: respuesta?.codigo ?? null,
     descripcionRespuesta: respuesta?.descripcion ?? null,

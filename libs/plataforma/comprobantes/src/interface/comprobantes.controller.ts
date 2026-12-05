@@ -24,6 +24,7 @@ import { ConsultarComprobante } from '../application/consultar-comprobante.js';
 import { EmitirComprobanteAuditado } from '../application/emitir-comprobante-auditado.js';
 import { EmitirNota } from '../application/emitir-nota.js';
 import { EntregarComprobante } from '../application/entregar-comprobante.js';
+import { SolicitarBaja } from '../application/solicitar-baja.js';
 import { ObtenerRepresentacion } from '../application/representacion/obtener-representacion.js';
 import type { EmitirComprobanteComando, EmitirNotaComando, LineaComando } from '../application/ports/comprobante.port.js';
 import {
@@ -33,6 +34,7 @@ import {
   LARGO_MAXIMO_TIPO_DOCUMENTO,
 } from '../domain/comprobante/adquirente.js';
 import { FORMAS_PAGO, MODOS_ENVIO, MONEDAS, TIPOS_COMPROBANTE, type TipoNotaComprobante } from '../domain/comprobante/tipo-comprobante.js';
+import { LARGO_MAXIMO_MOTIVO_BAJA, LARGO_MINIMO_MOTIVO_BAJA } from '../domain/baja/solicitud-baja.js';
 import { LARGO_MAXIMO_MOTIVO, LARGO_MINIMO_MOTIVO } from '../domain/nota/referencia-nota.js';
 import { FORMATOS_REPRESENTACION } from '../domain/representacion/formato-representacion.js';
 import { PERMISOS_FE } from '../domain/permisos-fe.js';
@@ -48,6 +50,9 @@ import {
   EntregaRegistradaDto,
   EntregarComprobanteDto,
   entregaRegistradaDto,
+  BajaSolicitadaDto,
+  SolicitarBajaDto,
+  bajaSolicitadaDto,
 } from './comprobantes.dto.js';
 import { ErrorFeDto } from './emisores.dto.js';
 import { ComprobantesFiltro, validar } from './emisores.http.js';
@@ -106,6 +111,7 @@ const EsquemaNota = z.object({
   serie: z.string().length(LARGO_MAXIMO_SERIE).optional(),
   lineas: z.array(EsquemaLinea).min(1).max(LINEAS_MAXIMAS).optional(),
 });
+const EsquemaBaja = z.object({ motivo: z.string().trim().min(LARGO_MINIMO_MOTIVO_BAJA).max(LARGO_MAXIMO_MOTIVO_BAJA) });
 const EsquemaClave = z.uuid();
 const EsquemaId = z.object({ id: z.uuid() });
 const EsquemaRepresentacion = z.object({ formato: z.enum(FORMATOS_REPRESENTACION) });
@@ -206,16 +212,19 @@ const ERRORES_NOTA_409 =
 const ERRORES_NOTA_422 =
   'TIPO_NOTA_NO_SOPORTADO, NOTA_SOBRE_NOTA, MONTO_SUPERA_SALDO («El monto supera el saldo disponible del comprobante (S/ 18,00)»), ' +
   'NOTA_TOTAL_CON_NOTAS_PREVIAS, SERIE_NOTA_NO_CONFIGURADA, SERIE_NO_CORRESPONDE, SERIE_AMBIGUA o CODIGO_SUNAT_INVALIDO. Ninguno consume número';
+const EJEMPLO_BAJA = { motivo: 'RUC del adquirente errado' };
 const ERRORES_NOTA_400 = 'SOLICITUD_INVALIDA (cuerpo, id o Idempotency-Key) o DATOS_COMPROBANTE_INVALIDOS (líneas que la forma de la nota no admite)';
 
 /** TR-RF-053 y 054: boleta y factura para productos externos (los del monorepo usan COMPROBANTE_PORT en proceso). */
 @ApiTags('facturacion-electronica')
 @ApiBearerAuth()
 @ApiHeader({ name: 'X-Sucursal-Id', required: true })
-@ApiExtraModels(EmitirComprobanteDto, EmitirNotaDto)
+@ApiExtraModels(EmitirComprobanteDto, EmitirNotaDto, SolicitarBajaDto)
 @ApiUnauthorizedResponse({ description: 'TOKEN_INVALIDO' })
 @ApiForbiddenResponse({
-  description: 'SIN_PERMISO (falta plat.fe.emitir, plat.fe.pdf en la representación o plat.fe.entregar en la entrega) o SUCURSAL_NO_ASIGNADA',
+  description:
+    'SIN_PERMISO (falta plat.fe.emitir, plat.fe.pdf en la representación, plat.fe.entregar en la entrega o plat.fe.baja en la baja) ' +
+    'o SUCURSAL_NO_ASIGNADA',
 })
 @UseFilters(ComprobantesFiltro)
 @Controller('fe/comprobantes')
@@ -226,6 +235,7 @@ export class ComprobantesController {
     @Inject(ObtenerRepresentacion) private readonly obtenerRepresentacion: ObtenerRepresentacion,
     @Inject(EmitirNota) private readonly emitirNota: EmitirNota,
     @Inject(EntregarComprobante) private readonly entregarComprobante: EntregarComprobante,
+    @Inject(SolicitarBaja) private readonly solicitarBaja: SolicitarBaja,
   ) {}
 
   @Post()
@@ -369,6 +379,33 @@ export class ComprobantesController {
     const datos = validar(EsquemaEntrega, cuerpo);
     const claveIdempotencia = validar(EsquemaClave, clave);
     return entregaRegistradaDto(await this.entregarComprobante.manual(id, { correo: datos?.correo, claveIdempotencia }));
+  }
+
+  @Post(':id/baja')
+  @Permiso(PERMISOS_FE.baja)
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiParam({ name: 'id', format: 'uuid', description: 'La factura, boleta o nota aceptada que se da de baja' })
+  @ApiBody({ type: SolicitarBajaDto, examples: { baja: { value: EJEMPLO_BAJA } } })
+  @ApiAcceptedResponse({
+    type: BajaSolicitadaDto,
+    description:
+      'TR-RF-058. Serie F: comunicación de baja RA enviada por el worker; serie B: entra al siguiente resumen diario con ANULAR. ' +
+      'Al aceptarse, el comprobante queda ANULADO (cpe.anulado); si SUNAT la rechaza, sigue aceptado (fe.baja.rechazada)',
+  })
+  @ApiBadRequestResponse({ type: ErrorFeDto, description: 'SOLICITUD_INVALIDA (id no es uuid o motivo fuera de 5 a 100 caracteres)' })
+  @ApiUnauthorizedResponse({ description: 'TOKEN_INVALIDO o MFA_REQUERIDA: `plat.fe.baja` es sensible y exige aal2 (TR-RN-009)' })
+  @ApiNotFoundResponse({ type: ErrorFeDto, description: 'COMPROBANTE_NO_ENCONTRADO, también si es de otro tenant' })
+  @ApiConflictResponse({ type: ErrorFeDto, description: 'COMPROBANTE_NO_ACEPTADO (solo los aceptados por SUNAT) o BAJA_EN_CURSO (otra solicitud viva)' })
+  @ApiUnprocessableEntityResponse({
+    type: ErrorFeDto,
+    description:
+      'PLAZO_BAJA_VENCIDO («El plazo para dar de baja venció. Emita una nota de crédito tipo 01», TR-CA-149) o ' +
+      'COMPROBANTE_CON_NOTAS (tiene notas no rechazadas, TR-RN-022)',
+  })
+  async baja(@Param() parametros: unknown, @Body() cuerpo: unknown): Promise<BajaSolicitadaDto> {
+    const { id } = validar(EsquemaId, parametros);
+    const { motivo } = validar(EsquemaBaja, cuerpo);
+    return bajaSolicitadaDto(await this.solicitarBaja.ejecutar({ comprobanteId: id, motivo }));
   }
 
   private async emitirNotaDe(

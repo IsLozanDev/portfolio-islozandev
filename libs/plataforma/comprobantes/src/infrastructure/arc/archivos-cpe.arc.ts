@@ -1,5 +1,5 @@
 import type { ArchivoSistemaPort } from '@vitrina/plataforma/archivos';
-import type { ArchivosCpe } from '../../application/ports/archivos-cpe.js';
+import type { ArchivoEnvioAsincrono, ArchivosCpe } from '../../application/ports/archivos-cpe.js';
 import type { DocumentoElectronico } from '../../domain/documento-electronico.js';
 import { PREFIJO_CDR } from '../pse/sunat/zip-sunat.js';
 import { nombreArchivoSunat } from '../sunat/generar-xml-firmado.js';
@@ -15,11 +15,17 @@ const MIME_ZIP = 'application/zip';
 type Registrar = (mensaje: string, datos: Record<string, unknown>) => void;
 
 interface Subida {
-  comprobanteId: string;
+  entidadTipo: string;
+  entidadId: string;
   tipoArchivo: 'XML' | 'CDR';
   nombre: string;
   mime: string;
   bytes: Uint8Array;
+}
+
+/** El log del 52 lleva `comprobante_id`; los documentos del spec 55, su entidad y su id. */
+function idEnLog({ entidadTipo, entidadId }: Subida): Record<string, string> {
+  return entidadTipo === ENTIDAD_COMPROBANTE ? { comprobante_id: entidadId } : { entidad: entidadTipo, entidad_id: entidadId };
 }
 
 /**
@@ -34,11 +40,19 @@ export class ArchivosCpeArc implements ArchivosCpe {
   ) {}
 
   guardarXml(comprobanteId: string, documento: DocumentoElectronico, xml: Uint8Array): Promise<string | null> {
-    return this.subir({ comprobanteId, tipoArchivo: 'XML', nombre: `${nombreArchivoSunat(documento)}.xml`, mime: MIME_XML, bytes: xml });
+    return this.subir({ entidadTipo: ENTIDAD_COMPROBANTE, entidadId: comprobanteId, tipoArchivo: 'XML', nombre: `${nombreArchivoSunat(documento)}.xml`, mime: MIME_XML, bytes: xml });
   }
 
   guardarCdr(comprobanteId: string, documento: DocumentoElectronico, cdr: Uint8Array): Promise<string | null> {
-    return this.subir({ comprobanteId, tipoArchivo: 'CDR', nombre: `${PREFIJO_CDR}${nombreArchivoSunat(documento)}.zip`, mime: MIME_ZIP, bytes: cdr });
+    return this.subir({ entidadTipo: ENTIDAD_COMPROBANTE, entidadId: comprobanteId, tipoArchivo: 'CDR', nombre: `${PREFIJO_CDR}${nombreArchivoSunat(documento)}.zip`, mime: MIME_ZIP, bytes: cdr });
+  }
+
+  guardarXmlAsincrono({ entidad, id, nombreArchivo }: ArchivoEnvioAsincrono, xml: Uint8Array): Promise<string | null> {
+    return this.subir({ entidadTipo: entidad, entidadId: id, tipoArchivo: 'XML', nombre: `${nombreArchivo}.xml`, mime: MIME_XML, bytes: xml });
+  }
+
+  guardarCdrAsincrono({ entidad, id, nombreArchivo }: ArchivoEnvioAsincrono, cdr: Uint8Array): Promise<string | null> {
+    return this.subir({ entidadTipo: entidad, entidadId: id, tipoArchivo: 'CDR', nombre: `${PREFIJO_CDR}${nombreArchivo}.zip`, mime: MIME_ZIP, bytes: cdr });
   }
 
   private async subir(subida: Subida): Promise<string | null> {
@@ -50,8 +64,8 @@ export class ArchivosCpeArc implements ArchivosCpe {
           nombreOriginal: subida.nombre,
           mime: subida.mime,
           bytes: subida.bytes,
-          entidadTipo: ENTIDAD_COMPROBANTE,
-          entidadId: subida.comprobanteId,
+          entidadTipo: subida.entidadTipo,
+          entidadId: subida.entidadId,
         });
         return archivoId;
       } catch (error) {
@@ -59,7 +73,7 @@ export class ArchivosCpeArc implements ArchivosCpe {
       }
     }
     this.avisar(EVENTO_ARCHIVO_NO_GUARDADO, {
-      comprobante_id: subida.comprobanteId,
+      ...idEnLog(subida),
       archivo: subida.tipoArchivo,
       intentos: INTENTOS_SUBIDA_ARC,
       error: ultimoError instanceof Error ? ultimoError.name : 'desconocido',

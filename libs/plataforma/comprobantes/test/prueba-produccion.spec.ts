@@ -5,7 +5,7 @@ import { EncolarPruebaEmisor } from '../src/application/encolar-prueba-emisor.js
 import { HabilitarProduccion } from '../src/application/habilitar-produccion.js';
 import type { TrabajoPruebaFe } from '../src/application/ports/cola-pruebas-fe.js';
 import type { ProveedorFe } from '../src/application/ports/proveedores-fe.js';
-import type { CredencialesPse, PseOsePort } from '../src/application/ports/pse-ose.port.js';
+import type { CredencialesPse } from '../src/application/ports/pse-ose.port.js';
 import { SolicitarPruebaEmisor } from '../src/application/solicitar-prueba-emisor.js';
 import type { DocumentoElectronico } from '../src/domain/documento-electronico.js';
 import { Emisor } from '../src/domain/emisor.js';
@@ -51,16 +51,16 @@ const INTENTO_INTERMEDIO = { numero: 1, esUltimo: false };
 const ULTIMO_INTENTO = { numero: 3, esUltimo: true };
 
 /** PSE que responde lo que se le pida y recuerda cada envío. */
-class PseGrabado implements PseOsePort {
+class PseGrabado extends PseSimulador {
   envios: { credenciales: CredencialesPse; documento: DocumentoElectronico }[] = [];
   respuesta: RespuestaPse = { resultado: 'ACEPTADO', codigo: '0', descripcion: 'aceptada', observaciones: [] };
 
-  enviarComprobante(credenciales: CredencialesPse, documento: DocumentoElectronico): Promise<RespuestaPse> {
+  override enviarComprobante(credenciales: CredencialesPse, documento: DocumentoElectronico): Promise<RespuestaPse> {
     this.envios.push({ credenciales, documento });
     return Promise.resolve(this.respuesta);
   }
 
-  consultarCdr(): Promise<RespuestaPse> {
+  override consultarCdr(): Promise<RespuestaPse> {
     return Promise.resolve({ resultado: 'CONSULTA_NO_DISPONIBLE', codigo: null, descripcion: null, observaciones: [] });
   }
 }

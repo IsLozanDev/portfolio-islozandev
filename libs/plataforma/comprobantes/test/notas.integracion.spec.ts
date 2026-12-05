@@ -44,6 +44,7 @@ import { registrarEsquemasFe } from '../src/infrastructure/event-schemas.js';
 import { PadronAdquirenteOrg } from '../src/infrastructure/org/padron-adquirente.org.js';
 import { SucursalesEmisorasOrg } from '../src/infrastructure/org/sucursales-emisoras.org.js';
 import { UmbralBoletaParametros } from '../src/infrastructure/parametros/umbral-boleta.parametros.js';
+import { RepositorioBajasTypeOrm } from '../src/infrastructure/typeorm/bajas.repositorio.js';
 import { RepositorioComprobantesTypeOrm } from '../src/infrastructure/typeorm/comprobantes.repositorio.js';
 import { RepositorioEmisoresTypeOrm } from '../src/infrastructure/typeorm/emisores.repositorio.js';
 import { ENTIDADES_FE } from '../src/infrastructure/typeorm/entidades.js';
@@ -215,7 +216,7 @@ describeConDb('Notas de crédito y de débito con TypeORM, SEQ, bloqueo y RLS (s
       padron: new PadronAdquirenteOrg({ consultar: async () => null }, () => undefined),
     });
     notas = new EmitirNota({ ...comunes, auditoria });
-    consulta = new ConsultarComprobante({ unidadDeTrabajo, comprobantes });
+    consulta = new ConsultarComprobante({ unidadDeTrabajo, comprobantes, bajas: new RepositorioBajasTypeOrm(unidadDeTrabajo, contexto) });
   });
 
   afterAll(async () => {

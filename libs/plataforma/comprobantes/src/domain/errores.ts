@@ -448,3 +448,89 @@ export class AlertaPlazoNoCorrespondeError extends ConflictError {
     super('El reintento ya fue alertado o todavía no está a 24 h del plazo');
   }
 }
+
+// ---------------------------------------------------------------------
+// Resumen diario y baja (spec 55).
+// ---------------------------------------------------------------------
+
+/**
+ * TR-RF-058: solo se da de baja un comprobante que SUNAT aceptó. 409. El nombre `ComprobanteNoAceptadoError` del spec
+ * ya lo usa la base de los 422 de emisión (spec 51); el código de error sí es el del spec.
+ */
+export class ComprobanteNoAceptadoParaBajaError extends ConflictError {
+  override readonly code = 'COMPROBANTE_NO_ACEPTADO';
+
+  constructor(estado: string) {
+    super(`El comprobante en estado ${estado} no se puede dar de baja: solo los aceptados por SUNAT`);
+  }
+}
+
+/** TR-CA-149: fuera de `plat.fe.plazo_baja_dias` la vía es la nota de crédito tipo 01. */
+export class PlazoBajaVencidoError extends ComprobanteNoAceptadoError {
+  override readonly code = 'PLAZO_BAJA_VENCIDO';
+
+  constructor() {
+    super('El plazo para dar de baja venció. Emita una nota de crédito tipo 01');
+  }
+}
+
+/** TR-RN-022: un comprobante con notas vivas (en cualquier estado salvo RECHAZADO) no se da de baja. */
+export class ComprobanteConNotasError extends ComprobanteNoAceptadoError {
+  override readonly code = 'COMPROBANTE_CON_NOTAS';
+
+  constructor() {
+    super('El comprobante tiene notas de crédito o de débito: no se puede dar de baja');
+  }
+}
+
+export class BajaEnCursoError extends ConflictError {
+  override readonly code = 'BAJA_EN_CURSO';
+
+  constructor() {
+    super('El comprobante ya tiene una solicitud de baja en curso');
+  }
+}
+
+export class MotivoBajaInvalidoError extends ComprobanteNoAceptadoError {
+  override readonly code = 'MOTIVO_BAJA_INVALIDO';
+
+  constructor(minimo: number, maximo: number) {
+    super(`motivo: debe tener entre ${minimo} y ${maximo} caracteres`);
+  }
+}
+
+/** Interno: `anular` solo sale de un estado aceptado. No llega a HTTP: la baja lo valida antes. */
+export class AnulacionInvalidaError extends ConflictError {
+  override readonly code = 'ANULACION_INVALIDA';
+
+  constructor(estado: string) {
+    super(`El comprobante en estado ${estado} no se puede anular`);
+  }
+}
+
+/** Interno: el worker solo avanza un resumen o una baja por su ciclo (PENDIENTE → ENVIADO → final). */
+export class TransicionEnvioAsincronoInvalidaError extends ConflictError {
+  override readonly code = 'TRANSICION_ENVIO_ASINCRONO_INVALIDA';
+
+  constructor(identificador: string, estado: string) {
+    super(`${identificador} en estado ${estado} no admite ese cambio`);
+  }
+}
+
+/** Interno: una solicitud de baja final no cambia. */
+export class TransicionSolicitudBajaInvalidaError extends ConflictError {
+  override readonly code = 'TRANSICION_SOLICITUD_BAJA_INVALIDA';
+
+  constructor(estado: string) {
+    super(`La solicitud de baja en estado ${estado} no admite ese cambio`);
+  }
+}
+
+/** Interno: la firma del resumen solo se anota en un comprobante del resumen que espera envío. */
+export class FirmaResumenNoCorrespondeError extends ConflictError {
+  override readonly code = 'FIRMA_RESUMEN_NO_CORRESPONDE';
+
+  constructor(estado: string) {
+    super(`El comprobante en estado ${estado} no admite la firma del resumen`);
+  }
+}

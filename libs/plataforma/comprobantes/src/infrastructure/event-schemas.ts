@@ -3,6 +3,8 @@ import { CODIGO_SUNAT_POR_TIPO, ESTADOS_COMPROBANTE, MONEDAS } from '../domain/c
 import { AMBIENTES_EMISOR } from '../domain/estado-emisor.js';
 import { EVENTOS_FE, VERSION_ESQUEMA_FE } from '../domain/eventos-fe.js';
 import { RESULTADOS_REINTENTABLES } from '../domain/reintento/calendario-reintentos.js';
+import { VIAS_BAJA } from '../domain/baja/solicitud-baja.js';
+import { MAXIMO_ITEMS_POR_RESUMEN } from '../domain/resumen/resumen-diario.js';
 
 // Ajv en modo estricto: sin `format` ni uniones de tipos en `type` (mismo criterio que cfg, org, seg, idn, per y arc).
 const uuid = { type: 'string', pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' };
@@ -71,6 +73,37 @@ function cargaEnvioPorVencer(): Record<string, object> {
   };
 }
 
+/** El RC respondido (spec 55): cuántos comprobantes, no cuáles. */
+function cargaResumenRespondido(): Record<string, object> {
+  return {
+    resumen_id: uuid,
+    emisor_id: uuid,
+    empresa_id: uuid,
+    identificador: { type: 'string', pattern: '^RC-[0-9]{8}-[0-9]{1,5}$' },
+    fecha_emision: fecha,
+    comprobantes: { type: 'integer', minimum: 1, maximum: MAXIMO_ITEMS_POR_RESUMEN },
+    codigo_respuesta: textoONulo(LARGO_MAXIMO_CODIGO_RESPUESTA),
+    descripcion_respuesta: textoONulo(LARGO_MAXIMO_DESCRIPCION_RESPUESTA),
+    cdr_archivo_id: uuidONulo,
+  };
+}
+
+/** La baja que SUNAT rechazó (spec 55): el RA o RC que la llevaba y el código. */
+function cargaBajaRechazada(): Record<string, object> {
+  const { comprobante_id, tipo, serie, numero } = cargaComprobante();
+  return {
+    solicitud_id: uuid,
+    comprobante_id,
+    tipo,
+    serie,
+    numero,
+    via: { type: 'string', enum: [...VIAS_BAJA] },
+    identificador: { type: 'string', pattern: '^R[AC]-[0-9]{8}-[0-9]{1,5}$' },
+    codigo_respuesta: textoONulo(LARGO_MAXIMO_CODIGO_RESPUESTA),
+    descripcion_respuesta: textoONulo(LARGO_MAXIMO_DESCRIPCION_RESPUESTA),
+  };
+}
+
 const objeto = (properties: Record<string, object>) => ({
   type: 'object',
   properties,
@@ -115,6 +148,17 @@ export const ESQUEMAS_FE: Readonly<Record<string, object>> = {
   [EVENTOS_FE.notaEmitida]: objeto(cargaNota()),
   // Spec 56: sin campos del adquirente; NOT arma el correo solo con esto.
   [EVENTOS_FE.envioPorVencer]: objeto(cargaEnvioPorVencer()),
+  // Spec 55: sin campos del adquirente.
+  [EVENTOS_FE.comprobanteAnulado]: objeto(cargaComprobante(['ANULADO'])),
+  [EVENTOS_FE.resumenAceptado]: objeto(cargaResumenRespondido()),
+  [EVENTOS_FE.resumenRechazado]: objeto(cargaResumenRespondido()),
+  [EVENTOS_FE.bajaRechazada]: objeto(cargaBajaRechazada()),
+  [EVENTOS_FE.bajaSolicitada]: objeto({
+    solicitud_id: uuid,
+    comprobante_id: uuid,
+    via: { type: 'string', enum: [...VIAS_BAJA] },
+    comunicacion_baja_id: uuidONulo,
+  }),
 };
 
 export function registrarEsquemasFe(validador: Pick<InMemoryEventSchemaValidator, 'register'>): void {

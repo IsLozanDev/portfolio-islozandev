@@ -11,7 +11,9 @@ import { Resend } from 'resend';
 import { AvisarIntegridadRota } from './application/avisos/avisar-integridad-rota.js';
 import { AvisarSoporteSolicitado } from './application/avisos/avisar-soporte-solicitado.js';
 import { AvisarSuscripcionPorVencer } from './application/avisos/avisar-suscripcion-por-vencer.js';
+import { AvisarBajaRechazada } from './application/avisos/avisar-baja-rechazada.js';
 import { AvisarEnvioPorVencer } from './application/avisos/avisar-envio-por-vencer.js';
+import { AvisarResumenRechazado } from './application/avisos/avisar-resumen-rechazado.js';
 import { AvisarTenantSuspendido } from './application/avisos/avisar-tenant-suspendido.js';
 import { EnvioAvisos } from './application/avisos/envio-avisos.js';
 import type { DependenciasPlantillas, DependenciasPreferencias, EnlacePreferencias, HashearDestino, Registrar } from './application/dependencias.js';
@@ -364,6 +366,8 @@ export class NotificacionesModule {
               soporteSolicitado: new AvisarSoporteSolicitado(envio),
               integridadRota: new AvisarIntegridadRota(envio),
               envioPorVencer: new AvisarEnvioPorVencer(envio),
+              resumenRechazado: new AvisarResumenRechazado(envio),
+              bajaRechazada: new AvisarBajaRechazada(envio),
             });
           },
           inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CLOCK, NOTIFICACION_PORT],

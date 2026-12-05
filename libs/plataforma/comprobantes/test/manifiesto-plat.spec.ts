@@ -1,11 +1,20 @@
 import { readFile } from 'node:fs/promises';
 import { DIAS_AVISO_MAXIMO, DIAS_AVISO_MINIMO } from '../src/domain/aviso-certificado.js';
-import { PARAMETRO_DIAS_AVISO_CERTIFICADO, PARAMETRO_PLAZO_ENVIO_DIAS, PARAMETRO_UMBRAL_BOLETA, PERMISOS_FE } from '../src/domain/permisos-fe.js';
+import { PLAZO_BAJA_DIAS_POR_DEFECTO } from '../src/domain/baja/solicitud-baja.js';
+import {
+  PARAMETRO_DIAS_AVISO_CERTIFICADO,
+  PARAMETRO_PLAZO_BAJA_DIAS,
+  PARAMETRO_PLAZO_ENVIO_DIAS,
+  PARAMETRO_RESUMEN_HORA,
+  PARAMETRO_UMBRAL_BOLETA,
+  PERMISOS_FE,
+} from '../src/domain/permisos-fe.js';
+import { HORA_RESUMEN_POR_DEFECTO } from '../src/domain/resumen/hora-resumen.js';
 import { PLAZO_ENVIO_DIAS_POR_DEFECTO } from '../src/domain/reintento/plazo-envio.js';
 
 const RUTA_MANIFIESTO = new URL('../../seguridad/manifiesto/plat.manifiesto.json', import.meta.url);
 
-describe('Manifiesto PLAT 1.36.0: parte de fe (specs 49, 51, 62, 53, 54, 59 y 56)', () => {
+describe('Manifiesto PLAT 1.38.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56 y 55)', () => {
   interface Manifiesto {
     version: string;
     permisos: { codigo: string; descripcion: string; alcance_minimo: string; sensible: boolean }[];
@@ -23,8 +32,8 @@ describe('Manifiesto PLAT 1.36.0: parte de fe (specs 49, 51, 62, 53, 54, 59 y 56
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.36.0; solo plat.fe.configurar y plat.fe.nota_credito son sensibles, los siete con alcance TENANT', () => {
-    expect(manifiesto.version).toBe('1.36.0');
+  it('está en la versión 1.38.0; solo plat.fe.configurar, plat.fe.nota_credito y plat.fe.baja son sensibles, los ocho con alcance TENANT', () => {
+    expect(manifiesto.version).toBe('1.38.0');
     const deFe = manifiesto.permisos.filter((permiso) => esDeFe(permiso.codigo));
     expect(deFe.map((permiso) => [permiso.codigo, permiso.descripcion, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_FE.configurar, 'Configurar el emisor electrónico', 'TENANT', true],
@@ -34,10 +43,11 @@ describe('Manifiesto PLAT 1.36.0: parte de fe (specs 49, 51, 62, 53, 54, 59 y 56
       [PERMISOS_FE.notaCredito, 'Emitir notas de crédito electrónicas (TR-RF-055)', 'TENANT', true],
       [PERMISOS_FE.notaDebito, 'Emitir notas de débito electrónicas (TR-RF-056)', 'TENANT', false],
       [PERMISOS_FE.entregar, 'Reenviar el comprobante aceptado al correo del adquirente (TR-RF-062)', 'TENANT', false],
+      [PERMISOS_FE.baja, 'Dar de baja un comprobante electrónico aceptado (TR-RF-058)', 'TENANT', true],
     ]);
   });
 
-  it('PLAT_PROPIETARIO tiene los siete (las notas, spec 54, y plat.fe.entregar, spec 59, solo él); PLAT_ENCARGADO_FACTURACION configura, consulta, imprime (spec 53) y lee PROVEEDOR_FE (spec 62); ningún otro rol', () => {
+  it('PLAT_PROPIETARIO tiene los ocho (las notas, spec 54, plat.fe.entregar, spec 59, y plat.fe.baja, spec 55, solo él); PLAT_ENCARGADO_FACTURACION configura, consulta, imprime (spec 53) y lee PROVEEDOR_FE (spec 62); ningún otro rol', () => {
     expect(permisosDe('PLAT_PROPIETARIO').filter(esDeFe)).toEqual(Object.values(PERMISOS_FE));
     expect(permisosDe('PLAT_ENCARGADO_FACTURACION')).toEqual([
       PERMISOS_FE.configurar,
@@ -88,6 +98,24 @@ describe('Manifiesto PLAT 1.36.0: parte de fe (specs 49, 51, 62, 53, 54, 59 y 56
       valor_defecto: PLAZO_ENVIO_DIAS_POR_DEFECTO,
       alcance_maximo: 'EMPRESA',
       esquema: { type: 'integer', minimum: 1, maximum: 30 },
+    });
+  });
+
+  it('spec 55: plat.fe.resumen_hora, texto HH:mm de Lima, 23:00 por defecto y configurable hasta la empresa', () => {
+    expect(parametro(PARAMETRO_RESUMEN_HORA)).toMatchObject({
+      tipo: 'TEXTO',
+      valor_defecto: HORA_RESUMEN_POR_DEFECTO,
+      alcance_maximo: 'EMPRESA',
+      esquema: { type: 'string', pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' },
+    });
+  });
+
+  it('spec 55: plat.fe.plazo_baja_dias, entero de 1 a 7, 7 por defecto y configurable hasta la empresa', () => {
+    expect(parametro(PARAMETRO_PLAZO_BAJA_DIAS)).toMatchObject({
+      tipo: 'NUMERO',
+      valor_defecto: PLAZO_BAJA_DIAS_POR_DEFECTO,
+      alcance_maximo: 'EMPRESA',
+      esquema: { type: 'integer', minimum: 1, maximum: 7 },
     });
   });
 });

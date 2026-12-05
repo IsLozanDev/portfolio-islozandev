@@ -105,6 +105,7 @@ export class WorkerModule {
           entorno: config,
           dataSource,
           reintentosCadaMs: config.FE_REINTENTOS_CADA_MS,
+          resumenCadaMs: config.FE_RESUMEN_CADA_MS,
           secretos: secretosModulo,
           archivos: archivosModulo,
           notificaciones: notificacionesModulo,

@@ -14,7 +14,7 @@ import { PROVEEDORES_CON_ADAPTADOR } from '../domain/proveedores-fe.js';
 import { credencialesDelEmisor } from './credenciales-emisor.js';
 import { urlDelProveedor } from './dependencias-fe.js';
 import type { EmpresaEmisoraPort } from './ports/empresa-emisora.port.js';
-import type { ProveedoresFe } from './ports/proveedores-fe.js';
+import type { ProveedorFe, ProveedoresFe } from './ports/proveedores-fe.js';
 import type { ConsultaCdr, CredencialesPse, PseOsePort, ResolutorPse } from './ports/pse-ose.port.js';
 import type { CatalogosSunat, SucursalesEmisoras } from './ports/reglas-emision.js';
 import type { RepositorioEmisores } from './ports/repositorio-emisores.js';
@@ -48,6 +48,23 @@ export interface EnvioImpedido {
 
 export type PreparacionEnvio = { envio: EnvioPreparado } | { impedido: EnvioImpedido };
 
+/** Spec 55: la conexión del emisor y el documento de cada comprobante de un resumen o una baja, por id. */
+export interface EnvioVariosPreparado {
+  proveedor: string;
+  adaptador: PseOsePort;
+  credenciales: CredencialesPse;
+  documentos: ReadonlyMap<string, DocumentoElectronico>;
+}
+
+export type PreparacionEnvioVarios = { envio: EnvioVariosPreparado } | { impedido: { proveedor: string; motivo: MotivoNoEnvio } };
+
+interface ConexionEmisor {
+  adaptador: PseOsePort;
+  proveedor: ProveedorFe;
+  url: string | null;
+  secretoCredencialId: string;
+}
+
 /** Interno: la configuración impide hablar con el proveedor; se anota con el motivo y no se reintenta. */
 class EnvioImposibleError extends Error {
   constructor(readonly motivo: MotivoNoEnvio) {
@@ -63,8 +80,7 @@ export class PrepararEnvio {
   constructor(private readonly dependencias: DependenciasPreparacionEnvio) {}
 
   async preparar(comprobante: Comprobante): Promise<PreparacionEnvio> {
-    const emisor = await this.dependencias.emisores.porId(comprobante.datos.emisorId);
-    if (!emisor) throw new Error('El comprobante no tiene emisor: la FK fe.comprobante.emisor_id lo impide');
+    const emisor = await this.emisorDe(comprobante.datos.emisorId);
     try {
       return { envio: await this.armarEnvio(comprobante, emisor) };
     } catch (error) {
@@ -73,15 +89,49 @@ export class PrepararEnvio {
     }
   }
 
+  /** Spec 55: los comprobantes de un resumen o una baja, todos del mismo emisor. */
+  async prepararVarios(emisorId: string, comprobantes: readonly Comprobante[]): Promise<PreparacionEnvioVarios> {
+    const emisor = await this.emisorDe(emisorId);
+    try {
+      return { envio: await this.armarEnvioVarios(comprobantes, emisor) };
+    } catch (error) {
+      if (error instanceof EnvioImposibleError) return { impedido: { proveedor: emisor.proveedor, motivo: error.motivo } };
+      throw error;
+    }
+  }
+
+  private async emisorDe(emisorId: string): Promise<Emisor> {
+    const emisor = await this.dependencias.emisores.porId(emisorId);
+    if (!emisor) throw new Error('El comprobante no tiene emisor: la FK fe.comprobante.emisor_id lo impide');
+    return emisor;
+  }
+
   private async armarEnvio(comprobante: Comprobante, emisor: Emisor): Promise<EnvioPreparado> {
+    const conexion = await this.conexionDe(emisor);
+    const documento = await this.documentoDe(comprobante);
+    const credenciales = await this.credencialesDe(emisor, conexion);
+    return { comprobante, proveedor: conexion.proveedor.codigo, adaptador: conexion.adaptador, credenciales, documento };
+  }
+
+  private async armarEnvioVarios(comprobantes: readonly Comprobante[], emisor: Emisor): Promise<EnvioVariosPreparado> {
+    const conexion = await this.conexionDe(emisor);
+    const documentos = new Map<string, DocumentoElectronico>();
+    for (const comprobante of comprobantes) documentos.set(comprobante.id, await this.documentoDe(comprobante));
+    const credenciales = await this.credencialesDe(emisor, conexion);
+    return { proveedor: conexion.proveedor.codigo, adaptador: conexion.adaptador, credenciales, documentos };
+  }
+
+  private async conexionDe(emisor: Emisor): Promise<ConexionEmisor> {
     exigirEmisorHabilitado(emisor);
     const secretoCredencialId = emisor.secretoCredencialId;
     if (secretoCredencialId === null) throw new EnvioImposibleError(MOTIVOS_NO_ENVIO.datosIncompletos);
     const { adaptador, proveedor } = await this.proveedorConEnvio(emisor.proveedor);
     const url = conMotivo(() => urlDelProveedor(emisor.urlProveedor, proveedor), UrlProveedorNoPermitidaError, MOTIVOS_NO_ENVIO.urlNoPermitida);
-    const documento = await this.documentoDe(comprobante);
-    const credenciales = await credencialesDelEmisor(emisor, secretoCredencialId, url, proveedor, this.dependencias.boveda);
-    return { comprobante, proveedor: proveedor.codigo, adaptador, credenciales, documento };
+    return { adaptador, proveedor, url, secretoCredencialId };
+  }
+
+  private credencialesDe(emisor: Emisor, { secretoCredencialId, url, proveedor }: ConexionEmisor): Promise<CredencialesPse> {
+    return credencialesDelEmisor(emisor, secretoCredencialId, url, proveedor, this.dependencias.boveda);
   }
 
   /** SIN_ADAPTADOR: un proveedor sin envío real (Nubefact), fuera del catálogo o el simulador donde no se permite. */

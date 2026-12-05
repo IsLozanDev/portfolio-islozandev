@@ -65,6 +65,7 @@ afterAll(async () => {
   for (const rol of ['not_test_app', 'not_test_sin_permiso', 'not_plantillas_test_app', 'fe_test_app', 'fe_prueba_test_app', 'fe_comprobante_test_app', 'org_identidad_test_app']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   for (const rol of ['not_adjuntos_test_app', 'fe_entrega_test_app', 'fe_reintentos_test_app', 'fe_reintentos_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   for (const rol of ['fe_consulta_cdr_test_app', 'fe_consulta_cdr_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
+  await ejecutar(ADMIN_URL, 'DROP ROLE IF EXISTS rep_test_app');
 }, TIMEOUT_MS);
 
 // Una sola base para todas: los roles anon/authenticated son del clúster y dos archivos de Jest
@@ -125,7 +126,23 @@ const CASOS = [
   { migracion: '02g_not_aviso_envio_por_vencer.sql', esquema: 'ntf', prueba: 'tests/02g_not_aviso_envio_por_vencer.test.sql' },
   { migracion: '02h_fe_consulta_cdr.sql', esquema: 'fe', prueba: 'tests/02h_fe_consulta_cdr.test.sql' },
   { migracion: '02i_cfg_parametro_editable.sql', esquema: 'cfg', prueba: 'tests/02i_cfg_parametro_editable.test.sql' },
+  { migracion: '02j_fe_resumen_baja.sql', esquema: 'fe', prueba: 'tests/02j_fe_resumen_baja.test.sql' },
+  { migracion: '02k_not_aviso_resumen_baja.sql', esquema: 'ntf', prueba: 'tests/02k_not_aviso_resumen_baja.test.sql' },
+  { migracion: '02l_rep.sql', esquema: 'rep', prueba: 'tests/02l_rep.test.sql' },
 ];
+
+// Esquemas, tabla y vista de 02l_rep (spec 80).
+const OBJETOS_REP = ['comprobantes_emitidos', 'definicion', 'rep', 'rep_plat'];
+const objetosRep = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT nspname::text AS o FROM pg_namespace WHERE nspname IN ('rep', 'rep_plat')
+       UNION ALL SELECT c.relname::text FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE (n.nspname, c.relname) IN (('rep', 'definicion'), ('rep_plat', 'comprobantes_emitidos'))
+       ORDER BY 1`,
+    )
+  ).rows.map((r) => r.o);
 
 // La columna que agrega 02i_cfg_parametro_editable y si cfg.valor la lee (spec 61).
 const editableEnParametros = async () =>
@@ -456,6 +473,101 @@ async function inversoReintentosConPendiente() {
        VALUES ('${comprobanteId}', '${tenantId}', 'PENDIENTE', 3, 'ERROR_TECNICO', now(), now() + interval '3 days')`,
     );
     return await c.query(await readFile(rutaDb('rollback/02f_fe_reintentos.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
+
+// Las tablas, el trigger y la función que agrega 02j_fe_resumen_baja (spec 55).
+const OBJETOS_RESUMEN_BAJA = [
+  'comunicacion_baja',
+  'emisores_con_resumen_pendiente',
+  'ix_comprobante_resumen_pendiente',
+  'proteger_envio_asincrono',
+  'resumen_diario',
+  'resumen_item',
+  'solicitud_baja',
+];
+const objetosResumenBaja = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT tablename::text AS o FROM pg_tables WHERE schemaname = 'fe'
+          AND tablename IN ('resumen_diario', 'resumen_item', 'comunicacion_baja', 'solicitud_baja')
+       UNION ALL SELECT proname::text FROM pg_proc WHERE proname IN ('emisores_con_resumen_pendiente', 'proteger_envio_asincrono')
+       UNION ALL SELECT indexname::text FROM pg_indexes WHERE schemaname = 'fe' AND indexname = 'ix_comprobante_resumen_pendiente'`,
+    )
+  ).rows.map((r) => r.o);
+
+// Con un comprobante ANULADO el inverso de 02j_fe_resumen_baja se niega; la transacción se revierte.
+async function inversoResumenBajaConAnulado() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    const tenantId = '55000000-0000-0000-0000-0000000000ef';
+    const empresaId = '55000000-0000-0000-0000-0000000000ee';
+    const sucursalId = '55000000-0000-0000-0000-0000000000ed';
+    const emisorId = '55000000-0000-0000-0000-0000000000ec';
+    const comprobanteId = '55000000-0000-0000-0000-0000000000eb';
+    await c.query(`INSERT INTO org.tenant (id, codigo, nombre, estado, version) VALUES ('${tenantId}', 'fe-resumen-inverso', 'FE resumen inverso', 'ACTIVO', 1)`);
+    await c.query(
+      `INSERT INTO org.empresa (id, tenant_id, ruc, razon_social, version) VALUES ('${empresaId}', '${tenantId}', '20601234561', 'FE resumen inverso SAC', 1)`,
+    );
+    await c.query(
+      `INSERT INTO org.sucursal (id, tenant_id, empresa_id, codigo, nombre, codigo_establecimiento_sunat, es_principal, version)
+       VALUES ('${sucursalId}', '${tenantId}', '${empresaId}', 'PRI', 'Principal', '0000', true, 1)`,
+    );
+    await c.query(`SELECT set_config('app.tenant_id', '${tenantId}', true)`);
+    await c.query(
+      `INSERT INTO fe.emisor (id, tenant_id, empresa_id, proveedor, creado_por, estado)
+       VALUES ('${emisorId}', '${tenantId}', '${empresaId}', 'SIMULADO', gen_random_uuid(), 'CONFIGURADO')`,
+    );
+    await c.query(
+      `INSERT INTO fe.comprobante (id, tenant_id, empresa_id, sucursal_id, emisor_id, tipo, serie, numero, fecha_emision, moneda, forma_pago,
+                                   adquirente_tipo_doc, adquirente_numero, adquirente_nombre, regimen_igv, tasa_igv, total_gravado,
+                                   total_exonerado, total_inafecto, igv, total, estado, clave_idempotencia, huella_solicitud)
+       VALUES ('${comprobanteId}', '${tenantId}', '${empresaId}', '${sucursalId}', '${emisorId}', '01', 'F001', 1, '2026-11-28', 'PEN', 'CONTADO',
+               'DOC_6', '20512345678', 'CLIENTE SAC', 'GENERAL', 0.18, 10, 0, 0, 1.80, 11.80, 'ACEPTADO', gen_random_uuid(), repeat('c', 64))`,
+    );
+    await c.query(`UPDATE fe.comprobante SET estado = 'ANULADO', version = version + 1 WHERE id = '${comprobanteId}'`);
+    return await c.query(await readFile(rutaDb('rollback/02j_fe_resumen_baja.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
+
+// Las plantillas base que siembra 02k_not_aviso_resumen_baja (spec 55).
+const plantillasResumenBaja = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT codigo FROM ntf.plantilla WHERE tenant_id IS NULL AND codigo IN ('FE_RESUMEN_RECHAZADO', 'FE_BAJA_RECHAZADA') ORDER BY codigo`,
+    )
+  ).rows.map((r) => r.codigo);
+
+// Con una personalización de FE_BAJA_RECHAZADA el inverso de 02k se niega; la transacción se revierte.
+async function inversoResumenBajaPersonalizado() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    const tenantId = '55000000-0000-0000-0000-0000000000fa';
+    await c.query(`SELECT set_config('app.tenant_id', '${tenantId}', true)`);
+    await c.query(
+      `INSERT INTO ntf.plantilla (id, tenant_id, codigo, nombre, canal, version, asunto, cuerpo, plantilla_base_id)
+       VALUES (gen_random_uuid(), '${tenantId}', 'FE_BAJA_RECHAZADA', 'Aviso de baja rechazada', 'CORREO', 1,
+               'Baja rechazada', '<p>Baja</p>', '55000000-0000-0000-0000-000000000002')`,
+    );
+    return await c.query(await readFile(rutaDb('rollback/02k_not_aviso_resumen_baja.sql'), 'utf8')).then(
       () => null,
       (error) => error.code,
     );
@@ -1554,8 +1666,34 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
+    // El inverso de 02l_rep borra la vista, la tabla y los dos esquemas. Va primero: la vista depende de fe.comprobante,
+    // que los inversos de fe de más abajo tocan. Queda revertida hasta reaplicar 02j_fe_resumen_baja.
+    expect(await objetosRep()).toEqual(OBJETOS_REP);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02l_rep.sql'), 'utf8'));
+    expect(await objetosRep()).toEqual([]);
+
+    // El inverso de 02k_not_aviso_resumen_baja se niega con personalizaciones; sin ellas borra las plantillas base y se
+    // puede reaplicar. Va después del de 02l_rep. Queda revertida hasta reaplicar 02g.
+    expect(await plantillasResumenBaja()).toEqual(['FE_BAJA_RECHAZADA', 'FE_RESUMEN_RECHAZADO']);
+    expect(await inversoResumenBajaPersonalizado()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02k_not_aviso_resumen_baja.sql'), 'utf8'));
+    expect(await plantillasResumenBaja()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02k_not_aviso_resumen_baja.sql'), 'utf8'));
+    expect(await plantillasResumenBaja()).toEqual(['FE_BAJA_RECHAZADA', 'FE_RESUMEN_RECHAZADO']);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02k_not_aviso_resumen_baja.sql'), 'utf8'));
+
+    // El inverso de 02j_fe_resumen_baja se niega con comprobantes ANULADO; sin ellos borra las tablas y restaura el
+    // trigger, el índice y la función de 02h, y se puede reaplicar. Queda revertida hasta reaplicar 02h.
+    expect((await objetosResumenBaja()).sort()).toEqual(OBJETOS_RESUMEN_BAJA);
+    expect(await inversoResumenBajaConAnulado()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02j_fe_resumen_baja.sql'), 'utf8'));
+    expect(await objetosResumenBaja()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02j_fe_resumen_baja.sql'), 'utf8'));
+    expect((await objetosResumenBaja()).sort()).toEqual(OBJETOS_RESUMEN_BAJA);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02j_fe_resumen_baja.sql'), 'utf8'));
+
     // El inverso de 02h_fe_consulta_cdr se niega con intentos YA_REGISTRADO; sin ellos restaura los CHECK y el trigger
-    // de 01x y 02f, y se puede reaplicar. Va primero: es la última migración. Queda revertida hasta reaplicar 02f.
+    // de 01x y 02f, y se puede reaplicar. Va después del de 02j. Queda revertida hasta reaplicar 02f.
     expect((await objetosConsultaCdr()).sort()).toEqual(OBJETOS_CONSULTA_CDR);
     expect(await inversoConsultaCdrConYaRegistrado()).toBe('55006');
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02h_fe_consulta_cdr.sql'), 'utf8'));
@@ -1768,6 +1906,10 @@ describeConDb('db/ y supabase/migrations', () => {
     expect((await objetosReintentos()).sort()).toEqual(OBJETOS_REINTENTOS);
     await ejecutar(urlDb, await readFile(rutaDb('02h_fe_consulta_cdr.sql'), 'utf8'));
     expect((await objetosConsultaCdr()).sort()).toEqual(OBJETOS_CONSULTA_CDR);
+    await ejecutar(urlDb, await readFile(rutaDb('02j_fe_resumen_baja.sql'), 'utf8'));
+    expect((await objetosResumenBaja()).sort()).toEqual(OBJETOS_RESUMEN_BAJA);
+    await ejecutar(urlDb, await readFile(rutaDb('02l_rep.sql'), 'utf8'));
+    expect(await objetosRep()).toEqual(OBJETOS_REP);
 
     // Después, el de 01o_not se niega con mensajes ENCOLADO; sin ellos borra ntf y se puede reaplicar.
     expect(await inversoNotificacionesConEncolados()).toBe('55006');
@@ -1790,6 +1932,8 @@ describeConDb('db/ y supabase/migrations', () => {
     expect(await objetosAdjuntos()).toHaveLength(3);
     await ejecutar(urlDb, await readFile(rutaDb('02g_not_aviso_envio_por_vencer.sql'), 'utf8'));
     expect(await plantillaEnvioPorVencer()).toEqual(['CPE_ENVIO_POR_VENCER']);
+    await ejecutar(urlDb, await readFile(rutaDb('02k_not_aviso_resumen_baja.sql'), 'utf8'));
+    expect(await plantillasResumenBaja()).toEqual(['FE_BAJA_RECHAZADA', 'FE_RESUMEN_RECHAZADO']);
 
     // El inverso de 01n_sec se niega con secretos guardados; sin ellos borra sec y se puede reaplicar.
     expect(await inversoSecretosConFilas()).toBe('55006');

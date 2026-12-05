@@ -49,6 +49,7 @@ import { SucursalesEmisorasOrg } from '../src/infrastructure/org/sucursales-emis
 import { UmbralBoletaParametros } from '../src/infrastructure/parametros/umbral-boleta.parametros.js';
 import { ResolutorPseMapa } from '../src/infrastructure/pse/resolutor-pse.js';
 import { PseSimulador, TOKEN_SIMULAR_ERROR } from '../src/infrastructure/pse/simulador/pse.simulador.js';
+import { RepositorioBajasTypeOrm } from '../src/infrastructure/typeorm/bajas.repositorio.js';
 import { RepositorioComprobantesTypeOrm } from '../src/infrastructure/typeorm/comprobantes.repositorio.js';
 import { RepositorioEmisoresTypeOrm } from '../src/infrastructure/typeorm/emisores.repositorio.js';
 import { RepositorioEnviosTypeOrm } from '../src/infrastructure/typeorm/envios.repositorio.js';
@@ -193,7 +194,7 @@ describeConDb('Emisión de boleta y factura con TypeORM, SEQ y RLS (spec 51, Pos
       padron: new PadronAdquirenteOrg({ consultar: async () => null }, () => undefined),
       comprobantes,
     });
-    consulta = new ConsultarComprobante({ unidadDeTrabajo, comprobantes });
+    consulta = new ConsultarComprobante({ unidadDeTrabajo, comprobantes, bajas: new RepositorioBajasTypeOrm(unidadDeTrabajo, contexto) });
   });
 
   afterAll(async () => {
@@ -333,7 +334,7 @@ describeConDb('Emisión de boleta y factura con TypeORM, SEQ y RLS (spec 51, Pos
         proveedores: new ProveedoresFeCatalogo(catalogo),
         boveda: { leer: () => Promise.resolve(new TextEncoder().encode(token)) },
         resolutor: new ResolutorPseMapa({ SIMULADO: new PseSimulador() }),
-        archivos: { guardarXml: guardarArchivo, guardarCdr: guardarArchivo },
+        archivos: { guardarXml: guardarArchivo, guardarCdr: guardarArchivo, guardarXmlAsincrono: guardarArchivo, guardarCdrAsincrono: guardarArchivo },
         reintentos: new RepositorioReintentosTypeOrm(unidadDeTrabajo, contexto, new ReintentosEntreTenantsSql(dataSource)),
         plazo: { dias: () => Promise.resolve(PLAZO_ENVIO_DIAS_POR_DEFECTO) },
         informar: () => undefined,

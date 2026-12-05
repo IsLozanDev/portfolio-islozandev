@@ -1,23 +1,27 @@
 import type { ValoresVariables } from './renderizador-plantilla.js';
 
-/** Plantillas base de los avisos de plataforma (db/01s_not_avisos_plataforma.sql y, la de FE, 02g). */
+/** Plantillas base de los avisos de plataforma (db/01s_not_avisos_plataforma.sql y, las de FE, 02g y 02k). */
 export const CODIGOS_AVISO = {
   suscripcionPorVencer: 'SUSCRIPCION_POR_VENCER',
   tenantSuspendido: 'TENANT_SUSPENDIDO',
   soporteSolicitado: 'SOPORTE_SOLICITADO',
   integridadRota: 'INTEGRIDAD_ROTA',
   cpeEnvioPorVencer: 'CPE_ENVIO_POR_VENCER',
+  feResumenRechazado: 'FE_RESUMEN_RECHAZADO',
+  feBajaRechazada: 'FE_BAJA_RECHAZADA',
 } as const;
 
 export type CodigoAviso = (typeof CODIGOS_AVISO)[keyof typeof CODIGOS_AVISO];
 
-/** Eventos de ORG, SEG, AUD (spec 44) y FE (spec 56) que NOT convierte en correo. */
+/** Eventos de ORG, SEG, AUD (spec 44) y FE (specs 56 y 55) que NOT convierte en correo. */
 export const EVENTOS_AVISADOS = {
   suscripcionPorVencer: 'suscripcion.por_vencer',
   tenantSuspendido: 'tenant.suspendido',
   soporteSolicitado: 'soporte.solicitado',
   integridadRota: 'aud.integridad.rota',
   cpeEnvioPorVencer: 'cpe.envio_por_vencer',
+  feResumenRechazado: 'fe.resumen.rechazado',
+  feBajaRechazada: 'fe.baja.rechazada',
 } as const;
 
 /** Carga de `suscripcion.por_vencer` (org). `vigente_hasta` es una fecha de calendario `YYYY-MM-DD`. */
@@ -63,6 +67,30 @@ export interface CargaEnvioPorVencer {
   ultimo_resultado: string;
 }
 
+/** Carga de `fe.resumen.rechazado` (fe, spec 55): cuántos comprobantes, no cuáles ni del adquirente. */
+export interface CargaResumenRechazado {
+  resumen_id: string;
+  identificador: string;
+  fecha_emision: string;
+  comprobantes: number;
+  codigo_respuesta: string | null;
+  descripcion_respuesta: string | null;
+}
+
+/** Carga de `fe.baja.rechazada` (fe, spec 55): el comprobante, el RA o RC que llevaba la baja y la respuesta de SUNAT. */
+export interface CargaBajaRechazada {
+  solicitud_id: string;
+  tipo: string;
+  serie: string;
+  numero: number;
+  identificador: string;
+  codigo_respuesta: string | null;
+  descripcion_respuesta: string | null;
+}
+
+/** SUNAT puede no traer código o descripción: el correo no queda con un hueco. */
+const SIN_DETALLE_SUNAT = 'sin detalle';
+
 /** Cat. 01 de SUNAT, como lo muestra el correo de CPE_EMITIDO. */
 const NOMBRE_TIPO_CPE: Readonly<Record<string, string>> = {
   '01': 'Factura electrónica',
@@ -104,10 +132,36 @@ export function variablesEnvioPorVencer(carga: CargaEnvioPorVencer, tenant: stri
   return {
     tenant,
     tipo: NOMBRE_TIPO_CPE[carga.tipo] ?? carga.tipo,
-    serie_numero: `${carga.serie}-${String(carga.numero).padStart(DIGITOS_NUMERO_CPE, '0')}`,
+    serie_numero: serieNumero(carga.serie, carga.numero),
     fecha_emision: fechaDeCalendarioDiaMesAnio(carga.fecha_emision),
     vence_envio_en: instanteDiaMesAnioHora(carga.vence_envio_en, zonaHoraria),
     intentos: carga.intentos,
+  };
+}
+
+function serieNumero(serie: string, numero: number): string {
+  return `${serie}-${String(numero).padStart(DIGITOS_NUMERO_CPE, '0')}`;
+}
+
+export function variablesResumenRechazado(carga: CargaResumenRechazado, tenant: string): ValoresVariables {
+  return {
+    tenant,
+    identificador: carga.identificador,
+    fecha_emision: fechaDeCalendarioDiaMesAnio(carga.fecha_emision),
+    comprobantes: carga.comprobantes,
+    codigo: carga.codigo_respuesta ?? SIN_DETALLE_SUNAT,
+    descripcion: carga.descripcion_respuesta ?? SIN_DETALLE_SUNAT,
+  };
+}
+
+export function variablesBajaRechazada(carga: CargaBajaRechazada, tenant: string): ValoresVariables {
+  return {
+    tenant,
+    tipo: NOMBRE_TIPO_CPE[carga.tipo] ?? carga.tipo,
+    serie_numero: serieNumero(carga.serie, carga.numero),
+    identificador: carga.identificador,
+    codigo: carga.codigo_respuesta ?? SIN_DETALLE_SUNAT,
+    descripcion: carga.descripcion_respuesta ?? SIN_DETALLE_SUNAT,
   };
 }
 

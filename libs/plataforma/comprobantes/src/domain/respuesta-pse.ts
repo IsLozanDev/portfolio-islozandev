@@ -34,3 +34,28 @@ export interface RespuestaPse {
 export function fueAceptado(resultado: ResultadoPse): boolean {
   return resultado === 'ACEPTADO' || resultado === 'ACEPTADO_CON_OBSERVACIONES';
 }
+
+/**
+ * Spec 55: respuesta de `sendSummary` a un resumen diario o una comunicación de baja. `TICKET`: SUNAT lo recibió y
+ * el resultado se consulta con el ticket. `NO_SOPORTADO`: el proveedor no tiene el servicio (Nubefact).
+ */
+export const RESULTADOS_ENVIO_ASINCRONO = ['TICKET', 'RECHAZADO', 'ERROR_TECNICO', 'CREDENCIAL_INVALIDA', 'NO_SOPORTADO'] as const;
+export type ResultadoEnvioAsincrono = (typeof RESULTADOS_ENVIO_ASINCRONO)[number];
+
+/** El XML firmado de un comprobante del resumen, para ARC y el hash del comprobante. */
+export interface FirmaComprobante {
+  comprobanteId: string;
+  hash: string;
+  xmlFirmado: Uint8Array;
+}
+
+export interface RespuestaEnvioAsincrono {
+  resultado: ResultadoEnvioAsincrono;
+  ticket: string | null;
+  codigo: string | null;
+  descripcion: string | null;
+  /** El RC o RA firmado que se envió. */
+  xmlFirmado?: Uint8Array;
+  /** Solo en el resumen: los comprobantes ADICIONAR que el adaptador firmó. */
+  firmas?: FirmaComprobante[];
+}

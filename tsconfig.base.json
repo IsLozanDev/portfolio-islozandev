@@ -134,6 +134,9 @@
       ],
       "@vitrina/plataforma/preferencias-ui": [
         "./libs/plataforma/preferencias-ui/src/index.ts"
+      ],
+      "@vitrina/plataforma/reportes": [
+        "./libs/plataforma/reportes/src/index.ts"
       ]
     }
   }
