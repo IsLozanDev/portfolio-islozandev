@@ -83,6 +83,13 @@ const casos = [
   ['reportes (comp:rep) no importa de comp:fe', `${PLAT}/reportes/src/probe.ts`, "import '@vitrina/plataforma/comprobantes';", { regla: BOUNDARIES, mensaje: /comp:rep/ }],
   ['reportes (comp:rep) no importa de comp:cfg', `${PLAT}/reportes/src/probe.ts`, "import '@vitrina/plataforma/parametros';", { regla: BOUNDARIES, mensaje: /comp:rep/ }],
   ['comp:aud no importa de comp:rep', `${FX}/aud/src/probe.ts`, "import '@vitrina/plataforma/reportes';", { regla: BOUNDARIES, mensaje: /comp:aud/ }],
+  // Spec 83: TR-CMS solo depende de kernel, seg, org, cfg, arc, aud y evt.
+  ['cms (comp:cms) importa de kernel, seguridad, org, parametros, archivos, auditoria, eventos y shared', `${PLAT}/cms/src/probe.ts`, "import '@vitrina/plataforma/kernel'; import '@vitrina/plataforma/kernel-infra'; import '@vitrina/plataforma/seguridad'; import '@vitrina/plataforma/org'; import '@vitrina/plataforma/parametros'; import '@vitrina/plataforma/archivos'; import '@vitrina/plataforma/auditoria'; import '@vitrina/plataforma/eventos'; import '@vitrina/shared/util';", null],
+  ['cms (comp:cms) no importa de comp:not', `${PLAT}/cms/src/probe.ts`, "import '@vitrina/plataforma/notificaciones';", { regla: BOUNDARIES, mensaje: /comp:cms/ }],
+  ['cms (comp:cms) no importa de comp:per', `${PLAT}/cms/src/probe.ts`, "import '@vitrina/plataforma/personas';", { regla: BOUNDARIES, mensaje: /comp:cms/ }],
+  ['cms (comp:cms) no importa de comp:fe', `${PLAT}/cms/src/probe.ts`, "import '@vitrina/plataforma/comprobantes';", { regla: BOUNDARIES, mensaje: /comp:cms/ }],
+  ['cms (comp:cms) no importa de comp:rep', `${PLAT}/cms/src/probe.ts`, "import '@vitrina/plataforma/reportes';", { regla: BOUNDARIES, mensaje: /comp:cms/ }],
+  ['comp:arc no importa de comp:cms', `${FX}/arc/src/probe.ts`, "import '@vitrina/plataforma/cms';", { regla: BOUNDARIES, mensaje: /comp:arc/ }],
   ['observabilidad-arranque (comp:obs) no importa de seguridad', `${PLAT}/observabilidad-arranque/src/probe.ts`, "import '@vitrina/plataforma/seguridad';", { regla: BOUNDARIES, mensaje: /comp:obs/ }],
   ['comp:aud importa de comp:evt', `${FX}/aud/src/probe.ts`, "import '@vitrina-fixtures/evt';", null],
   ['componente solo vía index (ruta relativa a otro proyecto)', `${FX}/aud/src/probe.ts`, "import '../../evt/src/index';", { regla: BOUNDARIES, mensaje: /relative or absolute path/ }],

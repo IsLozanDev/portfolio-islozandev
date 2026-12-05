@@ -124,7 +124,7 @@ CREATE TABLE cms.dominio (
   sitio_id            uuid NOT NULL REFERENCES cms.sitio(id),
   host                varchar(253) NOT NULL,
   tipo                varchar(10) NOT NULL CHECK (tipo IN ('SUBDOMINIO','PROPIO')),
-  estado              varchar(12) NOT NULL CHECK (estado IN ('PENDIENTE_DNS','VERIFICADO','ACTIVO','ERROR','RETIRADO')),
+  estado              varchar(13) NOT NULL CHECK (estado IN ('PENDIENTE_DNS','VERIFICADO','ACTIVO','ERROR','RETIRADO')),
   registros_dns       jsonb NOT NULL DEFAULT '[]',     -- [{ tipo, nombre, valor }]
   verificacion_desde  timestamptz,
   ultima_verificacion_en timestamptz,

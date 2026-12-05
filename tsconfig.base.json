@@ -137,6 +137,9 @@
       ],
       "@vitrina/plataforma/reportes": [
         "./libs/plataforma/reportes/src/index.ts"
+      ],
+      "@vitrina/plataforma/cms": [
+        "./libs/plataforma/cms/src/index.ts"
       ]
     }
   }
