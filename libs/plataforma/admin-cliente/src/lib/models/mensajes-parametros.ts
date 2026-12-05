@@ -52,3 +52,71 @@ export const ERRORES_VALOR_PARAMETRO = {
   jsonPosicion: (posicion: string) => `posición ${posicion}`,
   jsonNoEsObjeto: 'Se esperaba un objeto o una lista JSON',
 } as const;
+
+export const MENSAJES_PARAMETROS = {
+  titulo: 'Parámetros',
+  subtitulo:
+    'Ajustes de la plataforma y de los productos contratados. Un valor de sucursal manda sobre el de la empresa y este sobre el del tenant; sin valor, se usa el de por defecto.',
+  buscar: 'Buscar por código o descripción',
+  producto: 'Producto',
+  productoPlataforma: 'Plataforma',
+  mostrarRetirados: 'Mostrar retirados',
+  retirado: 'Retirado',
+  soloLectura: 'Solo lectura',
+  configurar: 'Configurar',
+  ver: 'Ver',
+  sinParametros: 'Aún no hay parámetros',
+  sinCoincidencias: 'Ningún parámetro coincide con los filtros',
+} as const;
+
+export const COLUMNAS_PARAMETROS = {
+  parametro: 'Parámetro',
+  tipo: 'Tipo',
+  seConfiguraHasta: 'Se configura hasta',
+  efectivo: 'Efectivo',
+  efectivoEn: (sucursal: string) => `Efectivo en ${sucursal}`,
+} as const;
+
+export const MENSAJES_PANEL_PARAMETRO = {
+  cargando: 'Cargando parámetro…',
+  cerrar: 'Cerrar',
+  noExiste: 'El parámetro ya no existe',
+  fijadoPorPlataforma: 'La plataforma fija este parámetro; solo cuenta el valor por defecto y no se configura por tenant, empresa ni sucursal.',
+  tipo: 'Tipo',
+  seConfiguraHasta: 'Se configura hasta',
+  porDefecto: 'Por defecto',
+  restricciones: 'Restricciones',
+  defectoEnBloque: 'Ver abajo',
+  valoresConfigurados: 'Valores configurados',
+  sinNiveles: 'Ninguno: se usa el de por defecto',
+  todoElTenant: 'Todo el tenant',
+  modificadoEl: (fechaHora: string) => `Modificado el ${fechaHora}`,
+  sinEfecto: 'Sin efecto',
+  yaNoAplica: (alcanceMaximo: string) => `Ya no aplica: este parámetro se configura hasta ${alcanceMaximo.toLowerCase()}. Restablécelo para limpiarlo.`,
+  loFijaLaPlataforma: 'La plataforma fija este parámetro. Restablécelo para limpiarlo.',
+} as const;
+
+export const MENSAJES_RESTABLECER_PARAMETRO = {
+  restablecer: 'Restablecer',
+  restablecerValorDe: (entidad: string) => `Restablecer el valor de ${entidad}`,
+  titulo: (entidad: string) => `¿Restablecer el valor de ${entidad}?`,
+  texto: (valor: string, nivel: string, entidad: string) =>
+    `Se borra el valor ${valor} de ${nivel.toLowerCase()} ${entidad}. ${entidad} vuelve a heredar el valor de su nivel superior o el de por defecto.`,
+  textoTenant: (valor: string) => `Se borra el valor ${valor} de todo el tenant. Vuelve a usarse el valor de por defecto.`,
+  ahoraUsa: (entidad: string, valor: string, origen: string) => `${entidad} ahora usa ${valor} (${origen})`,
+  yaRestablecido: 'Ese valor ya se había restablecido',
+  sinAlcance: 'No tienes alcance sobre ese nivel',
+} as const;
+
+export const MENSAJES_FORMULARIO_PARAMETRO = {
+  fijar: 'Fijar un valor',
+  editarValorDe: (entidad: string) => `Editar el valor de ${entidad}`,
+  nivel: 'Nivel',
+  empresa: 'Empresa',
+  sucursal: 'Sucursal',
+  valor: 'Valor',
+  limpiar: 'Limpiar',
+  guardar: 'Guardar valor',
+  guardadoEn: (entidad: string) => `Valor guardado en ${entidad}`,
+  sinCambios: 'El valor ya era ese; no hubo cambios',
+} as const;

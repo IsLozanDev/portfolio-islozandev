@@ -1,4 +1,4 @@
-import { leerValor, nivelesPermitidos, restriccionesLegibles, valorLegible } from './valor-parametro';
+import { leerValor, nivelesPermitidos, restriccionesLegibles, valorEditable, valorLegible } from './valor-parametro';
 
 describe('valorLegible (spec 61)', () => {
   it.each([
@@ -85,5 +85,17 @@ describe('nivelesPermitidos (TR-CA-081)', () => {
 
   it('hasta Empresa no incluye Sucursal', () => {
     expect(nivelesPermitidos('EMPRESA')).not.toContain('SUCURSAL');
+  });
+});
+
+describe('valorEditable: el valor como entra al formulario (spec 61)', () => {
+  it.each([
+    ['BOOLEANO', true, true],
+    ['BOOLEANO', null, false],
+    ['NUMERO', 1500.5, '1500.5'],
+    ['TEXTO', 'PEN', 'PEN'],
+    ['JSON', { BASICO: 200 }, '{\n  "BASICO": 200\n}'],
+  ] as const)('%s %j entra como %j', (tipo, valor, esperado) => {
+    expect(valorEditable(tipo, valor)).toBe(esperado);
   });
 });

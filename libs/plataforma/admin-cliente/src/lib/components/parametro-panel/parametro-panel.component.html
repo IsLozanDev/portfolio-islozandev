@@ -1,0 +1,129 @@
+<vit-panel-lateral [titulo]="definicion().descripcion">
+  <div class="flex flex-col gap-5 text-sm">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="font-mono text-xs text-sobre-superficie-variante" data-codigo>{{ definicion().codigo }}</span>
+      @if (definicion().obsoleto) {
+        <vit-chip-estado [texto]="mensajesLista.retirado" [tono]="tonoRetirado" data-chip="retirado" />
+      }
+      @if (!definicion().editable) {
+        <vit-chip-estado [texto]="mensajesLista.soloLectura" [tono]="tonoSoloLectura" data-chip="solo-lectura">
+          <mat-icon class="!size-4 !text-base" aria-hidden="true">lock</mat-icon>
+        </vit-chip-estado>
+      }
+    </div>
+
+    @if (!definicion().editable) {
+      <p role="note" class="m-0 flex items-start gap-3 rounded-tarjeta bg-chip-neutro p-3 text-sobre-chip-neutro" data-nota="no-editable">
+        <mat-icon class="shrink-0" aria-hidden="true">info</mat-icon>
+        <span>{{ mensajes.fijadoPorPlataforma }}</span>
+      </p>
+    }
+
+    <div role="status" class="flex items-center gap-3 rounded-tarjeta border border-borde bg-superficie-contenedor px-4 py-3" data-efectivo>
+      <mat-icon class="shrink-0 text-primario" aria-hidden="true">tune</mat-icon>
+      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span class="text-[13px] text-sobre-superficie-variante">{{ tituloEfectivo }}</span>
+        <b class="truncate font-mono text-lg font-medium" [title]="efectivo()">{{ efectivo() }}</b>
+      </div>
+      <vit-chip-estado [texto]="origen()" [tono]="tonoOrigen()" data-chip="origen" />
+    </div>
+
+    <dl class="m-0 grid grid-cols-1 gap-4 sm:grid-cols-2" data-seccion="definicion">
+      <div class="flex min-w-0 flex-col gap-0.5">
+        <dt class="text-xs text-sobre-superficie-variante">{{ mensajes.tipo }}</dt>
+        <dd class="m-0 text-[15px]">{{ tipo() }}</dd>
+      </div>
+      <div class="flex min-w-0 flex-col gap-0.5">
+        <dt class="text-xs text-sobre-superficie-variante">{{ mensajes.seConfiguraHasta }}</dt>
+        <dd class="m-0 text-[15px]">{{ seConfiguraHasta() }}</dd>
+      </div>
+      <div class="flex min-w-0 flex-col gap-0.5">
+        <dt class="text-xs text-sobre-superficie-variante">{{ mensajes.porDefecto }}</dt>
+        <dd class="m-0 font-mono text-[15px]">{{ defecto() }}</dd>
+      </div>
+      <div class="flex min-w-0 flex-col gap-0.5">
+        <dt class="text-xs text-sobre-superficie-variante">{{ mensajes.restricciones }}</dt>
+        <dd class="m-0 text-[15px]">{{ restricciones() }}</dd>
+      </div>
+    </dl>
+
+    @if (defectoEnBloque(); as bloque) {
+      <pre class="m-0 overflow-x-auto rounded-tarjeta border border-borde bg-superficie-contenedor px-4 py-3 font-mono text-[13px] leading-5" data-defecto-json>{{ bloque }}</pre>
+    }
+
+    @if (error(); as mensajeError) {
+      <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sobre-contenedor-error" data-error="api">{{ mensajeError }}</p>
+    } @else if (!detalle()) {
+      <vit-cargando [texto]="mensajes.cargando" />
+    } @else if (conNiveles()) {
+      <section class="flex flex-col gap-3 border-t border-borde pt-5" data-seccion="niveles">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="m-0 text-base font-medium">{{ mensajes.valoresConfigurados }}</h3>
+          @if (niveles().length === 0) {
+            <small class="text-[13px] text-sobre-superficie-variante" data-sin-niveles>{{ mensajes.sinNiveles }}</small>
+          }
+        </div>
+        @if (niveles().length > 0) {
+          <ul class="m-0 flex list-none flex-col divide-y divide-borde overflow-hidden rounded-tarjeta border border-borde p-0">
+            @for (fila of niveles(); track fila.nivel) {
+              <li class="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] items-center gap-3 py-2.5 pr-2 pl-4" data-nivel [class.bg-superficie-contenedor]="enEdicion(fila)" [attr.data-editando]="enEdicion(fila) || null">
+                <div class="flex min-w-0 flex-col gap-0.5">
+                  <small class="text-xs text-sobre-superficie-variante">{{ fila.alcance }}</small>
+                  <span class="truncate">{{ fila.entidad }}</span>
+                  <span class="text-xs text-sobre-superficie-variante">{{ fila.modificado }}</span>
+                </div>
+                <div class="flex min-w-0 flex-wrap items-center gap-2">
+                  <span
+                    class="max-w-full truncate font-mono"
+                    [class.line-through]="fila.nivel.fueraDeAlcance"
+                    [class.text-sobre-superficie-variante]="fila.nivel.fueraDeAlcance"
+                    [title]="fila.valor"
+                    data-valor
+                    >{{ fila.valor }}</span
+                  >
+                  @if (fila.nivel.fueraDeAlcance) {
+                    <vit-chip-estado [texto]="mensajes.sinEfecto" [tono]="tonoSinEfecto" data-chip="sin-efecto" />
+                  }
+                </div>
+                <div class="flex justify-end gap-1">
+                  @if (conFormulario() && !fila.nivel.fueraDeAlcance) {
+                    <button mat-icon-button type="button" [attr.aria-label]="mensajesFormulario.editarValorDe(fila.entidad)" (click)="editar(fila)" data-accion="editar">
+                      <mat-icon aria-hidden="true">edit</mat-icon>
+                    </button>
+                  }
+                  @if (puedeEditar) {
+                    <button
+                      mat-icon-button
+                      class="vit-destructivo [--mat-icon-button-icon-color:var(--color-error)]"
+                      type="button"
+                      [disabled]="procesando()"
+                      [attr.aria-label]="mensajesRestablecer.restablecerValorDe(fila.entidad)"
+                      (click)="restablecer(fila)"
+                      data-accion="restablecer"
+                    >
+                      <mat-icon aria-hidden="true">restart_alt</mat-icon>
+                    </button>
+                  }
+                </div>
+                @if (fila.notaSinEfecto; as nota) {
+                  <p class="col-span-full m-0 flex items-center gap-1.5 text-xs text-sobre-chip-advertencia" data-nota="sin-efecto">
+                    <mat-icon class="!size-4 shrink-0 !text-base" aria-hidden="true">warning</mat-icon>
+                    {{ nota }}
+                  </p>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    @if (conFormulario()) {
+      <vit-parametro-formulario [definicion]="definicion()" [niveles]="nivelesDeApi()" [efectivo]="parametro().efectivo" (guardado)="recargar()" (rechazado)="recargar()" (nivelEnEdicion)="nivelEnEdicion.set($event)" />
+    }
+  </div>
+
+  <div accionesPanel class="flex justify-end gap-2">
+    <button mat-button type="button" (click)="cerrar()" data-accion="cerrar">{{ mensajes.cerrar }}</button>
+  </div>
+</vit-panel-lateral>

@@ -1,0 +1,5 @@
+/* La descripción es el dato principal de la fila: no se corta a los 12 rem de `vit-tabla` y usa el ancho que sobra. */
+:host ::ng-deep .vit-tabla-compacta .mat-mdc-cell.mat-column-descripcion {
+  max-width: none;
+  white-space: normal;
+}

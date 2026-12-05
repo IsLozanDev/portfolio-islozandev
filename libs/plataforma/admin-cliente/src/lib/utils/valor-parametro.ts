@@ -4,6 +4,7 @@ import { ALCANCES_EN_ORDEN, type AlcanceParametro, type TipoParametro } from '..
 const LOCALE_PERU = 'es-PE';
 const FORMATO_NUMERO = new Intl.NumberFormat(LOCALE_PERU, { maximumFractionDigits: 20 });
 const TIPO_ENTERO = 'integer';
+const SANGRIA_JSON = 2;
 const POSICION_DEL_ERROR_JSON = /position (\d+)/;
 
 /** El subconjunto de JSON Schema del spec 09. Con otra palabra clave no se intenta traducir. */
@@ -40,6 +41,13 @@ export function leerValor(tipo: TipoParametro, entrada: unknown): ValorLeido {
   if (tipo === 'NUMERO') return leerNumero(texto);
   if (tipo === 'JSON') return leerJson(texto);
   return leido(texto);
+}
+
+/** El valor como entra al formulario: booleano para el interruptor, JSON con sangría y el resto como texto. */
+export function valorEditable(tipo: TipoParametro, valor: unknown): string | boolean {
+  if (tipo === 'BOOLEANO') return valor === true;
+  if (tipo === 'JSON') return JSON.stringify(valor, null, SANGRIA_JSON);
+  return String(valor);
 }
 
 /** Los niveles en que se puede fijar un valor: del tenant hasta el alcance máximo (TR-RN-014). */
@@ -113,10 +121,15 @@ function formatoLegible(reglas: Esquema): string | null {
 
 /** Los campos de un objeto: los de `properties` o, si no hay, los de `required`. */
 function camposLegibles(reglas: Esquema): string | null {
-  const propiedades = reglas['properties'];
-  const obligatorios = reglas['required'];
-  const nombres = propiedades !== null && typeof propiedades === 'object' ? Object.keys(propiedades) : Array.isArray(obligatorios) ? obligatorios.map(String) : [];
+  const nombres = nombresDeCampos(reglas);
   return nombres.length > 0 ? RESTRICCIONES_PARAMETRO.campos(nombres.join(RESTRICCIONES_PARAMETRO.separadorOpciones)) : null;
+}
+
+function nombresDeCampos(reglas: Esquema): string[] {
+  const propiedades = reglas['properties'];
+  if (propiedades !== null && typeof propiedades === 'object') return Object.keys(propiedades);
+  const obligatorios = reglas['required'];
+  return Array.isArray(obligatorios) ? obligatorios.map(String) : [];
 }
 
 function listaLegible(reglas: Esquema): string | null {

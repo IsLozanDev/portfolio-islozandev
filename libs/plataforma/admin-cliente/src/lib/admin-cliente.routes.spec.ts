@@ -10,6 +10,7 @@ import { API_URL } from '../testing/http-de-prueba';
 import { ADMIN_CLIENTE_ROUTES } from './admin-cliente.routes';
 import { PERMISOS_ADMIN } from './models/permisos-admin';
 import { PERMISOS_CATALOGOS_ADMIN } from './models/permisos-catalogos-admin';
+import { PERMISOS_PARAMETROS } from './models/permisos-parametros';
 import { PERMISOS_PLANTILLAS } from './models/permisos-plantillas';
 import { PERMISOS_SERIES } from './models/permisos-series';
 
@@ -39,6 +40,7 @@ describe('ADMIN_CLIENTE_ROUTES', () => {
         import('./pages/auditoria-lista/auditoria-lista.page'),
         import('./pages/plantillas-lista/plantillas-lista.page'),
         import('./pages/series-lista/series-lista.page'),
+        import('./pages/parametros-lista/parametros-lista.page'),
       ]),
     ESPERA_PRECARGA_MS,
   );
@@ -103,6 +105,16 @@ describe('ADMIN_CLIENTE_ROUTES', () => {
     TestBed.resetTestingModule();
     sesion = new DobleSesion().conPermisos(PERMISOS_ADMIN.usuarioInvitar);
     expect((await navegar('/admin/plantillas')).url).toBe(RUTA_PROHIBIDO);
+  });
+
+  it('/admin/parametros abre con plat.parametro.leer sin pedir MFA, y sin el permiso va a /403 (spec 61)', async () => {
+    conMfa = false;
+    sesion.conPermisos(PERMISOS_PARAMETROS.leer);
+    expect(await navegar('/admin/parametros')).toEqual({ url: '/admin/parametros', titulo: 'Parámetros' });
+
+    TestBed.resetTestingModule();
+    sesion = new DobleSesion().conPermisos(PERMISOS_ADMIN.usuarioInvitar);
+    expect((await navegar('/admin/parametros')).url).toBe(RUTA_PROHIBIDO);
   });
 
   it('/admin/series abre con plat.serie.gestionar y aal2, y sin el permiso va a /403 (spec 60)', async () => {
