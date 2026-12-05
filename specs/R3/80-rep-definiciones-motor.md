@@ -1,6 +1,6 @@
 # SPEC 80 — Reportes: definiciones desde el manifiesto y motor de ejecución síncrono con alcance y totales
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 06, SPEC 20a, SPEC 20b, SPEC 51
 > **Date:** 2026-12-05
 > **Objective:** Crear `libs/plataforma/reportes` (TR-REP) con el registro idempotente de las definiciones de reporte que declara el manifiesto de cada producto sobre vistas con `security_invoker`, y la ejecución síncrona paginada por `/v1/rep` con el alcance del actor y totales por columna, hasta 10 000 filas (TR-RF-096 y la parte síncrona de TR-RF-097).

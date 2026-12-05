@@ -1,6 +1,6 @@
 # SPEC 55 — Facturación electrónica: resumen diario de boletas y comunicación de baja, con ticket asíncrono de SUNAT
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 54, SPEC 52, SPEC 51b, SPEC 51c, SPEC 56b, SPEC 09, SPEC 44, SPEC 33
 > **Date:** 2026-12-05
 > **Objective:** Agregar a `libs/plataforma/comprobantes` el resumen diario (RC) que informa a SUNAT las boletas y sus notas en modo `RESUMEN` a la hora configurada, y la baja de comprobantes aceptados con `POST /v1/fe/comprobantes/{id}/baja` (comunicación de baja RA para facturas, ítem `ANULAR` del resumen para boletas), los dos por `sendSummary` y la consulta del ticket (TR-RF-057 y TR-RF-058).
