@@ -3,8 +3,10 @@ import type { AggregateRoot, Clock, EventPublisher, IdGenerator, TenantContext, 
 import type { ArchivosMarca } from './ports/archivos-marca.js';
 import type { DominiosBase } from './ports/dominios-base.js';
 import type { LecturaPublica } from './ports/lectura-publica.js';
+import type { ProveedorDominios } from './ports/proveedor-dominios.js';
 import type { RepositorioDominios } from './ports/repositorio-dominios.js';
 import type { RepositorioSitios } from './ports/repositorio-sitios.js';
+import type { ResolutorDns } from './ports/resolutor-dns.js';
 import type { SuscripcionesLectura } from './ports/suscripciones-lectura.js';
 
 export interface DependenciasCms {
@@ -20,6 +22,8 @@ export interface DependenciasCms {
   suscripciones: SuscripcionesLectura;
   archivosMarca: ArchivosMarca;
   lecturaPublica: LecturaPublica;
+  proveedorDominios: ProveedorDominios;
+  resolutorDns: ResolutorDns;
 }
 
 /** Entidad y acciones de auditoría del CMS (formato producto.recurso.accion). */

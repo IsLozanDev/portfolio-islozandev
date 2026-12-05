@@ -1,4 +1,4 @@
-import type { TypeOrmUnitOfWork } from '@vitrina/plataforma/kernel-infra';
+import type { DataSource } from 'typeorm';
 import type { DominioPorVerificar, LecturaPublica, SitioPublico } from '../../application/ports/lectura-publica.js';
 
 interface FilaSitioPublico {
@@ -16,10 +16,11 @@ interface FilaSitioPublico {
 
 /**
  * SQL crudo (regla 11): el ORM no llama funciones `SECURITY DEFINER` de conjunto. Las tres leen entre tenants con dueño
- * `org_lector` y devuelven lo mínimo (db/02m_cms.sql). Corren en la transacción activa.
+ * `org_lector` y devuelven lo mínimo (db/02m_cms.sql). No necesitan tenant ni transacción: las usan el worker y la
+ * ruta pública.
  */
 export class LecturaPublicaSql implements LecturaPublica {
-  constructor(private readonly unidadDeTrabajo: TypeOrmUnitOfWork) {}
+  constructor(private readonly dataSource: Pick<DataSource, 'query'>) {}
 
   async sitioPorHost(host: string): Promise<SitioPublico | null> {
     const [fila] = await this.consultar<FilaSitioPublico>('SELECT * FROM cms.sitio_por_host($1)', [host]);
@@ -37,7 +38,7 @@ export class LecturaPublicaSql implements LecturaPublica {
   }
 
   private consultar<T>(sql: string, parametros: unknown[] = []): Promise<T[]> {
-    return this.unidadDeTrabajo.manager.query(sql, parametros);
+    return this.dataSource.query(sql, parametros);
   }
 }
 

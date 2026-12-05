@@ -12,13 +12,12 @@ export interface Disponibilidad {
 
 /** TR-CA-291: si un subdominio se puede usar, mirando los sitios de toda la plataforma. */
 export class ConsultarDisponibilidad {
-  constructor(private readonly dependencias: Pick<DependenciasCms, 'unidadDeTrabajo' | 'lecturaPublica'>) {}
+  constructor(private readonly dependencias: Pick<DependenciasCms, 'lecturaPublica'>) {}
 
   async ejecutar(subdominio: string): Promise<Disponibilidad> {
     if (!tieneFormato(subdominio)) return { disponible: false, motivo: 'FORMATO_INVALIDO' };
     if (esReservado(subdominio)) return { disponible: false, motivo: 'RESERVADO' };
-    const { unidadDeTrabajo, lecturaPublica } = this.dependencias;
-    const ocupado = await unidadDeTrabajo.run(() => lecturaPublica.subdominioOcupado(subdominio));
+    const ocupado = await this.dependencias.lecturaPublica.subdominioOcupado(subdominio);
     return ocupado ? { disponible: false, motivo: 'EN_USO' } : { disponible: true };
   }
 }

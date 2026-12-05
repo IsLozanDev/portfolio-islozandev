@@ -3,6 +3,7 @@ import type { DataSource } from 'typeorm';
 import { opcionesAntivirusDe, registrarEsquemasArc } from '@vitrina/plataforma/archivos';
 import { AuditoriaModule, registrarEsquemasAud } from '@vitrina/plataforma/auditoria';
 import { registrarEsquemasCat } from '@vitrina/plataforma/catalogos';
+import { registrarEsquemasCms } from '@vitrina/plataforma/cms';
 import { registrarEsquemasFe } from '@vitrina/plataforma/comprobantes';
 import { EventosModule } from '@vitrina/plataforma/eventos';
 import { registrarEsquemasIdn } from '@vitrina/plataforma/identidad';
@@ -14,6 +15,7 @@ import { registrarEsquemasSeg } from '@vitrina/plataforma/seguridad';
 import { clavesMaestrasDe, SecretosModule } from '@vitrina/plataforma/secretos';
 import { ArchivosWorkerModule } from './archivos/archivos.module.js';
 import { CertificadosFeModule } from './certificados-fe/certificados-fe.module.js';
+import { CmsWorkerModule } from './cms/cms.module.js';
 import { VerificacionModule } from './auditoria/verificacion.module.js';
 import type { Config } from './config/env.js';
 import { CuotasModule } from './cuotas/cuotas.module.js';
@@ -48,6 +50,7 @@ export class WorkerModule {
     registrarEsquemasArc(validator);
     registrarEsquemasNot(validator);
     registrarEsquemasFe(validator);
+    registrarEsquemasCms(validator);
     // La misma referencia en WorkerModule y PruebasFeModule: una sola bóveda.
     const secretosModulo = SecretosModule.register({ claves: clavesMaestrasDe(config) });
     // La misma referencia en WorkerModule y EnviosFeModule: un solo Storage para el análisis y los CPE.
@@ -87,6 +90,8 @@ export class WorkerModule {
         VencimientosModule.register({ dataSource, redisUrl: config.REDIS_URL, programar: true }),
         CuotasModule.register({ dataSource, redisUrl: config.REDIS_URL, programar: true }),
         SoporteModule.register({ dataSource, redisUrl: config.REDIS_URL, cadaMs: config.SOPORTE_VENCIMIENTO_CADA_MS, programar: true }),
+        // Spec 83: verificación DNS periódica de los dominios propios de los sitios.
+        CmsWorkerModule.register({ dataSource, redisUrl: config.REDIS_URL, cadaMs: config.CMS_VERIFICACION_CADA_MS }),
         ImportacionesModule.register({ redisUrl: config.REDIS_URL }),
         VerificacionModule.register({ dataSource, redisUrl: config.REDIS_URL, patron: config.AUD_VERIFICACION_CRON }),
         // Spec 49: aviso diario de certificados digitales por vencer.

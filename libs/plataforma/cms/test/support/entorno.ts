@@ -1,10 +1,12 @@
 import { DataSource } from 'typeorm';
 import type { EntradaAuditoria } from '@vitrina/plataforma/auditoria';
-import { AlsTenantContext, InMemoryEventSchemaValidator, OutboxPublisher, SystemClock, TypeOrmUnitOfWork, uuidV7 } from '@vitrina/plataforma/kernel-infra';
+import { AlsTenantContext, InMemoryEventSchemaValidator, OutboxPublisher, TypeOrmUnitOfWork, uuidV7 } from '@vitrina/plataforma/kernel-infra';
 import { SuscripcionRepositorioTypeOrm } from '@vitrina/plataforma/org';
 import type { DependenciasCms } from '../../src/application/dependencias-cms.js';
 import type { ArchivosMarca, MotivoArchivoInvalido } from '../../src/application/ports/archivos-marca.js';
 import { ENTIDAD_ARCHIVO_SITIO, VIGENCIA_URL_MARCA_SEGUNDOS } from '../../src/application/ports/archivos-marca.js';
+import type { ResolutorDns } from '../../src/application/ports/resolutor-dns.js';
+import { ProveedorDominiosSimulado } from '../../src/infrastructure/dominios/proveedor-dominios.simulado.js';
 import { registrarEsquemasCms } from '../../src/infrastructure/event-schemas.js';
 import { SuscripcionesOrg } from '../../src/infrastructure/org/suscripciones.org.js';
 import { ENTIDADES_CMS } from '../../src/infrastructure/typeorm/entidades.js';
@@ -43,6 +45,12 @@ export interface EntornoCms {
   /** Un tenant nuevo con suscripciones a los productos dados (estado ACTIVA por defecto). */
   tenant(sufijo: string, suscripciones: Record<string, string>): Promise<string>;
   outbox(tenantId: string): Promise<FilaOutbox[]>;
+  /** Mueve el reloj de los casos de uso; el de la base no cambia. */
+  avanzarReloj(milisegundos: number): void;
+  /** Registros que el resolutor DNS de prueba encuentra, por tipo y nombre. */
+  dns: Map<string, string[]>;
+  /** Nombres cuya consulta DNS falla con un error de red. */
+  dnsCaido: Set<string>;
   cerrar(): Promise<void>;
 }
 
@@ -54,7 +62,15 @@ export async function crearEntornoCms(): Promise<EntornoCms> {
   const unidadDeTrabajo = new TypeOrmUnitOfWork(dataSource, contexto);
   const validador = new InMemoryEventSchemaValidator();
   registrarEsquemasCms(validador);
-  const reloj = new SystemClock();
+  let desfaseMs = 0;
+  const reloj = { now: () => new Date(Date.now() + desfaseMs) };
+  const dns = new Map<string, string[]>();
+  const dnsCaido = new Set<string>();
+  const consultarDns = async (tipo: string, nombre: string) => {
+    if (dnsCaido.has(nombre)) throw Object.assign(new Error('tiempo agotado'), { code: 'ETIMEOUT' });
+    return dns.get(`${tipo} ${nombre}`) ?? [];
+  };
+  const resolutorDns: ResolutorDns = { cname: (nombre) => consultarDns('CNAME', nombre), txt: (nombre) => consultarDns('TXT', nombre) };
   const auditados: EntradaAuditoria[] = [];
   const dominiosBase: Record<string, string> = { ...DOMINIOS_BASE_POR_DEFECTO };
   const archivos = new Map<string, ArchivoDeMarca & { tenantId: string }>();
@@ -96,7 +112,9 @@ export async function crearEntornoCms(): Promise<EntornoCms> {
     dominiosBase: { todos: async () => ({ ...dominiosBase }) },
     suscripciones: new SuscripcionesOrg(new SuscripcionRepositorioTypeOrm(unidadDeTrabajo, contexto)),
     archivosMarca,
-    lecturaPublica: new LecturaPublicaSql(unidadDeTrabajo),
+    lecturaPublica: new LecturaPublicaSql(dataSource),
+    proveedorDominios: new ProveedorDominiosSimulado(),
+    resolutorDns,
   };
 
   return {
@@ -112,6 +130,11 @@ export async function crearEntornoCms(): Promise<EntornoCms> {
         'SELECT event_type, aggregate_id::text AS aggregate_id, payload FROM sync.outbox WHERE tenant_id = $1 ORDER BY occurred_at, event_id',
         [tenantId],
       ),
+    avanzarReloj: (milisegundos) => {
+      desfaseMs += milisegundos;
+    },
+    dns,
+    dnsCaido,
     cerrar: async () => {
       await dataSource.destroy();
       await baseTemporal.drop();

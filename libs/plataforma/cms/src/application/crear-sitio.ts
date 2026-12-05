@@ -23,11 +23,12 @@ export class CrearSitio {
     const { unidadDeTrabajo, contexto, reloj, ids, sitios, dominios, lecturaPublica, publicador, auditoria } = this.dependencias;
     const subdominio = Subdominio.crear(comando.subdominio);
     const actor = actorDe(contexto);
+    // Fuera de la transacción: lee por otra conexión. Es un aviso temprano; la garantía es el índice único.
+    if (await lecturaPublica.subdominioOcupado(subdominio.valor)) throw new SubdominioNoDisponibleError();
 
     return unidadDeTrabajo.run(async () => {
       const dominioBase = await this.dominioBaseHabilitado(comando.productoCodigo);
       if (await sitios.porProducto(comando.productoCodigo)) throw new SitioYaExisteError(comando.productoCodigo);
-      if (await lecturaPublica.subdominioOcupado(subdominio.valor)) throw new SubdominioNoDisponibleError();
 
       const ahora = reloj.now();
       const { tenantId } = contexto.current();

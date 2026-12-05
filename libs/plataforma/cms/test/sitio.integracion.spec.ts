@@ -189,12 +189,13 @@ describeConDb('TR-CMS: sitio y marca sobre PostgreSQL 16 (spec 83)', () => {
     });
 
     it('conservar un archivo ya guardado no lo vuelve a validar', async () => {
-      entorno.archivos.set(LOGO, { ...entorno.archivos.get(LOGO)!, estado: 'CUARENTENA' });
+      const logoDisponible = { tenantId: tenantA, categoria: 'CMS_LOGO', entidadTipo: 'CMS_SITIO', entidadId: sitioA.id, estado: 'DISPONIBLE' };
+      entorno.archivos.set(LOGO, { ...logoDisponible, estado: 'CUARENTENA' });
       try {
         const resultado = await cambiarMarca(tenantA, sitioA.id, { ...marcaBase(3), logoArchivoId: LOGO, faviconArchivoId: FAVICON });
         expect(resultado.sitio.marca).toMatchObject({ logoArchivoId: LOGO, logoUrl: null });
       } finally {
-        entorno.archivos.set(LOGO, { ...entorno.archivos.get(LOGO)!, estado: 'DISPONIBLE' });
+        entorno.archivos.set(LOGO, logoDisponible);
       }
     });
 
