@@ -1,5 +1,5 @@
 import { CodigoParametro } from './codigo-parametro.js';
-import { AlcanceNoPermitidoError, DefinicionInvalidaError, ValorInvalidoError } from './errores.js';
+import { AlcanceNoPermitidoError, DefinicionInvalidaError, ParametroNoEditableError, ValorInvalidoError } from './errores.js';
 import { esObjeto, igualJson } from './json.js';
 import { ALCANCES_PARAMETRO, RANGO_ALCANCE, TIPOS_PARAMETRO, type AlcanceParametro, type TipoParametro } from './tipos.js';
 import type { ValidadorEsquema } from './validador-esquema.js';
@@ -12,6 +12,8 @@ export interface DatosDefinicion {
   valorDefecto: unknown;
   alcanceMaximo: AlcanceParametro;
   esquema: object | null;
+  /** false: la plataforma fija el parámetro y solo vale el defecto. Sin el campo, la definición es editable. */
+  editable?: boolean;
 }
 
 export interface DefinicionProps extends DatosDefinicion {
@@ -60,7 +62,7 @@ export class DefinicionParametro {
       for (const problema of problemas) detalles.push(`esquema: ${problema}`);
     }
 
-    const definicion = new DefinicionParametro({ ...datos, descripcion, esquema, obsoleto: false });
+    const definicion = new DefinicionParametro({ ...datos, descripcion, esquema, editable: datos.editable ?? true, obsoleto: false });
     if (tipoValido && esquemaValido) anotar('valor_defecto', () => definicion.validarValor(datos.valorDefecto, esquemas));
 
     if (detalles.length > 0) throw new DefinicionInvalidaError(detalles);
@@ -103,6 +105,15 @@ export class DefinicionParametro {
     return this.props.obsoleto;
   }
 
+  get editable(): boolean {
+    return this.props.editable ?? true;
+  }
+
+  /** Un parámetro que fija la plataforma no admite valores por cliente (spec 61). */
+  exigirEditable(): void {
+    if (!this.editable) throw new ParametroNoEditableError(this.props.codigo);
+  }
+
   /** TR-RN-015: primero el tipo, luego el esquema si existe. */
   validarValor(valor: unknown, esquemas: ValidadorEsquema): void {
     if (!CUMPLE_TIPO[this.props.tipo](valor)) throw new ValorInvalidoError(`Se esperaba un valor ${this.props.tipo}`);
@@ -126,6 +137,7 @@ export class DefinicionParametro {
     return (
       this.props.descripcion !== otra.props.descripcion ||
       this.props.alcanceMaximo !== otra.props.alcanceMaximo ||
+      this.editable !== otra.editable ||
       !igualJson(this.props.valorDefecto, otra.props.valorDefecto) ||
       !igualJson(this.props.esquema, otra.props.esquema)
     );

@@ -124,7 +124,25 @@ const CASOS = [
   { migracion: '02f_fe_reintentos.sql', esquema: 'fe', prueba: 'tests/02f_fe_reintentos.test.sql' },
   { migracion: '02g_not_aviso_envio_por_vencer.sql', esquema: 'ntf', prueba: 'tests/02g_not_aviso_envio_por_vencer.test.sql' },
   { migracion: '02h_fe_consulta_cdr.sql', esquema: 'fe', prueba: 'tests/02h_fe_consulta_cdr.test.sql' },
+  { migracion: '02i_cfg_parametro_editable.sql', esquema: 'cfg', prueba: 'tests/02i_cfg_parametro_editable.test.sql' },
 ];
+
+// La columna que agrega 02i_cfg_parametro_editable y si cfg.valor la lee (spec 61).
+const editableEnParametros = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT EXISTS (SELECT 1 FROM information_schema.columns
+                       WHERE table_schema = 'cfg' AND table_name = 'parametro_def' AND column_name = 'editable') AS columna,
+              (SELECT p.prosrc LIKE '%d.editable%' FROM pg_proc p
+                WHERE p.pronamespace = 'cfg'::regnamespace AND p.proname = 'valor') AS funcion`,
+    )
+  ).rows[0];
+// Sin CR: en Windows los .sql ya versionados salen con CRLF y los nuevos con LF.
+const cuerpoDeValor = async () =>
+  (
+    await ejecutar(urlDb, `SELECT p.prosrc FROM pg_proc p WHERE p.pronamespace = 'cfg'::regnamespace AND p.proname = 'valor'`)
+  ).rows[0].prosrc.replaceAll('\r', '');
 
 // Definiciones de las tablas SUNAT de facturación electrónica que siembra 01f_cat_tablas_fe (6 en total).
 const catalogosFacturacion = async () =>
@@ -1980,11 +1998,22 @@ describeConDb('db/ y supabase/migrations', () => {
     await ejecutar(urlDb, await readFile(rutaDb('01d_seq.sql'), 'utf8'));
     expect(await existeEsquema('seq')).toBe(true);
 
+    // El inverso de 02i_cfg_parametro_editable quita la columna (con datos) y deja cfg.valor igual que en 01c_cfg;
+    // se puede reaplicar. Va antes que el de 01c_cfg, que borra el esquema.
+    expect(await editableEnParametros()).toEqual({ columna: true, funcion: true });
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02i_cfg_parametro_editable.sql'), 'utf8'));
+    expect(await editableEnParametros()).toEqual({ columna: false, funcion: false });
+    const cuerpoTrasElInverso = await cuerpoDeValor();
+    await ejecutar(urlDb, await readFile(rutaDb('02i_cfg_parametro_editable.sql'), 'utf8'));
+    expect(await editableEnParametros()).toEqual({ columna: true, funcion: true });
+
     // El inverso de 01c_cfg borra cfg (con datos) y se puede reaplicar. Va primero: cfg depende de seg.
     await ejecutar(urlDb, await readFile(rutaDb('rollback/01c_cfg.sql'), 'utf8'));
     expect(await existeEsquema('cfg')).toBe(false);
     await ejecutar(urlDb, await readFile(rutaDb('01c_cfg.sql'), 'utf8'));
     expect(await existeEsquema('cfg')).toBe(true);
+    expect(await cuerpoDeValor()).toBe(cuerpoTrasElInverso);
+    await ejecutar(urlDb, await readFile(rutaDb('02i_cfg_parametro_editable.sql'), 'utf8'));
 
     // El inverso de 01b_seg_tipos_ingreso deja seg como lo dejó 01b_seg_soporte y se puede reaplicar.
     // Va antes que el de 01b_seg_soporte: reemplaza su CHECK. Con filas de los tipos nuevos se niega.

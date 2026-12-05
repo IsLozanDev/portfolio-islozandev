@@ -4,6 +4,7 @@ import { PERMISOS_PERSONAS } from '@vitrina/plataforma/personas-ui';
 import { cambiosSinGuardarGuard } from './guards/cambios-sin-guardar.guard';
 import { PERMISOS_ADMIN } from './models/permisos-admin';
 import { PERMISOS_CATALOGOS_ADMIN } from './models/permisos-catalogos-admin';
+import { PERMISOS_PARAMETROS } from './models/permisos-parametros';
 import { PERMISOS_PLANTILLAS } from './models/permisos-plantillas';
 import { PERMISOS_SERIES } from './models/permisos-series';
 
@@ -206,6 +207,12 @@ export const ADMIN_CLIENTE_ROUTES: Routes = [
     canMatch: [permisoGuard(PERMISOS_PLANTILLAS.consultar)],
     canDeactivate: [cambiosSinGuardarGuard],
     loadComponent: () => import('./pages/plantilla-editor/plantilla-editor.page').then((modulo) => modulo.PlantillaEditorPage),
+  },
+  {
+    // Sin aal2: `plat.parametro.leer` y `plat.parametro.editar` no son sensibles (spec 61).
+    path: 'parametros',
+    canMatch: [permisoGuard(PERMISOS_PARAMETROS.leer)],
+    loadComponent: () => import('./pages/parametros-lista/parametros-lista.page').then((modulo) => modulo.ParametrosListaPage),
   },
   {
     // `plat.serie.gestionar` es sensible y las cuatro rutas de /v1/seq exigen aal2, también la lista (spec 60).

@@ -17,7 +17,7 @@ class DefinicionesEnMemoria implements RepositorioDefiniciones {
         for (const definicion of [...cambios.insertar, ...cambios.actualizar, ...cambios.reactivar]) this.filas.set(definicion.codigo, definicion);
         for (const codigo of cambios.obsoletar) {
           const anterior = this.filas.get(codigo) as DefinicionParametro;
-          this.filas.set(codigo, DefinicionParametro.reconstituir({ codigo, productoCodigo: anterior.productoCodigo, descripcion: anterior.descripcion, tipo: anterior.tipo, valorDefecto: anterior.valorDefecto, alcanceMaximo: anterior.alcanceMaximo, esquema: anterior.esquema, obsoleto: true }));
+          this.filas.set(codigo, DefinicionParametro.reconstituir({ codigo, productoCodigo: anterior.productoCodigo, descripcion: anterior.descripcion, tipo: anterior.tipo, valorDefecto: anterior.valorDefecto, alcanceMaximo: anterior.alcanceMaximo, esquema: anterior.esquema, editable: anterior.editable, obsoleto: true }));
         }
       },
     });
@@ -87,6 +87,27 @@ describe('RegistrarDefiniciones (TR-RF-030, TR-RNF-120)', () => {
     await registrar.ejecutar(rest(PROPINA));
     expect(await registrar.ejecutar(rest({ ...PROPINA, valor_defecto: 12 }))).toEqual({ ...NADA, actualizadas: 1 });
     expect(repositorio.filas.get('rest.propina.porcentaje')?.valorDefecto).toBe(12);
+  });
+
+  it('spec 61: editable se lee del manifiesto; sin la clave, la definición es editable', async () => {
+    await registrar.ejecutar(rest(PROPINA, { ...MESAS, editable: false }));
+    expect(repositorio.filas.get('rest.propina.porcentaje')?.editable).toBe(true);
+    expect(repositorio.filas.get('rest.salon.mesas')?.editable).toBe(false);
+  });
+
+  it('spec 61: pasar de editable a no editable cuenta como actualizada y repetirlo da 0 cambios', async () => {
+    await registrar.ejecutar(rest(PROPINA));
+    expect(await registrar.ejecutar(rest({ ...PROPINA, editable: false }))).toEqual({ ...NADA, actualizadas: 1 });
+    expect(repositorio.filas.get('rest.propina.porcentaje')?.editable).toBe(false);
+    expect(await registrar.ejecutar(rest({ ...PROPINA, editable: false }))).toEqual(NADA);
+    expect(repositorio.aplicados).toHaveLength(2);
+  });
+
+  it('spec 61: un editable que no es booleano rechaza el manifiesto y no escribe', async () => {
+    await expect(registrar.ejecutar(rest(PROPINA, { ...MESAS, editable: 'no' }))).rejects.toMatchObject({
+      detalles: ['parametros[1].editable: debe ser true o false'],
+    });
+    expect(repositorio.aplicados).toEqual([]);
   });
 
   it('una definición retirada queda obsoleta y al volver se reactiva', async () => {

@@ -17,6 +17,14 @@ export class ParametroObsoletoError extends ConflictError {
   }
 }
 
+export class ParametroNoEditableError extends ConflictError {
+  override readonly code = 'PARAMETRO_NO_EDITABLE';
+
+  constructor(readonly codigo: string) {
+    super('Este parámetro lo fija la plataforma y no admite valores por cliente');
+  }
+}
+
 const NIVEL: Record<AlcanceParametro, string> = { TENANT: 'tenant', EMPRESA: 'empresa', SUCURSAL: 'sucursal' };
 
 /** TR-CA-081. */

@@ -32,7 +32,7 @@ export interface EntornoValores {
   en<T>(tenantId: string, trabajo: () => Promise<T>): Promise<T>;
   eventosDe(codigo: string): Promise<Record<string, unknown>[]>;
   organizacion(): Promise<Organizacion>;
-  definicion(datos: { codigo: string; producto: string; tipo: string; defecto: unknown; maximo: string; esquema?: object; obsoleto?: boolean }): Promise<void>;
+  definicion(datos: { codigo: string; producto: string; tipo: string; defecto: unknown; maximo: string; esquema?: object; obsoleto?: boolean; editable?: boolean }): Promise<void>;
   cerrar(): Promise<void>;
 }
 
@@ -76,12 +76,12 @@ export async function crearEntornoValores(): Promise<EntornoValores> {
         [codigo],
       ),
     organizacion: () => sembrarOrganizacion(dataSource),
-    definicion: async ({ codigo, producto, tipo, defecto, maximo, esquema, obsoleto }) => {
+    definicion: async ({ codigo, producto, tipo, defecto, maximo, esquema, obsoleto, editable }) => {
       await dataSource.query('INSERT INTO seg.producto (codigo, nombre) VALUES ($1, $1) ON CONFLICT (codigo) DO NOTHING', [producto]);
       await dataSource.query(
-        `INSERT INTO cfg.parametro_def (codigo, producto_codigo, descripcion, tipo, valor_defecto, alcance_maximo, esquema, obsoleto)
-         VALUES ($1, $2, 'Parámetro de prueba', $3, $4::jsonb, $5, $6::jsonb, $7)`,
-        [codigo, producto, tipo, JSON.stringify(defecto), maximo, esquema ? JSON.stringify(esquema) : null, obsoleto ?? false],
+        `INSERT INTO cfg.parametro_def (codigo, producto_codigo, descripcion, tipo, valor_defecto, alcance_maximo, esquema, obsoleto, editable)
+         VALUES ($1, $2, 'Parámetro de prueba', $3, $4::jsonb, $5, $6::jsonb, $7, $8)`,
+        [codigo, producto, tipo, JSON.stringify(defecto), maximo, esquema ? JSON.stringify(esquema) : null, obsoleto ?? false, editable ?? true],
       );
     },
     cerrar: async () => {

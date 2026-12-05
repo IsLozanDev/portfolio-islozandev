@@ -36,6 +36,8 @@ export class RegistrarDefiniciones {
       const codigo = texto(parametro.codigo);
       if (vistos.has(codigo)) detalles.push(`parametros[${indice}].codigo: duplicado ${codigo}`);
       vistos.add(codigo);
+      const editableValido = parametro.editable === undefined || typeof parametro.editable === 'boolean';
+      if (!editableValido) detalles.push(`parametros[${indice}].editable: debe ser true o false`);
       try {
         definiciones.push(this.crearDefinicion(parametro, entrada.productoCodigo));
       } catch (error) {
@@ -69,6 +71,7 @@ export class RegistrarDefiniciones {
         valorDefecto: parametro.valor_defecto,
         alcanceMaximo: parametro.alcance_maximo as DefinicionParametro['alcanceMaximo'],
         esquema: (parametro.esquema ?? null) as object | null,
+        editable: parametro.editable !== false,
       },
       this.esquemas,
     );

@@ -1,0 +1,75 @@
+<section class="flex flex-col gap-3" data-seccion="formulario">
+  <h3 class="m-0 text-base font-medium" data-titulo-formulario>{{ titulo() }}</h3>
+  <form class="flex flex-col gap-5 rounded-tarjeta border border-borde px-4 pt-5 pb-4" [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+    @if (error(); as mensajeError) {
+      <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="ubicaciones">{{ mensajeError }}</p>
+    }
+
+    <div class="grid grid-cols-1 items-start gap-x-4 gap-y-5 sm:grid-cols-2">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ mensajes.nivel }}</mat-label>
+        <mat-select formControlName="alcance" (selectionChange)="elegirNivel()" data-campo="nivel">
+          @for (nivel of nivelesPermitidos(); track nivel) {
+            <mat-option [value]="nivel">{{ etiquetasNivel[nivel] }}</mat-option>
+          }
+        </mat-select>
+        <mat-error data-error="nivel">{{ mensajeDe(formulario.controls.alcance) }}</mat-error>
+      </mat-form-field>
+
+      @switch (formulario.controls.alcance.value) {
+        @case ('EMPRESA') {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ mensajes.empresa }}</mat-label>
+            <mat-select formControlName="empresaId" (selectionChange)="elegirEntidad()" data-campo="empresa">
+              @for (empresa of empresas(); track empresa.id) {
+                <mat-option [value]="empresa.id">{{ empresa.nombre }}</mat-option>
+              }
+            </mat-select>
+            <mat-error data-error="empresa">{{ mensajeDe(formulario.controls.empresaId) }}</mat-error>
+          </mat-form-field>
+        }
+        @case ('SUCURSAL') {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ mensajes.sucursal }}</mat-label>
+            <mat-select formControlName="sucursalId" (selectionChange)="elegirEntidad()" data-campo="sucursal">
+              @for (sucursal of sucursales(); track sucursal.id) {
+                <mat-option [value]="sucursal.id">
+                  {{ sucursal.nombre }}
+                  <small class="text-xs text-sobre-superficie-variante"> · {{ sucursal.empresaNombre }}</small>
+                </mat-option>
+              }
+            </mat-select>
+            <mat-error data-error="sucursal">{{ mensajeDe(formulario.controls.sucursalId) }}</mat-error>
+          </mat-form-field>
+        }
+      }
+
+      @switch (definicion().tipo) {
+        @case ('BOOLEANO') {
+          <mat-slide-toggle class="sm:col-span-2" formControlName="valor" data-campo="valor">{{ definicion().descripcion }}</mat-slide-toggle>
+        }
+        @case ('JSON') {
+          <mat-form-field class="sm:col-span-2" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ mensajes.valor }}</mat-label>
+            <textarea matInput formControlName="valor" [rows]="filasJson" spellcheck="false" class="font-mono text-sm" data-campo="valor"></textarea>
+            <mat-hint data-ayuda="valor">{{ restricciones() }}</mat-hint>
+            <mat-error data-error="valor">{{ mensajeDe(formulario.controls.valor) }}</mat-error>
+          </mat-form-field>
+        }
+        @default {
+          <mat-form-field class="sm:col-span-2" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ mensajes.valor }}</mat-label>
+            <input matInput formControlName="valor" autocomplete="off" [attr.inputmode]="definicion().tipo === 'NUMERO' ? 'decimal' : null" data-campo="valor" />
+            <mat-hint data-ayuda="valor">{{ restricciones() }}</mat-hint>
+            <mat-error data-error="valor">{{ mensajeDe(formulario.controls.valor) }}</mat-error>
+          </mat-form-field>
+        }
+      }
+    </div>
+
+    <div class="flex flex-wrap justify-end gap-2">
+      <button mat-button type="button" [disabled]="guardando()" (click)="limpiar()" data-accion="limpiar">{{ mensajes.limpiar }}</button>
+      <button mat-flat-button type="submit" [disabled]="guardando() || invalido()" data-accion="guardar">{{ mensajes.guardar }}</button>
+    </div>
+  </form>
+</section>

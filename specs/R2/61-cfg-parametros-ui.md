@@ -1,6 +1,6 @@
 # SPEC 61 — Parámetros: pantalla de parámetros con herencia por nivel, fijar y restablecer, y definiciones no editables
 
-> **Status:** Draft
+> **Status:** Implementado
 > **Depends on:** SPEC 09, SPEC 17c, SPEC 15b, SPEC 15c, SPEC 15d
 > **Date:** 2026-11-28
 > **Objective:** Dar al administrador del cliente, en `admin-cliente`, la pantalla `/admin/parametros`: la lista de parámetros con su valor efectivo en la sucursal de la sesión y un panel lateral con los valores por nivel, fijar y restablecer. Además, marcar con `editable: false` las definiciones que el cliente no puede cambiar (UI de TR-RF-031 y TR-RF-033).
@@ -56,7 +56,7 @@ Lo que hay en el código hoy (revisado al redactar):
 **Entra:**
 
 - **Back (`parametros`)**: columna `editable` en `cfg.parametro_def`, y `cfg.valor` ignora los valores de una definición no editable. `editable` viaja en el manifiesto, en el dominio y en las dos rutas `GET`. Fijar un no editable responde 409 `PARAMETRO_NO_EDITABLE`. Restablecerlo sí se permite.
-- **Manifiesto PLAT `1.34.0`**: `editable: false` en `plat.identidad.cuota_incluidas`, `plat.suscripcion.dias_gracia` y `plat.suscripcion.dias_prueba`.
+- **Manifiesto PLAT `1.36.0`**: `editable: false` en `plat.identidad.cuota_incluidas`, `plat.suscripcion.dias_gracia` y `plat.suscripcion.dias_prueba`.
 - **Ruta `/admin/parametros`** en `admin-cliente`, con `permisoGuard('plat.parametro.leer')`.
 - **Lista** con estas columnas: descripción con el código debajo, tipo, «Se configura hasta», efectivo con chip de origen y acción. Filtros: producto, texto y «Mostrar retirados». Vista de celular. Sin paginación.
 - **Panel lateral** con:
@@ -90,7 +90,7 @@ Lo que hay en el código hoy (revisado al redactar):
 
 ## Modelo de datos
 
-### Migración `db/02c_cfg_parametro_editable.sql`
+### Migración `db/02i_cfg_parametro_editable.sql`
 
 ```sql
 ALTER TABLE cfg.parametro_def ADD COLUMN editable boolean NOT NULL DEFAULT true;
@@ -100,8 +100,8 @@ CREATE OR REPLACE FUNCTION cfg.valor(p_codigo varchar, p_tenant uuid, p_empresa 
 --   d suma def.editable; el CTE niveles suma `AND d.editable` al JOIN. Sin editable, cae siempre a DEFECTO.
 ```
 
-- Inverso `db/rollback/02c_cfg_parametro_editable.sql`: vuelve a crear `cfg.valor` exactamente como en `01c_cfg.sql` y hace `DROP COLUMN editable`.
-- Prueba `db/tests/02c_cfg_parametro_editable.test.sql`, con el rol `cfg_test_app`:
+- Inverso `db/rollback/02i_cfg_parametro_editable.sql`: vuelve a crear `cfg.valor` exactamente como en `01c_cfg.sql` y hace `DROP COLUMN editable`.
+- Prueba `db/tests/02i_cfg_parametro_editable.test.sql`, con el rol `cfg_test_app`:
   - un valor de tenant en una definición `editable = false` resuelve `DEFECTO`;
   - con `editable = true`, resuelve `TENANT`;
   - `vt` sigue subiendo al fijar o borrar.
@@ -120,7 +120,7 @@ CREATE OR REPLACE FUNCTION cfg.valor(p_codigo varchar, p_tenant uuid, p_empresa 
 - `infrastructure/typeorm/entidades.ts` y `mapeo.ts`: suman la columna `editable`.
 - `interface/parametros.controller.ts`: `editable` en `DefinicionDto`, con OpenAPI, y el código 409 en la ruta `PUT`. El filtro de errores mapea `PARAMETRO_NO_EDITABLE` a 409.
 - Formato del manifiesto: `{ "codigo": "...", ..., "editable": false }`; sin la clave, la definición es editable.
-- Manifiesto PLAT `1.34.0`: `"editable": false` en los tres códigos. Las descripciones no cambian, salvo `cuota_incluidas`, que pierde «(solo vale el valor por defecto)» porque ahora lo dice el campo.
+- Manifiesto PLAT `1.36.0`: `"editable": false` en los tres códigos. Las descripciones no cambian, salvo `cuota_incluidas`, que pierde «(solo vale el valor por defecto)» porque ahora lo dice el campo.
 
 ### Front (`libs/plataforma/admin-cliente/src/lib/`)
 
@@ -228,7 +228,7 @@ export interface NuevoValor { alcance: AlcanceParametro; empresaId: string | nul
 
 ## Plan de implementación
 
-1. **Migración.** `02c_cfg_parametro_editable.sql`, su inverso y su prueba SQL. Verificar con PGlite en local (memoria `pglite-verificacion-local`) y con `db:up`, `db:down` y `db:up` en CI. Las definiciones existentes quedan como editables, así que nada cambia.
+1. **Migración.** `02i_cfg_parametro_editable.sql`, su inverso y su prueba SQL. Verificar con PGlite en local (memoria `pglite-verificacion-local`) y con `db:up`, `db:down` y `db:up` en CI. Las definiciones existentes quedan como editables, así que nada cambia.
 2. **Dominio y casos de uso.**
    - `editable` en `DefinicionParametro`, `ParametroNoEditableError`, `RegistrarDefiniciones`, `FijarValor`, `ConsultarNiveles`, la entidad ORM y el mapeo.
    - Pruebas de dominio y de aplicación:
@@ -238,7 +238,7 @@ export interface NuevoValor { alcance: AlcanceParametro; empresaId: string | nul
      - pasar de `true` a `false` cuenta como «actualizada»;
      - repetir el registro da 0 cambios;
      - un nivel de un no editable sale con `fueraDeAlcance`.
-3. **HTTP y manifiesto.** `editable` en `DefinicionDto` y el 409 en OpenAPI. Manifiesto PLAT `1.34.0`. Pruebas supertest: las dos rutas `GET` traen `editable`, y `PUT` sobre `plat.suscripcion.dias_gracia` responde 409 `PARAMETRO_NO_EDITABLE`. `ResolverParametro` sobre un no editable con valor de tenant devuelve `DEFECTO`; esa prueba de integración corre en CI.
+3. **HTTP y manifiesto.** `editable` en `DefinicionDto` y el 409 en OpenAPI. Manifiesto PLAT `1.36.0`. Pruebas supertest: las dos rutas `GET` traen `editable`, y `PUT` sobre `plat.suscripcion.dias_gracia` responde 409 `PARAMETRO_NO_EDITABLE`. `ResolverParametro` sobre un no editable con valor de tenant devuelve `DEFECTO`; esa prueba de integración corre en CI.
 4. **Modelos, utilidades y cliente del front.** `parametro.ts`, permisos, tonos, mensajes, `valor-parametro.ts` y `parametros.cliente.ts`, con pruebas:
    - mapeo;
    - `valorLegible` por tipo;
@@ -256,7 +256,7 @@ export interface NuevoValor { alcance: AlcanceParametro; empresaId: string | nul
 8. **Cierre.**
    - `code-simplifier` sobre los archivos tocados.
    - Verificación con el MCP Playwright: criterios de UI, tema claro y oscuro, 600 px, consola sin errores y capturas de la lista, el panel y la confirmación.
-   - `pnpm db:up:remoto` y `pnpm manifiesto:aplicar:remoto` del PLAT `1.34.0`.
+   - `pnpm db:up:remoto` y `pnpm manifiesto:aplicar:remoto` del PLAT `1.36.0`.
    - Humo contra dev: fijar `plat.calendario.sabado_habil` en una sucursal de prueba, ver el efectivo con origen Sucursal, restablecer y ver el efectivo heredado; y comprobar que `dias_gracia` sale en solo lectura. Los valores de prueba se restablecen; `cfg.parametro_valor` sí admite borrado.
    - `npx nx run-many -t lint test -p parametros api plataforma-admin-cliente plataforma-admin`.
 
@@ -264,13 +264,13 @@ export interface NuevoValor { alcance: AlcanceParametro; empresaId: string | nul
 
 **Back:**
 
-- [ ] `02c_cfg_parametro_editable.sql` suma `editable boolean NOT NULL DEFAULT true`. Su inverso deja `cfg.valor` igual que en `01c` y `db:up && db:down && db:up` termina con 0 en CI.
+- [ ] `02i_cfg_parametro_editable.sql` suma `editable boolean NOT NULL DEFAULT true`. Su inverso deja `cfg.valor` igual que en `01c` y `db:up && db:down && db:up` termina con 0 en CI.
 - [ ] Con un valor de tenant en una definición `editable = false`, `cfg.valor` y `ParametroPort` devuelven el defecto con origen `DEFECTO`.
 - [ ] `PUT /v1/cfg/parametros/plat.suscripcion.dias_gracia/valores` responde 409 `PARAMETRO_NO_EDITABLE`, y no escribe fila ni evento.
 - [ ] `DELETE` sobre un nivel guardado de un no editable responde 200 y publica `parametro.cambiado` con `restablecido: true`.
 - [ ] `GET /v1/cfg/parametros` y `GET /v1/cfg/parametros/{codigo}` traen `editable`, con OpenAPI actualizado, y los niveles de un no editable salen con `fuera_de_alcance: true`.
-- [ ] Un manifiesto con `"editable": "no"` sale con código 1 y el detalle `parametros[i].editable: debe ser true o false`. Aplicar dos veces el PLAT `1.34.0` da 0 cambios la segunda vez.
-- [ ] En dev, el PLAT `1.34.0` figura en `seg.manifiesto_aplicado`, y `cuota_incluidas`, `dias_gracia` y `dias_prueba` tienen `editable = false`.
+- [ ] Un manifiesto con `"editable": "no"` sale con código 1 y el detalle `parametros[i].editable: debe ser true o false`. Aplicar dos veces el PLAT `1.36.0` da 0 cambios la segunda vez.
+- [ ] En dev, el PLAT `1.36.0` figura en `seg.manifiesto_aplicado`, y `cuota_incluidas`, `dias_gracia` y `dias_prueba` tienen `editable = false`.
 
 **UI:**
 

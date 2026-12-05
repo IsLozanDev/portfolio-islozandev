@@ -1,0 +1,73 @@
+<section class="flex flex-col gap-4">
+  <header class="flex flex-col gap-1">
+    <h1 class="m-0 text-2xl font-medium">{{ mensajes.titulo }}</h1>
+    <p class="m-0 max-w-[760px] text-sm text-sobre-superficie-variante">{{ mensajes.subtitulo }}</p>
+  </header>
+
+  <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center" role="search">
+    <vit-filtros class="sm:flex-1" [definiciones]="filtrosDeSeleccion()" [placeholderBusqueda]="mensajes.buscar" (cambio)="filtrar($event)" />
+    <mat-checkbox [checked]="filtro().obsoletos ?? false" (change)="mostrarRetirados($event.checked)" data-filtro="retirados">
+      {{ mensajes.mostrarRetirados }}
+    </mat-checkbox>
+  </div>
+
+  @if (error(); as mensajeError) {
+    <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="api">{{ mensajeError }}</p>
+  }
+
+  @if (tenantSinParametros()) {
+    <vit-estado-vacio icono="tune" [titulo]="mensajes.sinParametros" />
+  } @else {
+    <vit-tabla
+      [columnas]="columnas()"
+      [filas]="filasVisibles()"
+      [total]="filas().length"
+      [cargando]="cargando()"
+      [indicePagina]="paginaActual().indice"
+      [tamanoPagina]="paginaActual().tamano"
+      [textoVacio]="mensajes.sinCoincidencias"
+      (pagina)="paginar($event)"
+    >
+      <ng-template vitCeldaTabla="descripcion" let-fila>
+        <span class="flex flex-col gap-0.5 py-1.5 leading-[18px]">
+          <span class="flex flex-wrap items-center gap-2">
+            <span>{{ fila.descripcion }}</span>
+            @if (fila.parametro.obsoleto) {
+              <vit-chip-estado [texto]="mensajes.retirado" [tono]="tonoRetirado" data-chip="retirado" />
+            }
+            @if (!fila.parametro.editable) {
+              <vit-chip-estado [texto]="mensajes.soloLectura" [tono]="tonoSoloLectura" data-chip="solo-lectura">
+                <mat-icon class="!size-4 !text-base" aria-hidden="true">lock</mat-icon>
+              </vit-chip-estado>
+            }
+          </span>
+          <small class="font-mono text-xs text-sobre-superficie-variante">{{ fila.codigo }}</small>
+        </span>
+      </ng-template>
+      <ng-template vitCeldaTabla="codigo" let-fila>
+        <span class="font-mono text-xs">{{ fila.codigo }}</span>
+      </ng-template>
+      <ng-template vitCeldaTabla="efectivo" let-fila>
+        <span class="flex items-center gap-2">
+          <span class="max-w-[220px] truncate font-mono text-sm text-sobre-superficie" [title]="fila.efectivo">{{ fila.efectivo }}</span>
+          <vit-chip-estado [texto]="fila.origen" [tono]="fila.tonoOrigen" data-chip="origen" />
+        </span>
+      </ng-template>
+      <ng-template vitAccionesFila let-fila>
+        <div class="flex justify-end">
+          @if (fila.configurable) {
+            <button mat-button type="button" (click)="abrir(fila)" [attr.aria-label]="mensajes.configurar + ': ' + fila.descripcion" data-accion="configurar">
+              <mat-icon aria-hidden="true">tune</mat-icon>
+              <span class="max-[599.98px]:sr-only">{{ mensajes.configurar }}</span>
+            </button>
+          } @else {
+            <button mat-button type="button" (click)="abrir(fila)" [attr.aria-label]="mensajes.ver + ': ' + fila.descripcion" data-accion="ver">
+              <mat-icon aria-hidden="true">visibility</mat-icon>
+              <span class="max-[599.98px]:sr-only">{{ mensajes.ver }}</span>
+            </button>
+          }
+        </div>
+      </ng-template>
+    </vit-tabla>
+  }
+</section>

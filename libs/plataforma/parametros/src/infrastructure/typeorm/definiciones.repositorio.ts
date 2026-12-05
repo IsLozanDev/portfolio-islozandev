@@ -41,12 +41,13 @@ class SesionDefinicionesTypeOrm implements SesionDefiniciones {
 }
 
 /** Lo que el manifiesto puede cambiar en una definición existente (el tipo no: lo rechaza el caso de uso). */
-function camposEditables(definicion: DefinicionParametro): Pick<FilaDefinicion, 'descripcion' | 'valorDefecto' | 'alcanceMaximo' | 'esquema'> {
+function camposEditables(definicion: DefinicionParametro): Pick<FilaDefinicion, 'descripcion' | 'valorDefecto' | 'alcanceMaximo' | 'esquema' | 'editable'> {
   return {
     descripcion: definicion.descripcion,
     // La definición ya validó el defecto contra su tipo: nunca es null ni undefined.
     valorDefecto: definicion.valorDefecto as ValorJson,
     alcanceMaximo: definicion.alcanceMaximo,
     esquema: definicion.esquema,
+    editable: definicion.editable,
   };
 }
