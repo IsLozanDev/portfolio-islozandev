@@ -16,6 +16,7 @@ BEGIN
 END
 $$;
 
+DROP FUNCTION cms.subdominio_ocupado(text);
 DROP FUNCTION cms.dominios_por_verificar();
 DROP FUNCTION cms.sitio_por_host(text);
 DROP TABLE cms.dominio;

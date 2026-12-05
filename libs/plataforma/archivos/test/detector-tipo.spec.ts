@@ -36,6 +36,24 @@ describe('DetectorTipoFileType', () => {
     expect(await detector.detectar(contenido)).toBe('application/xml');
   });
 
+  it('reconoce un ICO por sus bytes', async () => {
+    const cabeceraIco = [0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x10, 0x10, 0x00, 0x00, 0x01, 0x00, 0x20, 0x00, 0x68, 0x04, 0x00, 0x00, 0x16, 0x00, 0x00, 0x00];
+    expect(await detector.detectar(Uint8Array.from([...cabeceraIco, ...new Array(1_200).fill(0)]))).toBe('image/x-icon');
+  });
+
+  it.each([
+    ['solo', texto('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>')],
+    ['con declaración, comentario y DOCTYPE', texto('<?xml version="1.0"?>\n<!-- logo -->\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "x">\n<svg>\n</svg>')],
+    ['con marca de orden de bytes', Uint8Array.from([...MARCA_DE_ORDEN_UTF8, ...texto('<svg/>')])],
+  ])('reconoce un SVG por su raíz <svg>, %s (spec 83)', async (_caso, contenido) => {
+    expect(await detector.detectar(contenido)).toBe('image/svg+xml');
+  });
+
+  it('un XML cuya raíz no es <svg> sigue siendo XML aunque lleve un <svg> adentro', async () => {
+    expect(await detector.detectar(texto('<Invoice><svg/></Invoice>'))).toBe('application/xml');
+    expect(await detector.detectar(texto('<svgx/>'))).toBe('application/xml');
+  });
+
   it('trata como texto plano el UTF-8 que no empieza con marcado', async () => {
     expect(await detector.detectar(texto('Adjunto la captura del error.\nGracias, Ñandú.'))).toBe('text/plain');
     expect(await detector.detectar(Uint8Array.from([...MARCA_DE_ORDEN_UTF8, ...texto('hola')]))).toBe('text/plain');

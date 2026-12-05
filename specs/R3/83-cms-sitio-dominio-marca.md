@@ -47,7 +47,7 @@ Lo que hay en el código hoy (revisado al redactar):
   - `ProveedorDominios` (`registrar`, `estado`, `retirar`) con el adaptador **simulado** `ProveedorDominiosSimulado`: registros deterministas (CNAME a `cname.<dominio base>`, TXT `_vitrina.<host>` con un token derivado del id del dominio) y TLS emitido en cuanto el DNS verifica. El adaptador Vercel va en su propio spec, cuando exista la app web (85);
   - `ResolutorDns` (`cname(nombre)`, `txt(nombre)`) con adaptador real sobre `node:dns/promises`.
 - **Marca del sitio** (TR-RNF-027):
-  - `logo_archivo_id` (categoría ARC `CMS_LOGO`: SVG o PNG, hasta 1 MB) y `favicon_archivo_id` (categoría `CMS_FAVICON`: PNG, ICO o SVG, hasta 256 KB), los dos opcionales; el archivo debe estar `DISPONIBLE`, ser del tenant y estar asociado a la entidad `cms_sitio` de ese sitio (TR-RN-027);
+  - `logo_archivo_id` (categoría ARC `CMS_LOGO`: SVG o PNG, hasta 1 MB) y `favicon_archivo_id` (categoría `CMS_FAVICON`: PNG, ICO o SVG, hasta 256 KB), los dos opcionales; el archivo debe estar `DISPONIBLE`, ser del tenant y estar asociado a la entidad `CMS_SITIO` de ese sitio (TR-RN-027; ARC exige `entidad_tipo` en mayúsculas);
   - `color_primario` y `color_secundario` en `#rrggbb`;
   - `tipografia` de `TIPOGRAFIAS_SITIO`: `Roboto` (por defecto), `Inter`, `Lato`, `Montserrat`, `Poppins` y `Merriweather`;
   - si el color primario no llega a contraste 4,5:1 contra el fondo blanco del sitio (se usa en enlaces y títulos), se guarda igual y la respuesta trae la advertencia `CONTRASTE_INSUFICIENTE` con el color y el contraste obtenido (TR-RNF-019). Sobre botones y franjas de color, el render (85) pone texto blanco o negro, el de mayor contraste: cualquier color llega a 4,58:1 con uno de los dos, así que ahí no hace falta advertir;
@@ -62,7 +62,10 @@ Lo que hay en el código hoy (revisado al redactar):
   - `POST /sitios/{id}/dominios` `{ host }`, `POST /sitios/{id}/dominios/{dominioId}/verificar` y `POST /sitios/{id}/dominios/{dominioId}/retirar` (`plat.sitio.configurar`).
 - **Eventos por outbox** (regla 4), con esquemas en `ESQUEMAS_CMS`: `cms.sitio.creado`, `cms.marca.actualizada`, `cms.dominio.registrado`, `cms.dominio.activado`, `cms.dominio.fallido` y `cms.dominio.retirado`. Payload con ids, `producto_codigo` y `host`; sin datos personales.
 - **Auditoría** con `AuditoriaPort`: crear sitio, registrar, verificar a mano y retirar un dominio propio, y cambiar la marca.
-- **ARC:** categorías `CMS_LOGO` y `CMS_FAVICON`, y el autorizador de entidad `cms_sitio` en `AUTORIZADORES_ENTIDAD` (leer con `plat.sitio.consultar`, editar con `plat.sitio.configurar`, el sitio debe ser del tenant).
+- **ARC:** categorías `CMS_LOGO` y `CMS_FAVICON`, y el autorizador de entidad `CMS_SITIO` en `AUTORIZADORES_ENTIDAD` (leer con `plat.sitio.consultar`, editar con `plat.sitio.configurar`, el sitio debe ser del tenant). Agregado al implementar (decisión del usuario), para que SVG e ICO suban de verdad:
+  - `CMS_LOGO` y `CMS_FAVICON` en `CODIGOS_CATEGORIA` de `archivos` (sin ellos los eventos de ARC no pasan su esquema);
+  - el detector de tipo de ARC reconoce como `image/svg+xml` un contenido cuya raíz es `<svg>` (antes, `application/xml`);
+  - `supabase/migrations/20261205000000_cms_storage_mime.sql` suma `image/svg+xml`, `image/x-icon` e `image/vnd.microsoft.icon` al bucket `archivos`, con su inverso.
 - **Manifiesto PLAT:**
   - permisos `plat.sitio.consultar` y `plat.sitio.configurar` (alcance mínimo `TENANT`, no sensibles), los dos en `PLAT_PROPIETARIO`;
   - parámetro `plat.cms.dominios_base` (objeto producto → dominio base, `editable: false`), con valor por defecto `{ "REST": "sazonpos.pe", "PSI": "psicoagenda.pe" }` (tentativo: se confirma al comprar los dominios).
@@ -145,6 +148,7 @@ CREATE INDEX dominio_por_verificar ON cms.dominio (estado) WHERE estado IN ('PEN
 - Sin `DELETE` para el rol de la aplicación: el dominio se retira por estado.
 - `cms.sitio_por_host(p_host text)`: `SECURITY DEFINER`, `search_path` fijo, `EXECUTE` solo para el rol de la API.
 - `cms.dominios_por_verificar()`: `SECURITY DEFINER`, devuelve `{ id, tenant_id }` de los dominios `PENDIENTE_DNS` o `VERIFICADO`; `EXECUTE` solo para el rol del worker.
+- `cms.subdominio_ocupado(p_subdominio text)`: `SECURITY DEFINER`, si algún sitio de la plataforma usa ese subdominio. Agregada al implementar: la RLS solo deja ver los sitios del tenant y la disponibilidad mira toda la plataforma.
 - `arc.categoria`: `CMS_LOGO` (`image/svg+xml`, `image/png`; 1 048 576 bytes) y `CMS_FAVICON` (`image/png`, `image/x-icon`, `image/vnd.microsoft.icon`, `image/svg+xml`; 262 144 bytes), no sensibles, con el bloque `DO` del 17d.
 - Inverso: quita las funciones, las categorías, las tablas y el esquema.
 - Prueba SQL:
@@ -180,7 +184,7 @@ CREATE INDEX dominio_por_verificar ON cms.dominio (estado) WHERE estado IN ('PEN
 - `infrastructure/dominios/proveedor-dominios.simulado.ts` e `infrastructure/dns/resolutor-dns.node.ts`.
 - `infrastructure/event-schemas.ts`: `ESQUEMAS_CMS` y `registrarEsquemasCms`.
 - `interface/sitios.controller.ts`, `interface/sitio-publico.controller.ts` y sus DTO.
-- `apps/api`: `CmsModule`, autorizador `cms_sitio` en `AUTORIZADORES_ENTIDAD`.
+- `apps/api`: `CmsModule`, autorizador `CMS_SITIO` en `AUTORIZADORES_ENTIDAD`.
 - `apps/worker`: `TareaVerificacionDominios` (cola `cms-verificacion-dominios`), con `CMS_VERIFICACION_CADA_MS` en `config/env.ts` (por defecto 600 000).
 
 ## Plan de implementación
@@ -197,7 +201,7 @@ CREATE INDEX dominio_por_verificar ON cms.dominio (estado) WHERE estado IN ('PEN
 4. **Sitio y marca.** `CrearSitio`, `ConsultarSitios`, `ConsultarDisponibilidad`, `CambiarMarca`, repositorios, lectura de dominios base y suscripciones, archivos de marca, eventos y auditoría. Integración contra PGlite: crear con subdominio libre (dominio `ACTIVO`), subdominio ocupado por otro tenant, segundo sitio del mismo producto, producto sin dominio base o sin suscripción, marca con logo de otro sitio rechazada y conflicto de versión.
 5. **Dominio propio y worker.** `RegistrarDominioPropio`, `VerificarDominio`, `RetirarDominio`, `VerificarDominiosPendientes`, el adaptador simulado, el resolutor DNS y `TareaVerificacionDominios`. Integración contra PGlite con un `ResolutorDns` de prueba: sin registros sigue `PENDIENTE_DNS`, con registros pasa a `ACTIVO` y publica `cms.dominio.activado`, a las 72 h pasa a `ERROR`, volver a verificar reinicia el plazo, una segunda corrida no cambia nada y un fallo en un dominio no frena al siguiente.
 6. **Resolución pública.** `ResolverSitioPorHost` y la ruta pública con límite de tasa. Integración: host activo de cada uno de dos tenants devuelve su propio sitio; host pendiente, retirado o desconocido da 404.
-7. **HTTP y manifiesto.** Controladores, DTO, OpenAPI, permisos, parámetro `plat.cms.dominios_base` y autorizador `cms_sitio`. Pruebas HTTP: 201, 200, 403 sin permiso, 404, 409 y 422 de cada ruta; 429 al pasar el límite de la ruta pública.
+7. **HTTP y manifiesto.** Controladores, DTO, OpenAPI, permisos, parámetro `plat.cms.dominios_base` y autorizador `CMS_SITIO`. Pruebas HTTP: 201, 200, 403 sin permiso, 404, 409 y 422 de cada ruta; 429 al pasar el límite de la ruta pública.
 8. **Cierre.** `code-simplifier` sobre los archivos tocados; `pnpm db:up:remoto`; aplicar el manifiesto en dev; humo en dev con un sitio de prueba y un dominio propio con el resolutor real (sin registros: queda `PENDIENTE_DNS`); `npx nx run-many -t lint test -p cms api worker migrar boundaries-test`.
 
 ## Criterios de aceptación

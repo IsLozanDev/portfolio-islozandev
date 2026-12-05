@@ -84,6 +84,7 @@ CREATE POLICY dominio_update ON cms.dominio FOR UPDATE
 --    lectura propia (patrón de seg.usuario_para_ingreso, 18b).
 --    sitio_por_host: resolución pública; solo un dominio ACTIVO de un sitio activo.
 --    dominios_por_verificar: ids para el worker; cada dominio se procesa después con la RLS de su tenant.
+--    subdominio_ocupado: el subdominio es único en toda la plataforma; la RLS solo deja ver los del tenant.
 -- ---------------------------------------------------------------------
 DO $$
 BEGIN
@@ -120,10 +121,18 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
    ORDER BY d.creado_en, d.id;
 $$;
 
+CREATE FUNCTION cms.subdominio_ocupado(p_subdominio text)
+RETURNS boolean
+LANGUAGE sql STABLE STRICT SECURITY DEFINER SET search_path = '' AS $$
+  SELECT EXISTS (SELECT 1 FROM cms.sitio s WHERE s.subdominio = p_subdominio);
+$$;
+
 ALTER FUNCTION cms.sitio_por_host(text) OWNER TO org_lector;
 ALTER FUNCTION cms.dominios_por_verificar() OWNER TO org_lector;
+ALTER FUNCTION cms.subdominio_ocupado(text) OWNER TO org_lector;
 REVOKE EXECUTE ON FUNCTION cms.sitio_por_host(text) FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION cms.dominios_por_verificar() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION cms.subdominio_ocupado(text) FROM PUBLIC;
 
 -- ---------------------------------------------------------------------
 -- 5. Logo y favicon del sitio en TR-ARC. 01m_arc.sql le quitó INSERT sobre arc.categoria al rol que migra: se le
@@ -141,7 +150,7 @@ $$;
 
 -- ---------------------------------------------------------------------
 -- 6. Privilegios. El rol de la aplicación es el que corre la migración (en dev, postgres: el mismo de la api y
---    del worker), y es el único que ejecuta las dos funciones. Sin DELETE: el dominio se retira por estado.
+--    del worker), y es el único que ejecuta las tres funciones. Sin DELETE: el dominio se retira por estado.
 -- ---------------------------------------------------------------------
 REVOKE ALL ON SCHEMA cms FROM PUBLIC;
 REVOKE ALL ON cms.sitio, cms.dominio FROM PUBLIC;
@@ -153,6 +162,7 @@ BEGIN
   EXECUTE format('REVOKE DELETE, TRUNCATE ON cms.sitio, cms.dominio FROM %I', current_user);
   EXECUTE format('GRANT EXECUTE ON FUNCTION cms.sitio_por_host(text) TO %I', current_user);
   EXECUTE format('GRANT EXECUTE ON FUNCTION cms.dominios_por_verificar() TO %I', current_user);
+  EXECUTE format('GRANT EXECUTE ON FUNCTION cms.subdominio_ocupado(text) TO %I', current_user);
 END
 $$;
 
@@ -165,6 +175,7 @@ BEGIN
     REVOKE ALL ON cms.sitio, cms.dominio FROM anon, authenticated;
     REVOKE ALL ON FUNCTION cms.sitio_por_host(text) FROM anon, authenticated;
     REVOKE ALL ON FUNCTION cms.dominios_por_verificar() FROM anon, authenticated;
+    REVOKE ALL ON FUNCTION cms.subdominio_ocupado(text) FROM anon, authenticated;
   END IF;
 END
 $$;

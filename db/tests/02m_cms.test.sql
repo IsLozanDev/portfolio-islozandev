@@ -11,7 +11,7 @@ DO $$ BEGIN
 END $$;
 GRANT USAGE ON SCHEMA cms TO cms_test_app;
 GRANT SELECT, INSERT, UPDATE ON cms.sitio, cms.dominio TO cms_test_app;
-GRANT EXECUTE ON FUNCTION cms.sitio_por_host(text), cms.dominios_por_verificar() TO cms_test_app;
+GRANT EXECUTE ON FUNCTION cms.sitio_por_host(text), cms.dominios_por_verificar(), cms.subdominio_ocupado(text) TO cms_test_app;
 
 -- ---------------------------------------------------------------------
 -- Categorías de ARC para logo y favicon.
@@ -149,6 +149,15 @@ DO $$ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------
+-- subdominio_ocupado: mira los sitios de todos los tenants, sin contexto.
+-- ---------------------------------------------------------------------
+DO $$ BEGIN
+  IF NOT cms.subdominio_ocupado('lacasona') OR NOT cms.subdominio_ocupado('donlucho') OR cms.subdominio_ocupado('libre') THEN
+    RAISE EXCEPTION 'subdominio_ocupado debía ver los subdominios de todos los tenants';
+  END IF;
+END $$;
+
+-- ---------------------------------------------------------------------
 -- Host único entre los vigentes: uno retirado se registra de nuevo; uno vigente, no. Un dominio propio vigente por sitio.
 -- ---------------------------------------------------------------------
 SELECT set_config('app.tenant_id', '83000000-0000-0000-0000-00000000000a', false);
@@ -210,7 +219,7 @@ BEGIN
   IF has_schema_privilege('public', 'cms', 'USAGE') THEN
     RAISE EXCEPTION 'PUBLIC no debía tener USAGE en cms';
   END IF;
-  FOREACH funcion IN ARRAY ARRAY['cms.sitio_por_host(text)', 'cms.dominios_por_verificar()'] LOOP
+  FOREACH funcion IN ARRAY ARRAY['cms.sitio_por_host(text)', 'cms.dominios_por_verificar()', 'cms.subdominio_ocupado(text)'] LOOP
     IF EXISTS (SELECT 1 FROM pg_proc p, aclexplode(p.proacl) a
                 WHERE p.oid = funcion::regprocedure AND a.grantee = 0 AND a.privilege_type = 'EXECUTE') THEN
       RAISE EXCEPTION 'PUBLIC no debía ejecutar %', funcion;
@@ -227,7 +236,7 @@ BEGIN
         RAISE EXCEPTION '% no debía tener acceso a %', rol, objeto;
       END IF;
     END LOOP;
-    FOREACH funcion IN ARRAY ARRAY['cms.sitio_por_host(text)', 'cms.dominios_por_verificar()'] LOOP
+    FOREACH funcion IN ARRAY ARRAY['cms.sitio_por_host(text)', 'cms.dominios_por_verificar()', 'cms.subdominio_ocupado(text)'] LOOP
       IF has_function_privilege(rol, funcion, 'EXECUTE') THEN
         RAISE EXCEPTION '% no debía ejecutar %', rol, funcion;
       END IF;

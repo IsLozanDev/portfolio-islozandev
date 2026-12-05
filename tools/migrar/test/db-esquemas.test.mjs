@@ -134,7 +134,7 @@ const CASOS = [
 ];
 
 // Esquema, tablas, funciones y categorías de ARC de 02m_cms (spec 83).
-const OBJETOS_CMS = ['CMS_FAVICON', 'CMS_LOGO', 'cms', 'dominio', 'dominios_por_verificar', 'sitio', 'sitio_por_host'];
+const OBJETOS_CMS = ['CMS_FAVICON', 'CMS_LOGO', 'cms', 'dominio', 'dominios_por_verificar', 'sitio', 'sitio_por_host', 'subdominio_ocupado'];
 const objetosCms = async () =>
   (
     await ejecutar(
@@ -1290,7 +1290,7 @@ const objetosAnalisis = async () =>
 const existeEstadoOutbox = async () =>
   (await ejecutar(urlDb, `SELECT to_regprocedure('sync.estado_outbox()') IS NOT NULL AS existe`)).rows[0].existe;
 
-const MIGRACIONES_SUPABASE = ['20261102000000_seg_supabase_auth.sql', '20261118000000_arc_storage.sql'];
+const MIGRACIONES_SUPABASE = ['20261102000000_seg_supabase_auth.sql', '20261118000000_arc_storage.sql', '20261205000000_cms_storage_mime.sql'];
 
 const bucketArchivos = async () =>
   (await ejecutar(urlDb, `SELECT public, file_size_limit, allowed_mime_types FROM storage.buckets WHERE id = 'archivos'`)).rows[0];
@@ -2257,9 +2257,11 @@ describeConDb('db/ y supabase/migrations', () => {
     await ejecutar(urlDb, await readFile(ruta('./fixtures/simular-supabase.sql'), 'utf8'));
     expect(await subir({ url: urlDb, dir: dirSupabase })).toEqual(MIGRACIONES_SUPABASE);
     await ejecutar(urlDb, await readFile(rutaSupabase('tests/seg_supabase_auth.test.sql'), 'utf8'));
-    // El bucket de TR-ARC nace privado, con 25 MB y los 8 MIME de las categorías; con objetos no se revierte.
+    // El bucket de TR-ARC nace privado, con 25 MB y los 8 MIME de las categorías; el CMS suma SVG e ICO (spec 83). Con
+    // objetos no se revierte.
     expect(await bucketArchivos()).toMatchObject({ public: false, file_size_limit: '26214400' });
-    expect((await bucketArchivos()).allowed_mime_types).toHaveLength(8);
+    expect((await bucketArchivos()).allowed_mime_types).toHaveLength(11);
+    expect((await bucketArchivos()).allowed_mime_types).toEqual(expect.arrayContaining(['image/svg+xml', 'image/x-icon', 'image/vnd.microsoft.icon']));
     expect(await inversoBucketConObjetos()).toBe('55006');
     expect(await bajar({ url: urlDb, dir: dirSupabase })).toEqual([...MIGRACIONES_SUPABASE].reverse());
     expect(await triggersAuth()).toEqual([]);
