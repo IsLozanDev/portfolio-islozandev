@@ -48,6 +48,17 @@ describe('Manifiesto PLAT: parte de cfg (spec 09)', () => {
     ]);
   });
 
+  it('spec 61: versión 1.36.0; solo cuota_incluidas, dias_gracia y dias_prueba no son editables', () => {
+    expect(manifiesto.version).toBe('1.36.0');
+    const registrar = new RegistrarDefiniciones({ transaccion: async () => Promise.reject(new Error('sin base')) }, new ValidadorEsquemaAjv());
+    const definiciones = registrar.validar({ productoCodigo: 'PLAT', parametros: manifiesto.parametros });
+    expect(definiciones.filter((definicion) => !definicion.editable).map((definicion) => definicion.codigo).sort()).toEqual([
+      'plat.identidad.cuota_incluidas',
+      'plat.suscripcion.dias_gracia',
+      'plat.suscripcion.dias_prueba',
+    ]);
+  });
+
   it('plat.sesion.minutos_inactividad es una definición válida: NUMERO, defecto 30, máximo TENANT', () => {
     const registrar = new RegistrarDefiniciones({ transaccion: async () => Promise.reject(new Error('sin base')) }, new ValidadorEsquemaAjv());
     const [sesion] = registrar.validar({ productoCodigo: 'PLAT', parametros: manifiesto.parametros });

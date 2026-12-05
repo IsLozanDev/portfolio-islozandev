@@ -4,7 +4,7 @@ import { exigirDefinicion } from './dependencias-valores.js';
 import type { LecturaDefiniciones, LecturaNiveles, NivelValor } from './ports/repositorios.js';
 
 export interface NivelConsultado extends NivelValor {
-  /** Valor más específico que el alcance máximo actual: cfg.valor lo ignora y conviene restablecerlo. */
+  /** Valor más específico que el alcance máximo actual, o de un parámetro no editable: cfg.valor lo ignora y conviene restablecerlo. */
   fueraDeAlcance: boolean;
 }
 
@@ -30,7 +30,7 @@ export class ConsultarNiveles {
       const configurados = await niveles.deCodigo(codigo);
       return {
         definicion,
-        niveles: configurados.map((nivel) => ({ ...nivel, fueraDeAlcance: !definicion.permiteAlcance(nivel.alcance) })),
+        niveles: configurados.map((nivel) => ({ ...nivel, fueraDeAlcance: !definicion.editable || !definicion.permiteAlcance(nivel.alcance) })),
       };
     });
   }

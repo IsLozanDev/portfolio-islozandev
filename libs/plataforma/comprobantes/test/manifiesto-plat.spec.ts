@@ -5,7 +5,7 @@ import { PLAZO_ENVIO_DIAS_POR_DEFECTO } from '../src/domain/reintento/plazo-envi
 
 const RUTA_MANIFIESTO = new URL('../../seguridad/manifiesto/plat.manifiesto.json', import.meta.url);
 
-describe('Manifiesto PLAT 1.35.0: parte de fe (specs 49, 51, 62, 53, 54, 59 y 56)', () => {
+describe('Manifiesto PLAT 1.36.0: parte de fe (specs 49, 51, 62, 53, 54, 59 y 56)', () => {
   interface Manifiesto {
     version: string;
     permisos: { codigo: string; descripcion: string; alcance_minimo: string; sensible: boolean }[];
@@ -23,8 +23,8 @@ describe('Manifiesto PLAT 1.35.0: parte de fe (specs 49, 51, 62, 53, 54, 59 y 56
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.35.0; solo plat.fe.configurar y plat.fe.nota_credito son sensibles, los siete con alcance TENANT', () => {
-    expect(manifiesto.version).toBe('1.35.0');
+  it('está en la versión 1.36.0; solo plat.fe.configurar y plat.fe.nota_credito son sensibles, los siete con alcance TENANT', () => {
+    expect(manifiesto.version).toBe('1.36.0');
     const deFe = manifiesto.permisos.filter((permiso) => esDeFe(permiso.codigo));
     expect(deFe.map((permiso) => [permiso.codigo, permiso.descripcion, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_FE.configurar, 'Configurar el emisor electrónico', 'TENANT', true],

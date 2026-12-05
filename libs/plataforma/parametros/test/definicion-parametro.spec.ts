@@ -1,7 +1,7 @@
 import { ValidationError } from '@vitrina/plataforma/kernel';
 import { CodigoParametro } from '../src/domain/codigo-parametro.js';
 import { DefinicionParametro, type DatosDefinicion } from '../src/domain/definicion-parametro.js';
-import { AlcanceNoPermitidoError, AmbitoValorInvalidoError, DefinicionInvalidaError, ValorInvalidoError } from '../src/domain/errores.js';
+import { AlcanceNoPermitidoError, AmbitoValorInvalidoError, DefinicionInvalidaError, ParametroNoEditableError, ValorInvalidoError } from '../src/domain/errores.js';
 import { ambitoValor } from '../src/domain/tipos.js';
 import { ValidadorEsquemaAjv } from '../src/infrastructure/ajv/validador-esquema.ajv.js';
 
@@ -136,8 +136,30 @@ describe('DefinicionParametro.difiereDe', () => {
     ['defecto', { valorDefecto: 12 }],
     ['alcance máximo', { alcanceMaximo: 'EMPRESA' as const }],
     ['esquema', { esquema: { minimum: 0, maximum: 30 } }],
+    ['editable', { editable: false }],
   ])('distinta por %s', (_campo, cambios) => {
     expect(base.difiereDe(DefinicionParametro.crear(propina(cambios), esquemas))).toBe(true);
+  });
+
+  it('igual si una declara editable en true y la otra lo omite', () => {
+    expect(base.difiereDe(DefinicionParametro.crear(propina({ editable: true }), esquemas))).toBe(false);
+  });
+});
+
+describe('DefinicionParametro editable (spec 61)', () => {
+  it('nace editable si el manifiesto no lo dice y exigirEditable no falla', () => {
+    const definicion = DefinicionParametro.crear(propina(), esquemas);
+    expect(definicion.editable).toBe(true);
+    expect(() => definicion.exigirEditable()).not.toThrow();
+  });
+
+  it('una no editable rechaza con PARAMETRO_NO_EDITABLE (409)', () => {
+    const definicion = DefinicionParametro.crear(propina({ editable: false }), esquemas);
+    expect(definicion.editable).toBe(false);
+    expect(() => definicion.exigirEditable()).toThrow(ParametroNoEditableError);
+    expect(() => definicion.exigirEditable()).toThrow(
+      expect.objectContaining({ code: 'PARAMETRO_NO_EDITABLE', message: 'Este parámetro lo fija la plataforma y no admite valores por cliente' }),
+    );
   });
 });
 

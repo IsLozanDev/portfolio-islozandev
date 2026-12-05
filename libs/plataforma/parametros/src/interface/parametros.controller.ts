@@ -76,6 +76,9 @@ class DefinicionDto {
 
   @ApiProperty()
   obsoleto!: boolean;
+
+  @ApiProperty({ description: 'false: lo fija la plataforma, solo vale el defecto y no admite valores por cliente' })
+  editable!: boolean;
 }
 
 class ParametroListadoDto extends DefinicionDto {
@@ -105,7 +108,7 @@ class NivelDto {
   @ApiProperty({ format: 'date-time' })
   modificado_en!: string;
 
-  @ApiProperty({ description: 'Más específico que el alcance máximo actual: se ignora al resolver' })
+  @ApiProperty({ description: 'Más específico que el alcance máximo actual, o de un parámetro no editable: se ignora al resolver' })
   fuera_de_alcance!: boolean;
 }
 
@@ -201,7 +204,7 @@ export class ParametrosController {
   @ApiOkResponse({ type: ValorFijadoDto })
   @ApiBadRequestResponse({ description: 'SOLICITUD_INVALIDA, AMBITO_INVALIDO, ALCANCE_NO_PERMITIDO (TR-CA-081) o VALOR_INVALIDO (TR-CA-082)' })
   @ApiNotFoundResponse({ description: 'PARAMETRO_NO_DEFINIDO o NO_ENCONTRADO (empresa o sucursal de otro tenant)' })
-  @ApiConflictResponse({ description: 'PARAMETRO_OBSOLETO o cambio concurrente' })
+  @ApiConflictResponse({ description: 'PARAMETRO_OBSOLETO, PARAMETRO_NO_EDITABLE o cambio concurrente' })
   async fijar(@PrincipalActual() principal: Principal, @Param('codigo') codigo: string, @Body() cuerpo: unknown): Promise<ValorFijadoDto> {
     const datos = validar(EsquemaFijar, cuerpo);
     const fijado = await this.fijarValor.ejecutar({
@@ -249,6 +252,7 @@ function definicionDto(definicion: DefinicionParametro): DefinicionDto {
     valor_defecto: definicion.valorDefecto,
     esquema: definicion.esquema,
     obsoleto: definicion.obsoleto,
+    editable: definicion.editable,
   };
 }
 

@@ -9,6 +9,7 @@ import {
   AlcanceNoPermitidoError,
   AmbitoValorInvalidoError,
   ParametroNoDefinidoError,
+  ParametroNoEditableError,
   ParametroObsoletoError,
   ValorInvalidoError,
   ValorNoConfiguradoError,
@@ -160,6 +161,13 @@ describe('FijarValor (TR-RF-031)', () => {
     await expect(new FijarValor(dependencias).ejecutar(fijarEnJockey())).rejects.toThrow(ParametroObsoletoError);
   });
 
+  it('spec 61: un parámetro no editable responde PARAMETRO_NO_EDITABLE y no escribe ni publica', async () => {
+    const { dependencias, valores, publicados } = escenario({ definiciones: [definicion({ editable: false })] });
+    await expect(new FijarValor(dependencias).ejecutar(fijarEnJockey())).rejects.toThrow(ParametroNoEditableError);
+    expect(valores.escrituras).toBe(0);
+    expect(publicados).toEqual([]);
+  });
+
   it('un actor sin alcance sobre el nivel recibe ACTOR_SIN_ALCANCE y no se escribe nada', async () => {
     const { dependencias, valores, publicados } = escenario({ actorCubre: (destino) => destino.alcance !== 'TENANT' });
     await expect(new FijarValor(dependencias).ejecutar({ codigo: 'rest.propina.porcentaje', alcance: 'TENANT', valor: 12, actorId: ANA })).rejects.toThrow(
@@ -206,6 +214,16 @@ describe('RestablecerValor (TR-RF-033)', () => {
     await new FijarValor(vigente.dependencias).ejecutar(fijarEnJockey(0));
     const conObsoleto: DependenciasValores = { ...vigente.dependencias, definiciones: { buscar: async () => definicion({}, true) } };
     await expect(new RestablecerValor(conObsoleto).ejecutar(restablecerJockey())).resolves.toMatchObject({ efectivo: { origen: 'TENANT' } });
+  });
+
+  it('spec 61: un parámetro no editable se puede restablecer y publica restablecido', async () => {
+    const editable = escenario({ efectivo: { valor: 10, origen: 'DEFECTO' } });
+    await new FijarValor(editable.dependencias).ejecutar(fijarEnJockey(0));
+    const conNoEditable: DependenciasValores = { ...editable.dependencias, definiciones: { buscar: async () => definicion({ editable: false }) } };
+
+    await expect(new RestablecerValor(conNoEditable).ejecutar(restablecerJockey())).resolves.toEqual({ efectivo: { valor: 10, origen: 'DEFECTO' } });
+    expect(editable.valores.guardados.size).toBe(0);
+    expect(editable.publicados[1].payload).toMatchObject({ valor_anterior: 0, valor: null, restablecido: true });
   });
 
   it('un actor sin alcance no restablece', async () => {

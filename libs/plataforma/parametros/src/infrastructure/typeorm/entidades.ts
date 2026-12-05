@@ -18,6 +18,7 @@ export interface FilaDefinicion {
   alcanceMaximo: AlcanceParametro;
   esquema: object | null;
   obsoleto: boolean;
+  editable: boolean;
   actualizadoEn: Date;
 }
 
@@ -41,6 +42,7 @@ export const ParametroDefEntidad = new EntitySchema<FilaDefinicion>({
     alcanceMaximo: { name: 'alcance_maximo', type: 'varchar', length: 8 },
     esquema: { type: 'jsonb', nullable: true },
     obsoleto: { type: 'boolean', default: false },
+    editable: { type: 'boolean', default: true },
     actualizadoEn: { name: 'actualizado_en', type: 'timestamptz', default: () => 'now()' },
   },
 });

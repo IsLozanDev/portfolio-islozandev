@@ -32,6 +32,7 @@ export class FijarValor {
     return unidadDeTrabajo.run(async () => {
       const definicion = await exigirDefinicion(definiciones, comando.codigo);
       if (definicion.obsoleto) throw new ParametroObsoletoError(comando.codigo);
+      definicion.exigirEditable();
       definicion.admite(ambito.alcance);
       definicion.validarValor(comando.valor, esquemas);
       const ahora = reloj.now();

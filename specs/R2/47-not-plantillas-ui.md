@@ -1,6 +1,6 @@
 # SPEC 47 — Notificaciones: lista de plantillas con vista rápida y editor con vista previa en vivo, historial y restauración de la base
 
-> **Status:** Implementando
+> **Status:** Implementado
 > **Depends on:** SPEC 43, SPEC 44, SPEC 17c, SPEC 15b, SPEC 15c, SPEC 15d, SPEC 15e
 > **Date:** 2026-11-26
 > **Objective:** Dar al administrador del cliente, en `admin-cliente`, una lista de las plantillas de notificación que puede personalizar, con vista rápida en panel lateral, y una página de edición con asunto, cuerpo HTML, variables que se insertan con un clic, vista previa en vivo junto al editor, historial de versiones y restauración de la base (UI de TR-RF-074).

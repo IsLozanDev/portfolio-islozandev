@@ -14,6 +14,7 @@ export function definicionDesdeFila(fila: FilaDefinicion): DefinicionParametro {
     alcanceMaximo: fila.alcanceMaximo,
     esquema: fila.esquema,
     obsoleto: fila.obsoleto,
+    editable: fila.editable,
   });
 }
 

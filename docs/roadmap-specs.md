@@ -2,7 +2,7 @@
 
 Un spec es un archivo `specs/NN-slug.md`: un componente TR o un slice de uno. Objetivo en una frase, tres áreas como máximo, cabe en 10 h. `/spec` asigna el número según el orden en que se guardan; esta lista fija el orden de construcción y el contenido.
 
-Estado: columna Estado, tomada del encabezado de cada `specs/NN-slug.md` (revisado el 2026-11-27). Se actualiza cuando un spec pasa a Aprobado o Implementado; sin archivo, Pendiente.
+Estado: columna Estado, tomada del encabezado de cada `specs/NN-slug.md` (revisado el 2026-12-05). Se actualiza cuando un spec pasa a Aprobado o Implementado; sin archivo, Pendiente.
 
 Versión 2: partida tras revisar los paquetes de contexto (`docs/spec-context/`). Los specs 03, 04, 06 y 07 originales superaban el tope de 10 h y el alta de tenant dependía de componentes que se construyen después.
 
@@ -40,11 +40,11 @@ Versión 2: partida tras revisar los paquetes de contexto (`docs/spec-context/`)
 | 19a | cat-catalogos-nucleo | D-03 (RF 022-027): modelo, caché/ETag, `CatalogoPort` | 7 | 07 | 19 | Implementado |
 | 19b | cat-importador-oficiales | D-04, parte de RF 028: importador CSV/XLSX de las 7 tablas oficiales, previsualización que valida todo, aplicación todo o nada en el worker (BullMQ), avance por SSE, reporte de errores en CSV y datos oficiales en `docs/datos-oficiales/` | 10 | 19a, 11, 12 | 19 | Implementado |
 | 19c | cat-feriados-calendario | D-04, parte de RF 029: `cat.feriado` (GLOBAL/TENANT/SUCURSAL), `CalendarioPort.sumarDiasHabiles`, parámetro `plat.calendario.sabado_habil` y lista paginada de administración de ítems (pendiente del 19a) | 4-5 | 19a, 09 | 19 | Implementado |
-| 19d | cat-consola-catalogos-ui | D-06, UI de RF 022, 023 y 028: consola de catálogos e ítems globales con vigencia y atributos (lib `catalogos-ui` compartida), tablas importables en solo lectura manual, importación por pasos y seguimiento global del avance en el shell con toast al terminar | 9 | 19a, 19b, 19c, 15, 15b, 15c, 15d, 17b | 19 | Aprobado (implementado, PR #34) |
+| 19d | cat-consola-catalogos-ui | D-06, UI de RF 022, 023 y 028: consola de catálogos e ítems globales con vigencia y atributos (lib `catalogos-ui` compartida), tablas importables en solo lectura manual, importación por pasos y seguimiento global del avance en el shell con toast al terminar | 9 | 19a, 19b, 19c, 15, 15b, 15c, 15d, 17b | 19 | Implementado (PR #34) |
 | 19e | cat-admin-propios-feriados-ui | UI de RF 025, 026 y 029 (parte de D-05 sin dueño): lib `feriados` con una página por año en las dos apps (GLOBAL en la consola; TENANT y SUCURSAL en admin) y páginas de propios y ajustes en `admin-cliente` | 8-10 | 19c, 19d, 17c | 19 | Implementado |
 | 20a | aud-registro-inmutable | E-01 (RF 084, 085): `aud.evento_auditoria` de solo inserción con hash SHA-256 encadenado por tenant (trigger), `AuditoriaPort` y `@Auditable` en la transacción del caso de uso, actor/IP/trace en `sync.outbox` y consumidor de eventos de ORG y suscripción | 9 | 03, 06, 11, 12 | 20 | Implementado |
 | 20b | aud-consulta-integridad | E-01 (RF 086, TR-RNF-112): consulta paginada con alcance (TR-CA-213, 214), detalle, exportación XLSX auditada con aal2, permisos `plat.auditoria.consultar` y `plat.auditoria.exportar`, rol `PLAT_AUDITOR`, `VerificarIntegridad` incremental y tarea diaria en el worker | 6-7 | 06, 11, 18b, 20a | 20 | Implementado |
-| 20c | aud-visor-ui | UI de RF 086 en `admin-cliente`: lista de auditoría con filtros y detalle con diferencias antes/después; exportar | 6-7 | 20b, 15, 15b, 15c, 15d, 17c | 20 | Aprobado (implementado, PR #38) |
+| 20c | aud-visor-ui | UI de RF 086 en `admin-cliente`: lista de auditoría con filtros y detalle con diferencias antes/después; exportar | 6-7 | 20b, 15, 15b, 15c, 15d, 17c | 20 | Implementado (PR #38) |
 | 21 | obs-y-staging | E-03, E-04 | 8 | 11 | 21 | Implementado |
 | 22 | sazonpos-org-seq-cfg | C-01, C-02: CC-01, CC-03, CC-05. Restaurante = sucursal: coordenadas de la sucursal, parámetros de delivery como CFG `rest.*` (costo, pedido mínimo, radio), `slug` y descripción (producto o CMS, a decidir). Análisis de `core.restaurants` del 2026-11-27 | 10 | 03, 09, 10 | — | Pendiente |
 | 23 | sazonpos-auth | C-03: CC-10 | 8 | 05, 08 | — | Pendiente |
@@ -113,16 +113,16 @@ Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden
 | 51c | fe-adaptador-sunat-directo | Adaptador SEE-Del Contribuyente de `PseOsePort`: `sendBill`, ZIP, CDR y prueba en la beta de SUNAT; Nubefact queda como alterno | 9-10 | 51b, 50 | `tr-fe/fe-boleta-factura-cdr.md` | Implementado |
 | 52 | fe-envio-cdr | R2-05: TR-RF-059 | 6-7 | 51, 51c, 33, 11 | `tr-fe/fe-boleta-factura-cdr.md` | Implementado |
 | 17d | org-identidad-empresa | Sin historia en el plan: `logo_archivo_id`, `telefono`, `correo` y `sitio_web` en `org.empresa`, con `ValidadorLogoPort` en ORG (adaptador sobre ARC en `apps/api`, porque ORG solo depende de kernel); logo en el alta y en la edición de `empresa-formulario` con `vit-archivo-carga`. Correo solo en la empresa. Categoría ARC `LOGO`; logo también en la lista de empresas y en el detalle de tenant de la consola. Además, ubigeo autocompletado («DEPARTAMENTO / PROVINCIA / DISTRITO») y teléfono con máscara guardado en E.164 en empresa y sucursal. Los lee el 53 para la cabecera del PDF. Pasa el tope de 10 h por decisión del usuario | 11-12 | 17a, 17b, 17c, 19a, 33, 36, 38 | — | Implementado |
-| 53 | fe-representacion-impresa | R2-06: TR-RF-061. Logo y contacto desde la empresa (17d), no desde `fe.emisor` | 6-7 | 51, 33, 17d | `tr-fe/fe-representacion-impresa.md` | Aprobado (en implementación) |
-| 54 | fe-notas-credito-debito | R2-07: TR-RF-055, 056 | 7-8 | 52 | `tr-fe/fe-notas-resumen-baja.md` | Pendiente (spec en Draft) |
-| 55 | fe-resumen-diario-baja | R2-07: TR-RF-057, 058 | 8-9 | 54 | `tr-fe/fe-notas-resumen-baja.md` | Pendiente |
-| 56 | fe-reintentos-contingencia | R2-08: TR-RF-060 (calendario, plazo y alerta) | 6-7 | 52, 44 | `tr-fe/fe-contingencia-monitor.md` | Pendiente (spec en Draft) |
-| 56b | fe-circuito-consulta-cdr | R2-08: TR-RF-060 (circuito en Redis y `getStatusCdr`) | 5-6 | 56, 51c | `tr-fe/fe-contingencia-monitor.md` | Pendiente (spec en Draft) |
+| 53 | fe-representacion-impresa | R2-06: TR-RF-061. Logo y contacto desde la empresa (17d), no desde `fe.emisor` | 6-7 | 51, 33, 17d | `tr-fe/fe-representacion-impresa.md` | Implementado |
+| 54 | fe-notas-credito-debito | R2-07: TR-RF-055, 056 | 7-8 | 52 | `tr-fe/fe-notas-resumen-baja.md` | Implementado |
+| 55 | fe-resumen-diario-baja | R2-07: TR-RF-057, 058 | 8-9 (real 13-15, un solo spec por decisión del usuario) | 54 | `tr-fe/fe-notas-resumen-baja.md` | Pendiente (spec en Draft) |
+| 56 | fe-reintentos-contingencia | R2-08: TR-RF-060 (calendario, plazo y alerta) | 6-7 | 52, 44 | `tr-fe/fe-contingencia-monitor.md` | Implementado |
+| 56b | fe-circuito-consulta-cdr | R2-08: TR-RF-060 (circuito en Redis y `getStatusCdr`) | 5-6 | 56, 51c | `tr-fe/fe-contingencia-monitor.md` | Implementado |
 | 57 | fe-monitor-api | R2-08: TR-RF-063 (back) | 4-5 | 52, 55, 33 | `tr-fe/fe-contingencia-monitor.md` | Pendiente |
 | 58 | fe-monitor-ui | R2-08: UI de 063 (baja y nota de crédito manual) | 5-6 | 57, 15, 17c | `tr-fe/fe-contingencia-monitor.md` | Pendiente |
-| 59 | fe-entrega-comprobante | R2-09: TR-RF-062 (correo, con adjuntos en TR-NOT) | 5-6 | 42, 46, 52, 53 | `tr-fe/fe-entrega-comprobante.md` | Pendiente (spec en Draft) |
-| 60 | seq-series-ui | UI de TR-RF-035 (deuda de D-05, R1) | 5-6 | 10, 17c | `tr-fe/fe-admin-ui.md` | Pendiente (spec en Draft) |
-| 61 | cfg-parametros-ui | UI de TR-RF-031, 033 (deuda de D-05, R1), más `editable` en la definición | 7-8 | 09, 17c | `tr-pendientes-base/README.md` (pendiente 3) | Pendiente (spec en Draft) |
+| 59 | fe-entrega-comprobante | R2-09: TR-RF-062 (correo, con adjuntos en TR-NOT) | 5-6 | 42, 46, 52, 53 | `tr-fe/fe-entrega-comprobante.md` | Implementado |
+| 60 | seq-series-ui | UI de TR-RF-035 (deuda de D-05, R1) | 5-6 | 10, 17c | `tr-fe/fe-admin-ui.md` | Implementado |
+| 61 | cfg-parametros-ui | UI de TR-RF-031, 033 (deuda de D-05, R1), más `editable` en la definición | 7-8 | 09, 17c | `tr-pendientes-base/README.md` (pendiente 3) | Aprobado |
 | 62 | fe-admin-emisor-ui | R2-11: UI de 052 y `GET /v1/fe/emisores` | 7,5-8,5 | 49, 50, 51c, 17c, 15e | `tr-fe/fe-admin-ui.md` | Implementado |
 | 63 | aud-incidentes-datos | R2-17: TR-RF-091 (back) y consumidor de `aud.integridad.rota` | 7 | 20b, 42 | `tr-aud-arco/arco-incidentes-datos.md` | Pendiente |
 | 64 | arco-solicitud-plazos | R2-17: TR-RF-088 (registro por el responsable), alertas 50/80 % | 8 | 10, 19c, 20a, 33, 42 | `tr-aud-arco/arco-registro-atencion.md` | Pendiente |
@@ -141,7 +141,7 @@ Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden
 | 77 | pag-link-pago | R3-03: TR-RF-068 | 4 | 74, 42 | `tr-pag/pag-link-reembolso.md` | Pendiente |
 | 78 | pag-reembolso | R3-03: TR-RF-070 | 5 | 74 | `tr-pag/pag-link-reembolso.md` | Pendiente |
 | 79 | pag-pagos-admin-ui | UI de 068 y 070 | 6 | 76, 77, 78 | `tr-pag/pag-link-reembolso.md` | Pendiente |
-| 80 | rep-definiciones-motor | R3-04: TR-RF-096, 097 (síncrono) | 7 | 07, 20a | `tr-rep/rep-definiciones-ejecucion-exportacion.md` | Pendiente |
+| 80 | rep-definiciones-motor | R3-04: TR-RF-096, 097 (síncrono) | 7 | 07, 20a | `tr-rep/rep-definiciones-ejecucion-exportacion.md` | Pendiente (spec en Draft) |
 | 81 | rep-exportacion-asincrona | R3-04: TR-RF-097 (segundo plano) | 8 | 80, 11, 33, 42 | `tr-rep/rep-definiciones-ejecucion-exportacion.md` | Pendiente |
 | 82 | rep-ui-admin | UI de reportes en admin-cliente | 6 | 80, 81, 15b-d, 17c | `tr-rep/rep-definiciones-ejecucion-exportacion.md` | Pendiente |
 | 83 | cms-sitio-dominio-marca | R3-05: TR-RF-119 | 8 | 07, 11, 15, 33 | `tr-cms/cms-sitio-dominio-seo.md` | Pendiente |

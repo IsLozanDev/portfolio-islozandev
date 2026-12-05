@@ -1,6 +1,6 @@
 # SPEC 61 — Parámetros: pantalla de parámetros con herencia por nivel, fijar y restablecer, y definiciones no editables
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 09, SPEC 17c, SPEC 15b, SPEC 15c, SPEC 15d
 > **Date:** 2026-11-28
 > **Objective:** Dar al administrador del cliente, en `admin-cliente`, la pantalla `/admin/parametros`: la lista de parámetros con su valor efectivo en la sucursal de la sesión y un panel lateral con los valores por nivel, fijar y restablecer. Además, marcar con `editable: false` las definiciones que el cliente no puede cambiar (UI de TR-RF-031 y TR-RF-033).

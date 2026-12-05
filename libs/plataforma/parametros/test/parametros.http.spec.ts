@@ -11,12 +11,13 @@ import { FijarValor, type FijarValorComando } from '../src/application/fijar-val
 import { ListarParametros } from '../src/application/listar-parametros.js';
 import { RestablecerValor, type RestablecerValorComando } from '../src/application/restablecer-valor.js';
 import { DefinicionParametro } from '../src/domain/definicion-parametro.js';
-import { AlcanceNoPermitidoError, ParametroNoDefinidoError, ParametroObsoletoError, ValorInvalidoError } from '../src/domain/errores.js';
+import { AlcanceNoPermitidoError, ParametroNoDefinidoError, ParametroNoEditableError, ParametroObsoletoError, ValorInvalidoError } from '../src/domain/errores.js';
 import { ParametrosController } from '../src/interface/parametros.controller.js';
 
 const ANA = '0193f3a0-0000-7000-8000-000000000901';
 const JOCKEY = '0193f3a0-0000-7000-8000-000000000101';
 const PROPINA = 'rest.propina.porcentaje';
+const DIAS_GRACIA = 'plat.suscripcion.dias_gracia';
 const MODIFICADO_EN = new Date('2026-10-24T15:00:00.000Z');
 
 const propina = DefinicionParametro.reconstituir({
@@ -117,6 +118,7 @@ describe('HTTP /v1/cfg/parametros (TR-RF-031 a 033)', () => {
         valor_defecto: 10,
         esquema: { minimum: 0, maximum: 20 },
         obsoleto: false,
+        editable: true,
         efectivo: { valor: 0, origen: 'SUCURSAL' },
       },
     ]);
@@ -125,6 +127,7 @@ describe('HTTP /v1/cfg/parametros (TR-RF-031 a 033)', () => {
   it('GET por código devuelve la definición y los niveles', async () => {
     const respuesta = await http().get(`/v1/cfg/parametros/${PROPINA}`);
     expect(respuesta.status).toBe(200);
+    expect(respuesta.body.definicion).toMatchObject({ codigo: PROPINA, editable: true });
     expect(respuesta.body.niveles).toEqual([
       { alcance: 'SUCURSAL', empresa_id: null, sucursal_id: JOCKEY, entidad_nombre: 'Food court Jockey', valor: 0, modificado_por: ANA, modificado_en: MODIFICADO_EN.toISOString(), fuera_de_alcance: false },
     ]);
@@ -161,6 +164,7 @@ describe('HTTP /v1/cfg/parametros (TR-RF-031 a 033)', () => {
     [new ActorSinAlcanceError(), 403, 'ACTOR_SIN_ALCANCE', undefined],
     [new NotFoundError('La sucursal no existe'), 404, 'NO_ENCONTRADO', 'La sucursal no existe'],
     [new ParametroObsoletoError(PROPINA), 409, 'PARAMETRO_OBSOLETO', undefined],
+    [new ParametroNoEditableError(DIAS_GRACIA), 409, 'PARAMETRO_NO_EDITABLE', 'Este parámetro lo fija la plataforma y no admite valores por cliente'],
   ])('PUT traduce %s a %i %s', async (error, estado, codigo, mensaje) => {
     fallo = error;
     const respuesta = await http().put(`/v1/cfg/parametros/${PROPINA}/valores`).send({ alcance: 'SUCURSAL', sucursal_id: JOCKEY, valor: 25 });
@@ -200,5 +204,7 @@ describe('HTTP /v1/cfg/parametros (TR-RF-031 a 033)', () => {
     expect(Object.keys(rutas['/v1/cfg/parametros/{codigo}/valores']).sort()).toEqual(['delete', 'put']);
     expect(Object.keys(rutas['/v1/cfg/parametros/{codigo}/valores'].put?.responses ?? {}).sort()).toEqual(['200', '400', '403', '404', '409']);
     expect(Object.keys(rutas['/v1/cfg/parametros/{codigo}'].get?.responses ?? {}).sort()).toEqual(['200', '403', '404']);
+    expect(rutas['/v1/cfg/parametros/{codigo}/valores'].put?.responses['409']).toMatchObject({ description: expect.stringContaining('PARAMETRO_NO_EDITABLE') });
+    expect(documento.components?.schemas?.DefinicionDto).toMatchObject({ properties: { editable: { type: 'boolean' } } });
   });
 });

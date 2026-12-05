@@ -84,4 +84,21 @@ describe('CLI manifiesto:aplicar', () => {
     expect(s.errores).toEqual(['DEFINICION_INVALIDA: Definición de parámetro inválida: parametros[0].valor_defecto: Se esperaba un valor NUMERO']);
     expect(s.logs).toEqual([]);
   });
+
+  it('spec 61: un parámetro con editable «no» sale con 1 antes de aplicar seg y no se conecta a la base', async () => {
+    const manifiesto = {
+      producto_codigo: 'PLAT',
+      nombre: 'Plataforma',
+      version: '1.2.0',
+      modulos: [],
+      opciones: [],
+      permisos: [],
+      roles_predefinidos: [],
+      parametros: [{ codigo: 'plat.suscripcion.dias_gracia', descripcion: 'Días de gracia', tipo: 'NUMERO', valor_defecto: 5, alcance_maximo: 'TENANT', editable: 'no' }],
+    };
+    const s = salida();
+    expect(await aplicarManifiestoCli([await archivo('parametro-editable-malo.json', JSON.stringify(manifiesto))], ENV, s)).toBe(1);
+    expect(s.errores).toEqual(['DEFINICION_INVALIDA: Definición de parámetro inválida: parametros[0].editable: debe ser true o false']);
+    expect(s.logs).toEqual([]);
+  });
 });

@@ -101,6 +101,12 @@ describe('ConsultarNiveles (TR-RF-033 paso 1)', () => {
     expect(consulta.niveles.map((nivel) => nivel.fueraDeAlcance)).toEqual([false, true, true]);
   });
 
+  it('spec 61: todos los niveles de un parámetro no editable salen fuera de alcance', async () => {
+    const consulta = await consultarCon([definicion({ editable: false })]).ejecutar('rest.propina.porcentaje');
+    expect(consulta.definicion.editable).toBe(false);
+    expect(consulta.niveles.map((nivel) => nivel.fueraDeAlcance)).toEqual([true, true, true]);
+  });
+
   it('un código inexistente da PARAMETRO_NO_DEFINIDO', async () => {
     await expect(consultarCon([]).ejecutar('rest.mesa.color')).rejects.toThrow(ParametroNoDefinidoError);
   });
