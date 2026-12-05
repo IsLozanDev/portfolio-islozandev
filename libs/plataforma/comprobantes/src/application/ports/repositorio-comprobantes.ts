@@ -15,4 +15,6 @@ export interface RepositorioComprobantes {
   actualizarRespuesta(comprobante: Comprobante, versionEsperada: number): Promise<void>;
   /** El CDR recuperado (spec 56b): solo `cdr_archivo_id`, la versión y la modificación. ConflictError como arriba. */
   actualizarCdr(comprobante: Comprobante, versionEsperada: number): Promise<void>;
+  /** Spec 55: la baja aceptada; solo estado, versión y modificación (el trigger de 02j no deja más). ConflictError como arriba. */
+  actualizarAnulacion(comprobante: Comprobante, versionEsperada: number): Promise<void>;
 }

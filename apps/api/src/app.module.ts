@@ -37,6 +37,7 @@ import { ARCHIVO_PORT, ArchivosModule, type ArchivoPort } from '@vitrina/platafo
 import { InvitarPropietario, SeguridadModule, type SeguridadOpciones } from '@vitrina/plataforma/seguridad';
 import { SecretosModule, type ClavesMaestras } from '@vitrina/plataforma/secretos';
 import { NotificacionesModule, type EntornoNotificaciones } from '@vitrina/plataforma/notificaciones';
+import { ReportesModule } from '@vitrina/plataforma/reportes';
 import { ParametrosCalendarioCfg } from './catalogos/parametros-calendario.js';
 import { VerificadorOperadorOrg } from './catalogos/verificador-operador.js';
 import { FallidosController } from './eventos/fallidos.controller.js';
@@ -193,6 +194,8 @@ export class AppModule {
         }),
         // Spec 42: NotificacionPort en proceso y el webhook de Resend.
         notificacionesModulo,
+        // Spec 80: /v1/rep. Usa ResolverPermisos y ALCANCE_ACTOR de SeguridadModule y AUDITORIA de AuditoriaModule.
+        ReportesModule.registrarApi(),
       ],
       // Fallidos y org viven aquí y no en sus libs: cruzan componentes que PL-10 no deja importar
       // (org no puede usar @Permiso de seguridad).

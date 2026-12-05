@@ -3,6 +3,7 @@ import { ComprobanteEntidad, CuotaComprobanteEntidad, EnvioEntidad, LineaComprob
 import { EntregaEntidad } from './entidades-entrega.js';
 import { ReintentoEnvioEntidad } from './entidades-reintento.js';
 import { RepresentacionEntidad } from './entidades-representacion.js';
+import { ComunicacionBajaEntidad, ResumenDiarioEntidad, ResumenItemEntidad, SolicitudBajaEntidad } from './entidades-resumen-baja.js';
 
 // Mapeo ORM de las tablas de fe. El esquema lo definen las migraciones de db/ (sin synchronize):
 // aquí solo se describe lo que ya existe.
@@ -113,4 +114,8 @@ export const ENTIDADES_FE = [
   RepresentacionEntidad,
   EntregaEntidad,
   ReintentoEnvioEntidad,
+  ResumenDiarioEntidad,
+  ResumenItemEntidad,
+  ComunicacionBajaEntidad,
+  SolicitudBajaEntidad,
 ];

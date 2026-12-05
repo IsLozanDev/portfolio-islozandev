@@ -1,3 +1,4 @@
+import type { EstadoSolicitudBaja, SolicitudBaja } from '../domain/baja/solicitud-baja.js';
 import type { Adquirente } from '../domain/comprobante/adquirente.js';
 import type { Comprobante } from '../domain/comprobante/comprobante.js';
 import type { Advertencia } from '../domain/comprobante/reglas-factura.js';
@@ -74,6 +75,20 @@ export interface VistaComprobante {
   nota: VistaNota | null;
   /** De una factura o boleta: total − notas de crédito + notas de débito, sin las rechazadas. null en una nota. */
   saldo: string | null;
+  /** Spec 55: la última solicitud de baja, si existe. */
+  baja: VistaBaja | null;
+}
+
+export interface VistaBaja {
+  estado: EstadoSolicitudBaja;
+  motivo: string;
+  solicitadaEn: Date;
+}
+
+export function vistaBajaDe(solicitud: SolicitudBaja | null): VistaBaja | null {
+  if (!solicitud) return null;
+  const { estado, motivo, solicitadoEn } = solicitud.datos;
+  return { estado, motivo, solicitadaEn: solicitadoEn };
 }
 
 function totalesEmitidos(totales: Totales): TotalesEmitidos {
@@ -100,7 +115,7 @@ export function comprobanteEmitidoDe(comprobante: Comprobante, repetido: boolean
   };
 }
 
-export function vistaComprobanteDe(comprobante: Comprobante, saldo: string | null): VistaComprobante {
+export function vistaComprobanteDe(comprobante: Comprobante, saldo: string | null, baja: VistaBaja | null = null): VistaComprobante {
   const datos = comprobante.datos;
   return {
     comprobanteId: datos.id,
@@ -138,6 +153,7 @@ export function vistaComprobanteDe(comprobante: Comprobante, saldo: string | nul
     respuesta: respuestaVistaDe(comprobante),
     nota: notaVistaDe(comprobante),
     saldo,
+    baja,
   };
 }
 

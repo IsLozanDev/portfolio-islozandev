@@ -76,6 +76,9 @@ export default [
             // Guarda el XML firmado y el CDR en ARC desde el worker (spec 52). Entrega el comprobante al adquirente
             // por NOT (spec 59).
             comp('fe', 'kernel', 'org', 'sec', 'cat', 'cfg', 'aud', 'seg', 'evt', 'seq', 'arc', 'not'),
+            // R3: reportes lee el alcance y los permisos del actor (SEG) y audita las ejecuciones con datos personales
+            // (AUD) (spec 80). PL-10 no dibuja TR-REP.
+            comp('rep', 'kernel', 'seg', 'aud', 'evt'),
           ],
         },
       ],

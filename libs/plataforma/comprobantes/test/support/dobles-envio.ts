@@ -1,7 +1,14 @@
 import { ConflictError } from '@vitrina/plataforma/kernel';
 import type { DependenciasEnvio } from '../../src/application/enviar-comprobante.js';
-import type { ArchivosCpe } from '../../src/application/ports/archivos-cpe.js';
-import type { ConsultaCdr, CredencialesPse, PseOsePort } from '../../src/application/ports/pse-ose.port.js';
+import type { ArchivoEnvioAsincrono, ArchivosCpe } from '../../src/application/ports/archivos-cpe.js';
+import type {
+  ConsultaCdr,
+  ConsultaTicket,
+  CredencialesPse,
+  DocumentoBaja,
+  DocumentoResumen,
+  PseOsePort,
+} from '../../src/application/ports/pse-ose.port.js';
 import type { RepositorioEnvios } from '../../src/application/ports/repositorio-envios.js';
 import type { ReintentoDebido, RepositorioReintentos } from '../../src/application/ports/repositorio-reintentos.js';
 import { inicioAlerta, PLAZO_ENVIO_DIAS_POR_DEFECTO } from '../../src/domain/reintento/plazo-envio.js';
@@ -10,7 +17,7 @@ import type { DocumentoElectronico } from '../../src/domain/documento-electronic
 import { Emisor } from '../../src/domain/emisor.js';
 import type { EstadoEmisor } from '../../src/domain/estado-emisor.js';
 import type { IntentoEnvio } from '../../src/domain/envio/intento-envio.js';
-import type { RespuestaPse } from '../../src/domain/respuesta-pse.js';
+import type { RespuestaEnvioAsincrono, RespuestaPse } from '../../src/domain/respuesta-pse.js';
 import { ResolutorPseMapa } from '../../src/infrastructure/pse/resolutor-pse.js';
 import { PseSimulador } from '../../src/infrastructure/pse/simulador/pse.simulador.js';
 import { EMPRESA, NUBEFACT, SIMULADO, TENANT_A, URL_SIMULADOR, type Dobles } from './dobles.js';
@@ -127,6 +134,15 @@ export class ArchivosCpeMemoria implements ArchivosCpe {
     return this.guardar(comprobanteId, 'CDR', cdr);
   }
 
+  /** Spec 55: el id del RC o el RA queda en `comprobanteId`. */
+  guardarXmlAsincrono({ id }: ArchivoEnvioAsincrono, xml: Uint8Array): Promise<string | null> {
+    return this.guardar(id, 'XML', xml);
+  }
+
+  guardarCdrAsincrono({ id }: ArchivoEnvioAsincrono, cdr: Uint8Array): Promise<string | null> {
+    return this.guardar(id, 'CDR', cdr);
+  }
+
   private guardar(comprobanteId: string, tipo: 'XML' | 'CDR', bytes: Uint8Array): Promise<string | null> {
     if (this.caido) return Promise.resolve(null);
     const archivoId = `0193f3a0-0000-7000-8000-${String(this.guardados.length + 1).padStart(12, '0')}`;
@@ -151,6 +167,18 @@ export class PseEspia implements PseOsePort {
   consultarCdr(credenciales: CredencialesPse, consulta: ConsultaCdr): Promise<RespuestaPse> {
     this.consultas.push(consulta);
     return this.respuestaConsulta ? Promise.resolve(this.respuestaConsulta) : this.simulador.consultarCdr(credenciales, consulta);
+  }
+
+  enviarResumen(credenciales: CredencialesPse, resumen: DocumentoResumen): Promise<RespuestaEnvioAsincrono> {
+    return this.simulador.enviarResumen(credenciales, resumen);
+  }
+
+  enviarBaja(credenciales: CredencialesPse, baja: DocumentoBaja): Promise<RespuestaEnvioAsincrono> {
+    return this.simulador.enviarBaja(credenciales, baja);
+  }
+
+  consultarTicket(credenciales: CredencialesPse, consulta: ConsultaTicket): Promise<RespuestaPse> {
+    return this.simulador.consultarTicket(credenciales, consulta);
   }
 }
 

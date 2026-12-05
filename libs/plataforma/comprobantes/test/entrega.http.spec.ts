@@ -9,6 +9,7 @@ import { ConsultarComprobante } from '../src/application/consultar-comprobante.j
 import { EmitirComprobanteAuditado } from '../src/application/emitir-comprobante-auditado.js';
 import { EmitirNota } from '../src/application/emitir-nota.js';
 import { EntregarComprobante } from '../src/application/entregar-comprobante.js';
+import { SolicitarBaja } from '../src/application/solicitar-baja.js';
 import { ObtenerRepresentacion } from '../src/application/representacion/obtener-representacion.js';
 import { PERMISOS_FE } from '../src/domain/permisos-fe.js';
 import { ComprobantesController } from '../src/interface/comprobantes.controller.js';
@@ -52,6 +53,7 @@ describe('HTTP POST /v1/fe/comprobantes/{id}/entrega (spec 59)', () => {
         { provide: ObtenerRepresentacion, useValue: {} },
         { provide: EmitirNota, useValue: {} },
         { provide: EntregarComprobante, useValue: dobles.caso },
+        { provide: SolicitarBaja, useValue: {} },
       ],
     }).compile();
     app = modulo.createNestApplication({ logger: false });

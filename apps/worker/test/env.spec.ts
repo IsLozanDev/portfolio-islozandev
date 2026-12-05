@@ -33,6 +33,11 @@ describe('configuración del worker', () => {
     expect(() => cargarConfig(sinClave)).not.toThrow(/sb_secret/);
   });
 
+  test('spec 55: el resumen diario y las bajas de FE se barren cada 15 minutos por defecto', () => {
+    expect(cargarConfig(ENV_MINIMO).FE_RESUMEN_CADA_MS).toBe(900_000);
+    expect(cargarConfig({ ...ENV_MINIMO, FE_RESUMEN_CADA_MS: '60000' }).FE_RESUMEN_CADA_MS).toBe(60_000);
+  });
+
   test('ARC_BUCKET es archivos y ARC_LIMPIEZA_CRON las 03:45 por defecto; un cron inválido no arranca', () => {
     expect(cargarConfig(ENV_MINIMO)).toMatchObject({ ARC_BUCKET: 'archivos', ARC_LIMPIEZA_CRON: '45 3 * * *' });
     expect(cargarConfig({ ...ENV_MINIMO, ARC_LIMPIEZA_CRON: '0 4 * * *' }).ARC_LIMPIEZA_CRON).toBe('0 4 * * *');

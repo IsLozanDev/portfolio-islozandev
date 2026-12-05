@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { PseSimulador } from '../src/infrastructure/pse/simulador/pse.simulador.js';
 import type { Redis } from 'ioredis';
 import { crearClienteRedis } from '@vitrina/plataforma/seguridad';
-import type { CredencialesPse, PseOsePort } from '../src/application/ports/pse-ose.port.js';
+import type { CredencialesPse } from '../src/application/ports/pse-ose.port.js';
 import { APERTURA_CIRCUITO_MIN, MINIMO_ENVIOS_CIRCUITO } from '../src/domain/envio/circuito.js';
 import type { DocumentoElectronico } from '../src/domain/documento-electronico.js';
 import type { RespuestaPse } from '../src/domain/respuesta-pse.js';
@@ -25,16 +26,16 @@ function respuesta(resultado: RespuestaPse['resultado'], codigo: string | null =
 }
 
 /** Responde lo que se le pida y cuenta las llamadas. */
-class PseGuionado implements PseOsePort {
+class PseGuionado extends PseSimulador {
   llamadas = 0;
   siguiente: RespuestaPse = respuesta('ACEPTADO', '0');
 
-  enviarComprobante(): Promise<RespuestaPse> {
+  override enviarComprobante(): Promise<RespuestaPse> {
     this.llamadas += 1;
     return Promise.resolve(this.siguiente);
   }
 
-  consultarCdr(): Promise<RespuestaPse> {
+  override consultarCdr(): Promise<RespuestaPse> {
     return Promise.resolve(respuesta('NO_EXISTE'));
   }
 }

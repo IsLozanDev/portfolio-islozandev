@@ -21,6 +21,15 @@ export const EVENTOS_FE = {
   notaEmitida: 'cpe.nota_emitida',
   /** Spec 56: el comprobante sigue pendiente a 24 h del plazo de envío. Lo consume NOT (correo a los propietarios). */
   envioPorVencer: 'cpe.envio_por_vencer',
+  /** Spec 55: la baja aceptada por SUNAT (comunicación RA o ítem ANULAR del resumen). */
+  comprobanteAnulado: 'cpe.anulado',
+  resumenAceptado: 'fe.resumen.aceptado',
+  /** Lo consume NOT (correo a los propietarios, TR-CA-147). */
+  resumenRechazado: 'fe.resumen.rechazado',
+  /** Lo consume NOT (correo a los propietarios). */
+  bajaRechazada: 'fe.baja.rechazada',
+  /** Interno: lo consume el worker para encolar el envío de la comunicación de baja. */
+  bajaSolicitada: 'fe.baja.solicitada',
 } as const;
 
 export const AGREGADO_COMPROBANTE = 'comprobante_fe';
@@ -185,4 +194,87 @@ export function produccionHabilitada(version: number, carga: CambioEstadoEmisor,
 
 export function pruebaSolicitada(version: number, carga: PruebaSolicitada, ocurridoEn: Date): DomainEvent<PruebaSolicitada> {
   return evento(EVENTOS_FE.pruebaSolicitada, carga.emisor_id, version, carga, ocurridoEn);
+}
+
+export function comprobanteAnulado(version: number, carga: ComprobanteEmitidoEvento, ocurridoEn: Date): DomainEvent<ComprobanteEmitidoEvento> {
+  return eventoDeComprobante(EVENTOS_FE.comprobanteAnulado, version, carga, ocurridoEn);
+}
+
+export const AGREGADO_RESUMEN = 'resumen_diario_fe';
+export const AGREGADO_SOLICITUD_BAJA = 'solicitud_baja_fe';
+
+/** Carga de `fe.resumen.aceptado` y `fe.resumen.rechazado`: cuántos comprobantes, sin cuáles ni del adquirente. */
+export interface ResumenRespondidoEvento {
+  resumen_id: string;
+  emisor_id: string;
+  empresa_id: string;
+  /** «RC-20261209-1». */
+  identificador: string;
+  /** `YYYY-MM-DD`: la de los comprobantes. */
+  fecha_emision: string;
+  comprobantes: number;
+  codigo_respuesta: string | null;
+  descripcion_respuesta: string | null;
+  cdr_archivo_id: string | null;
+}
+
+/** Sin datos del adquirente (TR-RNF-026). `identificador` es el RA o el RC que llevó la baja. */
+export interface BajaRechazadaEvento {
+  solicitud_id: string;
+  comprobante_id: string;
+  tipo: string;
+  serie: string;
+  numero: number;
+  via: string;
+  identificador: string;
+  codigo_respuesta: string | null;
+  descripcion_respuesta: string | null;
+}
+
+export interface BajaSolicitadaEvento {
+  solicitud_id: string;
+  comprobante_id: string;
+  via: string;
+  /** Solo en la vía BAJA: la comunicación que el worker envía. */
+  comunicacion_baja_id: string | null;
+}
+
+function eventoDeResumen(tipo: string, version: number, carga: ResumenRespondidoEvento, ocurridoEn: Date): DomainEvent<ResumenRespondidoEvento> {
+  return {
+    eventType: tipo,
+    aggregateType: AGREGADO_RESUMEN,
+    aggregateId: carga.resumen_id,
+    aggregateVersion: version,
+    schemaVersion: VERSION_ESQUEMA_FE,
+    payload: carga,
+    occurredAt: ocurridoEn,
+  };
+}
+
+export function resumenAceptado(version: number, carga: ResumenRespondidoEvento, ocurridoEn: Date): DomainEvent<ResumenRespondidoEvento> {
+  return eventoDeResumen(EVENTOS_FE.resumenAceptado, version, carga, ocurridoEn);
+}
+
+export function resumenRechazado(version: number, carga: ResumenRespondidoEvento, ocurridoEn: Date): DomainEvent<ResumenRespondidoEvento> {
+  return eventoDeResumen(EVENTOS_FE.resumenRechazado, version, carga, ocurridoEn);
+}
+
+function eventoDeSolicitud<Carga extends { solicitud_id: string }>(tipo: string, version: number, carga: Carga, ocurridoEn: Date): DomainEvent<Carga> {
+  return {
+    eventType: tipo,
+    aggregateType: AGREGADO_SOLICITUD_BAJA,
+    aggregateId: carga.solicitud_id,
+    aggregateVersion: version,
+    schemaVersion: VERSION_ESQUEMA_FE,
+    payload: carga,
+    occurredAt: ocurridoEn,
+  };
+}
+
+export function bajaRechazada(version: number, carga: BajaRechazadaEvento, ocurridoEn: Date): DomainEvent<BajaRechazadaEvento> {
+  return eventoDeSolicitud(EVENTOS_FE.bajaRechazada, version, carga, ocurridoEn);
+}
+
+export function bajaSolicitada(version: number, carga: BajaSolicitadaEvento, ocurridoEn: Date): DomainEvent<BajaSolicitadaEvento> {
+  return eventoDeSolicitud(EVENTOS_FE.bajaSolicitada, version, carga, ocurridoEn);
 }

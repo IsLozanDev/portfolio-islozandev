@@ -46,6 +46,8 @@ const esquema = z.object({
   ...camposEntornoNotificaciones,
   // Spec 56: cada cuánto se barre el calendario de reintentos de envío a SUNAT.
   FE_REINTENTOS_CADA_MS: entero(60_000),
+  // Spec 55: cada cuánto se barren el resumen diario de boletas y las comunicaciones de baja (15 min).
+  FE_RESUMEN_CADA_MS: entero(900_000),
   // Spec 50: FE_PRODUCCION_PERMITIDA y FE_SIMULADO_PERMITIDO (por defecto false; ver docs/ops/supabase-ambientes.md).
   ...camposEntornoFe,
 })

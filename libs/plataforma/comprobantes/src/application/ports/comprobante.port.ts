@@ -1,3 +1,4 @@
+import type { EstadoSolicitudBaja, ViaBaja } from '../../domain/baja/solicitud-baja.js';
 import type { EstadoComprobante, FormaPago, ModoEnvio, Moneda, TipoEmision } from '../../domain/comprobante/tipo-comprobante.js';
 
 export const COMPROBANTE_PORT = Symbol('ComprobantePort');
@@ -102,4 +103,23 @@ export interface ComprobantePort {
   emitirNotaCredito(comando: EmitirNotaComando): Promise<ComprobanteEmitido>;
   /** TR-RF-056. */
   emitirNotaDebito(comando: EmitirNotaComando): Promise<ComprobanteEmitido>;
+  /** TR-RF-058 (spec 55, CC-09): la misma validación que `POST /v1/fe/comprobantes/{id}/baja`. */
+  solicitarBaja(comando: SolicitarBajaComando): Promise<BajaSolicitada>;
+}
+
+/** Spec 55: la baja de un comprobante aceptado, con motivo de 5 a 100 caracteres. */
+export interface SolicitarBajaComando {
+  comprobanteId: string;
+  motivo: string;
+}
+
+export interface BajaSolicitada {
+  solicitudId: string;
+  comprobanteId: string;
+  /** BAJA: comunicación RA (serie F); RESUMEN: ítem ANULAR del siguiente resumen (serie B). */
+  via: ViaBaja;
+  estado: EstadoSolicitudBaja;
+  motivo: string;
+  comunicacionBajaId: string | null;
+  solicitadaEn: Date;
 }

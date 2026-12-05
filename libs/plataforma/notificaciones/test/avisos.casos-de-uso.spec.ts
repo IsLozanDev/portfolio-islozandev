@@ -1,7 +1,9 @@
 import type { EventoEntregado } from '@vitrina/plataforma/eventos';
 import { uuidV7 } from '@vitrina/plataforma/kernel-infra';
 import type { PropietarioTenant } from '@vitrina/plataforma/seguridad';
+import { AvisarBajaRechazada } from '../src/application/avisos/avisar-baja-rechazada.js';
 import { AvisarEnvioPorVencer } from '../src/application/avisos/avisar-envio-por-vencer.js';
+import { AvisarResumenRechazado } from '../src/application/avisos/avisar-resumen-rechazado.js';
 import { AvisarIntegridadRota } from '../src/application/avisos/avisar-integridad-rota.js';
 import { AvisarSoporteSolicitado } from '../src/application/avisos/avisar-soporte-solicitado.js';
 import { AvisarSuscripcionPorVencer } from '../src/application/avisos/avisar-suscripcion-por-vencer.js';
@@ -52,6 +54,29 @@ const ENVIO_POR_VENCER = {
   ultimo_resultado: 'ERROR_TECNICO',
 };
 
+const RESUMEN_RECHAZADO = {
+  resumen_id: '0193f3a0-0000-7000-8000-0000000000e1',
+  emisor_id: '0193f3a0-0000-7000-8000-0000000000e2',
+  empresa_id: '0193f3a0-0000-7000-8000-0000000000e3',
+  identificador: 'RC-20261209-1',
+  fecha_emision: '2026-12-09',
+  comprobantes: 320,
+  codigo_respuesta: '2072',
+  descripcion_respuesta: 'CustomizationID - La versión del documento no es la correcta',
+  cdr_archivo_id: null,
+};
+const BAJA_RECHAZADA = {
+  solicitud_id: '0193f3a0-0000-7000-8000-0000000000d1',
+  comprobante_id: '0193f3a0-0000-7000-8000-0000000000c1',
+  tipo: '01',
+  serie: 'F001',
+  numero: 102,
+  via: 'BAJA',
+  identificador: 'RA-20261209-1',
+  codigo_respuesta: null,
+  descripcion_respuesta: null,
+};
+
 describe('avisos de plataforma (spec 44)', () => {
   let piezas: ReturnType<typeof escenario>;
   let propietarios: PropietariosMemoria;
@@ -77,6 +102,8 @@ describe('avisos de plataforma (spec 44)', () => {
       soporteSolicitado: new AvisarSoporteSolicitado(envio),
       integridadRota: new AvisarIntegridadRota(envio),
       envioPorVencer: new AvisarEnvioPorVencer(envio),
+      resumenRechazado: new AvisarResumenRechazado(envio),
+      bajaRechazada: new AvisarBajaRechazada(envio),
     });
   }
 
@@ -148,6 +175,30 @@ describe('avisos de plataforma (spec 44)', () => {
     await entregar((recibido) => consumidor.envioPorVencer(recibido), entregado);
 
     expect(mensajes()).toHaveLength(2);
+  });
+
+  it('TR-CA-147: fe.resumen.rechazado manda FE_RESUMEN_RECHAZADO a cada propietario, con el identificador y el código de SUNAT', async () => {
+    await entregar((entregado) => consumidor.resumenRechazado(entregado), evento('fe.resumen.rechazado', RESUMEN_RECHAZADO));
+
+    const guardados = mensajes();
+    expect(guardados.map((mensaje) => mensaje.destino).sort()).toEqual([ANA.correo, LUIS.correo]);
+    for (const mensaje of guardados) {
+      expect(mensaje).toMatchObject({ tenantId: TENANT_A, estado: 'ENCOLADO', plantillaId: '55000000-0000-0000-0000-000000000001' });
+      expect(mensaje.asunto).toBe(`${NOMBRE_TENANT_A}: SUNAT rechazó el resumen diario RC-20261209-1`);
+      expect(mensaje.cuerpo).toContain('con 320 comprobantes emitidos el 09/12/2026');
+      expect(mensaje.cuerpo).toContain('2072 - CustomizationID');
+    }
+  });
+
+  it('spec 55: fe.baja.rechazada manda FE_BAJA_RECHAZADA con la serie-número; sin código de SUNAT dice «sin detalle»', async () => {
+    await entregar((entregado) => consumidor.bajaRechazada(entregado), evento('fe.baja.rechazada', BAJA_RECHAZADA));
+
+    const guardados = mensajes();
+    expect(guardados.map((mensaje) => mensaje.destino).sort()).toEqual([ANA.correo, LUIS.correo]);
+    expect(guardados[0]).toMatchObject({ plantillaId: '55000000-0000-0000-0000-000000000002' });
+    expect(guardados[0].asunto).toBe(`${NOMBRE_TENANT_A}: SUNAT rechazó la baja de Factura electrónica F001-00000102`);
+    expect(guardados[0].cuerpo).toContain('informada en RA-20261209-1');
+    expect(guardados[0].cuerpo).toContain('sin detalle - sin detalle');
   });
 
   it('aud.integridad.rota: un mensaje a NOT_CORREO_OPERACION con el tenant del evento; ningún propietario lo recibe', async () => {

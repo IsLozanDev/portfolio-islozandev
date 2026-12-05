@@ -1,7 +1,7 @@
 {
   "producto_codigo": "PLAT",
   "nombre": "Plataforma",
-  "version": "1.36.0",
+  "version": "1.38.0",
   "modulos": [
     { "codigo": "seguridad", "nombre": "Seguridad", "orden": 1 },
     { "codigo": "configuracion", "nombre": "Configuración", "orden": 2 },
@@ -97,8 +97,11 @@
     { "codigo": "plat.fe.nota_credito", "descripcion": "Emitir notas de crédito electrónicas (TR-RF-055)", "alcance_minimo": "TENANT", "sensible": true },
     { "codigo": "plat.fe.nota_debito", "descripcion": "Emitir notas de débito electrónicas (TR-RF-056)", "alcance_minimo": "TENANT", "sensible": false },
     { "codigo": "plat.fe.entregar", "descripcion": "Reenviar el comprobante aceptado al correo del adquirente (TR-RF-062)", "alcance_minimo": "TENANT", "sensible": false },
+    { "codigo": "plat.fe.baja", "descripcion": "Dar de baja un comprobante electrónico aceptado (TR-RF-058)", "alcance_minimo": "TENANT", "sensible": true },
     { "codigo": "plat.plantilla_notificacion.consultar", "descripcion": "Ver plantillas de notificación", "alcance_minimo": "TENANT", "sensible": false },
-    { "codigo": "plat.plantilla_notificacion.gestionar", "descripcion": "Personalizar plantillas de notificación (SRS: plat.notificacion.plantilla)", "alcance_minimo": "TENANT", "sensible": false }
+    { "codigo": "plat.plantilla_notificacion.gestionar", "descripcion": "Personalizar plantillas de notificación (SRS: plat.notificacion.plantilla)", "alcance_minimo": "TENANT", "sensible": false },
+    { "codigo": "plat.reporte.ejecutar", "descripcion": "Ver y ejecutar reportes; cada reporte exige además su propio permiso", "alcance_minimo": "SUCURSAL", "sensible": false },
+    { "codigo": "plat.reporte.comprobantes_emitidos", "descripcion": "Reporte de comprobantes emitidos con sus totales", "alcance_minimo": "SUCURSAL", "sensible": false }
   ],
   "roles_predefinidos": [
     {
@@ -146,8 +149,9 @@
         "plat.catalogo.item_propio", "plat.catalogo.importar", "plat.feriado.gestionar", "plat.auditoria.consultar",
         "plat.auditoria.exportar", "plat.identidad.validar", "plat.identidad.consultar", "plat.identidad.cuota",
         "plat.fe.configurar", "plat.fe.consultar", "plat.fe.emitir", "plat.fe.pdf", "plat.fe.nota_credito", "plat.fe.nota_debito",
-        "plat.fe.entregar", "plat.plantilla_notificacion.consultar",
-        "plat.plantilla_notificacion.gestionar", "plat.archivo.subir", "plat.archivo.descargar"
+        "plat.fe.entregar", "plat.fe.baja", "plat.plantilla_notificacion.consultar",
+        "plat.plantilla_notificacion.gestionar", "plat.archivo.subir", "plat.archivo.descargar", "plat.reporte.ejecutar",
+        "plat.reporte.comprobantes_emitidos"
       ]
     },
     {
@@ -202,8 +206,65 @@
       "valor_defecto": 3,
       "alcance_maximo": "EMPRESA",
       "esquema": { "type": "integer", "minimum": 1, "maximum": 30 }
+    },
+    {
+      "codigo": "plat.fe.resumen_hora",
+      "descripcion": "Hora de Lima (HH:mm) desde la que se arma y envía el resumen diario de boletas del día (TR-RF-057)",
+      "tipo": "TEXTO",
+      "valor_defecto": "23:00",
+      "alcance_maximo": "EMPRESA",
+      "esquema": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" }
+    },
+    {
+      "codigo": "plat.fe.plazo_baja_dias",
+      "descripcion": "Días desde la emisión en que se admite la baja de un comprobante; después, nota de crédito tipo 01 (TR-RF-058)",
+      "tipo": "NUMERO",
+      "valor_defecto": 7,
+      "alcance_maximo": "EMPRESA",
+      "esquema": { "type": "integer", "minimum": 1, "maximum": 7 }
     }
   ],
   "indicadores": [],
-  "reportes": []
+  "reportes": [
+    {
+      "codigo": "plat.comprobantes_emitidos",
+      "nombre": "Comprobantes emitidos",
+      "descripcion": "Boletas, facturas y notas emitidas en un rango de fechas y una moneda, con sus totales",
+      "vista": "rep_plat.comprobantes_emitidos",
+      "alcance": "SUCURSAL",
+      "permiso": "plat.reporte.comprobantes_emitidos",
+      "datos_personales": false,
+      "formatos": ["XLSX", "CSV"],
+      "filtros": [
+        { "nombre": "fecha_emision", "etiqueta": "Fecha de emisión", "tipo": "FECHA", "obligatorio": true },
+        { "nombre": "moneda", "etiqueta": "Moneda", "tipo": "LISTA", "obligatorio": true, "opciones": ["PEN", "USD"] },
+        { "nombre": "tipo", "etiqueta": "Tipo", "tipo": "LISTA", "obligatorio": false, "opciones": ["01", "03", "07", "08"] },
+        {
+          "nombre": "estado",
+          "etiqueta": "Estado",
+          "tipo": "LISTA",
+          "obligatorio": false,
+          "opciones": ["PENDIENTE_ENVIO", "ENVIADO", "ACEPTADO", "ACEPTADO_CON_OBSERVACIONES", "RECHAZADO", "ANULADO"]
+        }
+      ],
+      "columnas": [
+        { "nombre": "fecha_emision", "etiqueta": "Fecha de emisión", "tipo": "FECHA" },
+        { "nombre": "tipo", "etiqueta": "Tipo", "tipo": "TEXTO" },
+        { "nombre": "serie", "etiqueta": "Serie", "tipo": "TEXTO" },
+        { "nombre": "numero", "etiqueta": "Número", "tipo": "NUMERO" },
+        { "nombre": "moneda", "etiqueta": "Moneda", "tipo": "TEXTO" },
+        { "nombre": "estado", "etiqueta": "Estado", "tipo": "TEXTO" },
+        { "nombre": "total_gravado", "etiqueta": "Total gravado", "tipo": "MONEDA", "total": "SUMA" },
+        { "nombre": "igv", "etiqueta": "IGV", "tipo": "MONEDA", "total": "SUMA" },
+        { "nombre": "total", "etiqueta": "Total", "tipo": "MONEDA", "total": "SUMA" }
+      ],
+      "orden": [
+        { "columna": "fecha_emision", "direccion": "ASC" },
+        { "columna": "sucursal_id", "direccion": "ASC" },
+        { "columna": "tipo", "direccion": "ASC" },
+        { "columna": "serie", "direccion": "ASC" },
+        { "columna": "numero", "direccion": "ASC" }
+      ]
+    }
+  ]
 }

@@ -3,7 +3,9 @@ import {
   fechaDeCalendarioDiaMesAnio,
   instanteDiaMesAnio,
   instanteDiaMesAnioHora,
+  variablesBajaRechazada,
   variablesEnvioPorVencer,
+  variablesResumenRechazado,
   variablesIntegridadRota,
   variablesSoporteSolicitado,
   variablesSuscripcionPorVencer,
@@ -113,7 +115,7 @@ describe('cpe.envio_por_vencer (spec 56)', () => {
 describe('semilla 01s_not_avisos_plataforma', () => {
   const saneador = new SaneadorHtmlSanitize();
 
-  it('trae las bases de los avisos (las cuatro de 01s y la de FE de 02g); sus cuerpos pasan el saneador sin cambios y se renderizan con las variables de su carga', async () => {
+  it('trae las bases de los avisos (las cuatro de 01s y las de FE de 02g y 02k); sus cuerpos pasan el saneador sin cambios y se renderizan con las variables de su carga', async () => {
     const plantillas = await plantillasDeLaSemilla();
     expect(plantillas.map((plantilla) => plantilla.codigo).sort()).toEqual(Object.values(CODIGOS_AVISO).sort());
     const variablesPorCodigo = {
@@ -134,6 +136,14 @@ describe('semilla 01s_not_avisos_plataforma', () => {
         },
         'Sabor',
         ZONA_LIMA,
+      ),
+      [CODIGOS_AVISO.feResumenRechazado]: variablesResumenRechazado(
+        { resumen_id: EVENTO, identificador: 'RC-20261209-1', fecha_emision: '2026-12-09', comprobantes: 3, codigo_respuesta: '2072', descripcion_respuesta: 'Versión' },
+        'Sabor',
+      ),
+      [CODIGOS_AVISO.feBajaRechazada]: variablesBajaRechazada(
+        { solicitud_id: EVENTO, tipo: '03', serie: 'B001', numero: 7, identificador: 'RC-20261209-2', codigo_respuesta: null, descripcion_respuesta: null },
+        'Sabor',
       ),
     };
     for (const plantilla of plantillas) {

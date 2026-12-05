@@ -1,7 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ESTADOS_MENSAJE, type EstadoMensaje } from '@vitrina/plataforma/notificaciones';
 import type { EntregaRegistrada } from '../application/entregar-comprobante.js';
-import type { ComprobanteEmitido } from '../application/ports/comprobante.port.js';
+import type { BajaSolicitada, ComprobanteEmitido } from '../application/ports/comprobante.port.js';
+import { ESTADOS_SOLICITUD_BAJA, LARGO_MAXIMO_MOTIVO_BAJA, LARGO_MINIMO_MOTIVO_BAJA, VIAS_BAJA } from '../domain/baja/solicitud-baja.js';
 import type { VistaComprobante } from '../application/vista-comprobante.js';
 import { ESTADOS_COMPROBANTE, FORMAS_PAGO, MODOS_ENVIO, MONEDAS, TIPOS_COMPROBANTE, TIPOS_NOTA } from '../domain/comprobante/tipo-comprobante.js';
 import { LARGO_MAXIMO_MOTIVO, LARGO_MINIMO_MOTIVO } from '../domain/nota/referencia-nota.js';
@@ -236,6 +237,54 @@ class RespuestaSunatDto {
   respondido_en!: string;
 }
 
+/** Spec 55: la última solicitud de baja del comprobante. */
+class BajaDetalleDto {
+  @ApiProperty({ enum: ESTADOS_SOLICITUD_BAJA, example: 'SOLICITADA' })
+  estado!: string;
+
+  @ApiProperty({ example: 'RUC del adquirente errado' })
+  motivo!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  solicitada_en!: string;
+}
+
+export class SolicitarBajaDto {
+  @ApiProperty({ minLength: LARGO_MINIMO_MOTIVO_BAJA, maxLength: LARGO_MAXIMO_MOTIVO_BAJA, example: 'RUC del adquirente errado' })
+  motivo!: string;
+}
+
+export class BajaSolicitadaDto {
+  @ApiProperty({ format: 'uuid' })
+  solicitud_id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  comprobante_id!: string;
+
+  @ApiProperty({ enum: VIAS_BAJA, description: 'BAJA: comunicación RA (serie F), se envía al instante; RESUMEN: entra al siguiente resumen diario (serie B)' })
+  via!: string;
+
+  @ApiProperty({ enum: ESTADOS_SOLICITUD_BAJA, example: 'SOLICITADA' })
+  estado!: string;
+
+  @ApiProperty()
+  motivo!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  solicitada_en!: string;
+}
+
+export function bajaSolicitadaDto(baja: BajaSolicitada): BajaSolicitadaDto {
+  return {
+    solicitud_id: baja.solicitudId,
+    comprobante_id: baja.comprobanteId,
+    via: baja.via,
+    estado: baja.estado,
+    motivo: baja.motivo,
+    solicitada_en: baja.solicitadaEn.toISOString(),
+  };
+}
+
 export class ComprobanteDetalleDto extends ComprobanteBaseDto {
   @ApiProperty({ enum: [...TIPOS_COMPROBANTE, ...TIPOS_NOTA] })
   tipo!: string;
@@ -291,6 +340,9 @@ export class ComprobanteDetalleDto extends ComprobanteBaseDto {
     description: 'Spec 54: de una factura o boleta, total − notas de crédito + notas de débito (sin las rechazadas). null en una nota',
   })
   saldo!: string | null;
+
+  @ApiProperty({ type: BajaDetalleDto, nullable: true, description: 'Spec 55: la última solicitud de baja; null si nunca se pidió' })
+  baja!: BajaDetalleDto | null;
 }
 
 export function comprobanteEmitidoDto(emitido: ComprobanteEmitido): ComprobanteEmitidoDto {
@@ -363,6 +415,7 @@ export function comprobanteDetalleDto(vista: VistaComprobante): ComprobanteDetal
       numero_origen: vista.nota.numeroOrigen,
     },
     saldo: vista.saldo,
+    baja: vista.baja && { estado: vista.baja.estado, motivo: vista.baja.motivo, solicitada_en: vista.baja.solicitadaEn.toISOString() },
   };
 }
 

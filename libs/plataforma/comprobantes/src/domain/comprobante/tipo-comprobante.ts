@@ -22,7 +22,7 @@ export const MODOS_ENVIO = ['INDIVIDUAL', 'RESUMEN'] as const;
 export type ModoEnvio = (typeof MODOS_ENVIO)[number];
 export const MODO_ENVIO_POR_DEFECTO: ModoEnvio = 'INDIVIDUAL';
 
-/** Los mismos que el CHECK de fe.comprobante.estado. ENVIADO (Nubefact) y ANULADO (baja, spec 55) aún no se usan. */
+/** Los mismos que el CHECK de fe.comprobante.estado. ENVIADO (Nubefact) aún no se usa; ANULADO sale de la baja (spec 55). */
 export const ESTADOS_COMPROBANTE = ['PENDIENTE_ENVIO', 'ENVIADO', 'ACEPTADO', 'ACEPTADO_CON_OBSERVACIONES', 'RECHAZADO', 'ANULADO'] as const;
 export type EstadoComprobante = (typeof ESTADOS_COMPROBANTE)[number];
 export const ESTADO_INICIAL_COMPROBANTE: EstadoComprobante = 'PENDIENTE_ENVIO';

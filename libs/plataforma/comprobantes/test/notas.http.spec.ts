@@ -10,12 +10,15 @@ import { EmitirComprobante } from '../src/application/emitir-comprobante.js';
 import { EmitirComprobanteAuditado } from '../src/application/emitir-comprobante-auditado.js';
 import { EmitirNota } from '../src/application/emitir-nota.js';
 import { EntregarComprobante } from '../src/application/entregar-comprobante.js';
+import { SolicitarBaja } from '../src/application/solicitar-baja.js';
 import type { EmitirComprobanteComando } from '../src/application/ports/comprobante.port.js';
 import { ObtenerRepresentacion } from '../src/application/representacion/obtener-representacion.js';
+import type { ComunicacionBaja } from '../src/domain/baja/comunicacion-baja.js';
+import type { SolicitudBaja } from '../src/domain/baja/solicitud-baja.js';
 import type { EstadoFinal } from '../src/domain/comprobante/tipo-comprobante.js';
 import { PERMISOS_FE } from '../src/domain/permisos-fe.js';
 import { ComprobantesController } from '../src/interface/comprobantes.controller.js';
-import { EMPRESA, TENANT_A, TENANT_B, USUARIO } from './support/dobles.js';
+import { EMPRESA, TENANT_A, TENANT_B, USUARIO, type RelojFijo } from './support/dobles.js';
 import { crearDoblesEmision, RUC_CLIENTE, SUCURSAL, type DoblesEmision } from './support/dobles-emision.js';
 
 const MFA_MAX_EDAD_SEG = 900;
@@ -44,6 +47,33 @@ const factura: EmitirComprobanteComando = {
 
 type DependenciasGuard = ConstructorParameters<typeof PermisoGuard>;
 
+const DIA_MS = 24 * 60 * 60 * 1000;
+const PLAZO_BAJA_DIAS = 7;
+const BAJA = { motivo: 'RUC del adquirente errado' };
+
+/** Las solicitudes y comunicaciones de baja en memoria, con la regla de una sola solicitud viva por comprobante. */
+class BajasMemoria {
+  solicitudes: SolicitudBaja[] = [];
+  comunicaciones: ComunicacionBaja[] = [];
+  solicitudVivaDe(comprobanteId: string): Promise<SolicitudBaja | null> {
+    return Promise.resolve(this.solicitudes.find((solicitud) => solicitud.datos.comprobanteId === comprobanteId && solicitud.datos.estado !== 'RECHAZADA') ?? null);
+  }
+  ultimaSolicitudDe(comprobanteId: string): Promise<SolicitudBaja | null> {
+    return Promise.resolve(this.solicitudes.findLast((solicitud) => solicitud.datos.comprobanteId === comprobanteId) ?? null);
+  }
+  insertarSolicitud(solicitud: SolicitudBaja): Promise<void> {
+    this.solicitudes.push(solicitud);
+    return Promise.resolve();
+  }
+  siguienteCorrelativo(): Promise<number> {
+    return Promise.resolve(this.comunicaciones.length + 1);
+  }
+  insertarComunicacion(comunicacion: ComunicacionBaja): Promise<void> {
+    this.comunicaciones.push(comunicacion);
+    return Promise.resolve();
+  }
+}
+
 describe('HTTP /v1/fe/comprobantes/{id}/notas-credito y notas-debito (TR-RF-055 y 056)', () => {
   let app: INestApplication;
   let dobles: DoblesEmision;
@@ -51,6 +81,7 @@ describe('HTTP /v1/fe/comprobantes/{id}/notas-credito y notas-debito (TR-RF-055 
   let aal: 'aal1' | 'aal2';
   let documento: OpenAPIObject;
   let origenId: string;
+  let bajas: BajasMemoria;
   const http = () => request(app.getHttpServer());
   const enTenantA = <Resultado>(trabajo: () => Promise<Resultado>) => dobles.contexto.run({ tenantId: TENANT_A, actorId: USUARIO }, trabajo);
   const emitirNota = (tipo: 'notas-credito' | 'notas-debito', cuerpo: object, id = origenId, clave: string | null = CLAVE) => {
@@ -92,22 +123,31 @@ describe('HTTP /v1/fe/comprobantes/{id}/notas-credito y notas-debito (TR-RF-055 
       { tenantId: TENANT_A, empresaId: EMPRESA, sucursalId: SUCURSAL, tipo: 'NOTA_CREDITO', serie: 'F001', ultimo: 0, activa: true },
       { tenantId: TENANT_A, empresaId: EMPRESA, sucursalId: SUCURSAL, tipo: 'NOTA_DEBITO', serie: 'FD01', ultimo: 0, activa: true },
     );
-    permisosDelActor = [PERMISOS_FE.emitir, PERMISOS_FE.notaCredito, PERMISOS_FE.notaDebito];
+    permisosDelActor = [PERMISOS_FE.emitir, PERMISOS_FE.notaCredito, PERMISOS_FE.notaDebito, PERMISOS_FE.baja];
     aal = 'aal2';
     const notas = new EmitirNota({ ...dobles, auditoria: dobles.base.auditoria });
+    bajas = new BajasMemoria();
+    const solicitarBaja = new SolicitarBaja({
+      ...dobles,
+      auditoria: dobles.base.auditoria,
+      plazo: { dias: () => Promise.resolve(PLAZO_BAJA_DIAS) },
+      bajas,
+      resumenes: { bloquearEmisor: () => Promise.resolve() },
+    });
     const modulo = await Test.createTestingModule({
       controllers: [ComprobantesController],
       providers: [
         { provide: EmitirComprobanteAuditado, useValue: {} },
-        { provide: ConsultarComprobante, useValue: new ConsultarComprobante(dobles) },
+        { provide: ConsultarComprobante, useValue: new ConsultarComprobante({ ...dobles, bajas }) },
         { provide: ObtenerRepresentacion, useValue: {} },
         { provide: EmitirNota, useValue: notas },
         { provide: EntregarComprobante, useValue: {} },
+        { provide: SolicitarBaja, useValue: solicitarBaja },
       ],
     }).compile();
     app = modulo.createNestApplication({ logger: false });
     const resolver = { ejecutar: async () => ({ permisos: permisosDelActor }) } as unknown as DependenciasGuard[1];
-    const sensibles = new Set<string>([PERMISOS_FE.configurar, PERMISOS_FE.notaCredito]);
+    const sensibles = new Set<string>([PERMISOS_FE.configurar, PERMISOS_FE.notaCredito, PERMISOS_FE.baja]);
     const catalogo = { sensible: async (permiso: string) => sensibles.has(permiso) } as unknown as DependenciasGuard[2];
     const bitacora = { registrar: async () => undefined } as unknown as DependenciasGuard[3];
     const unidadDeTrabajo: DependenciasGuard[4] = { run: (trabajo) => trabajo() };
@@ -211,5 +251,60 @@ describe('HTTP /v1/fe/comprobantes/{id}/notas-credito y notas-debito (TR-RF-055 
     expect(JSON.stringify(credito?.responses['409'])).toContain('ORIGEN_NO_ACEPTADO');
     const detalle = (documento.components?.schemas?.ComprobanteDetalleDto ?? {}) as { properties?: Record<string, unknown> };
     expect(Object.keys(detalle.properties ?? {})).toEqual(expect.arrayContaining(['nota', 'saldo']));
+  });
+
+  describe('POST /v1/fe/comprobantes/{id}/baja (spec 55, TR-RF-058)', () => {
+    const darDeBaja = (cuerpo: object = BAJA, id = origenId) => http().post(`${RUTA}/${id}/baja`).set('X-Sucursal-Id', SUCURSAL).send(cuerpo);
+
+    it('factura aceptada → 202 por la vía BAJA con su comunicación RA, una auditoría fe.comprobante.baja y fe.baja.solicitada', async () => {
+      const respuesta = await darDeBaja();
+      expect(respuesta.status).toBe(202);
+      expect(respuesta.body).toMatchObject({ comprobante_id: origenId, via: 'BAJA', estado: 'SOLICITADA', motivo: BAJA.motivo });
+      expect(bajas.comunicaciones).toHaveLength(1);
+      expect(dobles.base.auditoria.entradas.at(-1)).toMatchObject({ accion: 'fe.comprobante.baja', entidadId: origenId });
+      expect(dobles.base.publicador.eventos.map((evento) => evento.eventType)).toContain('fe.baja.solicitada');
+      const detalle = await http().get(`${RUTA}/${origenId}`).set('X-Sucursal-Id', SUCURSAL);
+      expect(detalle.body.baja).toMatchObject({ estado: 'SOLICITADA', motivo: BAJA.motivo });
+    });
+
+    it('una segunda baja con la solicitud viva → 409 BAJA_EN_CURSO; sobre una factura RECHAZADA → 409 COMPROBANTE_NO_ACEPTADO', async () => {
+      expect((await darDeBaja()).status).toBe(202);
+      const segunda = await darDeBaja();
+      expect([segunda.status, segunda.body.codigo]).toEqual([409, 'BAJA_EN_CURSO']);
+      const rechazada = await facturaRespondida('RECHAZADO', '0193f3a0-0000-7000-8000-00000000c5f3');
+      const sobreRechazada = await darDeBaja(BAJA, rechazada);
+      expect([sobreRechazada.status, sobreRechazada.body.codigo]).toEqual([409, 'COMPROBANTE_NO_ACEPTADO']);
+    });
+
+    it('TR-CA-149: fuera de plat.fe.plazo_baja_dias → 422 que sugiere la NC tipo 01; con una nota viva → 422 COMPROBANTE_CON_NOTAS', async () => {
+      const reloj = dobles.reloj as RelojFijo;
+      reloj.instante = new Date(reloj.instante.getTime() + (PLAZO_BAJA_DIAS + 1) * DIA_MS);
+      const vencida = await darDeBaja();
+      expect([vencida.status, vencida.body]).toEqual([422, { codigo: 'PLAZO_BAJA_VENCIDO', mensaje: 'El plazo para dar de baja venció. Emita una nota de crédito tipo 01' }]);
+
+      reloj.instante = new Date(reloj.instante.getTime() - (PLAZO_BAJA_DIAS + 1) * DIA_MS);
+      expect((await emitirNota('notas-credito', ANULACION)).status).toBe(201);
+      const conNota = await darDeBaja();
+      expect([conNota.status, conNota.body.codigo]).toEqual([422, 'COMPROBANTE_CON_NOTAS']);
+    });
+
+    it('exige plat.fe.baja (403) y aal2 (401 step-up); el motivo va de 5 a 100 caracteres (400)', async () => {
+      aal = 'aal1';
+      const sinMfa = await darDeBaja();
+      expect([sinMfa.status, sinMfa.body.codigo]).toEqual([401, 'MFA_REQUERIDA']);
+      aal = 'aal2';
+      permisosDelActor = [PERMISOS_FE.emitir];
+      expect((await darDeBaja()).status).toBe(403);
+      permisosDelActor = [PERMISOS_FE.baja];
+      expect((await darDeBaja({ motivo: 'Mal' })).status).toBe(400);
+      expect((await darDeBaja({ motivo: 'x'.repeat(101) })).status).toBe(400);
+      expect(bajas.solicitudes).toEqual([]);
+    });
+
+    it('OpenAPI documenta la ruta con 202 y sus errores', () => {
+      const ruta = documento.paths[`${RUTA}/{id}/baja`].post;
+      expect(Object.keys(ruta?.responses ?? {}).sort()).toEqual(['202', '400', '401', '403', '404', '409', '422']);
+      expect(JSON.stringify(ruta?.responses['422'])).toContain('PLAZO_BAJA_VENCIDO');
+    });
   });
 });

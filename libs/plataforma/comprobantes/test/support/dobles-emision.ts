@@ -197,6 +197,10 @@ export class ComprobantesMemoria implements RepositorioComprobantes {
     return this.actualizarRespuesta(comprobante, versionEsperada);
   }
 
+  actualizarAnulacion(comprobante: Comprobante, versionEsperada: number): Promise<void> {
+    return this.actualizarRespuesta(comprobante, versionEsperada);
+  }
+
   instantanea(): () => void {
     const antes = [...this.filas];
     return () => (this.filas = antes);
@@ -222,6 +226,8 @@ export interface DoblesEmision extends DependenciasEmision {
   parametros: ParametrosMemoria;
   seriesMemoria: SeriesMemoria;
   comprobantes: ComprobantesMemoria;
+  /** Spec 55: sin bajas; las pruebas de la baja van contra PGlite. */
+  bajas: { ultimaSolicitudDe: () => Promise<null> };
   avisos: string[];
 }
 
@@ -269,6 +275,7 @@ export function crearDoblesEmision(): DoblesEmision {
     catalogo,
     parametros,
     seriesMemoria,
+    bajas: { ultimaSolicitudDe: () => Promise.resolve(null) },
     avisos,
   };
 }

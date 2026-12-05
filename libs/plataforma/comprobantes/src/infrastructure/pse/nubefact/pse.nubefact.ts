@@ -1,6 +1,7 @@
 import type { CredencialesPse, PseOsePort } from '../../../application/ports/pse-ose.port.js';
 import type { DocumentoElectronico } from '../../../domain/documento-electronico.js';
-import type { RespuestaPse } from '../../../domain/respuesta-pse.js';
+import { CODIGO_PROVEEDOR_SIN_ENVIO_ASINCRONO } from '../../../domain/envio-asincrono.js';
+import type { RespuestaEnvioAsincrono, RespuestaPse } from '../../../domain/respuesta-pse.js';
 import type { CircuitBreaker } from '../circuit-breaker.js';
 import {
   comprobanteNubefact,
@@ -41,6 +42,10 @@ function esTiempoAgotado(error: unknown): boolean {
   return error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError');
 }
 
+function noSoportado(): RespuestaEnvioAsincrono {
+  return { resultado: 'NO_SOPORTADO', ticket: null, codigo: CODIGO_PROVEEDOR_SIN_ENVIO_ASINCRONO, descripcion: null };
+}
+
 /**
  * Nubefact por HTTP: POST a la ruta del emisor con el token en `Authorization` (manual JSON de Nubefact). Timeout de
  * 15 s y circuit breaker local; sin seguir redirecciones, así nunca llama a un host distinto de la ruta validada.
@@ -72,6 +77,20 @@ export class PseNubefact implements PseOsePort {
 
   consultarCdr(): Promise<RespuestaPse> {
     return Promise.resolve({ resultado: 'CONSULTA_NO_DISPONIBLE', codigo: CODIGOS_ADAPTADOR_NUBEFACT.sinConsulta, descripcion: null, observaciones: [] });
+  }
+
+  /** Spec 55: NO_SOPORTADO, así el documento queda RECHAZADO y no se reintenta sin fin. */
+  enviarResumen(): Promise<RespuestaEnvioAsincrono> {
+    return Promise.resolve(noSoportado());
+  }
+
+  enviarBaja(): Promise<RespuestaEnvioAsincrono> {
+    return Promise.resolve(noSoportado());
+  }
+
+  /** Nunca hay ticket de Nubefact: si llegara a preguntarse, es técnico. */
+  consultarTicket(): Promise<RespuestaPse> {
+    return Promise.resolve(errorTecnico(CODIGO_PROVEEDOR_SIN_ENVIO_ASINCRONO));
   }
 
   private async interpretar(respuesta: Pick<Response, 'status' | 'ok' | 'json'>): Promise<RespuestaPse> {

@@ -42,6 +42,18 @@ import type { PseOsePort } from './application/ports/pse-ose.port.js';
 import { RecuperarCdrFaltante } from './application/recuperar-cdr-faltante.js';
 import { ObtenerRepresentacion } from './application/representacion/obtener-representacion.js';
 import { SolicitarPruebaEmisor } from './application/solicitar-prueba-emisor.js';
+import { SolicitarBaja } from './application/solicitar-baja.js';
+import { BarrerResumenes } from './application/barrer-resumenes.js';
+import { ConsultarTicket, type DependenciasConsultarTicket } from './application/consultar-ticket.js';
+import { EnviarDocumentoAsincrono, type DependenciasEnvioAsincrono } from './application/enviar-documento-asincrono.js';
+import { GenerarResumenesDebidos, type DependenciasGenerarResumenes } from './application/generar-resumenes-debidos.js';
+import { abrirColaResumenesFe, EVENTO_ERROR_COLA_RESUMENES_FE, type ColaResumenesFeAbierta } from './infrastructure/bullmq/cola-resumenes.js';
+import { HoraResumenParametros } from './infrastructure/parametros/hora-resumen.parametros.js';
+import { EmisoresConResumenPendienteSql } from './infrastructure/typeorm/emisores-con-resumen-pendiente.sql.js';
+import { ResumenesFeConsumidor } from './interface/resumenes-fe.consumidor.js';
+import { PlazoBajaParametros } from './infrastructure/parametros/plazo-baja.parametros.js';
+import { RepositorioBajasTypeOrm } from './infrastructure/typeorm/bajas.repositorio.js';
+import { RepositorioResumenesTypeOrm } from './infrastructure/typeorm/resumenes.repositorio.js';
 import { PROVEEDORES_CON_ADAPTADOR } from './domain/proveedores-fe.js';
 import { ArchivosCpeArc } from './infrastructure/arc/archivos-cpe.arc.js';
 import { ArchivosRepresentacionArc, SIN_URL_DESCARGA } from './infrastructure/arc/archivos-representacion.arc.js';
@@ -91,6 +103,9 @@ const COLA_ENVIOS_ABIERTA = Symbol('ColaEnviosFeAbierta');
 const CLIENTE_REDIS_CIRCUITO = Symbol('ClienteRedisCircuitoFe');
 const CIRCUITO_ENVIO = Symbol('CircuitoEnvioFe');
 const ADAPTADORES_ENVIO = Symbol('AdaptadoresEnvioFe');
+const COLA_RESUMENES_ABIERTA = Symbol('ColaResumenesFeAbierta');
+const CIERRE_COLA_RESUMENES = Symbol('CierreColaResumenesFe');
+const DEPENDENCIAS_ENVIO_ASINCRONO = Symbol('DependenciasEnvioAsincronoFe');
 const EVENTO_ERROR_REDIS_CIRCUITO = 'fe.circuito.redis_error';
 const CONTEXTO_LOG = 'Comprobantes';
 
@@ -146,6 +161,78 @@ function alertaCritica(logger: Logger, reportador: ReportadorErrores): Registrar
 /** Spec 56: el calendario en la transacción del tenant y las lecturas entre tenants fuera de ella. */
 function repositorioReintentos(unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext, dataSource: EjecutorSql): RepositorioReintentosTypeOrm {
   return new RepositorioReintentosTypeOrm(unidadDeTrabajo, contexto, new ReintentosEntreTenantsSql(dataSource));
+}
+
+/** Spec 55: los repositorios completos, para que cada caso de uso tome lo suyo. */
+type DependenciasResumenesWorker = DependenciasEnvioAsincrono &
+  DependenciasConsultarTicket &
+  DependenciasGenerarResumenes & {
+    comprobantes: RepositorioComprobantesTypeOrm;
+    resumenes: RepositorioResumenesTypeOrm;
+    bajas: RepositorioBajasTypeOrm;
+  };
+
+/**
+ * Spec 55: lo que comparten el envío del RC o RA, la consulta del ticket y la generación del resumen, sobre la
+ * transacción activa del worker.
+ */
+function proveedorDependenciasEnvioAsincrono({ informar, avisar }: ComposicionEntrega): Provider {
+  return {
+    provide: DEPENDENCIAS_ENVIO_ASINCRONO,
+    useFactory: (
+      abierta: ColaResumenesFeAbierta,
+      unidadDeTrabajo: TypeOrmUnitOfWork,
+      contexto: TenantContext,
+      reloj: Clock,
+      ids: IdGenerator,
+      publicador: EventPublisher,
+      boveda: BovedaSecretos,
+      catalogo: CatalogoPort,
+      consultarEmpresa: ConsultarEmpresa,
+      consultarSucursal: ConsultarSucursal,
+      archivos: ArchivoSistemaPort,
+      listarEmpresas: ListarEmpresas,
+      parametros: ParametroPort,
+      resolutor: ResolutorPseMapa,
+    ): DependenciasResumenesWorker => ({
+      unidadDeTrabajo,
+      contexto,
+      reloj,
+      ids,
+      publicador,
+      comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto),
+      resumenes: new RepositorioResumenesTypeOrm(unidadDeTrabajo, contexto),
+      bajas: new RepositorioBajasTypeOrm(unidadDeTrabajo, contexto),
+      emisores: new RepositorioEmisoresTypeOrm(unidadDeTrabajo, contexto),
+      empresas: new EmpresaEmisoraOrg(consultarEmpresa, listarEmpresas),
+      sucursales: new SucursalesEmisorasOrg(consultarSucursal),
+      catalogos: new CatalogosSunatCatalogo(catalogo),
+      proveedores: new ProveedoresFeCatalogo(catalogo),
+      boveda,
+      resolutor,
+      archivos: new ArchivosCpeArc(archivos, avisar),
+      cola: abierta.cola,
+      horaResumen: new HoraResumenParametros(parametros),
+      informar,
+      avisar,
+    }),
+    inject: [
+      COLA_RESUMENES_ABIERTA,
+      TypeOrmUnitOfWork,
+      TENANT_CONTEXT,
+      CLOCK,
+      ID_GENERATOR,
+      EVENT_PUBLISHER,
+      BOVEDA_SECRETOS,
+      CATALOGO_PORT,
+      ConsultarEmpresa,
+      ConsultarSucursal,
+      ARCHIVO_SISTEMA_PORT,
+      ListarEmpresas,
+      PARAMETRO_PORT,
+      ADAPTADORES_ENVIO,
+    ],
+  };
 }
 
 /** Los casos de uso del emisor reciben las mismas dependencias. */
@@ -304,6 +391,31 @@ export class ComprobantesModule {
           inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CLOCK, ID_GENERATOR, EVENT_PUBLISHER, AUDITORIA, CATALOGO_PORT, SERIES_ACTIVAS_PORT, CORRELATIVO_PORT],
         },
         {
+          provide: SolicitarBaja,
+          useFactory: (
+            unidadDeTrabajo: TypeOrmUnitOfWork,
+            contexto: TenantContext,
+            reloj: Clock,
+            ids: IdGenerator,
+            publicador: EventPublisher,
+            auditoria: AuditoriaPort,
+            parametros: ParametroPort,
+          ) =>
+            new SolicitarBaja({
+              unidadDeTrabajo,
+              contexto,
+              reloj,
+              ids,
+              publicador,
+              auditoria,
+              plazo: new PlazoBajaParametros(parametros),
+              comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto),
+              bajas: new RepositorioBajasTypeOrm(unidadDeTrabajo, contexto),
+              resumenes: new RepositorioResumenesTypeOrm(unidadDeTrabajo, contexto),
+            }),
+          inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CLOCK, ID_GENERATOR, EVENT_PUBLISHER, AUDITORIA, PARAMETRO_PORT],
+        },
+        {
           provide: COMPROBANTE_PORT,
           useFactory: (
             unidadDeTrabajo: TypeOrmUnitOfWork,
@@ -318,6 +430,7 @@ export class ComprobantesModule {
             series: SeriesActivasPort,
             correlativo: CorrelativoPort,
             notas: EmitirNota,
+            baja: SolicitarBaja,
           ): ComprobantePort => {
             const emision = new EmitirComprobante({
               unidadDeTrabajo,
@@ -339,6 +452,7 @@ export class ComprobantesModule {
               emitir: (comando) => emision.emitir(comando),
               emitirNotaCredito: (comando) => notas.emitirNotaCredito(comando),
               emitirNotaDebito: (comando) => notas.emitirNotaDebito(comando),
+              solicitarBaja: (comando) => baja.ejecutar(comando),
             };
           },
           inject: [
@@ -354,6 +468,7 @@ export class ComprobantesModule {
             SERIES_ACTIVAS_PORT,
             CORRELATIVO_PORT,
             EmitirNota,
+            SolicitarBaja,
           ],
         },
         {
@@ -365,7 +480,11 @@ export class ComprobantesModule {
         {
           provide: ConsultarComprobante,
           useFactory: (unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext) =>
-            new ConsultarComprobante({ unidadDeTrabajo, comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto) }),
+            new ConsultarComprobante({
+              unidadDeTrabajo,
+              comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto),
+              bajas: new RepositorioBajasTypeOrm(unidadDeTrabajo, contexto),
+            }),
           inject: [TypeOrmUnitOfWork, TENANT_CONTEXT],
         },
         proveedorObtenerRepresentacion((mensaje, datos) => logger.warn({ evento: mensaje, ...datos }), ARCHIVO_PORT),
@@ -608,6 +727,46 @@ export class ComprobantesModule {
           useFactory: (abierta: ColaEnviosFeAbierta) => new EnviosFeConsumidor(new EncolarEnvioComprobante(abierta.cola)),
           inject: [COLA_ENVIOS_ABIERTA],
         },
+        // Spec 55: resumen diario y comunicación de baja por `sendSummary`, con la cola `fe-resumenes`.
+        {
+          provide: COLA_RESUMENES_ABIERTA,
+          // Solo el nombre del error: el mensaje de Redis puede llevar la URL con su clave.
+          useFactory: (): ColaResumenesFeAbierta =>
+            abrirColaResumenesFe(redisUrl, (error) => logger.warn({ evento: EVENTO_ERROR_COLA_RESUMENES_FE, error: error.name })),
+        },
+        { provide: CIERRE_COLA_RESUMENES, useFactory: (abierta: ColaResumenesFeAbierta) => new CierreColaFe(abierta), inject: [COLA_RESUMENES_ABIERTA] },
+        {
+          provide: ResumenesFeConsumidor,
+          useFactory: (abierta: ColaResumenesFeAbierta) => new ResumenesFeConsumidor(abierta.cola),
+          inject: [COLA_RESUMENES_ABIERTA],
+        },
+        proveedorDependenciasEnvioAsincrono({ informar, avisar }),
+        {
+          provide: EnviarDocumentoAsincrono,
+          useFactory: (dependencias: DependenciasEnvioAsincrono) => new EnviarDocumentoAsincrono(dependencias),
+          inject: [DEPENDENCIAS_ENVIO_ASINCRONO],
+        },
+        {
+          provide: ConsultarTicket,
+          useFactory: (dependencias: DependenciasConsultarTicket) => new ConsultarTicket(dependencias),
+          inject: [DEPENDENCIAS_ENVIO_ASINCRONO],
+        },
+        {
+          provide: BarrerResumenes,
+          useFactory: (
+            dependencias: DependenciasResumenesWorker,
+            enviar: EnviarDocumentoAsincrono,
+            consultar: ConsultarTicket,
+          ) =>
+            new BarrerResumenes({
+              ...dependencias,
+              emisores: new EmisoresConResumenPendienteSql(dataSource),
+              generar: new GenerarResumenesDebidos(dependencias),
+              enviar,
+              consultar,
+            }),
+          inject: [DEPENDENCIAS_ENVIO_ASINCRONO, EnviarDocumentoAsincrono, ConsultarTicket],
+        },
         proveedorObtenerRepresentacion(avisar, null),
         proveedorEntregarComprobante({ informar, avisar }),
         {
@@ -698,7 +857,7 @@ export class ComprobantesModule {
           ],
         },
       ],
-      exports: [EnviarComprobante, BarrerReintentosEnvio, RecuperarCdrFaltante],
+      exports: [EnviarComprobante, BarrerReintentosEnvio, RecuperarCdrFaltante, EnviarDocumentoAsincrono, ConsultarTicket, BarrerResumenes],
     };
   }
 }

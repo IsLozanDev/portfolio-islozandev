@@ -10,6 +10,7 @@ import { EmitirComprobante } from '../src/application/emitir-comprobante.js';
 import { EmitirComprobanteAuditado } from '../src/application/emitir-comprobante-auditado.js';
 import { EmitirNota } from '../src/application/emitir-nota.js';
 import { EntregarComprobante } from '../src/application/entregar-comprobante.js';
+import { SolicitarBaja } from '../src/application/solicitar-baja.js';
 import { ObtenerRepresentacion } from '../src/application/representacion/obtener-representacion.js';
 import { PERMISOS_FE } from '../src/domain/permisos-fe.js';
 import { ComprobantesController } from '../src/interface/comprobantes.controller.js';
@@ -72,6 +73,7 @@ describe('HTTP /v1/fe/comprobantes (TR-RF-053 y 054)', () => {
         { provide: ObtenerRepresentacion, useValue: {} },
         { provide: EmitirNota, useValue: {} },
         { provide: EntregarComprobante, useValue: {} },
+        { provide: SolicitarBaja, useValue: {} },
       ],
     }).compile();
     app = modulo.createNestApplication({ logger: false });
