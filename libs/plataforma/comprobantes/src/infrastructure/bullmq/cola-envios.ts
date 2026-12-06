@@ -30,10 +30,19 @@ export class ColaEnviosFeBullmq implements ColaEnviosFe {
     });
   }
 
-  async encolarDelCalendario({ tenantId, comprobanteId, intentos }: TrabajoCalendarioFe): Promise<void> {
+  encolarDelCalendario(trabajo: TrabajoCalendarioFe): Promise<void> {
+    return this.encolarUnIntento(trabajo, `${trabajo.comprobanteId}-r${trabajo.intentos}`);
+  }
+
+  /** Spec 57: un solo intento con origen CALENDARIO; si falla, sigue el calendario de reintentos. */
+  encolarReenvio(trabajo: TrabajoCalendarioFe): Promise<void> {
+    return this.encolarUnIntento(trabajo, `${trabajo.comprobanteId}-m${trabajo.intentos}`);
+  }
+
+  private async encolarUnIntento({ tenantId, comprobanteId }: TrabajoCalendarioFe, jobId: string): Promise<void> {
     const trabajo: TrabajoEnvioFe = { tenantId, comprobanteId, origen: ORIGEN_CALENDARIO };
     await this.cola.add(NOMBRE_TRABAJO_ENVIO, trabajo, {
-      jobId: `${comprobanteId}-r${intentos}`,
+      jobId,
       attempts: INTENTOS_TRABAJO_CALENDARIO,
       removeOnComplete: true,
       removeOnFail: true,

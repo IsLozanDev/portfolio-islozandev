@@ -14,7 +14,7 @@ import { PLAZO_ENVIO_DIAS_POR_DEFECTO } from '../src/domain/reintento/plazo-envi
 
 const RUTA_MANIFIESTO = new URL('../../seguridad/manifiesto/plat.manifiesto.json', import.meta.url);
 
-describe('Manifiesto PLAT 1.38.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56 y 55)', () => {
+describe('Manifiesto PLAT 1.42.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56, 55 y 57)', () => {
   interface Manifiesto {
     version: string;
     permisos: { codigo: string; descripcion: string; alcance_minimo: string; sensible: boolean }[];
@@ -32,8 +32,8 @@ describe('Manifiesto PLAT 1.38.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56 
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.40.0; solo plat.fe.configurar, plat.fe.nota_credito y plat.fe.baja son sensibles, los ocho con alcance TENANT', () => {
-    expect(manifiesto.version).toBe('1.40.0');
+  it('está en la versión 1.42.0; sensibles plat.fe.configurar, plat.fe.nota_credito, plat.fe.baja y plat.fe.exportar; los del monitor con alcance SUCURSAL', () => {
+    expect(manifiesto.version).toBe('1.42.0');
     const deFe = manifiesto.permisos.filter((permiso) => esDeFe(permiso.codigo));
     expect(deFe.map((permiso) => [permiso.codigo, permiso.descripcion, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_FE.configurar, 'Configurar el emisor electrónico', 'TENANT', true],
@@ -44,10 +44,13 @@ describe('Manifiesto PLAT 1.38.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56 
       [PERMISOS_FE.notaDebito, 'Emitir notas de débito electrónicas (TR-RF-056)', 'TENANT', false],
       [PERMISOS_FE.entregar, 'Reenviar el comprobante aceptado al correo del adquirente (TR-RF-062)', 'TENANT', false],
       [PERMISOS_FE.baja, 'Dar de baja un comprobante electrónico aceptado (TR-RF-058)', 'TENANT', true],
+      [PERMISOS_FE.monitorear, 'Ver el monitor de comprobantes electrónicos y descargar su XML y CDR (TR-RF-063)', 'SUCURSAL', false],
+      [PERMISOS_FE.reenviar, 'Reenviar a SUNAT un comprobante pendiente de envío (TR-RF-063)', 'SUCURSAL', false],
+      [PERMISOS_FE.exportar, 'Exportar el monitor de comprobantes electrónicos a Excel (TR-RF-063)', 'SUCURSAL', true],
     ]);
   });
 
-  it('PLAT_PROPIETARIO tiene los ocho (las notas, spec 54, plat.fe.entregar, spec 59, y plat.fe.baja, spec 55, solo él); PLAT_ENCARGADO_FACTURACION configura, consulta, imprime (spec 53) y lee PROVEEDOR_FE (spec 62); ningún otro rol', () => {
+  it('PLAT_PROPIETARIO tiene los once (las notas, spec 54, plat.fe.entregar, spec 59, plat.fe.baja, spec 55, y los del monitor, spec 57, solo él); PLAT_ENCARGADO_FACTURACION configura, consulta, imprime (spec 53) y lee PROVEEDOR_FE (spec 62); ningún otro rol', () => {
     expect(permisosDe('PLAT_PROPIETARIO').filter(esDeFe)).toEqual(Object.values(PERMISOS_FE));
     expect(permisosDe('PLAT_ENCARGADO_FACTURACION')).toEqual([
       PERMISOS_FE.configurar,

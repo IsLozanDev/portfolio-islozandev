@@ -132,7 +132,15 @@ const CASOS = [
   { migracion: '02l_rep.sql', esquema: 'rep', prueba: 'tests/02l_rep.test.sql' },
   { migracion: '02m_cms.sql', esquema: 'cms', prueba: 'tests/02m_cms.test.sql' },
   { migracion: '02n_seg_productos_sitio.sql', esquema: 'seg', prueba: 'tests/02n_seg_productos_sitio.test.sql' },
+  { migracion: '02p_fe_monitor.sql', esquema: 'fe', prueba: 'tests/02p_fe_monitor.test.sql' },
 ];
+
+// Índices del monitor que agrega 02p_fe_monitor (spec 57).
+const INDICES_MONITOR = ['ix_comprobante_monitor', 'ix_comprobante_monitor_sucursal'];
+const indicesMonitor = async () =>
+  (await ejecutar(urlDb, `SELECT indexname::text AS i FROM pg_indexes WHERE schemaname = 'fe' AND indexname LIKE 'ix_comprobante_monitor%' ORDER BY 1`)).rows.map(
+    (r) => r.i,
+  );
 
 // Productos que siembra 02n_seg_productos_sitio (spec 83b).
 const productosSitio = async () =>
@@ -1710,8 +1718,15 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
+    // El inverso de 02p_fe_monitor borra los dos índices del monitor y se puede reaplicar. Va primero: es la última.
+    expect(await indicesMonitor()).toEqual(INDICES_MONITOR);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02p_fe_monitor.sql'), 'utf8'));
+    expect(await indicesMonitor()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02p_fe_monitor.sql'), 'utf8'));
+    expect(await indicesMonitor()).toEqual(INDICES_MONITOR);
+
     // El inverso de 02n_seg_productos_sitio quita PSI y deja REST, que ya usan los permisos y roles de la prueba de
-    // 01b_seg (como los usaría su manifiesto); se puede reaplicar. Va primero: es la última migración.
+    // 01b_seg (como los usaría su manifiesto); se puede reaplicar. Va después del de 02p.
     expect(await productosSitio()).toEqual(['PSI=PsicoAgenda', 'REST=SazónPOS']);
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02n_seg_productos_sitio.sql'), 'utf8'));
     expect(await productosSitio()).toEqual(['REST=SazónPOS']);
@@ -1971,6 +1986,8 @@ describeConDb('db/ y supabase/migrations', () => {
     expect((await objetosResumenBaja()).sort()).toEqual(OBJETOS_RESUMEN_BAJA);
     await ejecutar(urlDb, await readFile(rutaDb('02l_rep.sql'), 'utf8'));
     expect(await objetosRep()).toEqual(OBJETOS_REP);
+    await ejecutar(urlDb, await readFile(rutaDb('02p_fe_monitor.sql'), 'utf8'));
+    expect(await indicesMonitor()).toEqual(INDICES_MONITOR);
 
     // Después, el de 01o_not se niega con mensajes ENCOLADO; sin ellos borra ntf y se puede reaplicar.
     expect(await inversoNotificacionesConEncolados()).toBe('55006');

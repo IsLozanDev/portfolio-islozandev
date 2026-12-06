@@ -1,4 +1,4 @@
-import type { ArchivoSistemaPort, GuardarArchivoComando } from '@vitrina/plataforma/archivos';
+import type { ArchivoSistemaPort, GuardarArchivoComando, UrlDescargaConsulta } from '@vitrina/plataforma/archivos';
 import { EncolarEnvioComprobante } from '../src/application/encolar-envio-comprobante.js';
 import type { TrabajoEnvioFe } from '../src/application/ports/cola-envios-fe.js';
 import { boletaDePrueba } from '../src/domain/documento-electronico.js';
@@ -9,6 +9,8 @@ import {
   ENTIDAD_COMPROBANTE,
   EVENTO_ARCHIVO_NO_GUARDADO,
   INTENTOS_SUBIDA_ARC,
+  UrlDescargaNoDisponibleError,
+  VIGENCIA_URL_SEGUNDOS,
 } from '../src/infrastructure/arc/archivos-cpe.arc.js';
 import { ColaEnviosFeBullmq, INTENTOS_ENVIO_FE, INTENTOS_TRABAJO_CALENDARIO, NOMBRE_COLA_ENVIOS_FE } from '../src/infrastructure/bullmq/cola-envios.js';
 
@@ -71,7 +73,44 @@ describe('ArchivosCpeArc (XML y CDR en TR-ARC)', () => {
   });
 });
 
+describe('ArchivosCpeArc.urlDescarga (spec 57)', () => {
+  it('pide a ARCHIVO_PORT la URL firmada del archivo como adjunto y de 900 s', async () => {
+    const consultas: UrlDescargaConsulta[] = [];
+    const expiraEn = new Date('2026-12-05T15:15:00Z');
+    const descargas = {
+      urlDescarga: (consulta: UrlDescargaConsulta) => {
+        consultas.push(consulta);
+        return Promise.resolve({ url: `https://storage.invalid/${consulta.archivoId}`, expiraEn });
+      },
+    };
+    const archivos = new ArchivosCpeArc(new ArchivoSistemaDoble(), () => undefined, descargas);
+
+    expect(await archivos.urlDescarga('archivo-xml')).toEqual({ url: 'https://storage.invalid/archivo-xml', expiraEn });
+    expect(consultas).toEqual([{ archivoId: 'archivo-xml', disposicion: 'attachment', vigenciaSegundos: VIGENCIA_URL_SEGUNDOS }]);
+    expect(VIGENCIA_URL_SEGUNDOS).toBe(900);
+  });
+
+  it('en el worker, sin ARCHIVO_PORT, no hay URL firmada', async () => {
+    await expect(new ArchivosCpeArc(new ArchivoSistemaDoble(), () => undefined).urlDescarga('archivo-xml')).rejects.toBeInstanceOf(UrlDescargaNoDisponibleError);
+  });
+});
+
 describe('Cola fe-envios y encolado de cpe.emitido', () => {
+  it('spec 57: el reenvío manual va con jobId `-m${intentos}`, un solo intento y origen CALENDARIO; el mismo intento repite el jobId', async () => {
+    const agregados: [string, TrabajoEnvioFe, object][] = [];
+    const cola = new ColaEnviosFeBullmq({ add: (nombre, trabajo, opciones) => Promise.resolve(agregados.push([nombre, trabajo, opciones])) });
+
+    await cola.encolarReenvio({ tenantId: 'tenant-a', comprobanteId: COMPROBANTE, intentos: 2 });
+
+    expect(agregados).toEqual([
+      [
+        'enviar',
+        { tenantId: 'tenant-a', comprobanteId: COMPROBANTE, origen: 'CALENDARIO' },
+        { jobId: `${COMPROBANTE}-m2`, attempts: INTENTOS_TRABAJO_CALENDARIO, removeOnComplete: true, removeOnFail: true },
+      ],
+    ]);
+  });
+
   it('spec 56: un reintento del calendario va con jobId por intento, un solo intento, sin backoff y con origen CALENDARIO', async () => {
     const agregados: [string, TrabajoEnvioFe, object][] = [];
     const cola = new ColaEnviosFeBullmq({ add: (nombre, trabajo, opciones) => Promise.resolve(agregados.push([nombre, trabajo, opciones])) });
