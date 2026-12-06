@@ -50,6 +50,7 @@ const dominioPropio: VistaDominio = {
 const sitio: VistaSitio = {
   id: SITIO,
   productoCodigo: 'REST',
+  productoNombre: 'SazónPOS',
   subdominio: 'donlucho',
   idioma: 'es-PE',
   activo: true,
@@ -114,7 +115,7 @@ describe('HTTP /v1/cms (spec 83)', () => {
           useValue: { listar: casoDeUso([sitio]).ejecutar, obtener: casoDeUso(sitio).ejecutar },
         },
         { provide: ConsultarDisponibilidad, useValue: casoDeUso({ disponible: false, motivo: 'EN_USO' }) },
-        { provide: ListarProductosConSitio, useValue: casoDeUso([{ productoCodigo: 'PSI', dominioBase: 'psicoagenda.pe' }]) },
+        { provide: ListarProductosConSitio, useValue: casoDeUso([{ productoCodigo: 'PSI', productoNombre: 'PsicoAgenda', dominioBase: 'psicoagenda.pe' }]) },
         { provide: CrearSitio, useValue: casoDeUso(sitio) },
         {
           provide: CambiarMarca,
@@ -190,6 +191,7 @@ describe('HTTP /v1/cms (spec 83)', () => {
       expect(respuesta.body).toEqual({
         id: SITIO,
         producto_codigo: 'REST',
+        producto_nombre: 'SazónPOS',
         subdominio: 'donlucho',
         idioma: 'es-PE',
         activo: true,
@@ -225,7 +227,7 @@ describe('HTTP /v1/cms (spec 83)', () => {
       const disponibilidad = await conSucursal(http().get('/v1/cms/sitios/disponibilidad?subdominio=donlucho'));
       const productos = await conSucursal(http().get('/v1/cms/productos-con-sitio'));
       expect(disponibilidad.body).toEqual({ disponible: false, motivo: 'EN_USO' });
-      expect(productos.body).toEqual([{ producto_codigo: 'PSI', dominio_base: 'psicoagenda.pe' }]);
+      expect(productos.body).toEqual([{ producto_codigo: 'PSI', producto_nombre: 'PsicoAgenda', dominio_base: 'psicoagenda.pe' }]);
       expect(llamadas[0]).toEqual(['donlucho']);
     });
 

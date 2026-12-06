@@ -3,7 +3,7 @@ import type { DependenciasCms } from './dependencias-cms.js';
 import { productosHabilitados, type ProductoConSitio } from './productos-con-sitio.js';
 import { vistaDe, type VistaSitio } from './vista-sitio.js';
 
-type DependenciasConsulta = Pick<DependenciasCms, 'unidadDeTrabajo' | 'sitios' | 'dominios' | 'archivosMarca'>;
+type DependenciasConsulta = Pick<DependenciasCms, 'unidadDeTrabajo' | 'sitios' | 'dominios' | 'archivosMarca' | 'nombresProductos'>;
 
 /** Sitios del tenant del contexto con sus dominios vigentes y la marca con URL firmadas. */
 export class ConsultarSitios {
@@ -30,7 +30,7 @@ export class ConsultarSitios {
 
 /** Para el panel de crear sitio (83b): productos que admiten sitio y todavía no lo tienen. */
 export class ListarProductosConSitio {
-  constructor(private readonly dependencias: Pick<DependenciasCms, 'unidadDeTrabajo' | 'sitios' | 'dominiosBase' | 'suscripciones'>) {}
+  constructor(private readonly dependencias: Pick<DependenciasCms, 'unidadDeTrabajo' | 'sitios' | 'dominiosBase' | 'suscripciones' | 'nombresProductos'>) {}
 
   ejecutar(): Promise<ProductoConSitio[]> {
     const { unidadDeTrabajo, sitios } = this.dependencias;

@@ -58,8 +58,8 @@ describe('SitiosCliente', () => {
 
   it('productosConSitio mapea el producto y su dominio base', async () => {
     const productos = cliente.productosConSitio();
-    http.expectOne({ method: 'GET', url: `${API_URL}/cms/productos-con-sitio` }).flush([{ producto_codigo: 'REST', dominio_base: 'sazonpos.pe' }]);
-    expect(await productos).toEqual([{ productoCodigo: 'REST', dominioBase: 'sazonpos.pe' }]);
+    http.expectOne({ method: 'GET', url: `${API_URL}/cms/productos-con-sitio` }).flush([{ producto_codigo: 'REST', producto_nombre: 'SazónPOS', dominio_base: 'sazonpos.pe' }]);
+    expect(await productos).toEqual([{ productoCodigo: 'REST', productoNombre: 'SazónPOS', dominioBase: 'sazonpos.pe' }]);
   });
 
   it('crear hace POST con producto y subdominio; 409 SUBDOMINIO_NO_DISPONIBLE con su texto', async () => {

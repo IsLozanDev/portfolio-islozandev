@@ -36,6 +36,7 @@ export interface MarcaSitio {
 export interface Sitio {
   id: string;
   productoCodigo: string;
+  productoNombre: string;
   subdominio: string;
   activo: boolean;
   version: number;
@@ -46,6 +47,7 @@ export interface Sitio {
 
 export interface ProductoConSitio {
   productoCodigo: string;
+  productoNombre: string;
   dominioBase: string;
 }
 
@@ -82,6 +84,7 @@ export interface DominioRespuesta {
 export interface SitioRespuesta {
   id: string;
   producto_codigo: string;
+  producto_nombre: string;
   subdominio: string;
   idioma: string;
   activo: boolean;
@@ -101,6 +104,7 @@ export interface SitioRespuesta {
 
 export interface ProductoConSitioRespuesta {
   producto_codigo: string;
+  producto_nombre: string;
   dominio_base: string;
 }
 
@@ -147,6 +151,7 @@ export function aSitio(respuesta: SitioRespuesta): Sitio {
   return {
     id: respuesta.id,
     productoCodigo: respuesta.producto_codigo,
+    productoNombre: respuesta.producto_nombre,
     subdominio: respuesta.subdominio,
     activo: respuesta.activo,
     version: respuesta.version,
@@ -164,7 +169,7 @@ export function aSitio(respuesta: SitioRespuesta): Sitio {
 }
 
 export function aProductoConSitio(respuesta: ProductoConSitioRespuesta): ProductoConSitio {
-  return { productoCodigo: respuesta.producto_codigo, dominioBase: respuesta.dominio_base };
+  return { productoCodigo: respuesta.producto_codigo, productoNombre: respuesta.producto_nombre, dominioBase: respuesta.dominio_base };
 }
 
 export function aMarcaCambiada(respuesta: MarcaCambiadaRespuesta): MarcaCambiada {

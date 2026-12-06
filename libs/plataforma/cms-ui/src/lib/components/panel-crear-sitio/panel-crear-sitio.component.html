@@ -1,0 +1,77 @@
+<form [formGroup]="formulario" (ngSubmit)="crear()" novalidate>
+  <vit-panel-lateral [titulo]="mensajes.titulo">
+    <div class="flex flex-col gap-3">
+      <p class="m-0 text-sm text-sobre-superficie-variante">{{ mensajes.introduccion }}</p>
+
+      @if (error(); as mensajeError) {
+        <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="panel">{{ mensajeError }}</p>
+      }
+
+      @if (productos.length > 1) {
+        <mat-form-field appearance="outline">
+          <mat-label>{{ mensajes.producto }}</mat-label>
+          <mat-select formControlName="productoCodigo" data-campo="producto">
+            @for (producto of productos; track producto.productoCodigo) {
+              <mat-option [value]="producto.productoCodigo">{{ producto.productoNombre }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      } @else {
+        <div class="flex flex-col gap-0.5" data-producto-fijo>
+          <span class="text-xs text-sobre-superficie-variante">{{ mensajes.producto }}</span>
+          <span class="font-medium">{{ productoElegido().productoNombre }}</span>
+        </div>
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ mensajes.subdominio }}</mat-label>
+        <input
+          matInput
+          formControlName="subdominio"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          [maxlength]="longitudMaxima"
+          data-campo="subdominio"
+          required
+        />
+        <span matTextSuffix class="text-sobre-superficie-variante" data-sufijo>{{ sufijo() }}</span>
+        @if (!errorFormato()) {
+          <mat-hint>{{ mensajes.ayudaSubdominio }}</mat-hint>
+        }
+        <mat-error data-error="subdominio">
+          @if (errorFormato()) {
+            {{ mensajes.ayudaSubdominio }}
+          } @else {
+            {{ formulario.controls.subdominio.errors | mensajeValidacion }}
+          }
+        </mat-error>
+      </mat-form-field>
+
+      @switch (disponibilidad()) {
+        @case ('consultando') {
+          <p class="m-0 text-sm text-sobre-superficie-variante" data-disponibilidad="consultando">{{ mensajes.consultando }}</p>
+        }
+        @case ('disponible') {
+          <p class="m-0 flex items-center gap-1.5 text-sm text-sobre-chip-exito" data-disponibilidad="disponible">
+            <mat-icon class="!size-[18px] !text-[18px]" aria-hidden="true">check_circle</mat-icon>
+            <span data-texto-disponibilidad>{{ mensajes.disponible }}</span>
+          </p>
+        }
+        @case ('no-disponible') {
+          <p role="alert" class="m-0 flex items-center gap-1.5 text-sm text-error" data-disponibilidad="no-disponible">
+            <mat-icon class="!size-[18px] !text-[18px]" aria-hidden="true">error</mat-icon>
+            <span data-texto-disponibilidad>{{ mensajes.noDisponible }}</span>
+          </p>
+        }
+      }
+
+      @if (disponibilidad() === 'disponible') {
+        <p class="m-0 rounded-tarjeta bg-superficie-contenedor p-3 text-sm" data-direccion>
+          {{ mensajes.quedaraEn }} <strong class="font-mono">{{ direccion() }}</strong>
+        </p>
+      }
+    </div>
+    <vit-acciones-formulario accionesPanel [guardando]="guardando()" [deshabilitado]="!puedeCrear()" [textoGuardar]="mensajes.crear" (cancelar)="cerrar()" />
+  </vit-panel-lateral>
+</form>

@@ -33,6 +33,42 @@ export function formatoContraste(contraste: number): string {
   return `${contraste.toFixed(1).replace('.', SEPARADOR_DECIMAL)}:1`;
 }
 
+export const MENSAJES_SITIOS_LISTA = {
+  titulo: 'Sitio web',
+  subtitulo: 'La página pública de cada producto que contrató: su dirección en internet y su marca.',
+  producto: 'Producto',
+  subdominio: 'Subdominio',
+  dominioPropio: 'Dominio propio',
+  tipografia: 'Tipografía',
+  sinDominioPropio: 'Sin dominio propio',
+  crearSitio: 'Crear sitio',
+  verSitio: 'Ver sitio',
+  sinSitios: 'Su empresa aún no tiene sitio web',
+  sinSitiosTexto: 'Cree el sitio de su producto. Queda publicado en un subdominio al momento.',
+  sinProductos: 'Ningún producto contratado incluye sitio web',
+  sinProductosTexto: 'Cuando contrate un producto con sitio público, podrá crearlo desde aquí.',
+  sitioCreado: 'Sitio creado',
+} as const;
+
+/** «Cree el sitio de SazónPOS o de PsicoAgenda. …», con los productos disponibles, como en el canvas. */
+export function textoSinSitios(nombresProductos: readonly string[]): string {
+  if (nombresProductos.length === 0) return MENSAJES_SITIOS_LISTA.sinSitiosTexto;
+  return `Cree el sitio de ${nombresProductos.join(' o de ')}. Queda publicado en un subdominio al momento.`;
+}
+
+export const MENSAJES_CREAR_SITIO = {
+  titulo: 'Crear sitio',
+  introduccion: 'Elija la dirección del sitio. La podrá usar al instante; después puede sumar un dominio propio.',
+  producto: 'Producto',
+  subdominio: 'Subdominio',
+  ayudaSubdominio: 'De 3 a 40 caracteres: minúsculas, números y guiones, sin guion al inicio ni al final.',
+  disponible: 'Disponible',
+  noDisponible: 'El subdominio no está disponible',
+  consultando: 'Consultando disponibilidad…',
+  quedaraEn: 'Su sitio quedará en',
+  crear: 'Crear sitio',
+} as const;
+
 export const MENSAJES_MARCA = {
   advertenciaContraste: (contraste: number) =>
     `Contraste ${formatoContraste(contraste)} sobre fondo blanco. Los enlaces y títulos en este color pueden leerse mal; los botones usarán el texto más legible.`,

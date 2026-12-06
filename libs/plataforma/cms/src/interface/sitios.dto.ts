@@ -78,6 +78,9 @@ export class SitioDto {
   @ApiProperty({ example: 'REST' })
   producto_codigo!: string;
 
+  @ApiProperty({ example: 'SazónPOS', description: 'De seg.producto; sin nombre registrado, el código' })
+  producto_nombre!: string;
+
   @ApiProperty({ example: 'donlucho' })
   subdominio!: string;
 
@@ -164,6 +167,9 @@ export class ProductoConSitioDto {
   @ApiProperty({ example: 'REST' })
   producto_codigo!: string;
 
+  @ApiProperty({ example: 'SazónPOS', description: 'De seg.producto; sin nombre registrado, el código' })
+  producto_nombre!: string;
+
   @ApiProperty({ example: 'sazonpos.pe' })
   dominio_base!: string;
 }
@@ -172,6 +178,7 @@ export function sitioDto(sitio: VistaSitio): SitioDto {
   return {
     id: sitio.id,
     producto_codigo: sitio.productoCodigo,
+    producto_nombre: sitio.productoNombre,
     subdominio: sitio.subdominio,
     idioma: sitio.idioma,
     activo: sitio.activo,
@@ -204,7 +211,7 @@ export function disponibilidadDto(disponibilidad: Disponibilidad): Disponibilida
 }
 
 export function productoConSitioDto(producto: ProductoConSitio): ProductoConSitioDto {
-  return { producto_codigo: producto.productoCodigo, dominio_base: producto.dominioBase };
+  return { producto_codigo: producto.productoCodigo, producto_nombre: producto.productoNombre, dominio_base: producto.dominioBase };
 }
 
 function marcaDto(marca: VistaMarca): MarcaDto {

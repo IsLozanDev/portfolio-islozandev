@@ -18,6 +18,7 @@ import { ArchivosMarcaArc } from './infrastructure/arc/archivos-marca.arc.js';
 import { ResolutorDnsNode } from './infrastructure/dns/resolutor-dns.node.js';
 import { ProveedorDominiosSimulado } from './infrastructure/dominios/proveedor-dominios.simulado.js';
 import { SuscripcionesOrg } from './infrastructure/org/suscripciones.org.js';
+import { NombresProductosSeg } from './infrastructure/seg/nombres-productos.seg.js';
 import { DominiosBaseParametros } from './infrastructure/parametros/dominios-base.parametros.js';
 import { RepositorioDominiosTypeOrm } from './infrastructure/typeorm/dominios.repositorio.js';
 import { LecturaPublicaSql } from './infrastructure/typeorm/lectura-publica.sql.js';
@@ -77,6 +78,7 @@ export class CmsModule {
             dominios: new RepositorioDominiosTypeOrm(unidadDeTrabajo, contexto),
             dominiosBase: new DominiosBaseParametros(parametros),
             suscripciones: new SuscripcionesOrg(new SuscripcionRepositorioTypeOrm(unidadDeTrabajo, contexto)),
+            nombresProductos: new NombresProductosSeg(unidadDeTrabajo),
             archivosMarca: new ArchivosMarcaArc(archivos),
             lecturaPublica: new LecturaPublicaSql(dataSource),
             proveedorDominios: new ProveedorDominiosSimulado(),

@@ -42,6 +42,7 @@ export function respuestaSitio(cambios: Partial<SitioRespuesta> = {}): SitioResp
   return {
     id: SITIO_ID,
     producto_codigo: 'REST',
+    producto_nombre: 'SazónPOS',
     subdominio: 'donlucho',
     idioma: 'es-PE',
     activo: true,
@@ -97,6 +98,7 @@ export function sitioDePrueba(cambios: Partial<Sitio> = {}): Sitio {
   return {
     id: SITIO_ID,
     productoCodigo: 'REST',
+    productoNombre: 'SazónPOS',
     subdominio: 'donlucho',
     activo: true,
     version: 2,

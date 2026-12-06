@@ -85,7 +85,8 @@ export async function crearEntorno(): Promise<Entorno> {
   const ids = { next: uuidV7 };
   const q = (sql: string, params: unknown[] = []) => dataSource.query(sql, params);
 
-  await q(`INSERT INTO seg.producto (codigo, nombre) SELECT c, c FROM unnest($1::varchar[]) c`, [PRODUCTOS]);
+  // REST ya viene de 02n_seg_productos_sitio.
+  await q(`INSERT INTO seg.producto (codigo, nombre) SELECT c, c FROM unnest($1::varchar[]) c ON CONFLICT (codigo) DO NOTHING`, [PRODUCTOS]);
 
   let n = 0;
   const sembrar: Semilla = {

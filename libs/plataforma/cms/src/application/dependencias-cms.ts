@@ -3,6 +3,7 @@ import type { AggregateRoot, Clock, EventPublisher, IdGenerator, TenantContext, 
 import type { ArchivosMarca } from './ports/archivos-marca.js';
 import type { DominiosBase } from './ports/dominios-base.js';
 import type { LecturaPublica } from './ports/lectura-publica.js';
+import type { NombresProductos } from './ports/nombres-productos.js';
 import type { ProveedorDominios } from './ports/proveedor-dominios.js';
 import type { RepositorioDominios } from './ports/repositorio-dominios.js';
 import type { RepositorioSitios } from './ports/repositorio-sitios.js';
@@ -20,6 +21,7 @@ export interface DependenciasCms {
   dominios: RepositorioDominios;
   dominiosBase: DominiosBase;
   suscripciones: SuscripcionesLectura;
+  nombresProductos: NombresProductos;
   archivosMarca: ArchivosMarca;
   lecturaPublica: LecturaPublica;
   proveedorDominios: ProveedorDominios;

@@ -44,7 +44,8 @@ INSERT INTO org.unidad_operativa (id, tenant_id, empresa_id, sucursal_id, tipo, 
   ('d0000000-0000-0000-0000-000000000201', 'dddddddd-0000-0000-0000-000000000002', 'd0000000-0000-0000-0000-000000000001',
    'd0000000-0000-0000-0000-000000000101', 'CAJA', 'CAJA-01', 'Caja B', 1);
 
-INSERT INTO seg.producto (codigo, nombre) VALUES ('PLAT', 'Plataforma'), ('REST', 'Restaurantes');
+-- REST ya viene de 02n_seg_productos_sitio.
+INSERT INTO seg.producto (codigo, nombre) VALUES ('PLAT', 'Plataforma'), ('REST', 'Restaurantes') ON CONFLICT (codigo) DO NOTHING;
 INSERT INTO seg.permiso (codigo, producto_codigo, descripcion, sensible) VALUES
   ('rest.venta.registrar', 'REST', 'Registrar venta', false),
   ('rest.venta.anular', 'REST', 'Anular venta', true);
