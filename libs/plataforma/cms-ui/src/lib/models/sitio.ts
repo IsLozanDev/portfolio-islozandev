@@ -184,6 +184,13 @@ export function subdominioDe(sitio: Sitio): DominioSitio | null {
   return sitio.dominios.find((dominio) => dominio.tipo === 'SUBDOMINIO') ?? null;
 }
 
+/** «sazonpos.pe», sacado del host del subdominio: la API no lo repite en el sitio. */
+export function dominioBaseDe(sitio: Sitio): string {
+  const host = subdominioDe(sitio)?.host ?? '';
+  const prefijo = `${sitio.subdominio}.`;
+  return host.startsWith(prefijo) ? host.slice(prefijo.length) : host;
+}
+
 /** El sitio tiene a lo sumo un dominio propio vigente. */
 export function dominioPropioDe(sitio: Sitio): DominioSitio | null {
   return sitio.dominios.find((dominio) => dominio.tipo === 'PROPIO') ?? null;

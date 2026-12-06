@@ -1,0 +1,89 @@
+<div class="flex flex-col gap-6">
+  @if (error(); as mensajeError) {
+    <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="direcciones">{{ mensajeError }}</p>
+  }
+
+  <div class="flex flex-col gap-2" data-bloque="subdominio">
+    <p class="m-0 text-xs font-medium tracking-wide text-sobre-superficie-variante uppercase">{{ mensajes.subdominio }}</p>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="font-mono font-medium break-all" data-host="subdominio">{{ subdominio() }}</span>
+      <vit-chip-estado [texto]="etiquetaSubdominio" [tono]="tonoSubdominio" />
+      <vit-boton-copiar [texto]="subdominio()" />
+    </div>
+    <p class="m-0 text-sm text-sobre-superficie-variante">{{ mensajes.certificadoPlataforma }}</p>
+  </div>
+
+  <div class="flex flex-col gap-3" data-bloque="dominio-propio">
+    <p class="m-0 text-xs font-medium tracking-wide text-sobre-superficie-variante uppercase">{{ mensajes.dominioPropio }}</p>
+
+    @if (propio(); as dominio) {
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-mono font-medium break-all" data-host="propio">{{ dominio.host }}</span>
+        <vit-chip-estado [texto]="etiquetaEstado(dominio)" [tono]="tonoEstado(dominio)" data-chip="dominio-propio" />
+      </div>
+
+      <dl class="m-0 grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3" data-datos-dominio>
+        @for (dato of datos(); track dato.etiqueta) {
+          <div class="flex flex-col gap-0.5">
+            <dt class="text-xs text-sobre-superficie-variante">{{ dato.etiqueta }}</dt>
+            <dd class="m-0 text-sm">{{ dato.valor }}</dd>
+          </div>
+        }
+      </dl>
+
+      @switch (dominio.estado) {
+        @case ('PENDIENTE_DNS') {
+          <p class="m-0 flex items-start gap-3 rounded-tarjeta bg-chip-info px-4 py-3 text-sm text-sobre-chip-info" data-alerta="pendiente">
+            <mat-icon class="shrink-0" aria-hidden="true">dns</mat-icon>
+            <span>{{ mensajes.crearRegistros }} <strong>{{ mensajes.verificamosCada }}</strong> {{ mensajes.mientrasTanto }}</span>
+          </p>
+        }
+        @case ('ERROR') {
+          <p role="alert" class="m-0 flex items-start gap-3 rounded-tarjeta bg-contenedor-error px-4 py-3 text-sm text-sobre-contenedor-error" data-alerta="error">
+            <mat-icon class="shrink-0" aria-hidden="true">error</mat-icon>
+            <span>
+              @if (dominio.ultimoError; as ultimoError) {
+                <strong>{{ ultimoError }}.</strong>
+              }
+              {{ mensajes.reintentar }}
+            </span>
+          </p>
+        }
+        @case ('ACTIVO') {
+          <p class="m-0 flex items-start gap-3 rounded-tarjeta bg-chip-exito px-4 py-3 text-sm text-sobre-chip-exito" data-alerta="activo">
+            <mat-icon class="shrink-0" aria-hidden="true">verified</mat-icon>
+            <span><strong>{{ mensajes.activo(dominio.host) }}</strong> {{ mensajes.dejeRegistros }}</span>
+          </p>
+        }
+      }
+
+      @if (dominio.registrosDns.length > 0) {
+        <vit-registros-dns [registros]="dominio.registrosDns" />
+      }
+
+      @if (editable()) {
+        <div class="flex flex-wrap justify-end gap-2 border-t border-borde pt-4" data-acciones-dominio>
+          <button mat-stroked-button type="button" class="vit-destructivo" [disabled]="ocupado()" (click)="retirar(dominio)" data-accion="retirar">
+            <mat-icon aria-hidden="true">link_off</mat-icon>
+            {{ mensajes.retirar }}
+          </button>
+          @if (verificable()) {
+            <button mat-flat-button type="button" [disabled]="ocupado()" (click)="verificar(dominio)" data-accion="verificar">
+              <mat-icon aria-hidden="true">refresh</mat-icon>
+              {{ mensajes.verificarAhora }}
+            </button>
+          }
+        </div>
+      }
+    } @else {
+      <vit-estado-vacio icono="add_link" [titulo]="mensajes.usePropio" [texto]="mensajes.usePropioTexto" data-vacio="sin-dominio-propio">
+        @if (editable()) {
+          <button mat-stroked-button type="button" (click)="agregar()" data-accion="agregar-dominio">
+            <mat-icon aria-hidden="true">add</mat-icon>
+            {{ mensajes.agregarPropio }}
+          </button>
+        }
+      </vit-estado-vacio>
+    }
+  </div>
+</div>

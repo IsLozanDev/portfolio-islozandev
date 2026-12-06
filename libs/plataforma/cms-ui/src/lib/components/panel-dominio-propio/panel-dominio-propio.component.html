@@ -1,0 +1,46 @@
+<form [formGroup]="formulario" (ngSubmit)="agregar()" novalidate>
+  <vit-panel-lateral [titulo]="mensajes.titulo">
+    <div class="flex flex-col gap-4">
+      @if (error(); as mensajeError) {
+        <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="panel">{{ mensajeError }}</p>
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ mensajes.dominio }}</mat-label>
+        <input
+          matInput
+          formControlName="host"
+          inputmode="url"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="www.sudominio.pe"
+          data-campo="host"
+          required
+        />
+        <mat-hint>{{ mensajes.ayuda(datos.dominioBase) }}</mat-hint>
+        <mat-error data-error="host">
+          @if (errorFormato()) {
+            {{ mensajes.formatoInvalido }}
+          } @else {
+            {{ formulario.controls.host.errors | mensajeValidacion }}
+          }
+        </mat-error>
+      </mat-form-field>
+
+      <div class="flex flex-col gap-2">
+        <p class="m-0 text-xs font-medium tracking-wide text-sobre-superficie-variante uppercase">{{ mensajes.queSigue }}</p>
+        <ol class="m-0 flex flex-col gap-1.5 pl-5 text-sm" data-pasos>
+          @for (paso of mensajes.pasos; track paso) {
+            <li>{{ paso }}</li>
+          }
+        </ol>
+      </div>
+
+      <p class="m-0 text-sm text-sobre-superficie-variante">
+        {{ mensajes.mientrasTanto }} <span class="font-mono text-[13px]">{{ datos.subdominio }}</span>.
+      </p>
+    </div>
+    <vit-acciones-formulario accionesPanel [guardando]="guardando()" [textoGuardar]="mensajes.agregar" (cancelar)="cerrar()" />
+  </vit-panel-lateral>
+</form>

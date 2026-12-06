@@ -1,0 +1,26 @@
+<div class="overflow-x-auto rounded-tarjeta border border-borde">
+  <table class="w-full border-collapse text-sm" data-registros-dns>
+    <caption class="sr-only">{{ mensajes.registrosACrear }}</caption>
+    <thead>
+      <tr class="bg-superficie-contenedor text-left text-xs text-sobre-superficie-variante">
+        <th scope="col" class="w-20 px-3 py-2 font-medium">{{ mensajes.tipo }}</th>
+        <th scope="col" class="px-3 py-2 font-medium">{{ mensajes.nombre }}</th>
+        <th scope="col" class="px-3 py-2 font-medium">{{ mensajes.valor }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (registro of registros(); track registro.tipo + registro.nombre) {
+        <tr class="border-t border-borde" [attr.data-registro]="registro.tipo">
+          <td class="px-3 py-1 font-mono text-[13px]">{{ registro.tipo }}</td>
+          <td class="px-3 py-1 font-mono text-[13px] break-all">{{ registro.nombre }}</td>
+          <td class="px-3 py-1">
+            <span class="flex items-center gap-1">
+              <span class="font-mono text-[13px] break-all" data-valor>{{ registro.valor }}</span>
+              <vit-boton-copiar [texto]="registro.valor" [descripcion]="mensajes.valorDel(registro.tipo)" />
+            </span>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

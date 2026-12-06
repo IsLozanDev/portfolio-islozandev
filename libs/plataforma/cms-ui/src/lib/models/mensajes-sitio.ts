@@ -4,6 +4,8 @@ export const CODIGOS_ERROR_CMS = {
   conflictoVersion: 'CONFLICTO_VERSION',
   sitioNoEncontrado: 'SITIO_NO_ENCONTRADO',
   subdominioNoDisponible: 'SUBDOMINIO_NO_DISPONIBLE',
+  transicionDominioInvalida: 'TRANSICION_DOMINIO_INVALIDA',
+  dominioNoEncontrado: 'DOMINIO_NO_ENCONTRADO',
 } as const;
 
 /** Código de la API → texto en español, para los códigos de las rutas de /v1/cms (spec 83). */
@@ -15,11 +17,11 @@ export const MENSAJES_ERROR_CMS: Readonly<Record<string, string>> = {
   DOMINIO_INVALIDO: 'Escriba el dominio completo, sin https:// ni rutas, y que no sea de la plataforma.',
   DOMINIO_EN_USO: 'Ese dominio ya lo usa otro sitio.',
   DOMINIO_PROPIO_EXISTENTE: 'El sitio ya tiene un dominio propio. Retírelo antes de agregar otro.',
-  TRANSICION_DOMINIO_INVALIDA: 'El dominio ya no está en un estado que permita esa acción. Se recargaron los datos.',
+  [CODIGOS_ERROR_CMS.transicionDominioInvalida]: 'El dominio ya no está en un estado que permita esa acción. Se recargaron los datos.',
   MARCA_INVALIDA: 'Revise los colores (#rrggbb), la tipografía y los archivos de la marca.',
   [CODIGOS_ERROR_CMS.conflictoVersion]: 'Otro usuario modificó el sitio; recargue.',
   [CODIGOS_ERROR_CMS.sitioNoEncontrado]: 'El sitio no existe.',
-  DOMINIO_NO_ENCONTRADO: 'El dominio ya no existe. Se recargaron los datos.',
+  [CODIGOS_ERROR_CMS.dominioNoEncontrado]: 'El dominio ya no existe. Se recargaron los datos.',
 };
 
 export function mensajeErrorCms(codigo: string): string {
@@ -67,6 +69,63 @@ export const MENSAJES_CREAR_SITIO = {
   consultando: 'Consultando disponibilidad…',
   quedaraEn: 'Su sitio quedará en',
   crear: 'Crear sitio',
+} as const;
+
+export const MENSAJES_SITIO_DETALLE = {
+  volver: 'Sitio web',
+  titulo: (productoNombre: string) => `Sitio de ${productoNombre}`,
+  soloLectura: 'Está viendo el sitio en solo lectura. Para cambiar la dirección o la marca necesita el permiso de configurar el sitio.',
+  direcciones: 'Direcciones',
+  marca: 'Marca',
+} as const;
+
+export const MENSAJES_DIRECCIONES = {
+  subdominio: 'Subdominio',
+  certificadoPlataforma: 'El certificado lo pone la plataforma.',
+  dominioPropio: 'Dominio propio',
+  usePropio: 'Use su propio dominio',
+  usePropioTexto: 'Le diremos qué registros crear en su proveedor de dominio.',
+  agregarPropio: 'Agregar dominio propio',
+  verificandoDesde: 'Verificando desde',
+  ultimaVerificacion: 'Última verificación',
+  plazoHasta: 'Plazo hasta',
+  plazoVencido: 'Plazo vencido',
+  sinVerificar: 'Aún no',
+  crearRegistros: 'Cree estos registros en el proveedor de su dominio.',
+  verificamosCada: 'Verificamos cada 10 minutos durante 72 horas.',
+  mientrasTanto: 'Mientras tanto el sitio sigue en el subdominio.',
+  reintentar: 'Revise los registros y pulse «Verificar ahora»: el plazo vuelve a 72 horas.',
+  activo: (host: string) => `El sitio responde en ${host} con certificado.`,
+  dejeRegistros: 'Deje los registros DNS como están.',
+  registrosACrear: 'Registros DNS a crear',
+  tipo: 'Tipo',
+  nombre: 'Nombre',
+  valor: 'Valor',
+  copiar: (texto: string) => `Copiar ${texto}`,
+  valorDel: (tipoRegistro: string) => `el valor del ${tipoRegistro}`,
+  copiado: 'Copiado',
+  noSeCopio: 'No se pudo copiar. Selecciónelo y cópielo a mano.',
+  verificarAhora: 'Verificar ahora',
+  retirar: 'Retirar dominio',
+  tituloRetirar: '¿Retirar el dominio?',
+  textoRetirar: (host: string, subdominio: string) =>
+    `${host} dejará de mostrar el sitio. El subdominio ${subdominio} sigue activo, y podrá agregar el dominio otra vez.`,
+  dominioRetirado: 'Dominio retirado',
+} as const;
+
+export const MENSAJES_DOMINIO_PROPIO = {
+  titulo: 'Agregar dominio propio',
+  dominio: 'Dominio',
+  ayuda: (dominioBase: string) => `El dominio completo, sin https:// ni barras. No puede terminar en ${dominioBase}.`,
+  formatoInvalido: 'Escriba el dominio completo, por ejemplo www.sudominio.pe, sin https:// ni barras.',
+  queSigue: 'Qué sigue',
+  pasos: [
+    'Le mostramos dos registros DNS: un CNAME y un TXT.',
+    'Los crea en el proveedor donde compró el dominio.',
+    'Verificamos cada 10 minutos, hasta 72 horas, y activamos el certificado.',
+  ],
+  mientrasTanto: 'Mientras tanto el sitio sigue en',
+  agregar: 'Agregar dominio',
 } as const;
 
 export const MENSAJES_MARCA = {
