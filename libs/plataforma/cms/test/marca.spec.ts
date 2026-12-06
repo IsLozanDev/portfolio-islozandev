@@ -36,6 +36,10 @@ describe('Marca', () => {
     expect([marca.colorPrimario, marca.colorSecundario]).toEqual(['#c0392b', '#2c3e50']);
   });
 
+  it('las tipografías son estas seis; la misma lista está en tipografias.spec.ts de cms-ui (spec 83b)', () => {
+    expect(TIPOGRAFIAS_SITIO).toEqual(['Roboto', 'Inter', 'Lato', 'Montserrat', 'Poppins', 'Merriweather']);
+  });
+
   it.each(TIPOGRAFIAS_SITIO)('acepta la tipografía %s', (tipografia) => {
     expect(Marca.crear(datosMarca({ tipografia })).tipografia).toBe(tipografia);
   });
