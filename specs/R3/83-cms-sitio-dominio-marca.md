@@ -1,6 +1,6 @@
 # SPEC 83 — CMS: sitio público por producto, subdominio, dominio propio verificado por DNS y marca del sitio
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 06, SPEC 09, SPEC 11, SPEC 12, SPEC 18b, SPEC 20a, SPEC 33, SPEC 61
 > **Date:** 2026-12-05
 > **Objective:** Crear `libs/plataforma/cms` (TR-CMS) con el sitio público de un tenant por producto: subdominio de la plataforma activo al instante, dominio propio que el worker verifica por DNS hasta activarlo, marca (logo, favicon, colores y tipografía) y la resolución pública de un host a su sitio, solo back (TR-RF-119).

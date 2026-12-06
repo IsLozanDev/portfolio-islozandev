@@ -3,8 +3,12 @@ import type { EntradaAuditoria } from '@vitrina/plataforma/auditoria';
 import { AlsTenantContext, InMemoryEventSchemaValidator, OutboxPublisher, TypeOrmUnitOfWork, uuidV7 } from '@vitrina/plataforma/kernel-infra';
 import { SuscripcionRepositorioTypeOrm } from '@vitrina/plataforma/org';
 import type { DependenciasCms } from '../../src/application/dependencias-cms.js';
-import type { ArchivosMarca, MotivoArchivoInvalido } from '../../src/application/ports/archivos-marca.js';
-import { ENTIDAD_ARCHIVO_SITIO, VIGENCIA_URL_MARCA_SEGUNDOS } from '../../src/application/ports/archivos-marca.js';
+import {
+  ENTIDAD_ARCHIVO_SITIO,
+  VIGENCIA_URL_MARCA_SEGUNDOS,
+  type ArchivosMarca,
+  type MotivoArchivoInvalido,
+} from '../../src/application/ports/archivos-marca.js';
 import type { ResolutorDns } from '../../src/application/ports/resolutor-dns.js';
 import { ProveedorDominiosSimulado } from '../../src/infrastructure/dominios/proveedor-dominios.simulado.js';
 import { registrarEsquemasCms } from '../../src/infrastructure/event-schemas.js';

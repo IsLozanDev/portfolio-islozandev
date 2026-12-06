@@ -1,11 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { MotivoNoDisponible, Disponibilidad } from '../application/consultar-disponibilidad.js';
-import { MOTIVOS_NO_DISPONIBLE } from '../application/consultar-disponibilidad.js';
+import { MOTIVOS_NO_DISPONIBLE, type Disponibilidad, type MotivoNoDisponible } from '../application/consultar-disponibilidad.js';
 import type { ProductoConSitio } from '../application/productos-con-sitio.js';
 import type { VistaDominio, VistaMarca, VistaSitio } from '../application/vista-sitio.js';
 import { ESTADOS_DOMINIO, TIPOS_DOMINIO, type EstadoDominio, type TipoDominio } from '../domain/dominio.js';
-import type { AdvertenciaContraste } from '../domain/marca.js';
-import { TIPOGRAFIAS_SITIO } from '../domain/marca.js';
+import { TIPOGRAFIAS_SITIO, type AdvertenciaContraste } from '../domain/marca.js';
 
 export class RegistroDnsDto {
   @ApiProperty({ enum: ['CNAME', 'TXT'] })

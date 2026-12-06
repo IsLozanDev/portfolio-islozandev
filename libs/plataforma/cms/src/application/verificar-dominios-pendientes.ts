@@ -1,9 +1,12 @@
+import type { EstadoDominio } from '../domain/dominio.js';
 import type { DominioPorVerificar } from './ports/lectura-publica.js';
-import type { DependenciasCms } from './dependencias-cms.js';
-import { publicarEventos } from './dependencias-cms.js';
+import { publicarEventos, type DependenciasCms } from './dependencias-cms.js';
 import { avanzarVerificacion } from './verificacion-dominio.js';
 
-type Avisar = (mensaje: string, datos: Record<string, unknown>) => void;
+export type Avisar = (mensaje: string, datos: Record<string, unknown>) => void;
+
+const ESTADOS_POR_VERIFICAR: readonly EstadoDominio[] = ['PENDIENTE_DNS', 'VERIFICADO'];
+const EVENTO_VERIFICACION_FALLA = 'cms.dominio.verificacion_falla';
 
 export interface DependenciasVerificacionPeriodica
   extends Pick<
@@ -39,7 +42,7 @@ export class VerificarDominiosPendientes {
         resultado.fallidos += 1;
         // Solo ids y el tipo de error: sin datos personales (TR-RNF-026).
         this.dependencias.avisar('No se pudo verificar un dominio propio', {
-          evento: 'cms.dominio.verificacion_falla',
+          evento: EVENTO_VERIFICACION_FALLA,
           dominio_id: pendiente.dominioId,
           tenant_id: pendiente.tenantId,
           error: error instanceof Error ? error.name : typeof error,
@@ -49,13 +52,13 @@ export class VerificarDominiosPendientes {
     return resultado;
   }
 
-  private verificar({ dominioId, tenantId }: DominioPorVerificar): Promise<string | null> {
+  private verificar({ dominioId, tenantId }: DominioPorVerificar): Promise<EstadoDominio | null> {
     const { contexto, unidadDeTrabajo, reloj, dominios, publicador } = this.dependencias;
     return contexto.run({ tenantId }, () =>
       unidadDeTrabajo.run(async () => {
         const dominio = await dominios.porId(dominioId);
         // Retirado o verificado a mano entre la lectura y esta transacción.
-        if (!dominio || !['PENDIENTE_DNS', 'VERIFICADO'].includes(dominio.estado)) return null;
+        if (!dominio || !ESTADOS_POR_VERIFICAR.includes(dominio.estado)) return null;
         const versionLeida = dominio.version;
         await avanzarVerificacion(this.dependencias, dominio, reloj.now());
         await dominios.actualizar(dominio, versionLeida);
