@@ -33,6 +33,20 @@
         <mat-icon vitSeccionEntrada class="text-sobre-superficie-variante" aria-hidden="true">link</mat-icon>
         <vit-seccion-direcciones [sitio]="datosSitio" [editable]="editable" (cambiado)="recargar()" />
       </vit-seccion-plegable>
+
+      <vit-seccion-plegable
+        data-seccion="marca"
+        [titulo]="mensajes.marca"
+        [resumen]="resumenMarca()"
+        [expandida]="expandidas().marca"
+        (expandidaChange)="alternar('marca', $event)"
+      >
+        <mat-icon vitSeccionEntrada class="text-sobre-superficie-variante" aria-hidden="true">palette</mat-icon>
+        @if (contrasteBajo()) {
+          <vit-chip-estado vitSeccionFin [texto]="textoContrasteBajo" tono="advertencia" data-chip="contraste-bajo" />
+        }
+        <vit-seccion-marca [sitio]="datosSitio" [editable]="editable" (guardado)="sitio.set($event)" (recargar)="recargar()" />
+      </vit-seccion-plegable>
     </vit-grupo-plegable>
   }
 </section>

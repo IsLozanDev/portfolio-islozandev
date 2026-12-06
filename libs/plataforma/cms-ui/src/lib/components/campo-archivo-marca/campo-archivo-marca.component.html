@@ -1,0 +1,43 @@
+<div class="flex flex-col gap-2" [attr.data-archivo]="campo()">
+  <div class="flex flex-wrap items-center gap-2">
+    <p class="m-0 text-xs font-medium tracking-wide text-sobre-superficie-variante uppercase">{{ etiqueta() }}</p>
+    @if (pendiente()) {
+      <vit-chip-estado [texto]="mensajes.archivoPendiente" tono="advertencia" data-chip="pendiente" />
+    } @else if (porQuitar()) {
+      <vit-chip-estado [texto]="mensajes.archivoPorQuitar" tono="advertencia" data-chip="por-quitar" />
+    }
+  </div>
+
+  @if (elegidoId()) {
+    <div class="flex items-center gap-3 rounded-tarjeta border border-borde p-2">
+      <span class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-superficie-contenedor">
+        @if (url(); as urlMiniatura) {
+          <img class="max-h-full max-w-full object-contain" [src]="urlMiniatura" [alt]="etiqueta()" data-miniatura />
+        } @else {
+          <mat-icon class="text-sobre-superficie-variante" aria-hidden="true">image</mat-icon>
+        }
+      </span>
+      <span class="min-w-0 flex-1 text-sm text-sobre-superficie-variante">{{ ayuda() }}</span>
+      @if (editable()) {
+        <button mat-button type="button" class="vit-destructivo" (click)="quitar()" data-accion="quitar">
+          <mat-icon aria-hidden="true">delete</mat-icon>
+          {{ mensajes.quitar }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (editable()) {
+    @for (reinicio of [reinicioZona()]; track reinicio) {
+      <vit-archivo-carga
+        [categoria]="categoria()"
+        [entidadTipo]="entidadTipo"
+        [entidadId]="sitioId()"
+        [etiqueta]="ayuda()"
+        (disponible)="alQuedarDisponible($event)"
+      />
+    }
+  } @else if (!elegidoId()) {
+    <p class="m-0 text-sm text-sobre-superficie-variante">{{ mensajes.sinArchivo }}</p>
+  }
+</div>

@@ -1,0 +1,50 @@
+<div class="flex flex-col gap-2">
+  <p class="m-0 text-xs font-medium tracking-wide text-sobre-superficie-variante uppercase">{{ mensajes.etiqueta }}</p>
+
+  <div
+    class="overflow-hidden rounded-tarjeta border border-borde"
+    role="img"
+    [attr.aria-label]="mensajes.descripcion"
+    [style.font-family]="familia()"
+    [style.background-color]="fondo"
+    [style.color]="textoSobreFondo"
+    data-vista-previa
+  >
+    <div class="flex items-center gap-3 border-b border-borde px-4 py-3">
+      @if (logoUrl(); as url) {
+        <img class="size-7 object-contain" [src]="url" alt="" data-previa-logo />
+      } @else {
+        <span class="size-7 shrink-0 rounded-full" [style.background-color]="colorPrimario()" data-previa-sin-logo></span>
+      }
+      <span class="font-semibold">{{ mensajes.nombre }}</span>
+      <span class="ml-auto hidden gap-3 text-sm font-semibold min-[480px]:flex" [style.color]="colorPrimario()" data-previa-enlaces>
+        @for (enlace of mensajes.enlaces; track enlace) {
+          <span>{{ enlace }}</span>
+        }
+      </span>
+    </div>
+
+    <div class="flex flex-col gap-2 px-4 py-5">
+      <b class="text-lg" [style.color]="colorPrimario()" data-previa-titulo>{{ mensajes.titulo }}</b>
+      <p class="m-0 text-sm opacity-70">{{ mensajes.texto }}</p>
+      <div class="flex flex-wrap items-center gap-4 pt-1">
+        <span
+          class="inline-flex h-9 items-center rounded-full px-4 text-sm font-semibold"
+          [style.background-color]="colorPrimario()"
+          [style.color]="textoSobrePrimario()"
+          data-previa-boton
+          >{{ mensajes.boton }}</span
+        >
+        <span class="text-sm font-semibold" [style.color]="colorPrimario()">{{ mensajes.enlace }}</span>
+      </div>
+    </div>
+
+    <div class="px-4 py-2 text-sm" [style.background-color]="colorSecundario()" [style.color]="textoSobreSecundario()" data-previa-franja>
+      {{ mensajes.franja }}
+    </div>
+  </div>
+
+  <p class="m-0 flex items-center gap-1.5 text-xs text-sobre-superficie-variante">
+    <mat-icon class="!size-4 !text-base" aria-hidden="true">info</mat-icon>{{ mensajes.nota }}
+  </p>
+</div>

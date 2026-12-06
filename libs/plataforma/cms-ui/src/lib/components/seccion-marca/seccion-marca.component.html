@@ -1,0 +1,83 @@
+<form [formGroup]="grupo" (ngSubmit)="guardar()" novalidate class="flex flex-col gap-5">
+  @if (error(); as mensajeError) {
+    <div role="alert" class="flex flex-wrap items-center gap-3 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="marca">
+      <span class="min-w-0 flex-1">{{ mensajeError }}</span>
+      @if (versionObsoleta()) {
+        <button mat-stroked-button type="button" (click)="pedirRecarga()" data-accion="recargar">
+          <mat-icon aria-hidden="true">refresh</mat-icon>
+          {{ mensajes.recargar }}
+        </button>
+      }
+    </div>
+  }
+
+  @for (advertencia of advertenciasApi(); track advertencia.campo) {
+    <p role="status" class="m-0 flex items-start gap-3 rounded-tarjeta bg-chip-advertencia px-4 py-3 text-sm text-sobre-chip-advertencia" data-advertencia="api">
+      <mat-icon class="shrink-0" aria-hidden="true">warning</mat-icon>
+      <span><strong>{{ mensajes.advertenciaApi }}.</strong> {{ advertenciaDe(advertencia) }}</span>
+    </p>
+  }
+
+  <div class="grid gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div class="flex flex-col gap-4">
+      <vit-campo-archivo-marca
+        campo="logo"
+        [control]="grupo.controls.logoArchivoId"
+        [sitioId]="sitio().id"
+        [categoria]="categoriaLogo"
+        [etiqueta]="mensajes.logo"
+        [ayuda]="mensajes.ayudaLogo"
+        [guardadoId]="sitio().marca.logoArchivoId"
+        [urlGuardada]="sitio().marca.logoUrl"
+        [editable]="editable()"
+        (urlMostrada)="logoUrl.set($event)"
+      />
+      <vit-campo-archivo-marca
+        campo="favicon"
+        [control]="grupo.controls.faviconArchivoId"
+        [sitioId]="sitio().id"
+        [categoria]="categoriaFavicon"
+        [etiqueta]="mensajes.favicon"
+        [ayuda]="mensajes.ayudaFavicon"
+        [guardadoId]="sitio().marca.faviconArchivoId"
+        [urlGuardada]="sitio().marca.faviconUrl"
+        [editable]="editable()"
+      />
+
+      <div class="flex flex-col gap-1">
+        <vit-campo-color campo="colorPrimario" [control]="grupo.controls.colorPrimario" [etiqueta]="mensajes.colorPrimario" [etiquetaSelector]="mensajes.elegirPrimario">
+          @if (contrasteBajo() === null) {
+            {{ mensajes.ayudaPrimario(contrastePrimario()) }}
+          }
+        </vit-campo-color>
+        @if (contrasteBajo(); as contrasteObtenido) {
+          <p role="status" class="m-0 flex items-start gap-2 rounded-tarjeta bg-chip-advertencia px-3 py-2 text-sm text-sobre-chip-advertencia" data-advertencia="contraste">
+            <mat-icon class="!size-[18px] shrink-0 !text-[18px]" aria-hidden="true">warning</mat-icon>
+            <span>{{ mensajes.advertenciaContraste(contrasteObtenido) }}</span>
+          </p>
+        }
+      </div>
+
+      <vit-campo-color campo="colorSecundario" [control]="grupo.controls.colorSecundario" [etiqueta]="mensajes.colorSecundario" [etiquetaSelector]="mensajes.elegirSecundario">
+        {{ mensajes.ayudaSecundario }}
+      </vit-campo-color>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ mensajes.tipografia }}</mat-label>
+        <mat-select formControlName="tipografia" data-campo="tipografia">
+          @for (tipografia of tipografias; track tipografia) {
+            <mat-option [value]="tipografia" [style.font-family]="tipografia">{{ tipografia }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <vit-vista-previa-marca [colorPrimario]="primarioPrevia()" [colorSecundario]="secundarioPrevia()" [tipografia]="tipografiaPrevia()" [logoUrl]="logoUrl()" />
+  </div>
+
+  @if (editable()) {
+    <div class="border-t border-borde pt-4">
+      <vit-acciones-formulario [guardando]="guardando()" [textoGuardar]="mensajes.guardarCambios" [textoCancelar]="mensajes.descartar" (cancelar)="descartar()" />
+    </div>
+  }
+</form>

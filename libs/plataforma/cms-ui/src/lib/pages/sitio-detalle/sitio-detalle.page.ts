@@ -1,31 +1,51 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SesionService } from '@vitrina/shared/auth';
-import { CargandoComponent, GrupoPlegableComponent, SeccionPlegableComponent } from '@vitrina/shared/ui';
+import {
+  CargandoComponent,
+  ChipEstadoComponent,
+  GrupoPlegableComponent,
+  SeccionPlegableComponent,
+  type ConCambiosSinGuardar,
+} from '@vitrina/shared/ui';
 import { SeccionDireccionesComponent } from '../../components/seccion-direcciones/seccion-direcciones.component';
+import { SeccionMarcaComponent } from '../../components/seccion-marca/seccion-marca.component';
 import { aErrorCms } from '../../models/error-cms';
-import { MENSAJES_SITIO_DETALLE } from '../../models/mensajes-sitio';
+import { MENSAJES_MARCA, MENSAJES_SITIO_DETALLE } from '../../models/mensajes-sitio';
 import { PERMISOS_CMS_UI } from '../../models/permisos-cms';
 import { PARAMETRO_SITIO_ID } from '../../models/rutas-sitio';
 import { subdominioDe, type Sitio } from '../../models/sitio';
 import { SitiosCliente } from '../../services/sitios.cliente';
-import { resumenDirecciones, seccionInicial, type SeccionSitio } from '../../utils/resumenes-sitio';
+import { contrasteInsuficiente } from '../../utils/contraste';
+import { resumenDirecciones, resumenMarca, seccionInicial, type SeccionSitio } from '../../utils/resumenes-sitio';
 
 type SeccionesExpandidas = Record<SeccionSitio, boolean>;
 
 /** Página de un sitio: direcciones y marca en secciones plegables (spec 83b, UI de TR-RF-117/118/119). */
 @Component({
   selector: 'vit-sitio-detalle',
-  imports: [MatButtonModule, MatIconModule, RouterLink, CargandoComponent, GrupoPlegableComponent, SeccionPlegableComponent, SeccionDireccionesComponent],
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    RouterLink,
+    CargandoComponent,
+    ChipEstadoComponent,
+    GrupoPlegableComponent,
+    SeccionPlegableComponent,
+    SeccionDireccionesComponent,
+    SeccionMarcaComponent,
+  ],
   templateUrl: './sitio-detalle.page.html',
 })
-export class SitioDetallePage {
+export class SitioDetallePage implements ConCambiosSinGuardar {
+  private readonly seccionMarca = viewChild(SeccionMarcaComponent);
   private readonly sitiosCliente = inject(SitiosCliente);
   private readonly sitioId = inject(ActivatedRoute).snapshot.paramMap.get(PARAMETRO_SITIO_ID) ?? '';
 
   protected readonly mensajes = MENSAJES_SITIO_DETALLE;
+  protected readonly textoContrasteBajo = MENSAJES_MARCA.contrasteBajo;
   protected readonly editable = inject(SesionService).tiene(PERMISOS_CMS_UI.configurar);
   protected readonly sitio = signal<Sitio | null>(null);
   protected readonly cargando = signal(true);
@@ -41,9 +61,22 @@ export class SitioDetallePage {
     const sitio = this.sitio();
     return sitio ? resumenDirecciones(sitio) : '';
   });
+  protected readonly resumenMarca = computed(() => {
+    const sitio = this.sitio();
+    return sitio ? resumenMarca(sitio.marca) : '';
+  });
+  /** Del primario guardado: el de la sección contraída. El que se edita avisa dentro de la sección. */
+  protected readonly contrasteBajo = computed(() => {
+    const sitio = this.sitio();
+    return sitio !== null && contrasteInsuficiente(sitio.marca.colorPrimario) !== null;
+  });
 
   constructor() {
     void this.cargar();
+  }
+
+  tieneCambiosSinGuardar(): boolean {
+    return this.seccionMarca()?.tieneCambios() ?? false;
   }
 
   protected alternar(seccion: SeccionSitio, expandida: boolean): void {

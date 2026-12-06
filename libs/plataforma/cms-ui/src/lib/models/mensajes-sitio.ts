@@ -131,7 +131,43 @@ export const MENSAJES_DOMINIO_PROPIO = {
 export const MENSAJES_MARCA = {
   advertenciaContraste: (contraste: number) =>
     `Contraste ${formatoContraste(contraste)} sobre fondo blanco. Los enlaces y títulos en este color pueden leerse mal; los botones usarán el texto más legible.`,
+  ayudaPrimario: (contraste: number) => `Enlaces, títulos y botones. Contraste ${formatoContraste(contraste)} sobre fondo blanco.`,
   primario: 'primario',
   conLogo: 'con logo',
   sinLogo: 'sin logo',
+  logo: 'Logo',
+  ayudaLogo: 'SVG o PNG, hasta 1 MB. Va en el encabezado del sitio.',
+  favicon: 'Favicon',
+  ayudaFavicon: 'PNG, ICO o SVG, hasta 256 KB. Se ve en la pestaña del navegador.',
+  quitar: 'Quitar',
+  sinArchivo: 'Sin archivo',
+  archivoPendiente: 'Sin guardar',
+  archivoPorQuitar: 'Se quitará al guardar',
+  colorPrimario: 'Color primario',
+  elegirPrimario: 'Elegir el color primario',
+  colorSecundario: 'Color secundario',
+  elegirSecundario: 'Elegir el color secundario',
+  ayudaSecundario: 'Franjas y fondos. El texto encima se elige solo.',
+  colorInvalido: 'Use el formato #rrggbb, por ejemplo #0f766e.',
+  tipografia: 'Tipografía',
+  contrasteBajo: 'Contraste bajo',
+  guardarCambios: 'Guardar cambios',
+  descartar: 'Descartar',
+  marcaGuardada: 'Marca guardada',
+  recargar: 'Recargar',
+  advertenciaApi: 'Se guardó con una advertencia',
+} as const;
+
+/** Textos de muestra de la vista previa: genéricos, sirven a cualquier producto. */
+export const MENSAJES_VISTA_PREVIA = {
+  etiqueta: 'Vista previa',
+  descripcion: 'Vista previa del sitio con la marca elegida',
+  nombre: 'Su empresa',
+  enlaces: ['Inicio', 'Servicios', 'Contacto'],
+  titulo: 'Bienvenidos a nuestro sitio',
+  texto: 'Así se verán los títulos, los enlaces y los botones con los colores y la tipografía que elija.',
+  boton: 'Contáctenos',
+  enlace: 'Ver más',
+  franja: 'Atendemos de lunes a sábado',
+  nota: 'Vista aproximada; el sitio real puede verse distinto.',
 } as const;

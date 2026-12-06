@@ -14,8 +14,9 @@ export class AccionesFormularioComponent {
   /** Deshabilita «Guardar» sin el indicador, p. ej. mientras el formulario tiene errores locales. */
   readonly deshabilitado = input<boolean>(false);
   readonly textoGuardar = input<string>(MENSAJES_UI.guardar);
+  /** «Descartar» cuando el formulario no se cierra al cancelar, como la marca del sitio (spec 83b). */
+  readonly textoCancelar = input<string>(MENSAJES_UI.cancelar);
   readonly cancelar = output<void>();
 
-  protected readonly textoCancelar = MENSAJES_UI.cancelar;
   protected readonly textoGuardando = MENSAJES_UI.guardando;
 }

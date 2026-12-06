@@ -5,6 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { SesionService } from '@vitrina/shared/auth';
 import { AvisosService, PanelLateralService } from '@vitrina/shared/ui';
 import { vi } from 'vitest';
+import { usarArchivoCargaDoble } from '../../../testing/archivo-carga-doble';
 import { DobleSesion } from '../../../testing/doble-sesion';
 import { API_URL, prepararHttpDePrueba } from '../../../testing/http-de-prueba';
 import { respuestaDominioPropio, respuestaSitio, respuestaSubdominio, SITIO_ID } from '../../../testing/sitio-de-prueba';
@@ -30,6 +31,7 @@ describe('SitioDetallePage (spec 83b)', () => {
   }
 
   async function abrir(respuesta: SitioRespuesta | null): Promise<void> {
+    usarArchivoCargaDoble();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'admin/sitio/:sitioId', component: SitioDetallePage }]),
@@ -67,10 +69,35 @@ describe('SitioDetallePage (spec 83b)', () => {
     expect(expandida('direcciones')).toBe('true');
   });
 
-  it('sin dominio pendiente «Direcciones» queda contraída con su resumen', async () => {
+  it('con el dominio pendiente «Marca» queda contraída con su resumen', async () => {
+    await abrir(pendiente());
+    expect(expandida('marca')).toBe('false');
+    expect(texto('[data-seccion="marca"] .resumen')).toBe('Roboto · primario #047857 · sin logo');
+  });
+
+  it('sin dominio pendiente expande «Marca» y «Direcciones» queda contraída con su resumen', async () => {
     await abrir(respuestaSitio({ dominios: [respuestaSubdominio(), respuestaDominioPropio({ estado: 'ACTIVO' })] }));
+    expect(expandida('marca')).toBe('true');
     expect(expandida('direcciones')).toBe('false');
     expect(texto('[data-seccion="direcciones"] .resumen')).toBe('donlucho.sazonpos.pe · www.polleriadonlucho.pe activo');
+  });
+
+  it('un primario guardado con poco contraste marca «Contraste bajo» en la cabecera de «Marca»', async () => {
+    const marcaClara = { ...respuestaSitio().marca, color_primario: '#f5a623' };
+    await abrir(respuestaSitio({ marca: marcaClara }));
+    expect(texto('[data-seccion="marca"] [data-chip="contraste-bajo"]')).toBe('Contraste bajo');
+  });
+
+  it('con un color editado sin guardar avisa al salir (cambiosSinGuardarGuard)', async () => {
+    await abrir(respuestaSitio());
+    const pagina = harness.routeDebugElement?.componentInstance as SitioDetallePage;
+    expect(pagina.tieneCambiosSinGuardar()).toBe(false);
+
+    const campo = buscar('[data-campo="colorPrimario"]') as HTMLInputElement;
+    campo.value = '#123456';
+    campo.dispatchEvent(new Event('input'));
+    await estable();
+    expect(pagina.tieneCambiosSinGuardar()).toBe(true);
   });
 
   it('tras una acción de dominio vuelve a leer el sitio y conserva la sección abierta', async () => {
