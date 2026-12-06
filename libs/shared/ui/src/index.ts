@@ -16,6 +16,7 @@ export { SeccionEntradaDirective } from './lib/directives/seccion-entrada.direct
 export { SeccionFinDirective } from './lib/directives/seccion-fin.directive';
 export { SeccionPieDirective } from './lib/directives/seccion-pie.directive';
 export { TelefonoDirective } from './lib/directives/telefono.directive';
+export { cambiosSinGuardarGuard } from './lib/guards/cambios-sin-guardar.guard';
 export type {
   OpcionesConfirmacion,
   OpcionesConfirmacionDestructiva,
@@ -23,12 +24,13 @@ export type {
   TipoAviso,
 } from './lib/models/aviso';
 export type { CambioOrden, CambioPagina, ColumnaTabla, RolMovil } from './lib/models/columna-tabla';
+export type { ConCambiosSinGuardar } from './lib/models/con-cambios-sin-guardar';
 export type { DefinicionFiltro, OpcionFiltro, ValorFiltros } from './lib/models/filtro';
 export type { OpcionesPanelLateral } from './lib/models/panel-lateral';
 export type { TonoEstado } from './lib/models/tono-estado';
 export type { PreferenciaTema, TemaEfectivo } from './lib/models/tema';
 export { ATRIBUTO_TEMA, CLAVE_TEMA, CONSULTA_OSCURO, PREFERENCIAS_TEMA } from './lib/models/tema';
-export { MENSAJES_UI } from './lib/models/mensajes-ui';
+export { MENSAJES_CAMBIOS_SIN_GUARDAR, MENSAJES_UI } from './lib/models/mensajes-ui';
 export { MensajeValidacionPipe } from './lib/pipes/mensaje-validacion.pipe';
 export { AvisosService } from './lib/services/avisos.service';
 export { PanelLateralService } from './lib/services/panel-lateral.service';

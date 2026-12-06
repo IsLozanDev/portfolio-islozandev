@@ -1,7 +1,7 @@
 import type { Routes } from '@angular/router';
 import { aal2Guard, permisoGuard } from '@vitrina/shared/auth';
 import { PERMISOS_PERSONAS } from '@vitrina/plataforma/personas-ui';
-import { cambiosSinGuardarGuard } from './guards/cambios-sin-guardar.guard';
+import { cambiosSinGuardarGuard } from '@vitrina/shared/ui';
 import { PERMISOS_ADMIN } from './models/permisos-admin';
 import { PERMISOS_CATALOGOS_ADMIN } from './models/permisos-catalogos-admin';
 import { PERMISOS_PARAMETROS } from './models/permisos-parametros';
@@ -225,6 +225,11 @@ export const ADMIN_CLIENTE_ROUTES: Routes = [
   {
     path: 'fe',
     loadChildren: () => import('@vitrina/plataforma/comprobantes-ui').then((modulo) => modulo.FE_ROUTES),
+  },
+  // Sitio web (spec 83b): cada ruta de la lib exige su permiso.
+  {
+    path: 'sitio',
+    loadChildren: () => import('@vitrina/plataforma/cms-ui').then((modulo) => modulo.CMS_ROUTES),
   },
   // Las asignaciones se gestionan en el detalle del miembro (D5 del spec 16a); la opción del menú sigue en el manifiesto.
   // Angular no admite canMatch junto a redirectTo: el permiso lo decide la ruta de destino.

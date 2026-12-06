@@ -13,6 +13,7 @@ import type { ResolutorDns } from '../../src/application/ports/resolutor-dns.js'
 import { ProveedorDominiosSimulado } from '../../src/infrastructure/dominios/proveedor-dominios.simulado.js';
 import { registrarEsquemasCms } from '../../src/infrastructure/event-schemas.js';
 import { SuscripcionesOrg } from '../../src/infrastructure/org/suscripciones.org.js';
+import { NombresProductosSeg } from '../../src/infrastructure/seg/nombres-productos.seg.js';
 import { ENTIDADES_CMS } from '../../src/infrastructure/typeorm/entidades.js';
 import { RepositorioDominiosTypeOrm } from '../../src/infrastructure/typeorm/dominios.repositorio.js';
 import { LecturaPublicaSql } from '../../src/infrastructure/typeorm/lectura-publica.sql.js';
@@ -115,6 +116,7 @@ export async function crearEntornoCms(): Promise<EntornoCms> {
     dominios: new RepositorioDominiosTypeOrm(unidadDeTrabajo, contexto),
     dominiosBase: { todos: async () => ({ ...dominiosBase }) },
     suscripciones: new SuscripcionesOrg(new SuscripcionRepositorioTypeOrm(unidadDeTrabajo, contexto)),
+    nombresProductos: new NombresProductosSeg(unidadDeTrabajo),
     archivosMarca,
     lecturaPublica: new LecturaPublicaSql(dataSource),
     proveedorDominios: new ProveedorDominiosSimulado(),

@@ -31,6 +31,8 @@ export interface VistaMarca {
 export interface VistaSitio {
   id: string;
   productoCodigo: string;
+  /** De `seg.producto`; sin nombre registrado, el código (spec 83b). */
+  productoNombre: string;
   subdominio: string;
   idioma: string;
   activo: boolean;
@@ -41,12 +43,16 @@ export interface VistaSitio {
   actualizadoEn: Date;
 }
 
-/** Dentro de la transacción activa: lee los dominios vigentes y firma logo y favicon. */
-export async function vistaDe(dependencias: Pick<DependenciasCms, 'dominios' | 'archivosMarca'>, sitio: Sitio): Promise<VistaSitio> {
-  const dominios = await dependencias.dominios.vigentesDelSitio(sitio.id);
+/** Dentro de la transacción activa: lee los dominios vigentes y el nombre del producto, y firma logo y favicon. */
+export async function vistaDe(dependencias: Pick<DependenciasCms, 'dominios' | 'archivosMarca' | 'nombresProductos'>, sitio: Sitio): Promise<VistaSitio> {
+  const [dominios, productoNombre] = await Promise.all([
+    dependencias.dominios.vigentesDelSitio(sitio.id),
+    dependencias.nombresProductos.nombreDe(sitio.productoCodigo),
+  ]);
   return {
     id: sitio.id,
     productoCodigo: sitio.productoCodigo,
+    productoNombre,
     subdominio: sitio.subdominio,
     idioma: sitio.idioma,
     activo: sitio.activo,

@@ -9,11 +9,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SesionService } from '@vitrina/shared/auth';
-import { AvisosService, CargandoComponent, ChipEstadoComponent, EstadoVacioComponent } from '@vitrina/shared/ui';
+import {
+  AvisosService,
+  CargandoComponent,
+  ChipEstadoComponent,
+  EstadoVacioComponent,
+  type ConCambiosSinGuardar,
+} from '@vitrina/shared/ui';
 import { catchError, debounce, distinctUntilChanged, filter, from, of, switchMap, timer, type Observable } from 'rxjs';
 import { HistorialPlantillaComponent } from '../../components/historial-plantilla/historial-plantilla.component';
 import { VistaPreviaCorreoComponent } from '../../components/vista-previa-correo/vista-previa-correo.component';
-import type { ConCambiosSinGuardar } from '../../models/con-cambios-sin-guardar';
 import { ContenidoPlantillaInvalidoError, VariableNoPermitidaError, VersionObsoletaPlantillaError, type CampoPlantilla } from '../../models/errores-plantilla';
 import { aErrorAdmin, ErrorAdmin } from '../../models/error-admin';
 import {

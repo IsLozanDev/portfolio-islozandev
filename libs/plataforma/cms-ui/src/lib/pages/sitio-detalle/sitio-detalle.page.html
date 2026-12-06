@@ -1,0 +1,52 @@
+<section class="flex max-w-[880px] flex-col gap-5">
+  <a mat-button class="self-start" routerLink=".." data-accion="volver">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>{{ mensajes.volver }}
+  </a>
+
+  @if (errorCarga(); as mensajeError) {
+    <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="carga">{{ mensajeError }}</p>
+  }
+
+  @if (cargando()) {
+    <vit-cargando />
+  } @else if (sitio(); as datosSitio) {
+    <header class="flex flex-col gap-1.5">
+      <h1 class="m-0 text-2xl font-medium">{{ mensajes.titulo(datosSitio.productoNombre) }}</h1>
+      <p class="m-0 text-sm text-sobre-superficie-variante"><span class="font-mono text-[13px]">{{ host() }}</span></p>
+    </header>
+
+    @if (!editable) {
+      <p class="m-0 flex items-start gap-3 rounded-tarjeta bg-chip-info px-4 py-3 text-sm text-sobre-chip-info" data-solo-lectura>
+        <mat-icon class="shrink-0" aria-hidden="true">visibility</mat-icon>
+        <span>{{ mensajes.soloLectura }}</span>
+      </p>
+    }
+
+    <vit-grupo-plegable>
+      <vit-seccion-plegable
+        data-seccion="direcciones"
+        [titulo]="mensajes.direcciones"
+        [resumen]="resumenDirecciones()"
+        [expandida]="expandidas().direcciones"
+        (expandidaChange)="alternar('direcciones', $event)"
+      >
+        <mat-icon vitSeccionEntrada class="text-sobre-superficie-variante" aria-hidden="true">link</mat-icon>
+        <vit-seccion-direcciones [sitio]="datosSitio" [editable]="editable" (cambiado)="recargar()" />
+      </vit-seccion-plegable>
+
+      <vit-seccion-plegable
+        data-seccion="marca"
+        [titulo]="mensajes.marca"
+        [resumen]="resumenMarca()"
+        [expandida]="expandidas().marca"
+        (expandidaChange)="alternar('marca', $event)"
+      >
+        <mat-icon vitSeccionEntrada class="text-sobre-superficie-variante" aria-hidden="true">palette</mat-icon>
+        @if (contrasteBajo()) {
+          <vit-chip-estado vitSeccionFin [texto]="textoContrasteBajo" tono="advertencia" data-chip="contraste-bajo" />
+        }
+        <vit-seccion-marca [sitio]="datosSitio" [editable]="editable" (guardado)="sitio.set($event)" (recargar)="recargar()" />
+      </vit-seccion-plegable>
+    </vit-grupo-plegable>
+  }
+</section>

@@ -88,4 +88,20 @@ export const DominioEntidad = new EntitySchema<FilaDominio>({
   },
 });
 
-export const ENTIDADES_CMS = [SitioEntidad, DominioEntidad];
+export interface FilaProducto {
+  codigo: string;
+  nombre: string;
+}
+
+/** Solo lectura del catálogo de productos de SEG, para el nombre comercial (spec 83b). */
+export const ProductoSegEntidad = new EntitySchema<FilaProducto>({
+  name: 'ProductoCms',
+  schema: 'seg',
+  tableName: 'producto',
+  columns: {
+    codigo: { type: 'varchar', primary: true },
+    nombre: { type: 'varchar' },
+  },
+});
+
+export const ENTIDADES_CMS = [SitioEntidad, DominioEntidad, ProductoSegEntidad];

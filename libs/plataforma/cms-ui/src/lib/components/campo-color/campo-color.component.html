@@ -1,0 +1,17 @@
+<div class="flex items-start gap-2">
+  <input
+    type="color"
+    class="size-10 shrink-0 cursor-pointer rounded-lg border border-borde bg-superficie p-0.5 disabled:cursor-not-allowed disabled:opacity-50"
+    [value]="colorSelector()"
+    [disabled]="control().disabled"
+    [attr.aria-label]="etiquetaSelector()"
+    [attr.data-selector]="campo()"
+    (input)="elegir($event)"
+  />
+  <mat-form-field appearance="outline" class="min-w-0 flex-1">
+    <mat-label>{{ etiqueta() }}</mat-label>
+    <input matInput class="font-mono" [formControl]="control()" (input)="control().markAsTouched()" [maxlength]="longitud" autocomplete="off" spellcheck="false" [attr.data-campo]="campo()" />
+    <mat-hint><ng-content /></mat-hint>
+    <mat-error [attr.data-error]="campo()">{{ mensajeInvalido }}</mat-error>
+  </mat-form-field>
+</div>

@@ -84,7 +84,9 @@ Lo que hay en el código hoy (revisado al redactar):
 
 ## Modelo de datos
 
-No hay tablas, migraciones ni eventos nuevos. El back es el del 83 (ajustado en su Draft con `ultima_verificacion_en` y `GET /v1/cms/productos-con-sitio`).
+No hay tablas ni eventos nuevos. El back es el del 83 (ajustado en su Draft con `ultima_verificacion_en` y `GET /v1/cms/productos-con-sitio`).
+
+Una migración de datos, `db/02n_seg_productos_sitio.sql` (inverso en `db/rollback/` y prueba en `db/tests/`): siembra REST «SazónPOS» y PSI «PsicoAgenda» en `seg.producto` con `ON CONFLICT DO NOTHING`, así que no pisa el nombre que ponga después el manifiesto de cada producto. Su inverso solo borra el producto que ningún manifiesto, permiso, rol ni parámetro usa. En `cms`, el puerto `NombresProductos` (adaptador `NombresProductosSeg`, lectura de `seg.producto` por TypeORM) suma `producto_nombre` a `SitioDto` y `ProductoConSitioDto`; sin nombre registrado devuelve el código.
 
 ### Manifiesto PLAT
 
@@ -164,6 +166,7 @@ No hay tablas, migraciones ni eventos nuevos. El back es el del 83 (ajustado en 
 - **Sí:** mover `cambiosSinGuardarGuard` a `shared/ui`. `cms-ui` lo necesita y copiarlo sería código duplicado.
 - **Sí:** contraste calculado también en el front para la advertencia en vivo. El back sigue siendo quien decide al guardar; el front no puede importar el dominio de `cms` (`scope:plataforma` de tipo backend).
 - **Sí:** `TIPOGRAFIAS_SITIO` copiada en el front. Son seis valores fijos; si cambian, cambian en los dos lados en el mismo spec. Un endpoint solo para eso no se justifica.
+- **Sí:** `producto_nombre` en las respuestas de `cms` y REST y PSI sembrados en `seg.producto`. Decisión del usuario en la implementación. El canvas muestra «SazónPOS» y «PsicoAgenda», y en dev `seg.producto` solo tenía PLAT porque esos manifiestos aún no existen.
 - **No:** enlace «Ver sitio». No hay render hasta el 85.
 
 ## Riesgos

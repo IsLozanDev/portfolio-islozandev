@@ -131,7 +131,12 @@ const CASOS = [
   { migracion: '02k_not_aviso_resumen_baja.sql', esquema: 'ntf', prueba: 'tests/02k_not_aviso_resumen_baja.test.sql' },
   { migracion: '02l_rep.sql', esquema: 'rep', prueba: 'tests/02l_rep.test.sql' },
   { migracion: '02m_cms.sql', esquema: 'cms', prueba: 'tests/02m_cms.test.sql' },
+  { migracion: '02n_seg_productos_sitio.sql', esquema: 'seg', prueba: 'tests/02n_seg_productos_sitio.test.sql' },
 ];
+
+// Productos que siembra 02n_seg_productos_sitio (spec 83b).
+const productosSitio = async () =>
+  (await ejecutar(urlDb, `SELECT codigo || '=' || nombre AS p FROM seg.producto WHERE codigo IN ('REST', 'PSI') ORDER BY codigo`)).rows.map((r) => r.p);
 
 // Esquema, tablas, funciones y categorías de ARC de 02m_cms (spec 83).
 const OBJETOS_CMS = ['CMS_FAVICON', 'CMS_LOGO', 'cms', 'dominio', 'dominios_por_verificar', 'sitio', 'sitio_por_host', 'subdominio_ocupado'];
@@ -1705,8 +1710,16 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
+    // El inverso de 02n_seg_productos_sitio quita PSI y deja REST, que ya usan los permisos y roles de la prueba de
+    // 01b_seg (como los usaría su manifiesto); se puede reaplicar. Va primero: es la última migración.
+    expect(await productosSitio()).toEqual(['PSI=PsicoAgenda', 'REST=SazónPOS']);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02n_seg_productos_sitio.sql'), 'utf8'));
+    expect(await productosSitio()).toEqual(['REST=SazónPOS']);
+    await ejecutar(urlDb, await readFile(rutaDb('02n_seg_productos_sitio.sql'), 'utf8'));
+    expect(await productosSitio()).toEqual(['PSI=PsicoAgenda', 'REST=SazónPOS']);
+
     // El inverso de 02m_cms se niega con archivos CMS_LOGO o CMS_FAVICON; sin ellos borra cms y las dos categorías, y
-    // se puede reaplicar. Va primero: es la última migración.
+    // se puede reaplicar. Va después del de 02n.
     expect(await objetosCms()).toEqual(OBJETOS_CMS);
     expect(await inversoCmsConLogo()).toBe('55006');
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02m_cms.sql'), 'utf8'));

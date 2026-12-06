@@ -125,10 +125,17 @@ describeConDb('TR-CMS: sitio y marca sobre PostgreSQL 16 (spec 83)', () => {
       expect(await entorno.en(tenantA, () => consultar().obtener(sitioA.id))).toMatchObject({ id: sitioA.id, subdominio: 'donlucho' });
     });
 
-    it('lista los productos vigentes con dominio base que todavía no tienen sitio', async () => {
+    it('lista los productos vigentes con dominio base que todavía no tienen sitio, con su nombre de seg.producto', async () => {
       const listar = (tenantId: string) => entorno.en(tenantId, () => new ListarProductosConSitio(entorno.dependencias).ejecutar());
-      expect(await listar(tenantA)).toEqual([{ productoCodigo: 'PSI', dominioBase: 'psicoagenda.pe' }]);
-      expect(await listar(tenantB)).toEqual([{ productoCodigo: 'REST', dominioBase: 'sazonpos.pe' }]);
+      expect(await listar(tenantA)).toEqual([{ productoCodigo: 'PSI', productoNombre: 'PsicoAgenda', dominioBase: 'psicoagenda.pe' }]);
+      expect(await listar(tenantB)).toEqual([{ productoCodigo: 'REST', productoNombre: 'SazónPOS', dominioBase: 'sazonpos.pe' }]);
+    });
+
+    it('el sitio trae el nombre del producto; sin nombre registrado, el código (spec 83b)', async () => {
+      expect(await entorno.en(tenantA, () => consultar().obtener(sitioA.id))).toMatchObject({ productoCodigo: 'REST', productoNombre: 'SazónPOS' });
+      const nombreDe = (productoCodigo: string) =>
+        entorno.dependencias.unidadDeTrabajo.run(() => entorno.dependencias.nombresProductos.nombreDe(productoCodigo));
+      expect(await entorno.en(tenantA, () => nombreDe('GYM'))).toBe('GYM');
     });
   });
 

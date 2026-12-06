@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import type { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
-import { AvisosService } from '@vitrina/shared/ui';
 import { vi } from 'vitest';
 import type { ConCambiosSinGuardar } from '../models/con-cambios-sin-guardar';
-import { MENSAJES_CAMBIOS_SIN_GUARDAR } from '../models/mensajes-admin';
+import { MENSAJES_CAMBIOS_SIN_GUARDAR } from '../models/mensajes-ui';
+import { AvisosService } from '../services/avisos.service';
 import { cambiosSinGuardarGuard } from './cambios-sin-guardar.guard';
 
 describe('cambiosSinGuardarGuard', () => {
