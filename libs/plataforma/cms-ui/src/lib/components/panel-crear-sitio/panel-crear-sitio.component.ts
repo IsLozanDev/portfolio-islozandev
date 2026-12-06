@@ -7,7 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { AccionesFormularioComponent, MensajeValidacionPipe, PanelLateralComponent } from '@vitrina/shared/ui';
-import { catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap, tap } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap, tap, type Observable } from 'rxjs';
 import { aErrorCms } from '../../models/error-cms';
 import { CODIGOS_ERROR_CMS, MENSAJES_CREAR_SITIO } from '../../models/mensajes-sitio';
 import type { ProductoConSitio, Sitio } from '../../models/sitio';
@@ -93,7 +93,7 @@ export class PanelCrearSitioComponent {
     this.referencia.close();
   }
 
-  private consultarDisponibilidad(subdominio: string) {
+  private consultarDisponibilidad(subdominio: string): Observable<EstadoDisponibilidad | null> {
     if (!esSubdominioValido(subdominio)) return of(null);
     return this.sitios.observarDisponibilidad(subdominio).pipe(
       map((respuesta): EstadoDisponibilidad => (respuesta.disponible ? 'disponible' : 'no-disponible')),

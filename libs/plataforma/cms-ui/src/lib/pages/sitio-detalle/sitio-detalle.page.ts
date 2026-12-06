@@ -16,7 +16,7 @@ import { aErrorCms } from '../../models/error-cms';
 import { MENSAJES_MARCA, MENSAJES_SITIO_DETALLE } from '../../models/mensajes-sitio';
 import { PERMISOS_CMS_UI } from '../../models/permisos-cms';
 import { PARAMETRO_SITIO_ID } from '../../models/rutas-sitio';
-import { subdominioDe, type Sitio } from '../../models/sitio';
+import { hostSubdominioDe, type Sitio } from '../../models/sitio';
 import { SitiosCliente } from '../../services/sitios.cliente';
 import { contrasteInsuficiente } from '../../utils/contraste';
 import { resumenDirecciones, resumenMarca, seccionInicial, type SeccionSitio } from '../../utils/resumenes-sitio';
@@ -55,7 +55,7 @@ export class SitioDetallePage implements ConCambiosSinGuardar {
 
   protected readonly host = computed(() => {
     const sitio = this.sitio();
-    return sitio ? (subdominioDe(sitio)?.host ?? sitio.subdominio) : '';
+    return sitio ? hostSubdominioDe(sitio) : '';
   });
   protected readonly resumenDirecciones = computed(() => {
     const sitio = this.sitio();

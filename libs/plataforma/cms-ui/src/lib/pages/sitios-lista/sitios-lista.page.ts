@@ -20,7 +20,7 @@ import { aErrorCms } from '../../models/error-cms';
 import { ETIQUETAS_ESTADO_DOMINIO, TONOS_ESTADO_DOMINIO, type EstadoDominioVigente } from '../../models/estado-dominio';
 import { MENSAJES_SITIOS_LISTA, textoSinSitios } from '../../models/mensajes-sitio';
 import { PERMISOS_CMS_UI } from '../../models/permisos-cms';
-import { dominioPropioDe, subdominioDe, type ProductoConSitio, type Sitio } from '../../models/sitio';
+import { dominioPropioDe, hostSubdominioDe, type ProductoConSitio, type Sitio } from '../../models/sitio';
 import { SitiosCliente } from '../../services/sitios.cliente';
 
 /** Lo que muestra cada celda, ya como texto. */
@@ -106,7 +106,7 @@ function filaDe(sitio: Sitio): FilaSitio {
   return {
     sitioId: sitio.id,
     producto: sitio.productoNombre,
-    subdominio: subdominioDe(sitio)?.host ?? sitio.subdominio,
+    subdominio: hostSubdominioDe(sitio),
     dominioPropio: propio?.host ?? MENSAJES_SITIOS_LISTA.sinDominioPropio,
     estadoDominioPropio: estado ? ETIQUETAS_ESTADO_DOMINIO[estado] : null,
     tonoDominioPropio: estado ? TONOS_ESTADO_DOMINIO[estado] : null,

@@ -184,6 +184,11 @@ export function subdominioDe(sitio: Sitio): DominioSitio | null {
   return sitio.dominios.find((dominio) => dominio.tipo === 'SUBDOMINIO') ?? null;
 }
 
+/** «donlucho.sazonpos.pe»; si la API no trajo el dominio del subdominio, solo la etiqueta. */
+export function hostSubdominioDe(sitio: Sitio): string {
+  return subdominioDe(sitio)?.host ?? sitio.subdominio;
+}
+
 /** «sazonpos.pe», sacado del host del subdominio: la API no lo repite en el sitio. */
 export function dominioBaseDe(sitio: Sitio): string {
   const host = subdominioDe(sitio)?.host ?? '';

@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { aErrorCms } from '../../models/error-cms';
 import { ESTADOS_VERIFICABLES, ETIQUETAS_ESTADO_DOMINIO, TONOS_ESTADO_DOMINIO, type EstadoDominioVigente } from '../../models/estado-dominio';
 import { CODIGOS_ERROR_CMS, MENSAJES_DIRECCIONES } from '../../models/mensajes-sitio';
-import { dominioBaseDe, dominioPropioDe, subdominioDe, type DominioSitio, type Sitio } from '../../models/sitio';
+import { dominioBaseDe, dominioPropioDe, hostSubdominioDe, type DominioSitio, type Sitio } from '../../models/sitio';
 import { SitiosCliente } from '../../services/sitios.cliente';
 import { datosDominio } from '../../utils/datos-dominio';
 import { BotonCopiarComponent } from '../boton-copiar/boton-copiar.component';
@@ -39,7 +39,7 @@ export class SeccionDireccionesComponent {
   protected readonly ocupado = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  protected readonly subdominio = computed(() => subdominioDe(this.sitio())?.host ?? this.sitio().subdominio);
+  protected readonly subdominio = computed(() => hostSubdominioDe(this.sitio()));
   protected readonly propio = computed(() => dominioPropioDe(this.sitio()));
   protected readonly datos = computed(() => {
     const propio = this.propio();

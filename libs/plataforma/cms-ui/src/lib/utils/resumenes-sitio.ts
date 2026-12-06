@@ -1,6 +1,6 @@
 import { ESTADOS_VERIFICABLES, ETIQUETAS_ESTADO_DOMINIO, type EstadoDominioVigente } from '../models/estado-dominio';
 import { MENSAJES_MARCA } from '../models/mensajes-sitio';
-import { dominioPropioDe, subdominioDe, type MarcaSitio, type Sitio } from '../models/sitio';
+import { dominioPropioDe, hostSubdominioDe, type MarcaSitio, type Sitio } from '../models/sitio';
 
 const SEPARADOR = ' · ';
 
@@ -12,7 +12,7 @@ function enMinusculaInicial(texto: string): string {
 
 /** «donlucho.sazonpos.pe · www.polleriadonlucho.pe pendiente de DNS». */
 export function resumenDirecciones(sitio: Sitio): string {
-  const subdominio = subdominioDe(sitio)?.host ?? sitio.subdominio;
+  const subdominio = hostSubdominioDe(sitio);
   const propio = dominioPropioDe(sitio);
   if (!propio) return subdominio;
   const estado = ETIQUETAS_ESTADO_DOMINIO[propio.estado as EstadoDominioVigente];

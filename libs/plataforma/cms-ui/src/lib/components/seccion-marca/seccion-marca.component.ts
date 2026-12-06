@@ -59,13 +59,14 @@ export class SeccionMarcaComponent {
 
   private readonly valor = toSignal(this.grupo.valueChanges, { initialValue: this.grupo.getRawValue() });
   private readonly colorPrimario = computed(() => this.valor().colorPrimario ?? '');
+  private readonly colorSecundario = computed(() => this.valor().colorSecundario ?? '');
   /** La vista previa sigue con el último color válido mientras se escribe uno a medias. */
   protected readonly primarioPrevia = linkedSignal<string, string>({
     source: this.colorPrimario,
     computation: (color, anterior) => ultimoColorValido(color, anterior?.value ?? this.sitio().marca.colorPrimario),
   });
   protected readonly secundarioPrevia = linkedSignal<string, string>({
-    source: () => this.valor().colorSecundario ?? '',
+    source: this.colorSecundario,
     computation: (color, anterior) => ultimoColorValido(color, anterior?.value ?? this.sitio().marca.colorSecundario),
   });
   protected readonly tipografiaPrevia = computed(() => this.valor().tipografia || this.sitio().marca.tipografia);
