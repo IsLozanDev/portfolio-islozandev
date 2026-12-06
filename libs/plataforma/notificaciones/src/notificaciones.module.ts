@@ -12,6 +12,8 @@ import { AvisarIntegridadRota } from './application/avisos/avisar-integridad-rot
 import { AvisarSoporteSolicitado } from './application/avisos/avisar-soporte-solicitado.js';
 import { AvisarSuscripcionPorVencer } from './application/avisos/avisar-suscripcion-por-vencer.js';
 import { AvisarBajaRechazada } from './application/avisos/avisar-baja-rechazada.js';
+import { AvisarIncidentePorVencer } from './application/avisos/avisar-incidente-por-vencer.js';
+import { AvisarIncidenteRegistrado } from './application/avisos/avisar-incidente-registrado.js';
 import { AvisarEnvioPorVencer } from './application/avisos/avisar-envio-por-vencer.js';
 import { AvisarResumenRechazado } from './application/avisos/avisar-resumen-rechazado.js';
 import { AvisarTenantSuspendido } from './application/avisos/avisar-tenant-suspendido.js';
@@ -351,6 +353,7 @@ export class NotificacionesModule {
           useFactory: (unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext, reloj: Clock, notificaciones: NotificacionPort) => {
             const envio = new EnvioAvisos({
               unidadDeTrabajo,
+              enTenant: (tenantId, trabajo) => unidadDeTrabajo.runEnTenant(tenantId, trabajo),
               contexto,
               notificaciones,
               propietarios: new PropietariosTenantTypeOrm(unidadDeTrabajo, contexto, reloj),
@@ -368,6 +371,8 @@ export class NotificacionesModule {
               envioPorVencer: new AvisarEnvioPorVencer(envio),
               resumenRechazado: new AvisarResumenRechazado(envio),
               bajaRechazada: new AvisarBajaRechazada(envio),
+              incidenteRegistrado: new AvisarIncidenteRegistrado(envio),
+              incidentePorVencer: new AvisarIncidentePorVencer(envio),
             });
           },
           inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CLOCK, NOTIFICACION_PORT],

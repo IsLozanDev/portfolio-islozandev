@@ -8,8 +8,8 @@ const PERMISO_REPORTE = 'plat.reporte.comprobantes_emitidos';
 describe('Manifiesto PLAT 1.38.0: parte de rep (spec 80)', () => {
   const permisosDe = (rol: string) => MANIFIESTO_PLAT.roles_predefinidos.find((predefinido) => predefinido.codigo === rol)?.permisos ?? [];
 
-  it('está en la versión 1.40.0', () => {
-    expect(MANIFIESTO_PLAT.version).toBe('1.40.0');
+  it('está en la versión 1.41.0', () => {
+    expect(MANIFIESTO_PLAT.version).toBe('1.41.0');
   });
 
   it('declara plat.reporte.ejecutar y el permiso del reporte, con alcance mínimo SUCURSAL y no sensibles; los dos en PLAT_PROPIETARIO', () => {

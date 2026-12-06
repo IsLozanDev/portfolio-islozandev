@@ -32,8 +32,8 @@ describe('Manifiesto PLAT 1.38.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56 
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.40.0; solo plat.fe.configurar, plat.fe.nota_credito y plat.fe.baja son sensibles, los ocho con alcance TENANT', () => {
-    expect(manifiesto.version).toBe('1.40.0');
+  it('está en la versión 1.41.0; solo plat.fe.configurar, plat.fe.nota_credito y plat.fe.baja son sensibles, los ocho con alcance TENANT', () => {
+    expect(manifiesto.version).toBe('1.41.0');
     const deFe = manifiesto.permisos.filter((permiso) => esDeFe(permiso.codigo));
     expect(deFe.map((permiso) => [permiso.codigo, permiso.descripcion, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_FE.configurar, 'Configurar el emisor electrónico', 'TENANT', true],

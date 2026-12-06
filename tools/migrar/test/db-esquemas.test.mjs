@@ -67,6 +67,7 @@ afterAll(async () => {
   for (const rol of ['fe_consulta_cdr_test_app', 'fe_consulta_cdr_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   await ejecutar(ADMIN_URL, 'DROP ROLE IF EXISTS rep_test_app');
   await ejecutar(ADMIN_URL, 'DROP ROLE IF EXISTS cms_test_app');
+  for (const rol of ['aud_incidentes_test_app', 'aud_incidentes_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
 }, TIMEOUT_MS);
 
 // Una sola base para todas: los roles anon/authenticated son del clúster y dos archivos de Jest
@@ -132,7 +133,54 @@ const CASOS = [
   { migracion: '02l_rep.sql', esquema: 'rep', prueba: 'tests/02l_rep.test.sql' },
   { migracion: '02m_cms.sql', esquema: 'cms', prueba: 'tests/02m_cms.test.sql' },
   { migracion: '02n_seg_productos_sitio.sql', esquema: 'seg', prueba: 'tests/02n_seg_productos_sitio.test.sql' },
+  { migracion: '02o_aud_incidentes.sql', esquema: 'aud', prueba: 'tests/02o_aud_incidentes.test.sql' },
 ];
+
+// Tablas, funciones y plantillas base de 02o_aud_incidentes (spec 63).
+const OBJETOS_INCIDENTES = [
+  'INCIDENTE_POR_VENCER',
+  'INCIDENTE_REGISTRADO',
+  'alerta_incidente',
+  'contador_incidente',
+  'incidente',
+  'incidente_tenant',
+  'incidentes_por_alertar',
+  'vencimiento_notificacion',
+];
+const objetosIncidentes = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT tablename::text AS o FROM pg_tables WHERE schemaname = 'aud' AND tablename IN ('incidente', 'incidente_tenant', 'alerta_incidente', 'contador_incidente')
+       UNION ALL SELECT p.proname::text FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'aud' AND p.proname IN ('incidentes_por_alertar', 'vencimiento_notificacion')
+       UNION ALL SELECT codigo::text FROM ntf.plantilla WHERE tenant_id IS NULL AND codigo IN ('INCIDENTE_REGISTRADO', 'INCIDENTE_POR_VENCER')`,
+    )
+  ).rows
+    .map((r) => r.o)
+    .sort();
+
+// Con un incidente registrado el inverso de 02o_aud_incidentes se niega; la transacción se revierte.
+async function inversoIncidentesConIncidente() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    const tenantId = '63000000-0000-0000-0000-0000000000ff';
+    await c.query(`SELECT set_config('app.tenant_id', '${tenantId}', true)`);
+    await c.query(
+      `INSERT INTO aud.incidente (id, tenant_id, codigo, origen, descripcion, estado, fecha_conocimiento)
+       VALUES (gen_random_uuid(), '${tenantId}', 'INC-2026-0001', 'MANUAL', 'Incidente de prueba', 'ABIERTO', now())`,
+    );
+    return await c.query(await readFile(rutaDb('rollback/02o_aud_incidentes.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
 
 // Productos que siembra 02n_seg_productos_sitio (spec 83b).
 const productosSitio = async () =>
@@ -1710,8 +1758,17 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
+    // El inverso de 02o_aud_incidentes se niega con incidentes; sin ellos borra las tablas, las funciones y las
+    // plantillas base, y se puede reaplicar. Va primero: es la última migración.
+    expect(await objetosIncidentes()).toEqual(OBJETOS_INCIDENTES);
+    expect(await inversoIncidentesConIncidente()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02o_aud_incidentes.sql'), 'utf8'));
+    expect(await objetosIncidentes()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02o_aud_incidentes.sql'), 'utf8'));
+    expect(await objetosIncidentes()).toEqual(OBJETOS_INCIDENTES);
+
     // El inverso de 02n_seg_productos_sitio quita PSI y deja REST, que ya usan los permisos y roles de la prueba de
-    // 01b_seg (como los usaría su manifiesto); se puede reaplicar. Va primero: es la última migración.
+    // 01b_seg (como los usaría su manifiesto); se puede reaplicar. Va después del de 02o.
     expect(await productosSitio()).toEqual(['PSI=PsicoAgenda', 'REST=SazónPOS']);
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02n_seg_productos_sitio.sql'), 'utf8'));
     expect(await productosSitio()).toEqual(['REST=SazónPOS']);

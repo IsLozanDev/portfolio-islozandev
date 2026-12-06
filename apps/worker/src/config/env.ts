@@ -40,6 +40,10 @@ const esquema = z.object({
   CMS_VERIFICACION_CADA_MS: entero(600_000),
   // Spec 20b: verificación diaria de la cadena de auditoría, en America/Lima (cron de 5 campos).
   AUD_VERIFICACION_CRON: cron('30 3 * * *'),
+  // Spec 63: cada cuánto se revisan los plazos de 48 h de los incidentes (15 min: el umbral de 40 h pide minutos).
+  AUD_PLAZOS_INCIDENTES_CADA_MS: entero(900_000),
+  // Spec 63: código del tenant operador, donde viven los incidentes (el mismo que la api).
+  ORG_TENANT_OPERADOR: z.string().min(3).max(30).default('plataforma'),
   // Spec 21: logs, sal de documentos y ambiente (TR-RNF-026, TR-RNF-111).
   ...camposEntornoObservabilidad,
   // Spec 41: claves maestras de la bóveda, las mismas que la api; obligatorias en producción.
