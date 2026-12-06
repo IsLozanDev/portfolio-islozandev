@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import { ENTIDADES_AUDITORIA } from '@vitrina/plataforma/auditoria';
 import { ENTIDADES_CAT, registrarEsquemasCat } from '@vitrina/plataforma/catalogos';
+import { ENTIDADES_CMS, registrarEsquemasCms } from '@vitrina/plataforma/cms';
 import { ENTIDADES_FE, registrarEsquemasFe } from '@vitrina/plataforma/comprobantes';
 import { ENTIDADES_SEQ, registrarEsquemasSeq } from '@vitrina/plataforma/correlativos';
 import { ENTIDADES_EVT } from '@vitrina/plataforma/eventos';
@@ -31,7 +32,7 @@ const salDocumentos = salDocumento(config);
 const dataSource = new DataSource({
   type: 'postgres',
   url: config.DATABASE_URL,
-  entities: [...ENTIDADES_CFG, ...ENTIDADES_SEQ, ...ENTIDADES_CAT, ...ENTIDADES_EVT, ...ENTIDADES_ORG, ...ENTIDADES_SEG_LECTURA, ...ENTIDADES_SEG_SOPORTE, ...ENTIDADES_AUDITORIA, ...ENTIDADES_IDN, ...ENTIDADES_PER, ...ENTIDADES_ARC, ...ENTIDADES_SEC, ...ENTIDADES_NOT, ...ENTIDADES_FE, ...ENTIDADES_REP],
+  entities: [...ENTIDADES_CFG, ...ENTIDADES_SEQ, ...ENTIDADES_CAT, ...ENTIDADES_EVT, ...ENTIDADES_ORG, ...ENTIDADES_SEG_LECTURA, ...ENTIDADES_SEG_SOPORTE, ...ENTIDADES_AUDITORIA, ...ENTIDADES_IDN, ...ENTIDADES_PER, ...ENTIDADES_ARC, ...ENTIDADES_SEC, ...ENTIDADES_NOT, ...ENTIDADES_FE, ...ENTIDADES_REP, ...ENTIDADES_CMS],
 });
 await dataSource.initialize();
 
@@ -46,6 +47,7 @@ registrarEsquemasPer(validator);
 registrarEsquemasArc(validator);
 registrarEsquemasNot(validator);
 registrarEsquemasFe(validator);
+registrarEsquemasCms(validator);
 
 const app = await NestFactory.create(
   AppModule.register({

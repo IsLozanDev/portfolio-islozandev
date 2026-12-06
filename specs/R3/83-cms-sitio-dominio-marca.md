@@ -237,6 +237,8 @@ CREATE INDEX dominio_por_verificar ON cms.dominio (estado) WHERE estado IN ('PEN
 - **Sí:** un producto tiene sitio si tiene dominio base, y el tenant debe tener suscripción vigente. Decisión del usuario. Evita una segunda lista de «productos con sitio».
 - **Sí:** resolución pública por host en este spec. Decisión del usuario. La usan el 85 y el 90, y prueba el aislamiento por host desde el primer spec.
 - **Sí:** la ruta pública no devuelve `tenant_id`. El visitante no lo necesita; el render del 85 lo obtiene del lado del servidor si hace falta.
+- **Sí:** el autorizador `CMS_SITIO`, sin usuario en el contexto, deja leer si el sitio es del tenant y está activo; con usuario exige `plat.sitio.consultar`. Decisión del usuario al implementar: la ruta pública firma el logo y el favicon sin sesión, y solo pide los vigentes de la marca. Las rutas HTTP de ARC siempre llevan usuario.
+- **Sí:** la ruta pública admite 60 solicitudes por minuto por IP (`LimiteTasaGuard` de seg). El render del spec 85 consulta desde su servidor con una sola IP: el límite se revisa en ese spec.
 - **Sí:** subdominio `ACTIVO` al crearlo. El comodín DNS y TLS de cada dominio base es de la plataforma (TR-CA-289: disponible de inmediato).
 - **Sí:** subdominio único en toda la plataforma, no por dominio base. Lo pide el SRS (TR-RF-119) y evita confusión entre productos.
 - **Sí:** contraste insuficiente advierte y guarda. Decisión del usuario. No bloquea la marca del cliente; el render elige el color de texto.
