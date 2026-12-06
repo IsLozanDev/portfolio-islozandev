@@ -1,6 +1,6 @@
 # SPEC 57 — Facturación electrónica: API del monitor de comprobantes pendientes y rechazados
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 52, SPEC 55, SPEC 33, SPEC 56, SPEC 56b
 > **Date:** 2026-12-05
 > **Objective:** Agregar a `libs/plataforma/comprobantes` la API del monitor: lista paginada con filtros y totales por estado, detalle con intentos y error, reenvío manual de los pendientes por falla técnica, descarga de XML y CDR con URL firmada y exportación XLSX auditada (TR-RF-063, back).

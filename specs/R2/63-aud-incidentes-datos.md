@@ -1,6 +1,6 @@
 # SPEC 63 — Auditoría: registro de incidentes de seguridad de datos con plazo de 48 h, alertas e informe para la ANPD
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 20b, SPEC 42
 > **Date:** 2026-12-05
 > **Objective:** Agregar a `libs/plataforma/auditoria` el incidente de seguridad de datos de plataforma (registro, plazo de 48 h para notificar a la ANPD, alertas a 24, 40 y 48 h, medidas e informe XLSX), operado solo desde la consola, y abrirlo en `BORRADOR` cuando la verificación diaria publica `aud.integridad.rota` (TR-RF-091, TR-RN-048).
