@@ -20,6 +20,7 @@ export default {
     '^@vitrina/plataforma/notificaciones$': '<rootDir>/../../libs/plataforma/notificaciones/src/index.ts',
     '^@vitrina/plataforma/comprobantes$': '<rootDir>/../../libs/plataforma/comprobantes/src/index.ts',
     '^@vitrina/plataforma/reportes$': '<rootDir>/../../libs/plataforma/reportes/src/index.ts',
+    '^@vitrina/plataforma/cms$': '<rootDir>/../../libs/plataforma/cms/src/index.ts',
     '^@vitrina/plataforma/observabilidad$': '<rootDir>/../../libs/plataforma/observabilidad/src/index.ts',
     '^@vitrina/plataforma/observabilidad-arranque$': '<rootDir>/../../libs/plataforma/observabilidad-arranque/src/index.ts',
     '^@vitrina/shared/util$': '<rootDir>/../../libs/shared/util/src/index.ts',

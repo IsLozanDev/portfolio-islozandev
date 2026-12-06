@@ -2,6 +2,7 @@ import { Logger, Module, type DynamicModule } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { AuditoriaModule } from '@vitrina/plataforma/auditoria';
 import { CatalogosModule } from '@vitrina/plataforma/catalogos';
+import { CmsModule, crearAutorizadorSitio } from '@vitrina/plataforma/cms';
 import { ComprobantesModule, type EntornoFe } from '@vitrina/plataforma/comprobantes';
 import type { Clock, IdGenerator, TenantContext } from '@vitrina/plataforma/kernel';
 import { CorrelativosModule, SembrarSeriesIniciales } from '@vitrina/plataforma/correlativos';
@@ -34,7 +35,7 @@ import {
 import { DefinicionesRepositorioTypeOrm, PARAMETRO_PORT, ParametrosModule, type ParametroPort } from '@vitrina/plataforma/parametros';
 import { PersonasModule, VerificadorReferenciasPer } from '@vitrina/plataforma/personas';
 import { ARCHIVO_PORT, ArchivosModule, type ArchivoPort } from '@vitrina/plataforma/archivos';
-import { InvitarPropietario, SeguridadModule, type SeguridadOpciones } from '@vitrina/plataforma/seguridad';
+import { InvitarPropietario, ResolverPermisos, SeguridadModule, type SeguridadOpciones } from '@vitrina/plataforma/seguridad';
 import { SecretosModule, type ClavesMaestras } from '@vitrina/plataforma/secretos';
 import { NotificacionesModule, type EntornoNotificaciones } from '@vitrina/plataforma/notificaciones';
 import { ReportesModule } from '@vitrina/plataforma/reportes';
@@ -141,12 +142,17 @@ export class AppModule {
       },
     });
     // Spec 37: la misma referencia en AppModule y PersonasModule (evidencia de consentimientos): un solo Redis y una cola.
-    // Spec 33: sin autorizadores de entidad todavía; cada producto registra el suyo en su spec.
+    // Spec 33: cada producto registra el autorizador de su entidad. Spec 83: el sitio público (CMS_SITIO).
     const archivosModulo = ArchivosModule.register({
       redisUrl: seguridad.redisUrl,
       supabase: { url: seguridad.supabaseUrl, secretKey: seguridad.invitaciones.supabaseSecretKey },
       bucket: archivos.bucket,
-      autorizadores: { useFactory: () => [] },
+      autorizadores: {
+        useFactory: (unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext, resolverPermisos: ResolverPermisos) => [
+          crearAutorizadorSitio(unidadDeTrabajo, contexto, resolverPermisos),
+        ],
+        inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, ResolverPermisos],
+      },
     });
     // Spec 42: la misma referencia en AppModule y NotificacionesModule (persona y consentimiento del destinatario).
     const personasModulo = PersonasModule.register({ imports: [catalogosModulo, identidadModulo, archivosModulo] });
@@ -196,6 +202,8 @@ export class AppModule {
         notificacionesModulo,
         // Spec 80: /v1/rep. Usa ResolverPermisos y ALCANCE_ACTOR de SeguridadModule y AUDITORIA de AuditoriaModule.
         ReportesModule.registrarApi(),
+        // Spec 83: /v1/cms. Marca sobre ARC y dominios base en CFG; la verificación DNS periódica corre en el worker.
+        CmsModule.registrarApi({ dataSource, imports: [parametros, archivosModulo] }),
       ],
       // Fallidos y org viven aquí y no en sus libs: cruzan componentes que PL-10 no deja importar
       // (org no puede usar @Permiso de seguridad).

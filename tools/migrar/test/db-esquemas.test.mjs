@@ -66,6 +66,7 @@ afterAll(async () => {
   for (const rol of ['not_adjuntos_test_app', 'fe_entrega_test_app', 'fe_reintentos_test_app', 'fe_reintentos_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   for (const rol of ['fe_consulta_cdr_test_app', 'fe_consulta_cdr_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   await ejecutar(ADMIN_URL, 'DROP ROLE IF EXISTS rep_test_app');
+  await ejecutar(ADMIN_URL, 'DROP ROLE IF EXISTS cms_test_app');
 }, TIMEOUT_MS);
 
 // Una sola base para todas: los roles anon/authenticated son del clúster y dos archivos de Jest
@@ -129,7 +130,45 @@ const CASOS = [
   { migracion: '02j_fe_resumen_baja.sql', esquema: 'fe', prueba: 'tests/02j_fe_resumen_baja.test.sql' },
   { migracion: '02k_not_aviso_resumen_baja.sql', esquema: 'ntf', prueba: 'tests/02k_not_aviso_resumen_baja.test.sql' },
   { migracion: '02l_rep.sql', esquema: 'rep', prueba: 'tests/02l_rep.test.sql' },
+  { migracion: '02m_cms.sql', esquema: 'cms', prueba: 'tests/02m_cms.test.sql' },
 ];
+
+// Esquema, tablas, funciones y categorías de ARC de 02m_cms (spec 83).
+const OBJETOS_CMS = ['CMS_FAVICON', 'CMS_LOGO', 'cms', 'dominio', 'dominios_por_verificar', 'sitio', 'sitio_por_host', 'subdominio_ocupado'];
+const objetosCms = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT nspname::text AS o FROM pg_namespace WHERE nspname = 'cms'
+       UNION ALL SELECT tablename::text FROM pg_tables WHERE schemaname = 'cms'
+       UNION ALL SELECT p.proname::text FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'cms'
+       UNION ALL SELECT codigo::text FROM arc.categoria WHERE codigo IN ('CMS_LOGO', 'CMS_FAVICON')`,
+    )
+  ).rows
+    .map((r) => r.o)
+    .sort();
+
+// Con un archivo CMS_LOGO el inverso de 02m_cms se niega; la transacción se revierte.
+async function inversoCmsConLogo() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    const tenantId = '83000000-0000-0000-0000-0000000000ff';
+    await c.query(`SELECT set_config('app.tenant_id', '${tenantId}', true)`);
+    await c.query(
+      `INSERT INTO arc.archivo (id, tenant_id, categoria, entidad_tipo, entidad_id, nombre_original, estado, creado_por)
+       VALUES (gen_random_uuid(), '${tenantId}', 'CMS_LOGO', 'CMS_SITIO', gen_random_uuid()::text, 'logo.svg', 'PENDIENTE_CARGA', gen_random_uuid())`,
+    );
+    return await c.query(await readFile(rutaDb('rollback/02m_cms.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
 
 // Esquemas, tabla y vista de 02l_rep (spec 80).
 const OBJETOS_REP = ['comprobantes_emitidos', 'definicion', 'rep', 'rep_plat'];
@@ -1251,7 +1290,7 @@ const objetosAnalisis = async () =>
 const existeEstadoOutbox = async () =>
   (await ejecutar(urlDb, `SELECT to_regprocedure('sync.estado_outbox()') IS NOT NULL AS existe`)).rows[0].existe;
 
-const MIGRACIONES_SUPABASE = ['20261102000000_seg_supabase_auth.sql', '20261118000000_arc_storage.sql'];
+const MIGRACIONES_SUPABASE = ['20261102000000_seg_supabase_auth.sql', '20261118000000_arc_storage.sql', '20261205000000_cms_storage_mime.sql'];
 
 const bucketArchivos = async () =>
   (await ejecutar(urlDb, `SELECT public, file_size_limit, allowed_mime_types FROM storage.buckets WHERE id = 'archivos'`)).rows[0];
@@ -1666,8 +1705,17 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
-    // El inverso de 02l_rep borra la vista, la tabla y los dos esquemas. Va primero: la vista depende de fe.comprobante,
-    // que los inversos de fe de más abajo tocan. Queda revertida hasta reaplicar 02j_fe_resumen_baja.
+    // El inverso de 02m_cms se niega con archivos CMS_LOGO o CMS_FAVICON; sin ellos borra cms y las dos categorías, y
+    // se puede reaplicar. Va primero: es la última migración.
+    expect(await objetosCms()).toEqual(OBJETOS_CMS);
+    expect(await inversoCmsConLogo()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02m_cms.sql'), 'utf8'));
+    expect(await objetosCms()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02m_cms.sql'), 'utf8'));
+    expect(await objetosCms()).toEqual(OBJETOS_CMS);
+
+    // El inverso de 02l_rep borra la vista, la tabla y los dos esquemas. Va después del de 02m_cms: la vista depende
+    // de fe.comprobante, que los inversos de fe de más abajo tocan. Queda revertida hasta reaplicar 02j_fe_resumen_baja.
     expect(await objetosRep()).toEqual(OBJETOS_REP);
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02l_rep.sql'), 'utf8'));
     expect(await objetosRep()).toEqual([]);
@@ -2209,9 +2257,11 @@ describeConDb('db/ y supabase/migrations', () => {
     await ejecutar(urlDb, await readFile(ruta('./fixtures/simular-supabase.sql'), 'utf8'));
     expect(await subir({ url: urlDb, dir: dirSupabase })).toEqual(MIGRACIONES_SUPABASE);
     await ejecutar(urlDb, await readFile(rutaSupabase('tests/seg_supabase_auth.test.sql'), 'utf8'));
-    // El bucket de TR-ARC nace privado, con 25 MB y los 8 MIME de las categorías; con objetos no se revierte.
+    // El bucket de TR-ARC nace privado, con 25 MB y los 8 MIME de las categorías; el CMS suma SVG e ICO (spec 83). Con
+    // objetos no se revierte.
     expect(await bucketArchivos()).toMatchObject({ public: false, file_size_limit: '26214400' });
-    expect((await bucketArchivos()).allowed_mime_types).toHaveLength(8);
+    expect((await bucketArchivos()).allowed_mime_types).toHaveLength(11);
+    expect((await bucketArchivos()).allowed_mime_types).toEqual(expect.arrayContaining(['image/svg+xml', 'image/x-icon', 'image/vnd.microsoft.icon']));
     expect(await inversoBucketConObjetos()).toBe('55006');
     expect(await bajar({ url: urlDb, dir: dirSupabase })).toEqual([...MIGRACIONES_SUPABASE].reverse());
     expect(await triggersAuth()).toEqual([]);

@@ -36,6 +36,8 @@ const esquema = z.object({
   EVT_CONCURRENCIA: entero(5),
   // Spec 18: cada cuánto se vencen los accesos de soporte (el corte real es membresia.hasta, al instante).
   SOPORTE_VENCIMIENTO_CADA_MS: entero(60_000),
+  // Spec 83: cada cuánto se verifican por DNS los dominios propios pendientes (10 min).
+  CMS_VERIFICACION_CADA_MS: entero(600_000),
   // Spec 20b: verificación diaria de la cadena de auditoría, en America/Lima (cron de 5 campos).
   AUD_VERIFICACION_CRON: cron('30 3 * * *'),
   // Spec 21: logs, sal de documentos y ambiente (TR-RNF-026, TR-RNF-111).

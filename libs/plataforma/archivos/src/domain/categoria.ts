@@ -1,8 +1,18 @@
 /**
- * Códigos sembrados en `arc.categoria` (db/01m_arc.sql, LOGO en db/01y_org_identidad_empresa.sql y CPE_PDF en
- * db/01z_arc_categoria_cpe_pdf.sql). El producto no crea categorías.
+ * Códigos sembrados en `arc.categoria` (db/01m_arc.sql, LOGO en db/01y_org_identidad_empresa.sql, CPE_PDF en
+ * db/01z_arc_categoria_cpe_pdf.sql, y CMS_LOGO y CMS_FAVICON en db/02m_cms.sql). El producto no crea categorías.
  */
-export const CODIGOS_CATEGORIA = ['IMAGEN', 'DOCUMENTO', 'CPE_XML', 'EVIDENCIA', 'ADJUNTO_SOPORTE', 'LOGO', 'CPE_PDF'] as const;
+export const CODIGOS_CATEGORIA = [
+  'IMAGEN',
+  'DOCUMENTO',
+  'CPE_XML',
+  'EVIDENCIA',
+  'ADJUNTO_SOPORTE',
+  'LOGO',
+  'CPE_PDF',
+  'CMS_LOGO',
+  'CMS_FAVICON',
+] as const;
 export type CodigoCategoria = (typeof CODIGOS_CATEGORIA)[number];
 
 const TAMANO_MINIMO_BYTES = 1;

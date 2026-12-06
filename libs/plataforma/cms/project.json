@@ -1,0 +1,18 @@
+{
+  "name": "cms",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/plataforma/cms/src",
+  "projectType": "library",
+  "tags": ["scope:plataforma", "type:backend", "comp:cms"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": { "command": "tsc -b libs/plataforma/cms/tsconfig.json", "cwd": "{workspaceRoot}" },
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "node --experimental-vm-modules node_modules/jest/bin/jest.js -c libs/plataforma/cms/jest.config.mjs", "cwd": "{workspaceRoot}" }
+    }
+  }
+}

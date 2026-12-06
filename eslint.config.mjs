@@ -79,6 +79,10 @@ export default [
             // R3: reportes lee el alcance y los permisos del actor (SEG) y audita las ejecuciones con datos personales
             // (AUD) (spec 80). PL-10 no dibuja TR-REP.
             comp('rep', 'kernel', 'seg', 'aud', 'evt'),
+            // R3: el CMS exige suscripción vigente al producto (ORG), lee los dominios base (CFG), guarda logo y
+            // favicon en ARC, marca la ruta pública @Publico (SEG), audita y publica por outbox (spec 83). PL-10
+            // dibuja ARC --> CMS.
+            comp('cms', 'kernel', 'seg', 'org', 'cfg', 'arc', 'aud', 'evt'),
           ],
         },
       ],
