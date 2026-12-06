@@ -6,6 +6,7 @@ import type { DependenciasRegistro } from '../../src/application/dependencias-re
 import { RegistrarAccesoSensible } from '../../src/application/registrar-acceso-sensible.js';
 import { RegistrarEvento } from '../../src/application/registrar-evento.js';
 import { ENTIDADES_AUDITORIA } from '../../src/infrastructure/typeorm/entidades.js';
+import { ENTIDADES_INCIDENTES } from '../../src/infrastructure/typeorm/entidades-incidente.js';
 import { RegistroAuditoriaTypeOrm } from '../../src/infrastructure/typeorm/registro-auditoria.typeorm.js';
 import { createTempDb, type TempDb } from './temp-db.js';
 
@@ -54,7 +55,7 @@ export interface EntornoAuditoria {
 
 export async function crearEntornoAuditoria(): Promise<EntornoAuditoria> {
   const baseTemporal: TempDb = await createTempDb();
-  const dataSource = new DataSource({ type: 'postgres', url: baseTemporal.url, entities: [...ENTIDADES_AUDITORIA, ...ENTIDADES_EVT, ...ENTIDADES_SEG_LECTURA] });
+  const dataSource = new DataSource({ type: 'postgres', url: baseTemporal.url, entities: [...ENTIDADES_AUDITORIA, ...ENTIDADES_INCIDENTES, ...ENTIDADES_EVT, ...ENTIDADES_SEG_LECTURA] });
   await dataSource.initialize();
   const contexto = new AlsTenantContext();
   const unidadDeTrabajo = new TypeOrmUnitOfWork(dataSource, contexto);

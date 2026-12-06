@@ -21,6 +21,14 @@ import { RegistroVerificacionesTypeOrm, TenantsConEventosTypeOrm } from './infra
 import { EscritorAuditoriaXlsx } from './infrastructure/xlsx/escritor-auditoria.xlsx.js';
 import { AuditoriaController } from './interface/auditoria.controller.js';
 import { AuditoriaConsumidor } from './interface/auditoria.consumidor.js';
+import { AlertarPlazosIncidentes } from './application/incidentes/alertar-plazos-incidentes.js';
+import { IncidentesController } from './interface/incidentes.controller.js';
+import {
+  proveedoresIncidentesApi,
+  proveedoresIncidentesWorker,
+  type IncidentesApiOpciones,
+  type IncidentesWorkerOpciones,
+} from './incidentes.proveedores.js';
 
 const CONTEXTO_LOG = 'Auditoria';
 const DEPENDENCIAS_CONSULTA = Symbol('DEPENDENCIAS_CONSULTA_AUDITORIA');
@@ -140,6 +148,22 @@ export class AuditoriaModule {
    */
   static registrarPuerto(): DynamicModule {
     return { module: AuditoriaModule, global: true, providers: [PROVEEDOR_AUDITORIA], exports: [AUDITORIA] };
+  }
+
+  /**
+   * Consola de incidentes de seguridad de datos (spec 63): /v1/aud/incidentes. Usa AUDITORIA de registrarApi y
+   * ResolverPermisos de SeguridadModule; el verificador de operador y los datos de los tenants los arma apps/api con org.
+   */
+  static registrarIncidentesApi(opciones: IncidentesApiOpciones): DynamicModule {
+    return { module: AuditoriaModule, controllers: [IncidentesController], providers: proveedoresIncidentesApi(opciones) };
+  }
+
+  /**
+   * Incidentes en apps/worker (spec 63): consumidor de `aud.integridad.rota` (BORRADOR en el tenant operador) y
+   * `AlertarPlazosIncidentes` para la tarea de plazos. Usa AUDITORIA de registrarPuerto.
+   */
+  static registrarIncidentesWorker(opciones: IncidentesWorkerOpciones): DynamicModule {
+    return { module: AuditoriaModule, providers: proveedoresIncidentesWorker(opciones), exports: [AlertarPlazosIncidentes] };
   }
 
   /** Consumidor `auditoria` de los eventos de plataforma. EventosModule.registrarWorker lo descubre por `@SuscribirEvento`. */

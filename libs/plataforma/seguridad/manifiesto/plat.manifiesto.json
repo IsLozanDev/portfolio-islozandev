@@ -109,7 +109,8 @@
     { "codigo": "plat.reporte.ejecutar", "descripcion": "Ver y ejecutar reportes; cada reporte exige además su propio permiso", "alcance_minimo": "SUCURSAL", "sensible": false },
     { "codigo": "plat.reporte.comprobantes_emitidos", "descripcion": "Reporte de comprobantes emitidos con sus totales", "alcance_minimo": "SUCURSAL", "sensible": false },
     { "codigo": "plat.sitio.consultar", "descripcion": "Ver el sitio público del producto, sus dominios y su marca", "alcance_minimo": "TENANT", "sensible": false },
-    { "codigo": "plat.sitio.configurar", "descripcion": "Crear el sitio público, cambiar su marca y gestionar sus dominios", "alcance_minimo": "TENANT", "sensible": false }
+    { "codigo": "plat.sitio.configurar", "descripcion": "Crear el sitio público, cambiar su marca y gestionar sus dominios", "alcance_minimo": "TENANT", "sensible": false },
+    { "codigo": "plat.incidente.gestionar", "descripcion": "Registrar y gestionar los incidentes de seguridad de datos y su notificación a la ANPD (solo desde el tenant operador)", "alcance_minimo": "TENANT", "sensible": true }
   ],
   "roles_predefinidos": [
     {

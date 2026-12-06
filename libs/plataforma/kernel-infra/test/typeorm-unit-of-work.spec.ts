@@ -95,6 +95,46 @@ describeConDb('TypeOrmUnitOfWork (PostgreSQL 16)', () => {
     expect(await filas()).toBe(0);
   });
 
+  it('runEnTenant sin transacción abre una con el otro tenant, sin sucursal y con el mismo actor', async () => {
+    const visto = await tenants.run({ tenantId: TENANT_A, branchId: 'sucursal-a', actorId: 'actor-1' }, () =>
+      uow.runEnTenant(TENANT_B, async () => ({ tenant: await tenantActual(uow.manager), alcance: tenants.current() })),
+    );
+    expect(visto.tenant).toBe(TENANT_B);
+    expect(visto.alcance).toMatchObject({ tenantId: TENANT_B, actorId: 'actor-1' });
+    expect(visto.alcance.branchId).toBeUndefined();
+    expect(await uow.runEnTenant(TENANT_B, () => tenantActual(uow.manager))).toBe(TENANT_B);
+  });
+
+  it('runEnTenant dentro de run usa la misma transacción y devuelve el tenant al terminar', async () => {
+    await expect(
+      tenants.run({ tenantId: TENANT_A }, () =>
+        uow.run(async () => {
+          const externo = uow.manager;
+          const dentro = await uow.runEnTenant(TENANT_B, async () => {
+            expect(uow.manager).toBe(externo);
+            await uow.manager.query('INSERT INTO uow_prueba VALUES (1)');
+            return { tenant: await tenantActual(uow.manager), contexto: tenants.current().tenantId };
+          });
+          expect(dentro).toEqual({ tenant: TENANT_B, contexto: TENANT_B });
+          expect(await tenantActual(uow.manager)).toBe(TENANT_A);
+          expect(tenants.current().tenantId).toBe(TENANT_A);
+          throw new Error('revertir todo');
+        }),
+      ),
+    ).rejects.toThrow('revertir todo');
+    expect(await filas()).toBe(0);
+  });
+
+  it('runEnTenant devuelve el tenant aunque el trabajo lance', async () => {
+    const despues = await tenants.run({ tenantId: TENANT_A }, () =>
+      uow.run(async () => {
+        await expect(uow.runEnTenant(TENANT_B, async () => Promise.reject(new Error('falla')))).rejects.toThrow('falla');
+        return tenantActual(uow.manager);
+      }),
+    );
+    expect(despues).toBe(TENANT_A);
+  });
+
   it('manager fuera de run lanza NoActiveTransactionError', () => {
     expect(() => uow.manager).toThrow(NoActiveTransactionError);
   });

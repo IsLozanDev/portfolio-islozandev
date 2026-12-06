@@ -5,6 +5,8 @@ import {
   instanteDiaMesAnioHora,
   variablesBajaRechazada,
   variablesEnvioPorVencer,
+  variablesIncidentePorVencer,
+  variablesIncidenteRegistrado,
   variablesResumenRechazado,
   variablesIntegridadRota,
   variablesSoporteSolicitado,
@@ -19,6 +21,7 @@ import { plantillasDeLaSemilla } from './support/plantillas-avisos.js';
 const ZONA_LIMA = 'America/Lima';
 const EVENTO = '0190c6f2-7a3b-7c4d-8e5f-1a2b3c4d5e6f';
 const TENANT = '44000000-0000-7000-8000-00000000000a';
+const INCIDENTE_REGISTRADO = { incidente_id: EVENTO, codigo: 'INC-2026-0001', estado: 'ABIERTO', tenants_afectados: [TENANT, EVENTO], vence_en: '2026-10-12T14:00:00.000Z' };
 const UUID_V8 = /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 describe('avisos de plataforma: variables de cada carga (spec 44)', () => {
@@ -112,6 +115,22 @@ describe('cpe.envio_por_vencer (spec 56)', () => {
   });
 });
 
+describe('avisos de incidentes de seguridad de datos (spec 63)', () => {
+  it('el registro lleva el código, cuántos tenants y el vencimiento en hora de Perú; nada de la descripción', () => {
+    expect(variablesIncidenteRegistrado(INCIDENTE_REGISTRADO, ZONA_LIMA)).toEqual({ codigo: 'INC-2026-0001', tenants_afectados: 2, vence_en: '12/10/2026 09:00' });
+  });
+
+  it('cada umbral tiene su texto; a las 40 h quedan 8 horas (TR-CA-224)', () => {
+    const aviso = (umbral_horas: number) => variablesIncidentePorVencer({ ...INCIDENTE_REGISTRADO, umbral_horas }, ZONA_LIMA).aviso;
+    expect([24, 40, 48, 12].map(aviso)).toEqual([
+      'Quedan 24 horas para notificar a la ANPD',
+      'Quedan 8 horas para notificar a la ANPD',
+      'Venció el plazo para notificar a la ANPD',
+      'Revisa el plazo para notificar a la ANPD',
+    ]);
+  });
+});
+
 describe('semilla 01s_not_avisos_plataforma', () => {
   const saneador = new SaneadorHtmlSanitize();
 
@@ -145,6 +164,8 @@ describe('semilla 01s_not_avisos_plataforma', () => {
         { solicitud_id: EVENTO, tipo: '03', serie: 'B001', numero: 7, identificador: 'RC-20261209-2', codigo_respuesta: null, descripcion_respuesta: null },
         'Sabor',
       ),
+      [CODIGOS_AVISO.incidenteRegistrado]: variablesIncidenteRegistrado(INCIDENTE_REGISTRADO, ZONA_LIMA),
+      [CODIGOS_AVISO.incidentePorVencer]: variablesIncidentePorVencer({ ...INCIDENTE_REGISTRADO, umbral_horas: 40 }, ZONA_LIMA),
     };
     for (const plantilla of plantillas) {
       expect(saneador.sanear(plantilla.cuerpo)).toBe(plantilla.cuerpo);

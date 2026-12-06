@@ -3,6 +3,8 @@ import { uuidV7 } from '@vitrina/plataforma/kernel-infra';
 import type { PropietarioTenant } from '@vitrina/plataforma/seguridad';
 import { AvisarBajaRechazada } from '../src/application/avisos/avisar-baja-rechazada.js';
 import { AvisarEnvioPorVencer } from '../src/application/avisos/avisar-envio-por-vencer.js';
+import { AvisarIncidentePorVencer } from '../src/application/avisos/avisar-incidente-por-vencer.js';
+import { AvisarIncidenteRegistrado } from '../src/application/avisos/avisar-incidente-registrado.js';
 import { AvisarResumenRechazado } from '../src/application/avisos/avisar-resumen-rechazado.js';
 import { AvisarIntegridadRota } from '../src/application/avisos/avisar-integridad-rota.js';
 import { AvisarSoporteSolicitado } from '../src/application/avisos/avisar-soporte-solicitado.js';
@@ -87,6 +89,7 @@ describe('avisos de plataforma (spec 44)', () => {
   function crearConsumidor(): AvisosPlataformaConsumidor {
     const envio = new EnvioAvisos({
       unidadDeTrabajo: UNIDAD_DE_TRABAJO,
+      enTenant: (tenantId, trabajo) => piezas.enTenant(tenantId, trabajo),
       contexto: piezas.contexto,
       notificaciones: new EnviarNotificacion(piezas.envio),
       propietarios,
@@ -104,6 +107,8 @@ describe('avisos de plataforma (spec 44)', () => {
       envioPorVencer: new AvisarEnvioPorVencer(envio),
       resumenRechazado: new AvisarResumenRechazado(envio),
       bajaRechazada: new AvisarBajaRechazada(envio),
+      incidenteRegistrado: new AvisarIncidenteRegistrado(envio),
+      incidentePorVencer: new AvisarIncidentePorVencer(envio),
     });
   }
 
@@ -289,5 +294,59 @@ describe('avisos de plataforma (spec 44)', () => {
     expect(informes.llamadas[0].datos).toMatchObject({ destinatarios: 2, repetidos: 0, estados: { ENCOLADO: 2 } });
     const registrado = JSON.stringify([...informes.llamadas, ...piezas.avisos.llamadas, ...piezas.publicador.eventos]);
     for (const correo of [ANA.correo, LUIS.correo, CORREO_OPERACION]) expect(registrado).not.toContain(correo);
+  });
+
+  describe('incidentes de seguridad de datos (spec 63)', () => {
+    const OPERADOR = '0193f3a0-0000-7000-8000-0000000000aa';
+    const REGISTRADO = {
+      incidente_id: '0193f3a0-0000-7000-8000-0000000000b1',
+      codigo: 'INC-2026-0001',
+      estado: 'ABIERTO',
+      tenants_afectados: [TENANT_A, TENANT_B],
+      vence_en: '2026-10-12T14:00:00.000Z',
+    };
+    const porVencer = (umbral_horas: number) => ({ incidente_id: REGISTRADO.incidente_id, codigo: REGISTRADO.codigo, estado: 'ABIERTO', umbral_horas, vence_en: REGISTRADO.vence_en });
+
+    it('aud.incidente.registrado avisa a la operación y a los propietarios de cada tenant afectado, cada mensaje en su tenant', async () => {
+      await entregar((recibido) => consumidor.incidenteRegistrado(recibido), evento('aud.incidente.registrado', REGISTRADO, OPERADOR));
+
+      const guardados = mensajes();
+      expect(guardados.map((mensaje) => [mensaje.tenantId, mensaje.destino]).sort()).toEqual(
+        [
+          [OPERADOR, CORREO_OPERACION],
+          [TENANT_A, ANA.correo],
+          [TENANT_A, LUIS.correo],
+          [TENANT_B, PEDRO.correo],
+        ].sort(),
+      );
+      for (const mensaje of guardados) {
+        expect(mensaje.plantillaId).toBe('63000000-0000-0000-0000-000000000001');
+        expect(mensaje.asunto).toBe('Incidente de seguridad de datos INC-2026-0001 registrado');
+        expect(mensaje.cuerpo).toContain('afecta a 2 cuenta(s)');
+        expect(mensaje.cuerpo).toContain('vence el 12/10/2026 09:00');
+      }
+    });
+
+    it('a las 40 h, aud.incidente.por_vencer manda un solo correo a la operación: «Quedan 8 horas para notificar a la ANPD»', async () => {
+      const entregado = evento('aud.incidente.por_vencer', porVencer(40), OPERADOR);
+      await entregar((recibido) => consumidor.incidentePorVencer(recibido), entregado);
+      await entregar((recibido) => consumidor.incidentePorVencer(recibido), entregado);
+
+      const guardados = mensajes();
+      expect(guardados).toHaveLength(1);
+      expect(guardados[0]).toMatchObject({ tenantId: OPERADOR, destino: CORREO_OPERACION, plantillaId: '63000000-0000-0000-0000-000000000002' });
+      expect(guardados[0].asunto).toBe('INC-2026-0001: Quedan 8 horas para notificar a la ANPD');
+    });
+
+    it('cada umbral tiene su texto: quedan 24 horas, quedan 8 horas y venció el plazo', async () => {
+      for (const umbral of [24, 40, 48]) {
+        await entregar((recibido) => consumidor.incidentePorVencer(recibido), evento('aud.incidente.por_vencer', porVencer(umbral), OPERADOR));
+      }
+      expect(mensajes().map((mensaje) => mensaje.asunto)).toEqual([
+        'INC-2026-0001: Quedan 24 horas para notificar a la ANPD',
+        'INC-2026-0001: Quedan 8 horas para notificar a la ANPD',
+        'INC-2026-0001: Venció el plazo para notificar a la ANPD',
+      ]);
+    });
   });
 });
