@@ -48,8 +48,8 @@ describe('Manifiesto PLAT: parte de cfg (spec 09)', () => {
     ]);
   });
 
-  it('specs 61, 55, 80 y 83: versión 1.39.0; solo cms.dominios_base, cuota_incluidas, dias_gracia y dias_prueba no son editables', () => {
-    expect(manifiesto.version).toBe('1.39.0');
+  it('specs 61, 55, 80 y 83: versión 1.40.0; solo cms.dominios_base, cuota_incluidas, dias_gracia y dias_prueba no son editables', () => {
+    expect(manifiesto.version).toBe('1.40.0');
     const registrar = new RegistrarDefiniciones({ transaccion: async () => Promise.reject(new Error('sin base')) }, new ValidadorEsquemaAjv());
     const definiciones = registrar.validar({ productoCodigo: 'PLAT', parametros: manifiesto.parametros });
     expect(definiciones.filter((definicion) => !definicion.editable).map((definicion) => definicion.codigo).sort()).toEqual([

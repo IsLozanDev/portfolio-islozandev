@@ -1,8 +1,8 @@
 import type { TestRequest } from '@angular/common/http/testing';
 import { abrirAdmin, crearDobleAvisos, type AdminDePrueba, type DobleAvisosCatalogos } from '../../../testing/catalogos-de-prueba';
+import { MENSAJES_CAMBIOS_SIN_GUARDAR } from '@vitrina/shared/ui';
 import { DobleSesion } from '../../../testing/doble-sesion';
 import { detalleSuscripcion, URL_SUSCRIPCION, USUARIO_ACTUAL, VERSIONES, VISTA_PREVIA } from '../../../testing/plantillas-de-prueba';
-import { MENSAJES_CAMBIOS_SIN_GUARDAR } from '../../models/mensajes-admin';
 import { MENSAJES_EDITOR_PLANTILLA, MENSAJES_HISTORIAL_PLANTILLA } from '../../models/mensajes-plantillas';
 import { PERMISOS_PLANTILLAS } from '../../models/permisos-plantillas';
 

@@ -32,8 +32,8 @@ describe('Manifiesto PLAT 1.38.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56 
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.39.0; solo plat.fe.configurar, plat.fe.nota_credito y plat.fe.baja son sensibles, los ocho con alcance TENANT', () => {
-    expect(manifiesto.version).toBe('1.39.0');
+  it('está en la versión 1.40.0; solo plat.fe.configurar, plat.fe.nota_credito y plat.fe.baja son sensibles, los ocho con alcance TENANT', () => {
+    expect(manifiesto.version).toBe('1.40.0');
     const deFe = manifiesto.permisos.filter((permiso) => esDeFe(permiso.codigo));
     expect(deFe.map((permiso) => [permiso.codigo, permiso.descripcion, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_FE.configurar, 'Configurar el emisor electrónico', 'TENANT', true],
@@ -61,9 +61,11 @@ describe('Manifiesto PLAT 1.38.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56 
   });
 
   it('spec 62: módulo facturacion antes de consola, con «Facturación > Emisor electrónico» solo con plat.fe.consultar', () => {
-    expect(manifiesto.modulos.map((modulo) => [modulo.codigo, modulo.orden]).slice(-2)).toEqual([
+    // Entre facturacion y consola va contenidos (spec 83b).
+    expect(manifiesto.modulos.map((modulo) => [modulo.codigo, modulo.orden]).slice(-3)).toEqual([
       ['facturacion', 4],
-      ['consola', 5],
+      ['contenidos', 5],
+      ['consola', 6],
     ]);
     const deFacturacion = manifiesto.opciones.filter((opcion) => opcion.modulo === 'facturacion');
     expect(deFacturacion.map(({ codigo, padre, nombre, ruta, permisos }) => [codigo, padre, nombre, ruta, permisos])).toEqual([

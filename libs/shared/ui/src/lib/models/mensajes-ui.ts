@@ -25,3 +25,11 @@ export const MENSAJES_UI = {
   expandirSeccion: (titulo: string) => `Expandir sección ${titulo}`,
   contraerSeccion: (titulo: string) => `Contraer sección ${titulo}`,
 } as const;
+
+/** Confirmación de `cambiosSinGuardarGuard` (spec 47). */
+export const MENSAJES_CAMBIOS_SIN_GUARDAR = {
+  titulo: '¿Salir sin guardar?',
+  texto: 'Se perderán los cambios que no guardó.',
+  salir: 'Salir sin guardar',
+  seguir: 'Seguir editando',
+} as const;
