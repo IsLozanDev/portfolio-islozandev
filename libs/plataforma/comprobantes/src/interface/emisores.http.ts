@@ -1,4 +1,5 @@
 import { Catch, HttpException, HttpStatus, PayloadTooLargeException, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
+import { AuditoriaNoDisponibleError, ExportacionDemasiadoGrandeError } from '@vitrina/plataforma/auditoria';
 import { ConflictError, DomainError, ForbiddenError, NotFoundError, ValidationError } from '@vitrina/plataforma/kernel';
 import { BovedaNoConfiguradaError } from '@vitrina/plataforma/secretos';
 import type { z } from 'zod';
@@ -10,9 +11,13 @@ interface Respuesta {
 }
 
 const ESTADOS: ReadonlyArray<readonly [abstract new (...argumentos: never[]) => DomainError, number]> = [
+  // La exportación del monitor (spec 57), con los errores de la del 20b.
+  [ExportacionDemasiadoGrandeError, HttpStatus.UNPROCESSABLE_ENTITY],
+  [AuditoriaNoDisponibleError, HttpStatus.SERVICE_UNAVAILABLE],
   // CERTIFICADO_OTRO_RUC, CERTIFICADO_VENCIDO y CERTIFICADO_NO_VIGENTE: el archivo se leyó, pero no sirve.
   [CertificadoNoAceptadoError, HttpStatus.UNPROCESSABLE_ENTITY],
-  // Los errores normativos de la emisión (spec 51): la solicitud se entendió, pero la norma no la admite.
+  // Los errores normativos de la emisión (spec 51): la solicitud se entendió, pero la norma no la admite. También el
+  // rango del monitor y el reenvío que no procede (spec 57).
   [ComprobanteNoAceptadoError, HttpStatus.UNPROCESSABLE_ENTITY],
   // El reenvío sin correo en el cuerpo ni en el comprobante (spec 59).
   [EntregaSinDestinatarioError, HttpStatus.UNPROCESSABLE_ENTITY],

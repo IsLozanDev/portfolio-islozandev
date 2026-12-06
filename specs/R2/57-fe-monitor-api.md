@@ -18,7 +18,7 @@ Lo que hay en el código hoy (revisado al redactar):
 - `ArchivosCpe` solo guarda XML y CDR; no da URL. El 53 ya pide URL firmada con `ArchivoPort.urlDescarga` (`archivos-representacion.arc.ts`, 900 s).
 - Patrón de lista, alcance y exportación en `auditoria` (20b): `alcance-auditoria.ts` (`SucursalFueraDeAlcanceError`), `filtro-auditoria.ts` (`MAXIMO_DIAS_RANGO = 92`, `MAXIMO_FILAS_EXPORTACION = 10_000`, `TAMANO_PAGINA_MAXIMO = 100`), `ExportacionDemasiadoGrandeError`, `escritor-auditoria.xlsx.ts`.
 - Permisos FE en el manifiesto: `configurar`, `consultar`, `emitir`, `pdf`, `nota_credito`, `nota_debito`, `entregar`, `baja`. No hay `monitorear`, `reenviar` ni `exportar`.
-- Última migración: `db/02m_cms.sql`. El 63 propone `02n`; este propone `02o`. Si cambia el orden de implementación, se corre la letra.
+- Última migración: `db/02n_seg_productos_sitio.sql` (83b). El 63 usa `02o`; este, `02p`.
 
 ## Alcance
 
@@ -50,7 +50,7 @@ Lo que hay en el código hoy (revisado al redactar):
 - **Exportación** con el patrón del 20b: síncrona, máximo 10 000 filas (422 `EXPORTACION_DEMASIADO_GRANDE`), recorrida por keyset, auditada antes de escribir (503 si la auditoría no responde), sin archivo guardado.
 - **Permisos** nuevos en el manifiesto (versión siguiente) y en `PERMISOS_FE`: `plat.fe.monitorear` (alcance `SUCURSAL`), `plat.fe.reenviar` (alcance `SUCURSAL`) y `plat.fe.exportar` (alcance `SUCURSAL`, `sensible: true`).
 - **Índices** para la lista y los totales (RNF-002): `(tenant_id, fecha_emision, estado)` y `(tenant_id, sucursal_id, fecha_emision)` en `fe.comprobante`.
-- Migración `db/02o_fe_monitor.sql` con inverso y prueba SQL.
+- Migración `db/02p_fe_monitor.sql` con inverso y prueba SQL.
 
 **No entra (specs futuros):**
 
@@ -73,7 +73,7 @@ Lo que hay en el código hoy (revisado al redactar):
 
 ## Modelo de datos
 
-### Migración `db/02o_fe_monitor.sql` (+ `db/rollback/…`, `db/tests/…`)
+### Migración `db/02p_fe_monitor.sql` (+ `db/rollback/…`, `db/tests/…`)
 
 - `CREATE INDEX ix_comprobante_monitor ON fe.comprobante (tenant_id, fecha_emision, estado)`.
 - `CREATE INDEX ix_comprobante_monitor_sucursal ON fe.comprobante (tenant_id, sucursal_id, fecha_emision)`.
@@ -97,7 +97,7 @@ Lo que hay en el código hoy (revisado al redactar):
 ## Plan de implementación
 
 1. **Dominio.** Filtro y reenviable con pruebas: rango sin fechas o de más de 92 días rechazado; `RECHAZADO` con el texto de TR-CA-160; `PENDIENTE_ENVIO` individual vencido sí procede; `RESUMEN` no.
-2. **Migración `02o`** con inverso y prueba SQL; permisos en el manifiesto y en `PERMISOS_FE`.
+2. **Migración `02p`** con inverso y prueba SQL; permisos en el manifiesto y en `PERMISOS_FE`.
 3. **Lista, totales y detalle.** Lectura TypeORM, alcance de sucursal, controlador. Integración: TR-CA-159 (3 rechazados en la semana, filtro `RECHAZADO` → los 3 con código y descripción); los totales suman lo mismo que la lista sin filtro de estado; un usuario de sucursal no ve otra.
 4. **Reenvío y descargas.** `ReenviarComprobante`, `encolarReenvio`, `urlDescarga`. Integración con el simulador: un `PENDIENTE_ENVIO` reenviado se envía y queda en estado final; dos reenvíos seguidos encolan un solo trabajo; un CDR inexistente da 404.
 5. **Exportación.** Caso de uso, escritor y endpoint con aal2; más de 10 000 filas da 422; queda auditada.
@@ -105,21 +105,21 @@ Lo que hay en el código hoy (revisado al redactar):
 
 ## Criterios de aceptación
 
-- [ ] TR-CA-159: con 3 rechazados en la semana, el filtro `RECHAZADO` los lista a los 3 con código y descripción de SUNAT.
-- [ ] TR-CA-160: reenviar una factura `RECHAZADA` responde 422 «Un comprobante rechazado no se reenvía; emita uno nuevo corregido».
-- [ ] El reenvío de un `PENDIENTE_ENVIO` individual, también vencido, responde 202 y el comprobante se envía con el mismo serie-número; queda auditado.
-- [ ] Dos reenvíos seguidos sin un intento nuevo en medio encolan un solo trabajo.
-- [ ] Un `PENDIENTE_ENVIO` en modo `RESUMEN` o un comprobante en otro estado responde 422 `COMPROBANTE_NO_REENVIABLE`.
-- [ ] Los totales por estado cuadran con la lista para los mismos filtros.
-- [ ] Un usuario cuyo permiso no alcanza el tenant solo ve su sucursal: pedir otra da 403 y el detalle de otra sucursal da 404.
-- [ ] Un rango sin fechas o de más de 92 días responde 422.
-- [ ] XML y CDR se descargan con una URL firmada de 900 s; sin archivo responde 404.
-- [ ] La exportación exige `plat.fe.exportar` con aal2, se audita, y con más de 10 000 filas responde 422.
-- [ ] La lista y los totales usan los índices nuevos (prueba SQL con `EXPLAIN`).
-- [ ] Los logs no llevan documento ni nombre del adquirente, XML ni CDR (TR-RNF-026).
-- [ ] Migración `02o_fe_monitor` reversible y probada en CI contra PostgreSQL 16.
-- [ ] Cobertura de dominio de `comprobantes` ≥ 70 %.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`; persistencia con TypeORM, sin SQL crudo.
+- [x] TR-CA-159: con 3 rechazados en la semana, el filtro `RECHAZADO` los lista a los 3 con código y descripción de SUNAT.
+- [x] TR-CA-160: reenviar una factura `RECHAZADA` responde 422 «Un comprobante rechazado no se reenvía; emita uno nuevo corregido».
+- [x] El reenvío de un `PENDIENTE_ENVIO` individual, también vencido, responde 202 y el comprobante se envía con el mismo serie-número; queda auditado.
+- [x] Dos reenvíos seguidos sin un intento nuevo en medio encolan un solo trabajo.
+- [x] Un `PENDIENTE_ENVIO` en modo `RESUMEN` o un comprobante en otro estado responde 422 `COMPROBANTE_NO_REENVIABLE`.
+- [x] Los totales por estado cuadran con la lista para los mismos filtros.
+- [x] Un usuario cuyo permiso no alcanza el tenant solo ve su sucursal: pedir otra da 403 y el detalle de otra sucursal da 404.
+- [x] Un rango sin fechas o de más de 92 días responde 422.
+- [x] XML y CDR se descargan con una URL firmada de 900 s; sin archivo responde 404.
+- [x] La exportación exige `plat.fe.exportar` con aal2, se audita, y con más de 10 000 filas responde 422.
+- [x] La lista y los totales usan los índices nuevos (prueba SQL con `EXPLAIN`).
+- [x] Los logs no llevan documento ni nombre del adquirente, XML ni CDR (TR-RNF-026).
+- [ ] Migración `02p_fe_monitor` reversible y probada en CI contra PostgreSQL 16.
+- [x] Cobertura de dominio de `comprobantes` ≥ 70 %.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`; persistencia con TypeORM, sin SQL crudo.
 - [ ] `npx nx run-many -t lint test -p comprobantes seguridad api migrar` verde; `nx affected` verde en el CI del PR.
 
 ## Decisiones

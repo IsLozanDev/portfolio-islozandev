@@ -1,7 +1,7 @@
 {
   "producto_codigo": "PLAT",
   "nombre": "Plataforma",
-  "version": "1.40.0",
+  "version": "1.42.0",
   "modulos": [
     { "codigo": "seguridad", "nombre": "Seguridad", "orden": 1 },
     { "codigo": "configuracion", "nombre": "Configuración", "orden": 2 },
@@ -101,6 +101,9 @@
     { "codigo": "plat.fe.nota_debito", "descripcion": "Emitir notas de débito electrónicas (TR-RF-056)", "alcance_minimo": "TENANT", "sensible": false },
     { "codigo": "plat.fe.entregar", "descripcion": "Reenviar el comprobante aceptado al correo del adquirente (TR-RF-062)", "alcance_minimo": "TENANT", "sensible": false },
     { "codigo": "plat.fe.baja", "descripcion": "Dar de baja un comprobante electrónico aceptado (TR-RF-058)", "alcance_minimo": "TENANT", "sensible": true },
+    { "codigo": "plat.fe.monitorear", "descripcion": "Ver el monitor de comprobantes electrónicos y descargar su XML y CDR (TR-RF-063)", "alcance_minimo": "SUCURSAL", "sensible": false },
+    { "codigo": "plat.fe.reenviar", "descripcion": "Reenviar a SUNAT un comprobante pendiente de envío (TR-RF-063)", "alcance_minimo": "SUCURSAL", "sensible": false },
+    { "codigo": "plat.fe.exportar", "descripcion": "Exportar el monitor de comprobantes electrónicos a Excel (TR-RF-063)", "alcance_minimo": "SUCURSAL", "sensible": true },
     { "codigo": "plat.plantilla_notificacion.consultar", "descripcion": "Ver plantillas de notificación", "alcance_minimo": "TENANT", "sensible": false },
     { "codigo": "plat.plantilla_notificacion.gestionar", "descripcion": "Personalizar plantillas de notificación (SRS: plat.notificacion.plantilla)", "alcance_minimo": "TENANT", "sensible": false },
     { "codigo": "plat.reporte.ejecutar", "descripcion": "Ver y ejecutar reportes; cada reporte exige además su propio permiso", "alcance_minimo": "SUCURSAL", "sensible": false },
@@ -154,7 +157,7 @@
         "plat.catalogo.item_propio", "plat.catalogo.importar", "plat.feriado.gestionar", "plat.auditoria.consultar",
         "plat.auditoria.exportar", "plat.identidad.validar", "plat.identidad.consultar", "plat.identidad.cuota",
         "plat.fe.configurar", "plat.fe.consultar", "plat.fe.emitir", "plat.fe.pdf", "plat.fe.nota_credito", "plat.fe.nota_debito",
-        "plat.fe.entregar", "plat.fe.baja", "plat.plantilla_notificacion.consultar",
+        "plat.fe.entregar", "plat.fe.baja", "plat.fe.monitorear", "plat.fe.reenviar", "plat.fe.exportar", "plat.plantilla_notificacion.consultar",
         "plat.plantilla_notificacion.gestionar", "plat.archivo.subir", "plat.archivo.descargar", "plat.reporte.ejecutar",
         "plat.reporte.comprobantes_emitidos", "plat.sitio.consultar", "plat.sitio.configurar"
       ]

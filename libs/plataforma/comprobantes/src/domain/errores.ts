@@ -534,3 +534,52 @@ export class FirmaResumenNoCorrespondeError extends ConflictError {
     super(`El comprobante en estado ${estado} no admite la firma del resumen`);
   }
 }
+
+// ---------------------------------------------------------------------
+// Monitor de comprobantes (spec 57, TR-RF-063). Sin datos del adquirente en los mensajes (TR-RNF-026).
+// ---------------------------------------------------------------------
+
+/** HTTP 422: sin fechas, en desorden o de más de 92 días (TR-RNF-002). */
+export class RangoMonitorInvalidoError extends ComprobanteNoAceptadoError {
+  override readonly code = 'RANGO_INVALIDO';
+
+  constructor(maximoDias: number) {
+    super(`El rango debe tener fecha_desde y fecha_hasta, en orden, de hasta ${maximoDias} días`);
+  }
+}
+
+/** HTTP 400, como la validación del DTO: un tipo o un estado que no existen. */
+export class FiltroMonitorInvalidoError extends ValidationError {
+  override readonly code = 'SOLICITUD_INVALIDA';
+
+  constructor(campo: string) {
+    super(`El filtro ${campo} no es válido`);
+  }
+}
+
+/** TR-CA-160: lo rechazado no se corrige reenviando el mismo XML. */
+export class ComprobanteRechazadoNoReenviableError extends ComprobanteNoAceptadoError {
+  override readonly code = 'COMPROBANTE_RECHAZADO_NO_REENVIABLE';
+
+  constructor() {
+    super('Un comprobante rechazado no se reenvía; emita uno nuevo corregido');
+  }
+}
+
+/** Solo se reenvía un PENDIENTE_ENVIO individual: los del resumen diario los envía el spec 55. */
+export class ComprobanteNoReenviableError extends ComprobanteNoAceptadoError {
+  override readonly code = 'COMPROBANTE_NO_REENVIABLE';
+
+  constructor(estado: string, modoEnvio: string) {
+    super(`El comprobante en estado ${estado} y modo ${modoEnvio} no se reenvía: solo los PENDIENTE_ENVIO de envío individual`);
+  }
+}
+
+/** El comprobante no tiene ese archivo: el XML no se guardó o el CDR aún no se recuperó. */
+export class ArchivoCpeNoDisponibleError extends NotFoundError {
+  override readonly code = 'ARCHIVO_CPE_NO_DISPONIBLE';
+
+  constructor(archivo: string) {
+    super(`El comprobante no tiene ${archivo} disponible`);
+  }
+}

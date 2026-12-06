@@ -334,7 +334,7 @@ describeConDb('Emisión de boleta y factura con TypeORM, SEQ y RLS (spec 51, Pos
         proveedores: new ProveedoresFeCatalogo(catalogo),
         boveda: { leer: () => Promise.resolve(new TextEncoder().encode(token)) },
         resolutor: new ResolutorPseMapa({ SIMULADO: new PseSimulador() }),
-        archivos: { guardarXml: guardarArchivo, guardarCdr: guardarArchivo, guardarXmlAsincrono: guardarArchivo, guardarCdrAsincrono: guardarArchivo },
+        archivos: { guardarXml: guardarArchivo, guardarCdr: guardarArchivo, guardarXmlAsincrono: guardarArchivo, guardarCdrAsincrono: guardarArchivo, urlDescarga: () => Promise.reject(new Error('el envío no firma URL')) },
         reintentos: new RepositorioReintentosTypeOrm(unidadDeTrabajo, contexto, new ReintentosEntreTenantsSql(dataSource)),
         plazo: { dias: () => Promise.resolve(PLAZO_ENVIO_DIAS_POR_DEFECTO) },
         informar: () => undefined,

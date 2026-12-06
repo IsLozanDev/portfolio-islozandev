@@ -18,13 +18,21 @@ import { CORRELATIVO_PORT, SERIES_ACTIVAS_PORT, type CorrelativoPort, type Serie
 import { ConsultarEmpresa, ConsultarSucursal, ListarEmpresas, ListarSucursales, PADRON_RUC, type PadronRucPort } from '@vitrina/plataforma/org';
 import { PARAMETRO_PORT, type ParametroPort } from '@vitrina/plataforma/parametros';
 import { BOVEDA_SECRETOS, type BovedaSecretos } from '@vitrina/plataforma/secretos';
-import { crearClienteRedis } from '@vitrina/plataforma/seguridad';
+import { ALCANCE_ACTOR, crearClienteRedis, type AlcanceActor } from '@vitrina/plataforma/seguridad';
 import type { Redis } from 'ioredis';
 import { AvisarCertificadosPorVencer } from './application/avisar-certificados-por-vencer.js';
 import { CargarCertificado } from './application/cargar-certificado.js';
 import { ConfigurarEmisor } from './application/configurar-emisor.js';
 import { ConsultarComprobante } from './application/consultar-comprobante.js';
 import { ConsultarEmisor } from './application/consultar-emisor.js';
+import type { DependenciasMonitor } from './application/monitor/alcance-monitor.js';
+import { ConsultarComprobanteMonitor } from './application/monitor/consultar-comprobante-monitor.js';
+import { ContarComprobantesPorEstado } from './application/monitor/contar-comprobantes-por-estado.js';
+import { ExportarComprobantes } from './application/monitor/exportar-comprobantes.js';
+import { ListarComprobantesMonitor } from './application/monitor/listar-comprobantes-monitor.js';
+import { ObtenerUrlArchivoCpe } from './application/monitor/obtener-url-archivo-cpe.js';
+import { ReenviarComprobante } from './application/monitor/reenviar-comprobante.js';
+import { FABRICA_ESCRITOR_MONITOR, type FabricaEscritorMonitor } from './application/ports/escritor-monitor.js';
 import { EmitirComprobante } from './application/emitir-comprobante.js';
 import { EmitirComprobanteAuditado } from './application/emitir-comprobante-auditado.js';
 import { EmitirNota } from './application/emitir-nota.js';
@@ -55,8 +63,8 @@ import { PlazoBajaParametros } from './infrastructure/parametros/plazo-baja.para
 import { RepositorioBajasTypeOrm } from './infrastructure/typeorm/bajas.repositorio.js';
 import { RepositorioResumenesTypeOrm } from './infrastructure/typeorm/resumenes.repositorio.js';
 import { PROVEEDORES_CON_ADAPTADOR } from './domain/proveedores-fe.js';
-import { ArchivosCpeArc } from './infrastructure/arc/archivos-cpe.arc.js';
-import { ArchivosRepresentacionArc, SIN_URL_DESCARGA } from './infrastructure/arc/archivos-representacion.arc.js';
+import { ArchivosCpeArc, SIN_URL_DESCARGA } from './infrastructure/arc/archivos-cpe.arc.js';
+import { ArchivosRepresentacionArc } from './infrastructure/arc/archivos-representacion.arc.js';
 import { abrirColaEnviosFe, EVENTO_ERROR_COLA_ENVIOS_FE, type ColaEnviosFeAbierta } from './infrastructure/bullmq/cola-envios.js';
 import { abrirColaPruebasFe, EVENTO_ERROR_COLA_PRUEBAS_FE, type ColaPruebasFeAbierta } from './infrastructure/bullmq/cola-pruebas.js';
 import { CatalogosSunatCatalogo } from './infrastructure/catalogos/catalogos-sunat.catalogo.js';
@@ -90,8 +98,11 @@ import { RepositorioEmisoresTypeOrm } from './infrastructure/typeorm/emisores.re
 import { RepositorioEntregasTypeOrm } from './infrastructure/typeorm/entregas.repositorio.js';
 import { RepositorioEnviosTypeOrm } from './infrastructure/typeorm/envios.repositorio.js';
 import { RepositorioRepresentacionesTypeOrm } from './infrastructure/typeorm/representaciones.repositorio.js';
+import { LecturaMonitorTypeOrm } from './infrastructure/typeorm/lectura-monitor.typeorm.js';
+import { EscritorMonitorXlsx } from './infrastructure/xlsx/escritor-monitor.xlsx.js';
 import { ComprobantesController } from './interface/comprobantes.controller.js';
 import { EmisoresController } from './interface/emisores.controller.js';
+import { MonitorController } from './interface/monitor.controller.js';
 import { reglasEntornoFe, type EntornoFe } from './interface/entorno-fe.js';
 import { EntregasFeConsumidor } from './interface/entregas-fe.consumidor.js';
 import { EnviosFeConsumidor } from './interface/envios-fe.consumidor.js';
@@ -106,6 +117,7 @@ const ADAPTADORES_ENVIO = Symbol('AdaptadoresEnvioFe');
 const COLA_RESUMENES_ABIERTA = Symbol('ColaResumenesFeAbierta');
 const CIERRE_COLA_RESUMENES = Symbol('CierreColaResumenesFe');
 const DEPENDENCIAS_ENVIO_ASINCRONO = Symbol('DependenciasEnvioAsincronoFe');
+const DEPENDENCIAS_MONITOR = Symbol('DependenciasMonitorFe');
 const EVENTO_ERROR_REDIS_CIRCUITO = 'fe.circuito.redis_error';
 const CONTEXTO_LOG = 'Comprobantes';
 
@@ -119,6 +131,8 @@ export interface ComprobantesOpciones {
   imports: ModuleMetadata['imports'];
   /** FE_PRODUCCION_PERMITIDA y FE_SIMULADO_PERMITIDO (spec 50). */
   entorno: EntornoFe;
+  /** Cola `fe-envios`, para el reenvío manual del monitor (spec 57). */
+  redisUrl: string;
 }
 
 export interface ComprobantesWorkerOpciones {
@@ -340,6 +354,58 @@ class CierreRedisCircuito implements OnModuleDestroy {
   }
 }
 
+/** Solo el nombre del error: el mensaje de Redis puede llevar la URL con su clave. */
+function proveedorColaEnvios(redisUrl: string, logger: Logger): Provider {
+  return {
+    provide: COLA_ENVIOS_ABIERTA,
+    useFactory: (): ColaEnviosFeAbierta => abrirColaEnviosFe(redisUrl, (error) => logger.warn({ evento: EVENTO_ERROR_COLA_ENVIOS_FE, error: error.name })),
+  };
+}
+
+/** Spec 57: el monitor de comprobantes, con ALCANCE_ACTOR de SeguridadModule y AUDITORIA (globales). */
+function proveedoresMonitor(logger: Logger): Provider[] {
+  const delMonitor = <CasoDeUso>(clase: new (dependencias: DependenciasMonitor) => CasoDeUso): Provider => ({
+    provide: clase,
+    useFactory: (dependencias: DependenciasMonitor) => new clase(dependencias),
+    inject: [DEPENDENCIAS_MONITOR],
+  });
+  return [
+    {
+      provide: DEPENDENCIAS_MONITOR,
+      useFactory: (unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext, reloj: Clock, alcanceActor: AlcanceActor): DependenciasMonitor => ({
+        unidadDeTrabajo,
+        contexto,
+        reloj,
+        alcanceActor,
+        lectura: new LecturaMonitorTypeOrm(unidadDeTrabajo, contexto),
+      }),
+      inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CLOCK, ALCANCE_ACTOR],
+    },
+    delMonitor(ListarComprobantesMonitor),
+    delMonitor(ContarComprobantesPorEstado),
+    delMonitor(ConsultarComprobanteMonitor),
+    {
+      provide: ReenviarComprobante,
+      useFactory: (dependencias: DependenciasMonitor, auditoria: AuditoriaPort, abierta: ColaEnviosFeAbierta) =>
+        new ReenviarComprobante({ ...dependencias, auditoria, cola: abierta.cola }),
+      inject: [DEPENDENCIAS_MONITOR, AUDITORIA, COLA_ENVIOS_ABIERTA],
+    },
+    {
+      provide: ObtenerUrlArchivoCpe,
+      useFactory: (dependencias: DependenciasMonitor, sistema: ArchivoSistemaPort, archivos: ArchivoPort) =>
+        new ObtenerUrlArchivoCpe({ ...dependencias, archivos: new ArchivosCpeArc(sistema, (mensaje, datos) => logger.warn({ evento: mensaje, ...datos }), archivos) }),
+      inject: [DEPENDENCIAS_MONITOR, ARCHIVO_SISTEMA_PORT, ARCHIVO_PORT],
+    },
+    {
+      provide: ExportarComprobantes,
+      useFactory: (dependencias: DependenciasMonitor, auditoria: AuditoriaPort) =>
+        new ExportarComprobantes({ ...dependencias, auditoria, avisar: (mensaje, datos) => logger.warn({ evento: mensaje, ...datos }) }),
+      inject: [DEPENDENCIAS_MONITOR, AUDITORIA],
+    },
+    { provide: FABRICA_ESCRITOR_MONITOR, useValue: ((destino) => new EscritorMonitorXlsx(destino)) satisfies FabricaEscritorMonitor },
+  ];
+}
+
 /** Cierra una cola de FE con la app (app.close() en pruebas y apagado). */
 class CierreColaFe implements OnModuleDestroy {
   constructor(private readonly abierta: { cerrar(): Promise<void> }) {}
@@ -354,14 +420,17 @@ class CierreColaFe implements OnModuleDestroy {
 @Module({})
 export class ComprobantesModule {
   /** El emisor electrónico por HTTP (`/v1/fe/emisores`), para apps/api. */
-  static register({ imports, entorno }: ComprobantesOpciones): DynamicModule {
+  static register({ imports, entorno, redisUrl }: ComprobantesOpciones): DynamicModule {
     const reglas = reglasEntornoFe(entorno);
     const logger = new Logger(CONTEXTO_LOG);
     return {
       module: ComprobantesModule,
       imports,
-      controllers: [EmisoresController, ComprobantesController],
+      controllers: [EmisoresController, ComprobantesController, MonitorController],
       providers: [
+        proveedorColaEnvios(redisUrl, logger),
+        { provide: CierreColaFe, useFactory: (abierta: ColaEnviosFeAbierta) => new CierreColaFe(abierta), inject: [COLA_ENVIOS_ABIERTA] },
+        ...proveedoresMonitor(logger),
         {
           provide: EmitirNota,
           useFactory: (
@@ -647,11 +716,7 @@ export class ComprobantesModule {
       module: ComprobantesModule,
       imports,
       providers: [
-        {
-          provide: COLA_ENVIOS_ABIERTA,
-          // Solo el nombre del error: el mensaje de Redis puede llevar la URL con su clave.
-          useFactory: (): ColaEnviosFeAbierta => abrirColaEnviosFe(redisUrl, (error) => logger.warn({ evento: EVENTO_ERROR_COLA_ENVIOS_FE, error: error.name })),
-        },
+        proveedorColaEnvios(redisUrl, logger),
         { provide: CierreColaFe, useFactory: (abierta: ColaEnviosFeAbierta) => new CierreColaFe(abierta), inject: [COLA_ENVIOS_ABIERTA] },
         {
           provide: CLIENTE_REDIS_CIRCUITO,

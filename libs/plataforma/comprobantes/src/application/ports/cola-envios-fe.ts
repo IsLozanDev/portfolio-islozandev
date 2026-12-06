@@ -21,6 +21,11 @@ export interface ColaEnviosFe {
   encolar(trabajo: TrabajoEnvioFe): Promise<void>;
   /** jobId = `${comprobanteId}-r${intentos}`, con un solo intento: dos barridos seguidos no duplican el trabajo. */
   encolarDelCalendario(trabajo: TrabajoCalendarioFe): Promise<void>;
+  /**
+   * Spec 57: reenvío manual del monitor, como un intento del calendario. `intentos` son las filas de fe.envio y van en
+   * el jobId `${comprobanteId}-m${intentos}`: dos clics sin un intento nuevo en medio no duplican el trabajo.
+   */
+  encolarReenvio(trabajo: TrabajoCalendarioFe): Promise<void>;
 }
 
 /** Del trabajo en curso, para saber si un ERROR_TECNICO agota los reintentos de BullMQ. */
