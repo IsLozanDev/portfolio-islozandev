@@ -1,6 +1,6 @@
 # SPEC 63 — Auditoría: registro de incidentes de seguridad de datos con plazo de 48 h, alertas e informe para la ANPD
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 20b, SPEC 42
 > **Date:** 2026-12-05
 > **Objective:** Agregar a `libs/plataforma/auditoria` el incidente de seguridad de datos de plataforma (registro, plazo de 48 h para notificar a la ANPD, alertas a 24, 40 y 48 h, medidas e informe XLSX), operado solo desde la consola, y abrirlo en `BORRADOR` cuando la verificación diaria publica `aud.integridad.rota` (TR-RF-091, TR-RN-048).
@@ -149,6 +149,7 @@ Lo que hay en el código hoy (revisado al redactar):
 ## Decisiones
 
 - **Sí:** incidente de plataforma con tabla puente de tenants afectados, en el tenant operador. Un incidente de plataforma puede tocar varios tenants (RF-091 trae `tenants_afectados[]`).
+- **Sí:** `plat.incidente.gestionar` va en el rol predefinido `PLAT_PROPIETARIO`. Decisión del usuario al consolidar. La API exige además operador de plataforma, así que un propietario de un tenant cliente sigue recibiendo 403.
 - **Sí:** solo la consola en R2. Decisión del usuario. El responsable del cliente recibe el aviso; su vista va en otro spec.
 - **Sí:** `aud.integridad.rota` crea un `BORRADOR` sin plazo, y el plazo corre desde que un operador lo confirma. Decisión del usuario. No toda ruptura de la cadena afecta datos personales.
 - **Sí:** estado `DESCARTADO` para un `BORRADOR` que no es incidente de datos. Sin él, los borradores de integridad quedarían abiertos para siempre. No está en el SRS: revisar al aprobar.

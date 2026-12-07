@@ -50,12 +50,15 @@ describe('Manifiesto PLAT 1.42.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56,
     ]);
   });
 
-  it('PLAT_PROPIETARIO tiene los once (las notas, spec 54, plat.fe.entregar, spec 59, plat.fe.baja, spec 55, y los del monitor, spec 57, solo él); PLAT_ENCARGADO_FACTURACION configura, consulta, imprime (spec 53) y lee PROVEEDOR_FE (spec 62); ningún otro rol', () => {
+  it('PLAT_PROPIETARIO tiene los once (las notas, spec 54, plat.fe.entregar, spec 59, plat.fe.baja, spec 55, y los del monitor, spec 57); PLAT_ENCARGADO_FACTURACION configura, consulta, imprime (spec 53), opera el monitor (spec 57) y lee PROVEEDOR_FE (spec 62); ningún otro rol', () => {
     expect(permisosDe('PLAT_PROPIETARIO').filter(esDeFe)).toEqual(Object.values(PERMISOS_FE));
     expect(permisosDe('PLAT_ENCARGADO_FACTURACION')).toEqual([
       PERMISOS_FE.configurar,
       PERMISOS_FE.consultar,
       PERMISOS_FE.pdf,
+      PERMISOS_FE.monitorear,
+      PERMISOS_FE.reenviar,
+      PERMISOS_FE.exportar,
       'plat.sesion.contexto',
       'plat.catalogo.leer',
     ]);

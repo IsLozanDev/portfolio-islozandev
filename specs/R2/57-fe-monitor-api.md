@@ -1,6 +1,6 @@
 # SPEC 57 — Facturación electrónica: API del monitor de comprobantes pendientes y rechazados
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 52, SPEC 55, SPEC 33, SPEC 56, SPEC 56b
 > **Date:** 2026-12-05
 > **Objective:** Agregar a `libs/plataforma/comprobantes` la API del monitor: lista paginada con filtros y totales por estado, detalle con intentos y error, reenvío manual de los pendientes por falla técnica, descarga de XML y CDR con URL firmada y exportación XLSX auditada (TR-RF-063, back).
@@ -90,7 +90,7 @@ Lo que hay en el código hoy (revisado al redactar):
 
 - `application/monitor/`: `ListarComprobantesMonitor`, `ContarComprobantesPorEstado`, `ConsultarComprobanteMonitor`, `ReenviarComprobante`, `ObtenerUrlArchivoCpe`, `ExportarComprobantes`, `alcance-monitor.ts`.
 - Puertos: `LecturaMonitor` (lista, totales, detalle, recorrido para exportar), `EscritorMonitor` (XLSX). `ColaEnviosFe` suma `encolarReenvio`; `ArchivosCpe` suma `urlDescarga`.
-- `infrastructure/typeorm/lectura-monitor.typeorm.ts`: `QueryBuilder` sobre la transacción activa, con `LEFT JOIN` a `fe.reintento_envio` y `GROUP BY estado` para los totales. Sin SQL crudo.
+- `infrastructure/typeorm/lectura-monitor.typeorm.ts`: `QueryBuilder` sobre la transacción activa, con `LEFT JOIN` a `fe.reintento_envio` y `GROUP BY estado` para los totales. Sin consultas SQL crudas; solo tres expresiones dentro del `QueryBuilder` que el ORM no expresa (ver Decisiones).
 - `infrastructure/xlsx/escritor-monitor.xlsx.ts`.
 - `interface/monitor.controller.ts` y sus DTO.
 
@@ -119,7 +119,7 @@ Lo que hay en el código hoy (revisado al redactar):
 - [x] Los logs no llevan documento ni nombre del adquirente, XML ni CDR (TR-RNF-026).
 - [ ] Migración `02p_fe_monitor` reversible y probada en CI contra PostgreSQL 16.
 - [x] Cobertura de dominio de `comprobantes` ≥ 70 %.
-- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`; persistencia con TypeORM, sin SQL crudo.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`; persistencia con TypeORM; las únicas expresiones crudas son las tres anotadas en Decisiones.
 - [ ] `npx nx run-many -t lint test -p comprobantes seguridad api migrar` verde; `nx affected` verde en el CI del PR.
 
 ## Decisiones
@@ -131,6 +131,8 @@ Lo que hay en el código hoy (revisado al redactar):
 - **Sí:** XML y CDR con URL firmada en JSON. Decisión del usuario. Cumple la regla 8 igual que la representación del 53.
 - **Sí:** controlador propio bajo `/v1/fe/monitor/comprobantes`. El `GET /v1/fe/comprobantes/:id` actual es del producto que emite, con otro permiso y sin intentos; mezclar los dos ataría permisos distintos a la misma ruta.
 - **Sí:** jobId `${comprobanteId}-m${intentos}` para el reenvío. Con el jobId del primer envío BullMQ lo descartaría; con uno aleatorio, dos clics enviarían dos veces.
+- **Sí:** los tres permisos del monitor van a `PLAT_PROPIETARIO` y a `PLAT_ENCARGADO_FACTURACION`. Decisión del usuario al consolidar: el encargado de facturación es quien opera el monitor.
+- **Sí:** tres expresiones SQL dentro del `QueryBuilder` de `lectura-monitor.typeorm.ts`, porque TypeORM no las expresa: la comparación de tuplas `(fecha_emision, id) < (:fecha, :id)` del keyset de la exportación (usa el índice en una sola condición), el `COUNT(*)` correlacionado de `fe.envio` para `intentos` (subconsulta del `QueryBuilder`; un `JOIN` con `GROUP BY` duplicaría filas con el `LEFT JOIN` a `fe.reintento_envio`) y `COALESCE(reintento.vencido, false)` (un comprobante sin fila de reintento no está vencido). Decisión del usuario al consolidar.
 - **No:** conciliación diaria con métrica. Decisión del usuario; va con TR-OBS.
 - **No:** paginación por keyset en la lista. Offset con tope de 100 por página y rango de 92 días alcanza; el keyset queda solo para la exportación, como en el 20b.
 

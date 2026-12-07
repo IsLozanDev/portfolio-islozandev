@@ -160,13 +160,17 @@
         "plat.fe.configurar", "plat.fe.consultar", "plat.fe.emitir", "plat.fe.pdf", "plat.fe.nota_credito", "plat.fe.nota_debito",
         "plat.fe.entregar", "plat.fe.baja", "plat.fe.monitorear", "plat.fe.reenviar", "plat.fe.exportar", "plat.plantilla_notificacion.consultar",
         "plat.plantilla_notificacion.gestionar", "plat.archivo.subir", "plat.archivo.descargar", "plat.reporte.ejecutar",
-        "plat.reporte.comprobantes_emitidos", "plat.sitio.consultar", "plat.sitio.configurar"
+        "plat.reporte.comprobantes_emitidos", "plat.sitio.consultar", "plat.sitio.configurar",
+        "plat.incidente.gestionar"
       ]
     },
     {
       "codigo": "PLAT_ENCARGADO_FACTURACION",
       "nombre": "Encargado de facturación electrónica",
-      "permisos": ["plat.fe.configurar", "plat.fe.consultar", "plat.fe.pdf", "plat.sesion.contexto", "plat.catalogo.leer"]
+      "permisos": [
+        "plat.fe.configurar", "plat.fe.consultar", "plat.fe.pdf", "plat.fe.monitorear", "plat.fe.reenviar", "plat.fe.exportar",
+        "plat.sesion.contexto", "plat.catalogo.leer"
+      ]
     }
   ],
   "parametros": [

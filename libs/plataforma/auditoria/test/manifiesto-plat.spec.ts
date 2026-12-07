@@ -31,15 +31,17 @@ describe('Manifiesto PLAT 1.27.0: parte de aud (spec 20b)', () => {
     ]);
   });
 
-  it('PLAT_AUDITOR lleva los dos y el contexto de sesión; PLAT_PROPIETARIO, los dos', () => {
+  it('PLAT_AUDITOR lleva los dos y el contexto de sesión; PLAT_PROPIETARIO, todos los de PERMISOS_AUD', () => {
     expect([...permisosDe('PLAT_AUDITOR')].sort()).toEqual([PERMISOS_AUD.consultar, PERMISOS_AUD.exportar, 'plat.sesion.contexto']);
-    expect(permisosDe('PLAT_PROPIETARIO')).toEqual(expect.arrayContaining([PERMISOS_AUD.consultar, PERMISOS_AUD.exportar]));
+    expect(permisosDe('PLAT_PROPIETARIO')).toEqual(expect.arrayContaining(Object.values(PERMISOS_AUD)));
   });
 
-  it('spec 63: plat.incidente.gestionar es TENANT y sensible, y ningún rol predefinido lo trae todavía (la consola es el spec 66)', () => {
+  it('spec 63: plat.incidente.gestionar es TENANT y sensible, y solo PLAT_PROPIETARIO lo trae (la API exige además operador)', () => {
     const incidentes = manifiesto.permisos.filter((permiso) => permiso.codigo.startsWith('plat.incidente.'));
     expect(incidentes.map((permiso) => [permiso.codigo, permiso.alcance_minimo, permiso.sensible])).toEqual([[PERMISOS_AUD.gestionarIncidentes, 'TENANT', true]]);
-    expect(manifiesto.roles_predefinidos.filter((rol) => rol.permisos.includes(PERMISOS_AUD.gestionarIncidentes))).toEqual([]);
+    expect(manifiesto.roles_predefinidos.filter((rol) => rol.permisos.includes(PERMISOS_AUD.gestionarIncidentes)).map((rol) => rol.codigo)).toEqual([
+      'PLAT_PROPIETARIO',
+    ]);
   });
 
   it('«Seguridad > Auditoría» abre /admin/auditoria con plat.auditoria.consultar (spec 20c)', () => {
