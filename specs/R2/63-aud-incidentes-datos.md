@@ -1,6 +1,6 @@
 # SPEC 63 — Auditoría: registro de incidentes de seguridad de datos con plazo de 48 h, alertas e informe para la ANPD
 
-> **Status:** Draft
+> **Status:** Implementado
 > **Depends on:** SPEC 20b, SPEC 42
 > **Date:** 2026-12-05
 > **Objective:** Agregar a `libs/plataforma/auditoria` el incidente de seguridad de datos de plataforma (registro, plazo de 48 h para notificar a la ANPD, alertas a 24, 40 y 48 h, medidas e informe XLSX), operado solo desde la consola, y abrirlo en `BORRADOR` cuando la verificación diaria publica `aud.integridad.rota` (TR-RF-091, TR-RN-048).
@@ -19,7 +19,7 @@ Lo que hay en el código hoy (revisado al redactar):
 - Tareas del worker: `apps/worker/src/auditoria/tarea-verificacion.ts` y `apps/worker/src/envios-fe/tarea-reintentos-fe.ts` (`upsertJobScheduler` con `every`). Patrón de alerta idempotente: `fe.reintentos_por_alertar` (`SECURITY DEFINER`, solo ids) más relectura por tenant con versión optimista (`barrer-reintentos-envio.ts`).
 - `VERIFICADOR_OPERADOR` (`catalogos/src/application/ports/verificador-operador.ts`), implementado en `apps/api` con `ExigirOperador`.
 - No existen `plat.incidente.gestionar`, tablas de incidentes ni nada de ARCO. Correlativos (10) es por empresa y tipo tributario: no sirve para `INC-AAAA-NNNN`.
-- Última migración: `db/02m_cms.sql`. Este spec propone `02n` (el 57 propone `02o`; si cambia el orden de implementación, se corre la letra).
+- Última migración: `db/02m_cms.sql`. Este spec usa `02o` (el 57 usa `02p`; si cambia el orden de implementación, se corre la letra).
 
 ## Alcance
 
@@ -46,7 +46,7 @@ Lo que hay en el código hoy (revisado al redactar):
 - **Informe ANPD** en XLSX (exceljs), síncrono, auditado, sin guardarlo en ARC: datos del incidente, tenants afectados (razón social y RUC), categorías, titulares estimados, medidas, fechas y plazo.
 - **API** `/v1/aud/incidentes`, todo con `plat.incidente.gestionar` (sensible, aal2), `VERIFICADOR_OPERADOR` y OpenAPI.
 - **Auditoría** (TR-RNF-013, TR-RN-028) de cada registro, confirmación, descarte, cambio de medidas, notificación, cierre y descarga del informe.
-- Migración `db/02n_aud_incidentes.sql` con inverso y prueba SQL.
+- Migración `db/02o_aud_incidentes.sql` con inverso y prueba SQL.
 
 **No entra (specs futuros):**
 
@@ -71,7 +71,7 @@ Lo que hay en el código hoy (revisado al redactar):
 
 ## Modelo de datos
 
-### Migración `db/02n_aud_incidentes.sql` (+ `db/rollback/…`, `db/tests/…`)
+### Migración `db/02o_aud_incidentes.sql` (+ `db/rollback/…`, `db/tests/…`)
 
 - **`aud.incidente`**: `id uuid`, `tenant_id` (operador), `codigo varchar(13)` único (`INC-AAAA-NNNN`), `origen` (`MANUAL`|`INTEGRIDAD`), `evento_origen_id uuid` único y nulo (el `event_id` de la rotura), `fecha_conocimiento timestamptz` nula solo en `BORRADOR`, `descripcion varchar(4000)`, `categorias_datos text[]`, `titulares_estimados int` (>= 0, nulo), `medidas varchar(4000)`, `estado` (`CHECK` con los seis estados), `vence_en timestamptz` (generada: `fecha_conocimiento + interval '48 hours'`), `notificado_anpd_en timestamptz`, `justificacion_tardia varchar(2000)`, `motivo_descarte varchar(2000)`, `registrado_por uuid`, `creado_en`, `modificado_en`, `version`.
   - `CHECK`: `fecha_conocimiento` no nula salvo en `BORRADOR` y `DESCARTADO`; `justificacion_tardia` no nula en `NOTIFICADO_FUERA_DE_PLAZO`; `motivo_descarte` no nulo en `DESCARTADO`.
@@ -119,7 +119,7 @@ Lo que hay en el código hoy (revisado al redactar):
 ## Plan de implementación
 
 1. **Dominio.** Agregado, estados, código y errores, con pruebas: plazo de 48 h corridas, umbrales 24/40/48, TR-CA-223 (conocido el 10/10/2026 09:00, notificado el 11/10/2026 15:00 → `NOTIFICADO`), notificación tardía sin justificación rechazada, fecha de conocimiento futura rechazada, transiciones inválidas.
-2. **Migración `02n`** con inverso y prueba SQL; permiso en el manifiesto; plantillas.
+2. **Migración `02o`** con inverso y prueba SQL; permiso en el manifiesto; plantillas.
 3. **Persistencia y casos de uso de registro.** Repositorio TypeORM, contador, casos de uso manuales, controlador con `@Permiso`, `VERIFICADOR_OPERADOR` y OpenAPI. Integración: un no operador recibe 403; cada cambio queda auditado.
 4. **Consumidor de integridad.** `CrearBorradorPorIntegridad`; integración: el mismo `event_id` dos veces crea un solo borrador.
 5. **Plazos y avisos.** `AlertarPlazosIncidentes`, función SQL, tarea del worker, consumidores y plantillas en `notificaciones`, `aPropietariosDelTenant`. Integración: a las 40 h sale una sola alerta «Quedan 8 horas…»; dos corridas seguidas no la repiten; el registro avisa a los propietarios de cada tenant afectado.
@@ -128,27 +128,28 @@ Lo que hay en el código hoy (revisado al redactar):
 
 ## Criterios de aceptación
 
-- [ ] TR-CA-223: conocido el 10/10/2026 09:00 y notificado a la ANPD el 11/10/2026 15:00, queda `NOTIFICADO` dentro del plazo.
-- [ ] TR-CA-224: con 40 h sin notificar, sale una sola alerta crítica «Quedan 8 horas para notificar a la ANPD» a `NOT_CORREO_OPERACION`.
+- [x] TR-CA-223: conocido el 10/10/2026 09:00 y notificado a la ANPD el 11/10/2026 15:00, queda `NOTIFICADO` dentro del plazo.
+- [x] TR-CA-224: con 40 h sin notificar, sale una sola alerta crítica «Quedan 8 horas para notificar a la ANPD» a `NOT_CORREO_OPERACION`.
 - [ ] Las alertas de 24, 40 y 48 h salen una sola vez cada una, aunque la tarea corra varias veces o en dos workers.
-- [ ] Una notificación después de `vence_en` queda `NOTIFICADO_FUERA_DE_PLAZO` y exige justificación; sin ella responde 422.
-- [ ] Una fecha de conocimiento futura, o una notificación anterior a la fecha de conocimiento, responde 422.
-- [ ] `aud.integridad.rota` crea un incidente `BORRADOR` sin plazo; el mismo `event_id` repetido no crea otro.
-- [ ] Un `BORRADOR` confirmado pasa a `ABIERTO` con `vence_en = fecha_conocimiento + 48 h`; uno descartado exige motivo y no genera alertas.
-- [ ] Al pasar a `ABIERTO` se avisa a `NOT_CORREO_OPERACION` y a los propietarios de cada tenant afectado.
+- [x] Una notificación después de `vence_en` queda `NOTIFICADO_FUERA_DE_PLAZO` y exige justificación; sin ella responde 422.
+- [x] Una fecha de conocimiento futura, o una notificación anterior a la fecha de conocimiento, responde 422.
+- [x] `aud.integridad.rota` crea un incidente `BORRADOR` sin plazo; el mismo `event_id` repetido no crea otro.
+- [x] Un `BORRADOR` confirmado pasa a `ABIERTO` con `vence_en = fecha_conocimiento + 48 h`; uno descartado exige motivo y no genera alertas.
+- [x] Al pasar a `ABIERTO` se avisa a `NOT_CORREO_OPERACION` y a los propietarios de cada tenant afectado.
 - [ ] El código sale `INC-AAAA-NNNN` sin huecos ni repetidos con registros concurrentes.
-- [ ] El informe XLSX trae fecha de conocimiento, descripción, tenants afectados, categorías, titulares estimados, medidas, `vence_en` y `notificado_anpd_en`.
-- [ ] Toda la API exige `plat.incidente.gestionar` con aal2 y operador de plataforma; un usuario de tenant cliente recibe 403.
-- [ ] Registro, confirmación, descarte, medidas, notificación, cierre y descarga del informe quedan en la auditoría inmutable.
-- [ ] Los eventos y logs no llevan descripción, medidas ni datos personales: solo ids, código, estado y umbral (TR-RNF-026).
-- [ ] Migración `02n_aud_incidentes` reversible y probada en CI contra PostgreSQL 16.
-- [ ] Cobertura de dominio de `auditoria` ≥ 70 %.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`; persistencia con TypeORM, y el único SQL crudo es el contador y `aud.incidentes_por_alertar`.
+- [x] El informe XLSX trae fecha de conocimiento, descripción, tenants afectados, categorías, titulares estimados, medidas, `vence_en` y `notificado_anpd_en`.
+- [x] Toda la API exige `plat.incidente.gestionar` con aal2 y operador de plataforma; un usuario de tenant cliente recibe 403.
+- [x] Registro, confirmación, descarte, medidas, notificación, cierre y descarga del informe quedan en la auditoría inmutable.
+- [x] Los eventos y logs no llevan descripción, medidas ni datos personales: solo ids, código, estado y umbral (TR-RNF-026).
+- [ ] Migración `02o_aud_incidentes` reversible y probada en CI contra PostgreSQL 16.
+- [x] Cobertura de dominio de `auditoria` ≥ 70 %.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`; persistencia con TypeORM, y el único SQL crudo es el contador y `aud.incidentes_por_alertar`.
 - [ ] `npx nx run-many -t lint test -p auditoria notificaciones api worker migrar` verde; `nx affected` verde en el CI del PR.
 
 ## Decisiones
 
 - **Sí:** incidente de plataforma con tabla puente de tenants afectados, en el tenant operador. Un incidente de plataforma puede tocar varios tenants (RF-091 trae `tenants_afectados[]`).
+- **Sí:** `plat.incidente.gestionar` va en el rol predefinido `PLAT_PROPIETARIO`. Decisión del usuario al consolidar. La API exige además operador de plataforma, así que un propietario de un tenant cliente sigue recibiendo 403.
 - **Sí:** solo la consola en R2. Decisión del usuario. El responsable del cliente recibe el aviso; su vista va en otro spec.
 - **Sí:** `aud.integridad.rota` crea un `BORRADOR` sin plazo, y el plazo corre desde que un operador lo confirma. Decisión del usuario. No toda ruptura de la cadena afecta datos personales.
 - **Sí:** estado `DESCARTADO` para un `BORRADOR` que no es incidente de datos. Sin él, los borradores de integridad quedarían abiertos para siempre. No está en el SRS: revisar al aprobar.

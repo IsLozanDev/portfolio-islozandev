@@ -3,6 +3,8 @@ import type { ModoVerificacion, MotivoRotura, Verificacion } from './verificacio
 
 export const EVENTOS_AUD = {
   integridadRota: 'aud.integridad.rota',
+  incidenteRegistrado: 'aud.incidente.registrado',
+  incidentePorVencer: 'aud.incidente.por_vencer',
 } as const;
 
 const TIPO_AGREGADO_VERIFICACION = 'verificacion_integridad';
@@ -28,4 +30,27 @@ export function eventoIntegridadRota(verificacion: Verificacion & { numeroRoto: 
     payload: { numero_roto: verificacion.numeroRoto, motivo: verificacion.motivo, modo: verificacion.modo, desde_numero: verificacion.desdeNumero },
     occurredAt: verificacion.terminadaEn,
   };
+}
+
+/**
+ * Al pasar a ABIERTO (spec 63). Solo ids, código, estado y el plazo: sin descripción, medidas ni datos personales
+ * (TR-RNF-026). NOT avisa a la operación y a los propietarios de cada tenant afectado.
+ */
+export interface IncidenteRegistrado {
+  incidente_id: string;
+  codigo: string;
+  estado: string;
+  tenants_afectados: string[];
+  /** ISO 8601 UTC. */
+  vence_en: string;
+}
+
+/** Una vez por umbral de 24, 40 y 48 h desde la fecha de conocimiento (spec 63, TR-CA-224). Solo a la operación. */
+export interface IncidentePorVencer {
+  incidente_id: string;
+  codigo: string;
+  estado: string;
+  umbral_horas: number;
+  /** ISO 8601 UTC. */
+  vence_en: string;
 }

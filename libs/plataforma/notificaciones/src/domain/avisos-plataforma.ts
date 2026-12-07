@@ -1,6 +1,6 @@
 import type { ValoresVariables } from './renderizador-plantilla.js';
 
-/** Plantillas base de los avisos de plataforma (db/01s_not_avisos_plataforma.sql y, las de FE, 02g y 02k). */
+/** Plantillas base de los avisos de plataforma (db/01s_not_avisos_plataforma.sql; las de FE, 02g y 02k; las de incidentes, 02o). */
 export const CODIGOS_AVISO = {
   suscripcionPorVencer: 'SUSCRIPCION_POR_VENCER',
   tenantSuspendido: 'TENANT_SUSPENDIDO',
@@ -9,11 +9,13 @@ export const CODIGOS_AVISO = {
   cpeEnvioPorVencer: 'CPE_ENVIO_POR_VENCER',
   feResumenRechazado: 'FE_RESUMEN_RECHAZADO',
   feBajaRechazada: 'FE_BAJA_RECHAZADA',
+  incidenteRegistrado: 'INCIDENTE_REGISTRADO',
+  incidentePorVencer: 'INCIDENTE_POR_VENCER',
 } as const;
 
 export type CodigoAviso = (typeof CODIGOS_AVISO)[keyof typeof CODIGOS_AVISO];
 
-/** Eventos de ORG, SEG, AUD (spec 44) y FE (specs 56 y 55) que NOT convierte en correo. */
+/** Eventos de ORG, SEG, AUD (specs 44 y 63) y FE (specs 56 y 55) que NOT convierte en correo. */
 export const EVENTOS_AVISADOS = {
   suscripcionPorVencer: 'suscripcion.por_vencer',
   tenantSuspendido: 'tenant.suspendido',
@@ -22,6 +24,8 @@ export const EVENTOS_AVISADOS = {
   cpeEnvioPorVencer: 'cpe.envio_por_vencer',
   feResumenRechazado: 'fe.resumen.rechazado',
   feBajaRechazada: 'fe.baja.rechazada',
+  incidenteRegistrado: 'aud.incidente.registrado',
+  incidentePorVencer: 'aud.incidente.por_vencer',
 } as const;
 
 /** Carga de `suscripcion.por_vencer` (org). `vigente_hasta` es una fecha de calendario `YYYY-MM-DD`. */
@@ -87,6 +91,34 @@ export interface CargaBajaRechazada {
   codigo_respuesta: string | null;
   descripcion_respuesta: string | null;
 }
+
+/** Carga de `aud.incidente.registrado` (spec 63): ids, código y plazo; sin descripción ni datos personales. */
+export interface CargaIncidenteRegistrado {
+  incidente_id: string;
+  codigo: string;
+  estado: string;
+  tenants_afectados: string[];
+  /** ISO 8601 UTC. */
+  vence_en: string;
+}
+
+/** Carga de `aud.incidente.por_vencer` (spec 63): un umbral de 24, 40 o 48 h desde la fecha de conocimiento. */
+export interface CargaIncidentePorVencer {
+  incidente_id: string;
+  codigo: string;
+  estado: string;
+  umbral_horas: number;
+  /** ISO 8601 UTC. */
+  vence_en: string;
+}
+
+/** El texto de cada umbral de alerta (TR-CA-224: a las 40 h quedan 8). */
+export const AVISOS_PLAZO_INCIDENTE: Readonly<Record<number, string>> = {
+  24: 'Quedan 24 horas para notificar a la ANPD',
+  40: 'Quedan 8 horas para notificar a la ANPD',
+  48: 'Venció el plazo para notificar a la ANPD',
+};
+const AVISO_PLAZO_DESCONOCIDO = 'Revisa el plazo para notificar a la ANPD';
 
 /** SUNAT puede no traer código o descripción: el correo no queda con un hueco. */
 const SIN_DETALLE_SUNAT = 'sin detalle';
@@ -179,4 +211,16 @@ export function variablesSoporteSolicitado(carga: CargaSoporteSolicitado, tenant
 
 export function variablesIntegridadRota(carga: CargaIntegridadRota, tenantId: string): ValoresVariables {
   return { tenant_id: tenantId, numero_roto: carga.numero_roto, motivo: carga.motivo, modo: carga.modo };
+}
+
+export function variablesIncidenteRegistrado(carga: CargaIncidenteRegistrado, zonaHoraria: string): ValoresVariables {
+  return { codigo: carga.codigo, tenants_afectados: carga.tenants_afectados.length, vence_en: instanteDiaMesAnioHora(carga.vence_en, zonaHoraria) };
+}
+
+export function variablesIncidentePorVencer(carga: CargaIncidentePorVencer, zonaHoraria: string): ValoresVariables {
+  return {
+    codigo: carga.codigo,
+    aviso: AVISOS_PLAZO_INCIDENTE[carga.umbral_horas] ?? AVISO_PLAZO_DESCONOCIDO,
+    vence_en: instanteDiaMesAnioHora(carga.vence_en, zonaHoraria),
+  };
 }

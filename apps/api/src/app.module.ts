@@ -55,6 +55,8 @@ import { ConsolaTenants } from './org/consulta-tenants.js';
 import { ConsultaTenantsTypeOrm } from './org/consulta-tenants.typeorm.js';
 import { EmpresasController } from './org/empresas.controller.js';
 import { ExigirOperador } from './org/operador.js';
+import { DatosTenantsAfectadosOrg } from './auditoria/datos-tenants-afectados.org.js';
+import { VerificadorOperadorIncidentes } from './auditoria/verificador-operador.js';
 import { SucursalesController } from './org/sucursales.controller.js';
 import { TenantsPorCodigoTypeOrm } from './org/tenants-por-codigo.typeorm.js';
 import { UrlLogoEmpresaArchivos } from './org/url-logo-empresa.archivos.js';
@@ -188,15 +190,29 @@ export class AppModule {
         catalogosModulo,
         EventosModule.registrarApi({ redisUrl: seguridad.redisUrl, reintentos: reintentosEventos }),
         AuditoriaModule.registrarApi(),
+        // Spec 63: /v1/aud/incidentes, solo para el tenant operador; razón social y RUC de los afectados desde org.
+        AuditoriaModule.registrarIncidentesApi({
+          verificadorOperador: {
+            useFactory: (unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext) =>
+              new VerificadorOperadorIncidentes(
+                new ExigirOperador({ unidadDeTrabajo, contexto, tenants: new TenantRepositorioTypeOrm(unidadDeTrabajo, contexto), tenantOperador }),
+                contexto,
+              ),
+            inject: [TypeOrmUnitOfWork, TENANT_CONTEXT],
+          },
+          datosTenantsAfectados: { useFactory: () => new DatosTenantsAfectadosOrg(new ConsultaTenantsTypeOrm(dataSource)) },
+        }),
         identidadModulo,
         personasModulo,
         archivosModulo,
         // Spec 41: la bóveda de secretos; FE la usa desde el spec 49, PAG y NOT la integran en sus specs.
         secretosModulo,
         // Spec 53: archivosModulo guarda y firma la representación impresa. Spec 59: notificacionesModulo la entrega.
+        // Spec 57: el reenvío del monitor encola en fe-envios.
         ComprobantesModule.register({
           imports: [orgModulo, catalogosModulo, secretosModulo, parametros, correlativosModulo, archivosModulo, notificacionesModulo],
           entorno: facturacion,
+          redisUrl: seguridad.redisUrl,
         }),
         // Spec 42: NotificacionPort en proceso y el webhook de Resend.
         notificacionesModulo,

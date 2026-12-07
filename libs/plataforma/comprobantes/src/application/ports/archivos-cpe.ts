@@ -1,4 +1,5 @@
 import type { DocumentoElectronico } from '../../domain/documento-electronico.js';
+import type { UrlFirmada } from './archivos-representacion.js';
 
 /**
  * El XML firmado y el CDR de un comprobante en TR-ARC (categoría CPE_XML). Devuelve el id del archivo o null si
@@ -10,6 +11,8 @@ export interface ArchivosCpe {
   /** Spec 55: el XML del resumen (RC) o de la comunicación de baja (RA), con su nombre `RUC-RC-…`. */
   guardarXmlAsincrono(documento: ArchivoEnvioAsincrono, xml: Uint8Array): Promise<string | null>;
   guardarCdrAsincrono(documento: ArchivoEnvioAsincrono, cdr: Uint8Array): Promise<string | null>;
+  /** Spec 57: URL firmada de 900 s que descarga el XML o el CDR como adjunto, con el nombre con que se guardó. */
+  urlDescarga(archivoId: string): Promise<UrlFirmada>;
 }
 
 /** Spec 55: los archivos de un RC o un RA van a la entidad del documento, no a un comprobante. */

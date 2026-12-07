@@ -1,6 +1,7 @@
 import { ConflictError } from '@vitrina/plataforma/kernel';
 import type { DependenciasEnvio } from '../../src/application/enviar-comprobante.js';
 import type { ArchivoEnvioAsincrono, ArchivosCpe } from '../../src/application/ports/archivos-cpe.js';
+import type { UrlFirmada } from '../../src/application/ports/archivos-representacion.js';
 import type {
   ConsultaCdr,
   ConsultaTicket,
@@ -22,6 +23,8 @@ import { ResolutorPseMapa } from '../../src/infrastructure/pse/resolutor-pse.js'
 import { PseSimulador } from '../../src/infrastructure/pse/simulador/pse.simulador.js';
 import { EMPRESA, NUBEFACT, SIMULADO, TENANT_A, URL_SIMULADOR, type Dobles } from './dobles.js';
 import { crearDoblesEmision, emisorEn, SUCURSAL, SucursalesMemoria, type DoblesEmision } from './dobles-emision.js';
+
+const VIGENCIA_URL_MS = 900_000;
 
 /** El token con el que el simulador acepta. */
 export const TOKEN_ACEPTA = 'token-del-simulador';
@@ -141,6 +144,11 @@ export class ArchivosCpeMemoria implements ArchivosCpe {
 
   guardarCdrAsincrono({ id }: ArchivoEnvioAsincrono, cdr: Uint8Array): Promise<string | null> {
     return this.guardar(id, 'CDR', cdr);
+  }
+
+  /** Spec 57: una URL que lleva el id del archivo y vence a los 900 s del reloj del sistema. */
+  urlDescarga(archivoId: string): Promise<UrlFirmada> {
+    return Promise.resolve({ url: `https://storage.invalid/${archivoId}?token=firmado`, expiraEn: new Date(Date.now() + VIGENCIA_URL_MS) });
   }
 
   private guardar(comprobanteId: string, tipo: 'XML' | 'CDR', bytes: Uint8Array): Promise<string | null> {

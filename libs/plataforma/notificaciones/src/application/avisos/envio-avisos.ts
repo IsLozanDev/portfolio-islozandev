@@ -20,8 +20,13 @@ export interface EventoDeAviso<Carga> {
   payload: Carga;
 }
 
+/** Corre `trabajo` con el contexto y la RLS de otro tenant, en la transacción del evento. */
+export type EjecutarEnTenant = <T>(tenantId: string, trabajo: () => Promise<T>) => Promise<T>;
+
 export interface DependenciasAvisos {
   unidadDeTrabajo: UnitOfWork;
+  /** Spec 63: avisar a los propietarios de un tenant que no es el del evento. */
+  enTenant: EjecutarEnTenant;
   contexto: TenantContext;
   notificaciones: Pick<NotificacionPort, 'enviar'>;
   propietarios: Pick<PropietariosTenant, 'listar'>;
@@ -54,6 +59,19 @@ export class EnvioAvisos {
       const variables = variablesCon(await this.nombreDelTenant());
       await this.enviar(evento, plantilla, correos, variables);
     });
+  }
+
+  /**
+   * Spec 63: los propietarios de `tenantId`, no los del tenant del evento (un incidente vive en el tenant operador y
+   * afecta a otros). El mensaje queda en ese tenant, en la misma transacción del evento.
+   */
+  aPropietariosDelTenant<Carga>(
+    evento: EventoDeAviso<Carga>,
+    tenantId: string,
+    plantilla: CodigoAviso,
+    variablesCon: (tenant: string) => ValoresVariables,
+  ): Promise<void> {
+    return this.dependencias.enTenant(tenantId, () => this.aPropietarios({ ...evento, tenantId }, plantilla, variablesCon));
   }
 
   aOperacion<Carga>(evento: EventoDeAviso<Carga>, plantilla: CodigoAviso, variables: ValoresVariables): Promise<void> {

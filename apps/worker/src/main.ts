@@ -3,7 +3,7 @@ import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import { ENTIDADES_ARC } from '@vitrina/plataforma/archivos';
-import { ENTIDADES_AUDITORIA } from '@vitrina/plataforma/auditoria';
+import { ENTIDADES_AUDITORIA, ENTIDADES_INCIDENTES } from '@vitrina/plataforma/auditoria';
 import { ENTIDADES_CAT } from '@vitrina/plataforma/catalogos';
 import { ENTIDADES_CMS } from '@vitrina/plataforma/cms';
 import { ENTIDADES_FE, registrarMetricasReintentos, ReintentosEntreTenantsSql } from '@vitrina/plataforma/comprobantes';
@@ -21,7 +21,7 @@ import { WorkerModule } from './worker.module.js';
 
 const config = cargarConfig();
 
-const dataSource = new DataSource({ type: 'postgres', url: config.DATABASE_URL, entities: [...ENTIDADES_CAT, ...ENTIDADES_EVT, ...ENTIDADES_ORG, ...ENTIDADES_CFG, ...ENTIDADES_SEG_LECTURA, ...ENTIDADES_SEG_SOPORTE, ...ENTIDADES_AUDITORIA, ...ENTIDADES_IDN, ...ENTIDADES_ARC, ...ENTIDADES_SEC, ...ENTIDADES_NOT, ...ENTIDADES_FE, ...ENTIDADES_PER, ...ENTIDADES_CMS] });
+const dataSource = new DataSource({ type: 'postgres', url: config.DATABASE_URL, entities: [...ENTIDADES_CAT, ...ENTIDADES_EVT, ...ENTIDADES_ORG, ...ENTIDADES_CFG, ...ENTIDADES_SEG_LECTURA, ...ENTIDADES_SEG_SOPORTE, ...ENTIDADES_AUDITORIA, ...ENTIDADES_INCIDENTES, ...ENTIDADES_IDN, ...ENTIDADES_ARC, ...ENTIDADES_SEC, ...ENTIDADES_NOT, ...ENTIDADES_FE, ...ENTIDADES_PER, ...ENTIDADES_CMS] });
 await dataSource.initialize();
 
 // Sin HTTP: relay del outbox, consumidores, tarea diaria de vencimientos, vencimiento de soporte cada minuto, importaciones de catálogos, análisis de archivos, reencolado de análisis atascados limpieza diaria de cargas pendientes, envíos de notificaciones, aviso diario de certificados por vencer y pruebas del emisor electrónico. SIGTERM detiene el ciclo y espera los trabajos en curso.

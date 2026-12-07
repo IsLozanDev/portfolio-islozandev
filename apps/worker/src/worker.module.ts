@@ -93,7 +93,13 @@ export class WorkerModule {
         // Spec 83: verificación DNS periódica de los dominios propios de los sitios.
         CmsWorkerModule.register({ dataSource, redisUrl: config.REDIS_URL, cadaMs: config.CMS_VERIFICACION_CADA_MS }),
         ImportacionesModule.register({ redisUrl: config.REDIS_URL }),
-        VerificacionModule.register({ dataSource, redisUrl: config.REDIS_URL, patron: config.AUD_VERIFICACION_CRON }),
+        // Spec 63: consumidor de aud.integridad.rota (incidente BORRADOR) y control de plazos de 48 h cada 15 min.
+        VerificacionModule.register({
+          dataSource,
+          redisUrl: config.REDIS_URL,
+          patron: config.AUD_VERIFICACION_CRON,
+          incidentes: { plazosCadaMs: config.AUD_PLAZOS_INCIDENTES_CADA_MS, tenantOperador: config.ORG_TENANT_OPERADOR },
+        }),
         // Spec 49: aviso diario de certificados digitales por vencer.
         CertificadosFeModule.register({ dataSource, redisUrl: config.REDIS_URL, programar: true }),
         archivosModulo,

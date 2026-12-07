@@ -259,7 +259,7 @@ Orden:
 - [ ] (staging) Dominio verificado, remitente propio y webhook registrado; un `email.delivered` deja el mensaje `ENTREGADO`.
 - [ ] (staging, prod) Las cuatro variables en el panel de despliegue de api y worker.
 - [x] (dev) `01s_not_avisos_plataforma.sql` aplicada; las cuatro plantillas de avisos visibles desde cualquier tenant.
-- [ ] (staging, prod) `NOT_CORREO_OPERACION` en el worker con la dirección de operación.
+- [ ] (staging, prod) `NOT_CORREO_OPERACION` en el worker con la dirección de operación. Desde el spec 63 es obligatoria: sin ella no salen las alertas de plazo de incidentes (24, 40 y 48 h).
 
 ### 19. Facturación electrónica: prueba en beta y producción (SPEC 50)
 

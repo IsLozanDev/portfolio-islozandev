@@ -26,7 +26,7 @@ describe('Manifiesto PLAT 1.27.0: parte de org (specs 12 y 17a)', () => {
   });
 
   it('declara los permisos de org con su alcance; crear y cambiar estado de tenants son sensibles', () => {
-    expect(manifiesto.version).toBe('1.40.0');
+    expect(manifiesto.version).toBe('1.42.0');
     const declarados = [...PERMISOS_TENANTS, ...PERMISOS_ORGANIZACION].map((codigo) => [codigo, permiso(codigo)?.alcance_minimo, permiso(codigo)?.sensible]);
     expect(declarados).toEqual([
       ['plat.tenant.crear', 'TENANT', true],
@@ -56,7 +56,7 @@ describe('Manifiesto PLAT 1.27.0: parte de org (specs 12 y 17a)', () => {
     // PLAT_ENCARGADO_FACTURACION (spec 49), igual que la representación impresa (spec 53); emitir comprobantes es solo
     // suyo (spec 51), igual que las notas de crédito y de débito (spec 54) y reenviar el comprobante al adquirente
     // (spec 59). Las plantillas de
-    // notificación son solo suyas (spec 43). Subir y ver archivos, para el logo de la empresa (spec 17d). El sitio público, solo suyo (spec 83).
+    // notificación son solo suyas (spec 43). Subir y ver archivos, para el logo de la empresa (spec 17d). El sitio público, solo suyo (spec 83). Los incidentes de datos, solo suyos (spec 63).
     const soloPropietario = [
       'plat.soporte.autorizar',
       'plat.catalogo.gestionar',
@@ -73,6 +73,9 @@ describe('Manifiesto PLAT 1.27.0: parte de org (specs 12 y 17a)', () => {
       'plat.fe.nota_debito',
       'plat.fe.entregar',
       'plat.fe.baja',
+      'plat.fe.monitorear',
+      'plat.fe.reenviar',
+      'plat.fe.exportar',
       'plat.plantilla_notificacion.consultar',
       'plat.plantilla_notificacion.gestionar',
       'plat.archivo.subir',
@@ -81,6 +84,7 @@ describe('Manifiesto PLAT 1.27.0: parte de org (specs 12 y 17a)', () => {
       'plat.reporte.comprobantes_emitidos',
       'plat.sitio.consultar',
       'plat.sitio.configurar',
+      'plat.incidente.gestionar',
     ];
     const esperados = new Set([...ROLES_ADMIN.flatMap(permisosDe), ...permisosDe('PLAT_AUDITOR'), ...PERMISOS_ORGANIZACION, ...soloPropietario]);
     expect(new Set(permisosDe('PLAT_PROPIETARIO'))).toEqual(esperados);
