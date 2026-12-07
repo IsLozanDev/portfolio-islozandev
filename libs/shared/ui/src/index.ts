@@ -35,6 +35,8 @@ export { MensajeValidacionPipe } from './lib/pipes/mensaje-validacion.pipe';
 export { AvisosService } from './lib/services/avisos.service';
 export { PanelLateralService } from './lib/services/panel-lateral.service';
 export { TemaService } from './lib/services/tema.service';
+export { descargarArchivo, nombreDeArchivo } from './lib/utils/descarga';
+export { conCuerpoJson } from './lib/utils/error-de-blob';
 export { filasDePagina } from './lib/utils/filas-de-pagina';
 export { mensajeDeValidacion } from './lib/utils/mensaje-de-validacion';
 export { aE164, esTelefonoPeru, formatoTelefono, telefonoPeru } from './lib/utils/telefono-peru';

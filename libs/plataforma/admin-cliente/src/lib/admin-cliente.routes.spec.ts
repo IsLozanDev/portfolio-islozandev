@@ -18,7 +18,7 @@ import { PERMISOS_SERIES } from './models/permisos-series';
 class Prohibido {}
 
 /** `comprobantes-ui` es lazy: no se importa estático ni en la prueba (spec 62). */
-const PERMISOS_FE = { consultar: 'plat.fe.consultar', configurar: 'plat.fe.configurar' };
+const PERMISOS_FE = { consultar: 'plat.fe.consultar', configurar: 'plat.fe.configurar', monitorear: 'plat.fe.monitorear' };
 
 const RUTA_MFA = '/auth/mfa';
 
@@ -203,6 +203,26 @@ describe('ADMIN_CLIENTE_ROUTES', () => {
     TestBed.resetTestingModule();
     sesion = new DobleSesion().conPermisos(PERMISOS_FE.configurar);
     expect((await navegar('/admin/fe/emisores')).url).toBe(RUTA_PROHIBIDO);
+  });
+
+  it('/admin/fe/monitor abre con plat.fe.monitorear sin pedir MFA, y sin él va a /403 (spec 58)', async () => {
+    conMfa = false;
+    sesion.conPermisos(PERMISOS_FE.monitorear);
+    expect(await navegar('/admin/fe/monitor')).toEqual({ url: '/admin/fe/monitor', titulo: 'Monitor de comprobantes' });
+
+    TestBed.resetTestingModule();
+    sesion = new DobleSesion().conPermisos(PERMISOS_FE.consultar);
+    expect((await navegar('/admin/fe/monitor')).url).toBe(RUTA_PROHIBIDO);
+  });
+
+  it('/admin/fe/monitor/:comprobanteId abre el detalle con plat.fe.monitorear sin pedir MFA, y sin él va a /403 (spec 58)', async () => {
+    conMfa = false;
+    sesion.conPermisos(PERMISOS_FE.monitorear);
+    expect((await navegar('/admin/fe/monitor/c-1')).url).toBe('/admin/fe/monitor/c-1');
+
+    TestBed.resetTestingModule();
+    sesion = new DobleSesion().conPermisos(PERMISOS_FE.consultar);
+    expect((await navegar('/admin/fe/monitor/c-1')).url).toBe(RUTA_PROHIBIDO);
   });
 
   it('/admin/empresas sin plat.organizacion.consultar va a /403', async () => {

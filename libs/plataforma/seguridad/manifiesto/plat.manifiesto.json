@@ -1,7 +1,7 @@
 {
   "producto_codigo": "PLAT",
   "nombre": "Plataforma",
-  "version": "1.42.0",
+  "version": "1.43.0",
   "modulos": [
     { "codigo": "seguridad", "nombre": "Seguridad", "orden": 1 },
     { "codigo": "configuracion", "nombre": "Configuración", "orden": 2 },
@@ -32,6 +32,7 @@
     { "codigo": "plat.organizacion.personas", "modulo": "organizacion", "padre": "plat.organizacion", "nombre": "Personas", "ruta": "/admin/personas", "icono": "contacts", "orden": 4, "permisos": ["plat.persona.leer"] },
     { "codigo": "plat.facturacion", "modulo": "facturacion", "padre": null, "nombre": "Facturación", "icono": "receipt_long", "orden": 4, "permisos": [] },
     { "codigo": "plat.facturacion.emisores", "modulo": "facturacion", "padre": "plat.facturacion", "nombre": "Emisor electrónico", "ruta": "/admin/fe/emisores", "icono": "verified", "orden": 1, "permisos": ["plat.fe.consultar"] },
+    { "codigo": "plat.facturacion.monitor", "modulo": "facturacion", "padre": "plat.facturacion", "nombre": "Monitor de comprobantes", "ruta": "/admin/fe/monitor", "icono": "monitor_heart", "orden": 2, "permisos": ["plat.fe.monitorear"] },
     { "codigo": "plat.contenidos", "modulo": "contenidos", "padre": null, "nombre": "Sitio web", "icono": "language", "orden": 5, "permisos": [] },
     { "codigo": "plat.contenidos.sitio", "modulo": "contenidos", "padre": "plat.contenidos", "nombre": "Sitio y dominio", "ruta": "/admin/sitio", "icono": "public", "orden": 1, "permisos": ["plat.sitio.consultar"] },
     { "codigo": "plat.consola", "modulo": "consola", "padre": null, "nombre": "Consola", "icono": "dns", "orden": 6, "permisos": [] },

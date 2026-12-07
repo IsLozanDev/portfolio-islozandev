@@ -13,6 +13,7 @@ import {
   AccionesFilaDirective,
   AvisosService,
   CargandoComponent,
+  descargarArchivo,
   FiltrosComponent,
   TablaComponent,
   type CambioPagina,
@@ -30,7 +31,6 @@ import { AdaptadorFechaPeru } from '../../services/adaptador-fecha-peru.service'
 import { BitacoraCliente } from '../../services/bitacora.cliente';
 import { CalendarioEnEspanol } from '../../services/calendario-en-espanol.service';
 import { resumenLegible } from '../../utils/datos-ingreso-bitacora';
-import { descargarArchivo } from '../../utils/descarga';
 import { filtroBitacoraDesdeUrl, filtroBitacoraParaUrl, LONGITUD_MINIMA_USUARIO, PARAMETRO_URL_BITACORA } from '../../utils/filtro-url-bitacora';
 import { formatearFechaHora } from '../../utils/formato';
 import { fechaCalendario } from '../../utils/formulario-asignacion';

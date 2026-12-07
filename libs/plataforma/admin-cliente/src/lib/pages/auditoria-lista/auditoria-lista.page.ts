@@ -13,6 +13,7 @@ import {
   AccionesFilaDirective,
   AvisosService,
   CargandoComponent,
+  descargarArchivo,
   FiltrosComponent,
   TablaComponent,
   type CambioPagina,
@@ -30,7 +31,6 @@ import { COLUMNAS_AUDITORIA, ETIQUETAS_TIPO_AUDITORIA, MENSAJES_AUDITORIA, TONOS
 import { PERMISOS_ADMIN } from '../../models/permisos-admin';
 import type { EstadoFranja } from '../../models/verificacion-integridad';
 import { AuditoriaCliente } from '../../services/auditoria.cliente';
-import { descargarArchivo } from '../../utils/descarga';
 import {
   accionNormalizada,
   ESTADO_RETORNO_AUDITORIA,
