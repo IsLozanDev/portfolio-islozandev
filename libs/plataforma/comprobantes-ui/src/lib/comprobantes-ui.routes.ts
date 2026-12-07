@@ -17,7 +17,7 @@ export const FE_ROUTES: Routes = [
     loadComponent: () => import('./pages/emisor-configuracion/emisor-configuracion.page').then((modulo) => modulo.EmisorConfiguracionPage),
   },
   {
-    // Sin aal2 al entrar: solo exportar y comunicar la baja lo exigen, al pulsarlas (spec 58).
+    // Sin aal2 al entrar: exportar, comunicar la baja (spec 58) y la nota de crédito (58b) lo exigen al pulsarlas.
     path: 'monitor',
     canMatch: [permisoGuard(PERMISOS_FE_UI.monitorear)],
     loadComponent: () => import('./pages/monitor-lista/monitor-lista.page').then((modulo) => modulo.MonitorListaPage),

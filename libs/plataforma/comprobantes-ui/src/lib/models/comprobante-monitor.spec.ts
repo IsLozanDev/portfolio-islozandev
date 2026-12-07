@@ -1,4 +1,4 @@
-import { COMPROBANTE_ID, respuestaDetalleDePrueba, SUCURSAL_ID } from '../../testing/comprobante-de-prueba';
+import { COMPROBANTE_ID, lineaDePrueba, respuestaDetalleDePrueba, SUCURSAL_ID } from '../../testing/comprobante-de-prueba';
 import { aDetalleMonitor, aListadoMonitor, aTotalesPorEstado, aUrlFirmada } from './comprobante-monitor';
 
 describe('mapeos del monitor (DTO del spec 57)', () => {
@@ -25,6 +25,25 @@ describe('mapeos del monitor (DTO del spec 57)', () => {
       descripcion: 'HTTP 503',
       enviadoEn: '2026-12-03T15:43:00.000Z',
       duracionMs: 900,
+    });
+  });
+
+  it('spec 58b: aDetalleMonitor trae las líneas con codigo null si no viene, el saldo y la tasa', () => {
+    const detalle = aDetalleMonitor(respuestaDetalleDePrueba({ lineas: [lineaDePrueba({ codigo: 'SKU-1' }), lineaDePrueba({ orden: 2 })], saldo: '118.00' }));
+
+    expect(detalle).toMatchObject({ saldo: '118.00', tasaIgv: '0.1800' });
+    expect(detalle.lineas.map((linea) => linea.codigo)).toEqual(['SKU-1', null]);
+    expect(detalle.lineas[1]).toEqual({
+      orden: 2,
+      codigo: null,
+      descripcion: 'Pisco sour',
+      unidad: 'NIU',
+      cantidad: '5.0000',
+      valorUnitario: '20.0000',
+      afectacionIgv: '10',
+      valorVenta: '100.00',
+      igv: '18.00',
+      precioUnitario: '23.6000',
     });
   });
 

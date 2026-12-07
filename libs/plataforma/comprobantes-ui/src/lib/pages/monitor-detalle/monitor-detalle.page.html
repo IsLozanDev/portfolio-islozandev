@@ -46,7 +46,12 @@
             {{ mensajes.comunicarBaja }}
           </button>
         }
-        <!-- Spec 58b: la acción «Nota de crédito» se monta aquí. -->
+        @if (vista.acciones.notaCredito) {
+          <button mat-stroked-button type="button" data-accion="nota-credito" [disabled]="ocupado()" (click)="emitirNotaCredito()">
+            <mat-icon aria-hidden="true">receipt</mat-icon>
+            {{ textoNotaCredito }}
+          </button>
+        }
       </div>
     </header>
 
