@@ -159,6 +159,7 @@ Con `nx serve` de `api` y `plataforma-admin`, sesión de `PLAT_ENCARGADO_FACTURA
 - **Sí:** baja con `AvisosService.confirmarDestructiva` y motivo, no con panel lateral. Es una confirmación con un solo campo, como las revocaciones de SEG.
 - **Sí:** aal2 al pulsar exportar y baja, no al entrar. La lista y el detalle no son sensibles; el patrón es el del 20c.
 - **No:** sondeo o SSE en la lista. El monitor se revisa a demanda; el sondeo solo tiene sentido tras una acción del usuario.
+- **No (por ahora):** que XML, CDR y PDF se vean en la pestaña nueva. Visto al verificar: el back (53 y 57) firma las tres URL como adjunto (`DESCARGA_COMO_ADJUNTO`) y el navegador las descarga, con lo que la pestaña nueva puede quedar en blanco. Decisión del usuario: firmar el PDF y el XML en línea va en otro spec; este deja la pestaña nueva.
 
 ## Riesgos
 
@@ -178,6 +179,7 @@ Con `nx serve` de `api` y `plataforma-admin`, sesión de `PLAT_ENCARGADO_FACTURA
 - Lista en vivo por SSE.
 - Ocultar la baja según el plazo del tenant.
 - PDF TICKET80.
+- Firmar en línea (no como adjunto) las URL del PDF y del XML para verlas en el navegador: toca el back de los specs 53 y 57.
 - Conciliación, tablero y alertas de TR-OBS.
 
 Cada uno, si llega, va en su propio spec.

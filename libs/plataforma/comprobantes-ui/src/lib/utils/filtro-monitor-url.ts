@@ -1,5 +1,5 @@
 import type { ParamMap, Params } from '@angular/router';
-import { ESTADOS_COMPROBANTE, TIPOS_COMPROBANTE, type EstadoComprobante, type TipoComprobante } from '../models/estado-comprobante';
+import { ESTADOS_COMPROBANTE, TIPOS_COMPROBANTE } from '../models/estado-comprobante';
 import { DIAS_RANGO_POR_DEFECTO, MAXIMO_DIAS_RANGO, PARAMETRO_URL_MONITOR, PRIMERA_PAGINA_MONITOR, type FiltroMonitor } from '../models/filtro-monitor';
 import { diaEnLima } from './fechas';
 
@@ -30,8 +30,8 @@ export function filtroMonitorDesdeUrl(parametros: ParamMap, ahora: Date): Filtro
   return {
     ...rangoDesdeUrl(parametros, ahora),
     sucursalId: parametros.get(PARAMETRO_URL_MONITOR.sucursalId)?.trim() || undefined,
-    tipo: valorDeLista(parametros.get(PARAMETRO_URL_MONITOR.tipo), TIPOS_COMPROBANTE) as TipoComprobante | undefined,
-    estado: valorDeLista(parametros.get(PARAMETRO_URL_MONITOR.estado), ESTADOS_COMPROBANTE) as EstadoComprobante | undefined,
+    tipo: valorDeLista(parametros.get(PARAMETRO_URL_MONITOR.tipo), TIPOS_COMPROBANTE),
+    estado: valorDeLista(parametros.get(PARAMETRO_URL_MONITOR.estado), ESTADOS_COMPROBANTE),
     soloVencidos: parametros.get(PARAMETRO_URL_MONITOR.vencido) === VERDADERO,
     pagina: paginaDesdeUrl(parametros.get(PARAMETRO_URL_MONITOR.pagina)),
   };
@@ -55,8 +55,8 @@ function rangoDesdeUrl(parametros: ParamMap, ahora: Date): RangoFechas {
   return esRangoValido(rango) ? rango : rangoPorDefecto(ahora);
 }
 
-function valorDeLista(valor: string | null, lista: readonly string[]): string | undefined {
-  return valor !== null && lista.includes(valor) ? valor : undefined;
+function valorDeLista<Valor extends string>(valor: string | null, lista: readonly Valor[]): Valor | undefined {
+  return lista.find((opcion) => opcion === valor);
 }
 
 function paginaDesdeUrl(valor: string | null): number {

@@ -6,6 +6,7 @@ import { aUrlFirmada, type UrlFirmada, type UrlFirmadaRespuesta } from '../model
 import { solicitar } from '../utils/solicitar';
 
 export const RUTA_COMPROBANTES = '/fe/comprobantes';
+const PARAMETRO_FORMATO = 'formato';
 const FORMATO_A4 = 'A4';
 
 /** Acciones sobre un comprobante emitido: la baja (spec 55) y el PDF A4 (spec 53). Los errores salen como `ErrorFe`. */
@@ -20,8 +21,8 @@ export class AccionesComprobanteCliente {
   }
 
   urlRepresentacion(comprobanteId: string): Promise<UrlFirmada> {
-    const params = new HttpParams().set('formato', FORMATO_A4);
-    return solicitar(this.http.get<UrlFirmadaRespuesta>(`${this.urlDe(comprobanteId)}/representacion`, { params }).pipe(map(aUrlFirmada)));
+    const parametros = new HttpParams().set(PARAMETRO_FORMATO, FORMATO_A4);
+    return solicitar(this.http.get<UrlFirmadaRespuesta>(`${this.urlDe(comprobanteId)}/representacion`, { params: parametros }).pipe(map(aUrlFirmada)));
   }
 
   private urlDe(comprobanteId: string): string {

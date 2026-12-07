@@ -9,7 +9,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, Router, RouterLink, type ParamMap } from '@angular/router';
-import { CONFIG_AUTH, PARAMETRO_RETORNO, SesionService, SiPermisoDirective } from '@vitrina/shared/auth';
+import { SesionService, SiPermisoDirective } from '@vitrina/shared/auth';
 import {
   AccionesFilaDirective,
   AvisosService,
@@ -48,6 +48,7 @@ import {
 import { CODIGOS_ERROR_MONITOR, MENSAJES_ACCIONES_MONITOR, MENSAJES_MONITOR } from '../../models/mensajes-monitor';
 import { PERMISOS_FE_UI } from '../../models/permisos-fe';
 import { MonitorCliente } from '../../services/monitor.cliente';
+import { PasoMfaService } from '../../services/paso-mfa.service';
 import { diaDeFecha, fechaDeDia, formatoDiaCalendario } from '../../utils/fechas';
 import { esRangoValido, filtroMonitorDesdeUrl, filtroMonitorParaUrl } from '../../utils/filtro-monitor-url';
 import { formatoMonto } from '../../utils/monto';
@@ -123,7 +124,7 @@ export class MonitorListaPage {
   private readonly ruta = inject(ActivatedRoute);
   private readonly sesion = inject(SesionService);
   private readonly avisos = inject(AvisosService);
-  private readonly rutaMfa = inject(CONFIG_AUTH).rutas?.mfa;
+  private readonly pasoMfa = inject(PasoMfaService);
   private readonly documento = inject(DOCUMENT);
 
   protected readonly mensajes = MENSAJES_MONITOR;
@@ -199,8 +200,8 @@ export class MonitorListaPage {
   /** Los filtros aplicados, incluido el de estado. Sin MFA reciente, primero la verificación y vuelta a la lista. */
   protected async exportar(): Promise<void> {
     if (this.exportando()) return;
-    if (!this.sesion.contexto()?.mfaVigente) {
-      await this.irAVerificarMfa();
+    if (!this.pasoMfa.vigente()) {
+      await this.pasoMfa.verificar();
       return;
     }
     this.exportando.set(true);
@@ -270,15 +271,10 @@ export class MonitorListaPage {
   /** El MFA pudo vencer entre la carga del contexto y el clic: el mismo camino que sin MFA. */
   private async avisarErrorDeExportacion(error: ErrorFe): Promise<void> {
     if (error.codigo === CODIGOS_ERROR_MONITOR.mfaRequerida) {
-      await this.irAVerificarMfa();
+      await this.pasoMfa.verificar();
       return;
     }
     await this.avisos.error(MENSAJES_ACCIONES_MONITOR.noSePudoExportar, error.message);
-  }
-
-  private async irAVerificarMfa(): Promise<void> {
-    if (!this.rutaMfa) return;
-    await this.router.navigate([this.rutaMfa], { queryParams: { [PARAMETRO_RETORNO]: this.router.url } });
   }
 
   /** Todo cambio de filtro vuelve a la página 1; paginar no. */
@@ -315,7 +311,6 @@ function valorDeFiltros(filtro: FiltroMonitor): Record<string, string | null> {
 }
 
 function filaDe(fila: FilaMonitor, codigoDe: CodigoDeSucursal): FilaTablaMonitor {
-  const sinDato = MENSAJES_MONITOR.sinDato;
   return {
     id: fila.id,
     comprobante: fila.numero,
@@ -328,7 +323,7 @@ function filaDe(fila: FilaMonitor, codigoDe: CodigoDeSucursal): FilaTablaMonitor
     estado: ETIQUETAS_ESTADO_COMPROBANTE[fila.estado],
     tonoEstado: TONOS_ESTADO_COMPROBANTE[fila.estado],
     vencido: fila.vencido,
-    codigoRespuesta: fila.codigoRespuesta ?? sinDato,
+    codigoRespuesta: fila.codigoRespuesta ?? MENSAJES_MONITOR.sinDato,
     descripcionRespuesta: fila.descripcionRespuesta ?? '',
     intentos: fila.intentos,
   };

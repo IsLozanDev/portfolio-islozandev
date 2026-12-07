@@ -5,9 +5,10 @@
       class="flex min-w-0 cursor-pointer flex-col items-start gap-2 rounded-tarjeta border border-borde bg-(--mat-sys-surface-container-lowest) p-2.5 text-left text-sobre-superficie transition-colors hover:bg-superficie-contenedor aria-pressed:border-primario aria-pressed:bg-contenedor-secundario aria-pressed:ring-1 aria-pressed:ring-primario sm:p-3"
       [attr.aria-pressed]="contador.estado === activo()"
       [attr.data-estado]="contador.estado"
+      [attr.title]="contador.etiqueta"
       (click)="pulsar(contador.estado)"
     >
-      <vit-chip-estado [texto]="contador.etiqueta" [tono]="contador.tono" />
+      <vit-chip-estado class="max-w-full [&>span]:inline-block [&>span]:max-w-full [&>span]:truncate" [texto]="contador.etiqueta" [tono]="contador.tono" />
       <span class="text-xl leading-none font-medium tabular-nums sm:text-[26px]">{{ contador.cantidad }}</span>
     </button>
   }

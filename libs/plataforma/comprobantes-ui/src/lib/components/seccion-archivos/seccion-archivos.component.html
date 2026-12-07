@@ -1,0 +1,18 @@
+<div class="flex flex-col gap-3">
+  <div class="flex flex-wrap gap-2">
+    @for (boton of botones(); track boton.archivo) {
+      <button
+        mat-stroked-button
+        type="button"
+        [attr.data-archivo]="boton.archivo"
+        [disabled]="!boton.disponible || abriendo() !== null"
+        [attr.aria-busy]="abriendo() === boton.archivo"
+        (click)="abrir(boton.archivo)"
+      >
+        <mat-icon aria-hidden="true">{{ boton.icono }}</mat-icon>
+        {{ boton.etiqueta }}
+      </button>
+    }
+  </div>
+  <p class="m-0 text-xs text-sobre-superficie-variante">{{ mensajes.ayudaArchivos }}</p>
+</div>

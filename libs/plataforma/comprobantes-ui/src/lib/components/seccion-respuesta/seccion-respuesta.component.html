@@ -1,0 +1,24 @@
+@if (detalle().codigoRespuesta === null) {
+  <p class="m-0 text-sm text-sobre-superficie-variante" data-prueba="sin-respuesta">{{ mensajes.sinRespuestaAyuda }}</p>
+} @else {
+  <dl class="m-0 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
+    <dt class="text-sobre-superficie-variante">{{ mensajes.codigo }}</dt>
+    <dd class="m-0 font-mono font-medium" data-prueba="codigo">{{ detalle().codigoRespuesta }}</dd>
+    <dt class="text-sobre-superficie-variante">{{ mensajes.descripcion }}</dt>
+    <dd class="m-0" data-prueba="descripcion">{{ detalle().descripcionRespuesta ?? mensajes.sinDato }}</dd>
+    @if (respondidoEl(); as fecha) {
+      <dt class="text-sobre-superficie-variante">{{ mensajes.respondidoEl }}</dt>
+      <dd class="m-0 tabular-nums">{{ fecha }}</dd>
+    }
+  </dl>
+  @if (detalle().observaciones.length > 0) {
+    <ul class="mt-4 mb-0 flex list-none flex-col gap-1.5 p-0 text-sm" data-prueba="observaciones">
+      @for (observacion of detalle().observaciones; track $index) {
+        <li class="flex items-start gap-2">
+          <mat-icon class="shrink-0 text-sobre-superficie-variante" aria-hidden="true">info</mat-icon>
+          <span>{{ observacion }}</span>
+        </li>
+      }
+    </ul>
+  }
+}

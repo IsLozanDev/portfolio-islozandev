@@ -51,7 +51,6 @@ export const MENSAJES_MONITOR = {
   vencido: 'Vencido',
   verDetalle: 'Ver detalle',
   sinResultados: 'No hay comprobantes con estos filtros',
-  sinResultadosAyuda: 'Pruebe con un rango de fechas más amplio o quite el filtro de estado.',
   rangoDemasiadoLargo: 'El rango puede tener 92 días como máximo.',
   sinDato: '—',
 } as const;
@@ -105,10 +104,7 @@ export const MENSAJES_ACCIONES_MONITOR = {
   sigueEnProceso: 'Sigue pendiente. Pulse Actualizar en un momento.',
   confirmarBaja: (numero: string) => `¿Comunicar la baja de ${numero}?`,
   textoBaja: (adquirente: string, total: string) => `SUNAT anulará el comprobante de ${adquirente} por ${total}. Si la acepta, no se puede deshacer.`,
-  motivoBaja: 'Motivo de la baja',
-  ayudaMotivoBaja: 'Entre 5 y 100 caracteres.',
   bajaSolicitada: 'Baja solicitada. El comprobante quedará anulado cuando SUNAT la acepte.',
-  emitirNotaCredito: 'Emitir NC 01',
   noSePudoComunicarBaja: 'No se pudo comunicar la baja',
   noSePudoReenviar: 'No se pudo reenviar',
   noSePudoAbrir: 'No se pudo abrir el archivo',

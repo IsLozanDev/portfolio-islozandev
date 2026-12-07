@@ -18,7 +18,7 @@
   <vit-totales-estado [totales]="totales()" [activo]="filtro().estado" (alternar)="elegirEstado($event)" />
 
   <div class="flex flex-wrap items-center gap-3">
-    <mat-form-field class="w-full sm:w-72" subscriptSizing="dynamic">
+    <mat-form-field class="w-full sm:w-72" appearance="outline" subscriptSizing="dynamic">
       <mat-label>{{ mensajes.rangoFechas }}</mat-label>
       <mat-date-range-input [formGroup]="rango" [rangePicker]="calendarioRango">
         <input matStartDate formControlName="desde" [placeholder]="mensajes.desde" data-campo="desde" />
