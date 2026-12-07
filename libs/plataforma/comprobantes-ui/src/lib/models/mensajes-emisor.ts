@@ -1,4 +1,5 @@
 import { MENSAJES_ERROR_MONITOR } from './mensajes-monitor';
+import { MENSAJES_ERROR_NOTA_CREDITO } from './mensajes-nota-credito';
 
 export const MENSAJE_ERROR_DESCONOCIDO_FE ='No se pudo completar la operación. Intenta de nuevo.';
 
@@ -34,7 +35,7 @@ export const MENSAJES_ERROR_FE: Readonly<Record<string, string>> = {
 };
 
 export function mensajeErrorFe(codigo: string): string {
-  return MENSAJES_ERROR_FE[codigo] ?? MENSAJES_ERROR_MONITOR[codigo] ?? MENSAJE_ERROR_DESCONOCIDO_FE;
+  return MENSAJES_ERROR_FE[codigo] ?? MENSAJES_ERROR_MONITOR[codigo] ?? MENSAJES_ERROR_NOTA_CREDITO[codigo] ?? MENSAJE_ERROR_DESCONOCIDO_FE;
 }
 
 /** TR-CA-133. */

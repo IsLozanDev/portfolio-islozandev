@@ -2,7 +2,7 @@
 
 Un spec es un archivo `specs/NN-slug.md`: un componente TR o un slice de uno. Objetivo en una frase, tres áreas como máximo, cabe en 10 h. `/spec` asigna el número según el orden en que se guardan; esta lista fija el orden de construcción y el contenido.
 
-Estado: columna Estado, tomada del encabezado de cada `specs/NN-slug.md` (revisado el 2026-12-05). Se actualiza cuando un spec pasa a Aprobado o Implementado; sin archivo, Pendiente.
+Estado: columna Estado, tomada del encabezado de cada `specs/NN-slug.md` (revisado el 2026-12-07). Se actualiza cuando un spec pasa a Aprobado o Implementado; sin archivo, Pendiente.
 
 Versión 2: partida tras revisar los paquetes de contexto (`docs/spec-context/`). Los specs 03, 04, 06 y 07 originales superaban el tope de 10 h y el alta de tenant dependía de componentes que se construyen después.
 
@@ -119,7 +119,8 @@ Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden
 | 56 | fe-reintentos-contingencia | R2-08: TR-RF-060 (calendario, plazo y alerta) | 6-7 | 52, 44 | `tr-fe/fe-contingencia-monitor.md` | Implementado |
 | 56b | fe-circuito-consulta-cdr | R2-08: TR-RF-060 (circuito en Redis y `getStatusCdr`) | 5-6 | 56, 51c | `tr-fe/fe-contingencia-monitor.md` | Implementado |
 | 57 | fe-monitor-api | R2-08: TR-RF-063 (back) | 4-5 | 52, 55, 33 | `tr-fe/fe-contingencia-monitor.md` | Implementado (PR #80) |
-| 58 | fe-monitor-ui | R2-08: UI de 063 (baja y nota de crédito manual) | 5-6 | 57, 15, 17c | `tr-fe/fe-contingencia-monitor.md` | Pendiente |
+| 58 | fe-monitor-ui | R2-08: UI de 063 (lista, totales, detalle, reenvío, descargas, exportación y baja) | 5-6 | 57, 15, 17c | `tr-fe/fe-contingencia-monitor.md` | Implementado (PR #81) |
+| 58b | fe-nota-credito-ui | R2-07: UI de TR-RF-055. Nota de crédito manual (01 a 07 y 09) desde el detalle del monitor, panel lateral con líneas del origen y saldo; el detalle del 57 suma `lineas`, `saldo` y `tasa_igv`, y el encargado recibe `plat.fe.nota_credito`. Canvas «58b · Nota de crédito» | 7-8 | 58, 57, 54, 15b-d | `tr-fe/fe-notas-resumen-baja.md` | Aprobado |
 | 59 | fe-entrega-comprobante | R2-09: TR-RF-062 (correo, con adjuntos en TR-NOT) | 5-6 | 42, 46, 52, 53 | `tr-fe/fe-entrega-comprobante.md` | Implementado |
 | 60 | seq-series-ui | UI de TR-RF-035 (deuda de D-05, R1) | 5-6 | 10, 17c | `tr-fe/fe-admin-ui.md` | Implementado |
 | 61 | cfg-parametros-ui | UI de TR-RF-031, 033 (deuda de D-05, R1), más `editable` en la definición | 7-8 | 09, 17c | `tr-pendientes-base/README.md` (pendiente 3) | Implementado |
@@ -223,23 +224,32 @@ Specs 22 a 27 (tabla de arriba) y, de R2, CC-06 (personas por tenant, R2-12), CC
 - Ola 6: 12, 15, 18, 19a, 21; luego 19b y 19c en paralelo; 19d tras 19b y 19c, y 19e tras 19d; luego 17a; luego 16a y 17b (solo comparten `plat.manifiesto.json`); luego 16b y 17c (los dos sobre `libs/plataforma/admin-cliente`, que crea el 16a); luego 16c.
 - Bloque transversal (28 a 138) antes que SazónPOS. SazónPOS (22 a 26), 27 y los CC de R2 al final.
 
-### Bloque transversal desde el 2026-11-25 (facturación electrónica primero)
+### Bloque transversal: olas vigentes (replanificado el 2026-12-07)
 
-Frente A: notificaciones, auditoría y reportes. Frente B: backend de facturación electrónica (lib `comprobantes`, un spec a la vez). Frente C: UI de facturación y sueltos. «→» son dos specs chicos en serie dentro del mismo frente.
+Las olas anteriores (del 2026-11-25) quedaron cerradas hasta el 57 y el 58: 46, 47, 51b, 51c, 52, 17d, 53, 54, 55, 56, 56b, 57, 58, 59, 60, 61, 62, 63, 80, 83 y 83b ya están en main. Este cuadro arranca en la ola 4, la actual. «→» son specs en serie dentro del mismo frente.
+
+Frente A: ARCO, reportes, observabilidad y WhatsApp. Frente B: backend de facturación (lib `comprobantes`); desde la ola 6, pagos y después soporte. Frente C: UI de facturación, CMS, portal y sueltos.
 
 | Ola | Frente A | Frente B | Frente C |
 |---|---|---|---|
-| 1 | 46 not-preferencias-bajas | 51b fe-ubl-firma | 62 fe-admin-emisor-ui |
-| 2 | 47 not-plantillas-ui | 51c fe-adaptador-sunat-directo | 60 seq-series-ui |
-| 3 | 63 aud-incidentes-datos | 52 fe-envio-cdr | 40 per-fusion-ui |
-| 4 | 80 rep-definiciones-motor | 17d org-identidad-empresa → 53 fe-representacion-impresa | 61 cfg-parametros-ui |
-| 5 | 64 arco-solicitud-plazos | 54 fe-notas-credito-debito | 83 cms-sitio-dominio-marca |
-| 6 | 65 arco-atencion-compilado | 55 fe-resumen-diario-baja | 84 cms-paginas-bloques |
-| 7 | 66, 67, 68 | 59 fe-entrega → 56 fe-reintentos | 85 cms-render-ssr |
-| 8 | 72 evt-registro-esquemas | 57 fe-monitor-api | 71 cfg-historial-parametros |
-| 9 | 73 pag-pasarela | 119 fe-registro-ventas | 58 fe-monitor-ui |
+| 4 | 64 arco-solicitud-plazos | 119 fe-registro-ventas | 58 [OK] → 58b fe-nota-credito-ui |
+| 5 | 65 arco-atencion-compilado | 72 evt-registro-esquemas | 84 cms-paginas-bloques |
+| 6 | 66 → 67 → 68 (ARCO y auditoría) | 73 pag-pasarela | 85 cms-render-ssr → 71 cfg-historial |
+| 7 | 81 rep-exportacion-asincrona | 74 pag-webhook | 86 cms-seo-sitemap → 69 arc-retencion |
+| 8 | 82 rep-ui-admin → 106 rep-programacion | 75 pag-yape-plin → 78 pag-reembolso | 87 cms-menus-banners → 70 arc-retencion-ui |
+| 9 | 99 obs-indicadores → 100 obs-reglas | 76 pag-configuracion-ui → 77 pag-link-pago | 88 cms-noticias → 89 cms-formularios |
+| 10 | 101 obs-evaluador → 102 obs-salud-ui | 79 pag-pagos-admin-ui | 90 por-cuentas-otp → 91 por-acceso-ui |
+| 11 | 107 → 108 rep-tableros | 94 sop-tickets → 95 sop-bandeja | 92 por-perfil → 93 por-mis-transacciones |
+| 12 | 104 → 105 not-whatsapp | 96 → 97 sop UI | 98 sop-github → 103 sop-ticket-desde-alerta |
+| 13 | — | 109 → 110 sop-kb | — |
 
-Después de la ola 9, por cadena: pagos 74 → (75, 76, 78), 77 → 79; reportes 81 → 82, 106; CMS y portal 86 a 93; soporte 94 en adelante; observabilidad 99 en adelante; WhatsApp 104 → 105; IA, integraciones y edge. Las olas son un orden sugerido: un frente arranca su siguiente spec apenas sus dependencias estén en main.
+La facturación electrónica termina en la ola 4 y el bloque transversal en la ola 13. Las cadenas más largas son CMS y portal (84 → 85 → 90 → 91 → 92) y pagos (73 → 74 → 76 y 77 → 79). Después: IA, integraciones y edge (R4). Las olas son un orden sugerido: un frente arranca su siguiente spec apenas sus dependencias estén en main.
+
+Riesgos:
+- Ola 4: el 58b y el 119 tocan la lib `comprobantes`; el 58b cambia el DTO del detalle del monitor. El segundo en llegar a main hace rebase. El 119 no tiene spec ni estimación: si pasa de 10 h, se parte al escribirlo.
+- Manifiesto PLAT: el 58b, el 64, el 73 y otros suben su versión. El segundo en llegar a main sube la suya de nuevo.
+- Migraciones: la letra de `db/01<letra>_*.sql` se reparte al implementar, en el orden de las olas.
+- Si la revisión de diffs se atrasa, el frente C es el que se pausa.
 
 Máximo 2 o 3 frentes a la vez: la revisión de diffs es el cuello de botella.
 

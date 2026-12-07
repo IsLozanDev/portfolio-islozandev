@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { CONFIG_AUTH, SesionService } from '@vitrina/shared/auth';
-import { AvisosService } from '@vitrina/shared/ui';
+import { AvisosService, PanelLateralService } from '@vitrina/shared/ui';
 import { Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { COMPROBANTE_ID, respuestaDetalleDePrueba, SUCURSAL_ID } from '../../../testing/comprobante-de-prueba';
@@ -15,6 +15,7 @@ import type { DetalleMonitorRespuesta } from '../../models/comprobante-monitor';
 import { ESTADO_RETORNO_MONITOR } from '../../models/filtro-monitor';
 import { MENSAJES_DETALLE_MONITOR } from '../../models/mensajes-monitor';
 import { aDetalleMonitor } from '../../models/comprobante-monitor';
+import type { NotaCreditoEmitida } from '../../models/nota-credito';
 import { PERMISOS_FE_UI } from '../../models/permisos-fe';
 import { SeguimientoReenvioService, type EstadoSeguimientoReenvio } from '../../services/seguimiento-reenvio.service';
 import { MonitorDetallePage } from './monitor-detalle.page';
@@ -47,10 +48,12 @@ interface OpcionesConfiguracion {
   mfaVigente?: boolean;
 }
 
-describe('MonitorDetallePage (spec 58)', () => {
+describe('MonitorDetallePage (specs 58 y 58b)', () => {
   let harness: RouterTestingHarness;
   let http: HttpTestingController;
   let seguimiento: Subject<EstadoSeguimientoReenvio>;
+  let cierrePanel: Subject<NotaCreditoEmitida | undefined>;
+  let panel: { abrir: ReturnType<typeof vi.fn> };
   let avisos: {
     confirmar: ReturnType<typeof vi.fn>;
     confirmarDestructiva: ReturnType<typeof vi.fn>;
@@ -74,6 +77,8 @@ describe('MonitorDetallePage (spec 58)', () => {
     const sesion = new DobleSesion();
     sesion.contexto.set({ permisos, mfaVigente, sucursales: SUCURSALES, sucursalActual: SUCURSAL_ID });
     seguimiento = new Subject();
+    cierrePanel = new Subject();
+    panel = { abrir: vi.fn(() => ({ afterClosed: () => cierrePanel })) };
     avisos = {
       confirmar: vi.fn(async () => true),
       confirmarDestructiva: vi.fn(async () => ({ confirmado: true, motivo: `  ${MOTIVO} ` })),
@@ -93,6 +98,7 @@ describe('MonitorDetallePage (spec 58)', () => {
         { provide: SesionService, useValue: sesion },
         { provide: CONFIG_AUTH, useValue: { apiUrl: API_URL, rutas: { mfa: RUTA_MFA } } },
         { provide: AvisosService, useValue: avisos },
+        { provide: PanelLateralService, useValue: panel },
         { provide: SeguimientoReenvioService, useValue: { seguir: vi.fn(() => seguimiento) } },
       ],
     });
@@ -308,6 +314,109 @@ describe('MonitorDetallePage (spec 58)', () => {
       await estable();
 
       http.expectNone(URL_BAJA);
+    });
+  });
+
+  describe('nota de crédito (spec 58b)', () => {
+    const CON_NOTA = [PERMISOS_FE_UI.monitorear, PERMISOS_FE_UI.baja, PERMISOS_FE_UI.notaCredito];
+    const NOTA_ID = '0193f3a0-0000-7000-8000-000000000777';
+    const url = () => decodeURIComponent(TestBed.inject(Router).url);
+    const tipoPedidoDelPanel = () => (panel.abrir.mock.calls[0][1] as { datos: { tipoPedido: string | null } }).datos.tipoPedido;
+
+    it('la acción «Nota de crédito» aparece en una factura aceptada con plat.fe.nota_credito', async () => {
+      await abrir(ACEPTADO, { permisos: CON_NOTA });
+
+      expect(accion('nota-credito')?.textContent).toContain('Nota de crédito');
+    });
+
+    it('sin el permiso, o sobre una nota, no aparece', async () => {
+      await abrir(ACEPTADO, { permisos: [PERMISOS_FE_UI.monitorear] });
+      expect(accion('nota-credito')).toBeNull();
+      TestBed.resetTestingModule();
+
+      await abrir(respuestaDetalleDePrueba({ tipo: '07', numero: 'FC01-00000003', estado: 'ACEPTADO' }), { permisos: CON_NOTA });
+      expect(accion('nota-credito')).toBeNull();
+    });
+
+    it('sin aal2 lleva a MFA con vuelta a `?accion=nota-credito`', async () => {
+      await abrir(ACEPTADO, { permisos: CON_NOTA });
+
+      accion('nota-credito')?.click();
+      await estable();
+
+      expect(url()).toBe(`${RUTA_MFA}?returnUrl=${DETALLE}?accion=nota-credito`);
+      expect(panel.abrir).not.toHaveBeenCalled();
+    });
+
+    it('con aal2 abre el panel con el detalle, sin tipo pedido', async () => {
+      await abrir(ACEPTADO, { permisos: CON_NOTA, mfaVigente: true });
+
+      accion('nota-credito')?.click();
+      await estable();
+
+      expect(panel.abrir).toHaveBeenCalledOnce();
+      expect(tipoPedidoDelPanel()).toBeNull();
+    });
+
+    it('al volver de MFA abre el panel y quita `accion` de la URL', async () => {
+      configurar({ permisos: CON_NOTA, mfaVigente: true });
+      harness = await RouterTestingHarness.create(`${DETALLE}?accion=nota-credito`);
+      await responder(ACEPTADO);
+      await estable();
+
+      expect(panel.abrir).toHaveBeenCalledOnce();
+      expect(url()).toBe(DETALLE);
+    });
+
+    it('con `&tipo=01` el panel abre con la NC 01 pedida', async () => {
+      configurar({ permisos: CON_NOTA, mfaVigente: true });
+      harness = await RouterTestingHarness.create(`${DETALLE}?accion=nota-credito&tipo=01`);
+      await responder(ACEPTADO);
+      await estable();
+
+      expect(tipoPedidoDelPanel()).toBe('01');
+      expect(url()).toBe(DETALLE);
+    });
+
+    it('con el plazo de baja vencido, «Emitir NC 01» abre el panel con la NC 01', async () => {
+      await abrir(ACEPTADO, { permisos: CON_NOTA, mfaVigente: true });
+
+      accion('baja')?.click();
+      await estable();
+      http.expectOne(URL_BAJA).flush({ codigo: 'PLAZO_BAJA_VENCIDO', mensaje: 'x' }, { status: 422, statusText: 'Unprocessable Entity' });
+      await estable();
+
+      expect(avisos.confirmar).toHaveBeenCalledWith(expect.objectContaining({ textoConfirmar: 'Emitir NC 01', texto: 'El plazo para dar de baja venció. Emita una nota de crédito tipo 01.' }));
+      expect(tipoPedidoDelPanel()).toBe('01');
+    });
+
+    it('al emitir avisa «Nota de crédito FC01-00000012 emitida» y va al detalle de la nota', async () => {
+      await abrir(ACEPTADO, { permisos: CON_NOTA, mfaVigente: true });
+      accion('nota-credito')?.click();
+      await estable();
+
+      cierrePanel.next({ comprobanteId: NOTA_ID, numero: 'FC01-00000012' });
+      cierrePanel.complete();
+      await estable();
+
+      expect(avisos.toast).toHaveBeenCalledWith('exito', 'Nota de crédito FC01-00000012 emitida');
+      expect(url()).toBe(`${LISTA}/${NOTA_ID}`);
+      http.expectOne(`${API_URL}/fe/monitor/comprobantes/${NOTA_ID}`).flush(respuestaDetalleDePrueba({ id: NOTA_ID, tipo: '07', numero: 'FC01-00000012' }));
+      await estable();
+      expect(elemento().querySelector('h1')?.textContent).toContain('FC01-00000012');
+    });
+
+    it('cerrar el panel sin emitir se queda en el detalle', async () => {
+      await abrir(ACEPTADO, { permisos: CON_NOTA, mfaVigente: true });
+      accion('nota-credito')?.click();
+      await estable();
+
+      cierrePanel.next(undefined);
+      cierrePanel.complete();
+      await estable();
+
+      expect(avisos.toast).not.toHaveBeenCalled();
+      expect(url()).toBe(DETALLE);
     });
   });
 });

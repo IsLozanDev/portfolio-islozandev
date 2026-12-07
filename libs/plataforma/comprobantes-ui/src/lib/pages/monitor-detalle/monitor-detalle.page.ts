@@ -4,7 +4,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink, type UrlTree } from '@angular/router';
 import { SesionService } from '@vitrina/shared/auth';
-import { AvisosService, CargandoComponent, ChipEstadoComponent, GrupoPlegableComponent, SeccionPlegableComponent } from '@vitrina/shared/ui';
+import { AvisosService, CargandoComponent, ChipEstadoComponent, GrupoPlegableComponent, PanelLateralService, SeccionPlegableComponent } from '@vitrina/shared/ui';
+import {
+  PanelNotaCreditoComponent,
+  type DatosPanelNotaCredito,
+  type ResultadoPanelNotaCredito,
+} from '../../components/panel-nota-credito/panel-nota-credito.component';
 import { SeccionArchivosComponent } from '../../components/seccion-archivos/seccion-archivos.component';
 import { SeccionEnviosComponent } from '../../components/seccion-envios/seccion-envios.component';
 import { SeccionRespuestaComponent } from '../../components/seccion-respuesta/seccion-respuesta.component';
@@ -19,6 +24,8 @@ import {
 } from '../../models/estado-comprobante';
 import { ESTADO_RETORNO_MONITOR } from '../../models/filtro-monitor';
 import { CODIGOS_ERROR_MONITOR, MENSAJES_ACCIONES_MONITOR, MENSAJES_DETALLE_MONITOR, MENSAJES_MONITOR } from '../../models/mensajes-monitor';
+import { MENSAJES_NOTA_CREDITO } from '../../models/mensajes-nota-credito';
+import { TIPO_NOTA_ANULACION, type NotaCreditoEmitida } from '../../models/nota-credito';
 import { AccionesComprobanteCliente } from '../../services/acciones-comprobante.cliente';
 import { MonitorCliente } from '../../services/monitor.cliente';
 import { PasoMfaService } from '../../services/paso-mfa.service';
@@ -31,6 +38,10 @@ import { resumenArchivos, resumenComprobante, resumenEnvios, resumenRespuesta, s
 type SeccionesExpandidas = Readonly<Record<SeccionDetalle, boolean>>;
 
 const PARAMETRO_COMPROBANTE = 'comprobanteId';
+/** `?accion=nota-credito[&tipo=01]`: al volver de MFA el detalle abre el panel (spec 58b). */
+const PARAMETRO_ACCION = 'accion';
+const PARAMETRO_TIPO_NOTA = 'tipo';
+const ACCION_NOTA_CREDITO = 'nota-credito';
 const SEPARADOR = ' · ';
 /** Los del 55: el motivo se recorta antes de validar. */
 const LONGITUD_MINIMA_MOTIVO_BAJA = 5;
@@ -65,14 +76,17 @@ export class MonitorDetallePage {
   private readonly acciones = inject(AccionesComprobanteCliente);
   private readonly seguimientoReenvio = inject(SeguimientoReenvioService);
   private readonly pasoMfa = inject(PasoMfaService);
+  private readonly panelLateral = inject(PanelLateralService);
   private readonly destruccion = inject(DestroyRef);
 
   protected readonly mensajes = MENSAJES_DETALLE_MONITOR;
   protected readonly mensajesAcciones = MENSAJES_ACCIONES_MONITOR;
+  protected readonly textoNotaCredito = MENSAJES_NOTA_CREDITO.accion;
   protected readonly maximoConsultas = MAXIMO_CONSULTAS_REENVIO;
   protected readonly vencido = MENSAJES_MONITOR.vencido;
   protected readonly volverA: UrlTree = this.urlDeRetorno();
-  private readonly comprobanteId = this.ruta.snapshot.paramMap.get(PARAMETRO_COMPROBANTE) ?? '';
+  /** Cambia al ir a la nota recién emitida: la misma página se reusa con otro id. */
+  private comprobanteId = '';
 
   private readonly detalle = signal<DetalleMonitor | null>(null);
   protected readonly cargando = signal(true);
@@ -90,7 +104,7 @@ export class MonitorDetallePage {
   });
 
   constructor() {
-    void this.cargar();
+    this.ruta.paramMap.pipe(takeUntilDestroyed()).subscribe((parametros) => void this.entrarA(parametros.get(PARAMETRO_COMPROBANTE) ?? ''));
   }
 
   protected alternar(seccion: SeccionDetalle, expandida: boolean): void {
@@ -130,17 +144,78 @@ export class MonitorDetallePage {
     }
     const motivo = await this.pedirMotivoBaja(detalle);
     if (motivo === null) return;
-    this.ocupado.set(true);
-    try {
-      await this.acciones.solicitarBaja(detalle.id, motivo);
-    } catch (error) {
-      await this.avisarErrorDeBaja(aErrorFe(error));
+    const error = await this.solicitarBaja(detalle, motivo);
+    if (error) {
+      await this.avisarErrorDeBaja(error);
       return;
-    } finally {
-      this.ocupado.set(false);
     }
     await this.avisos.exito(MENSAJES_ACCIONES_MONITOR.bajaSolicitada);
     await this.cargar();
+  }
+
+  /** Libera las acciones antes del aviso: desde el de plazo vencido se abre la nota de crédito. */
+  private async solicitarBaja(detalle: DetalleMonitor, motivo: string): Promise<ErrorFe | null> {
+    this.ocupado.set(true);
+    try {
+      await this.acciones.solicitarBaja(detalle.id, motivo);
+      return null;
+    } catch (error) {
+      return aErrorFe(error);
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
+  /** MFA al abrir el panel, no al emitir: así no se pierde lo editado. Sin aal2, vuelve con `?accion=nota-credito`. */
+  protected async emitirNotaCredito(tipoPedido: string | null = null): Promise<void> {
+    const detalle = this.detalle();
+    if (!detalle || this.ocupado()) return;
+    if (!this.pasoMfa.vigente()) {
+      await this.pasoMfa.verificar(this.urlConNotaCredito(tipoPedido));
+      return;
+    }
+    this.abrirPanelNotaCredito(detalle, tipoPedido);
+  }
+
+  private abrirPanelNotaCredito(detalle: DetalleMonitor, tipoPedido: string | null): void {
+    this.panelLateral
+      .abrir<PanelNotaCreditoComponent, DatosPanelNotaCredito, ResultadoPanelNotaCredito>(PanelNotaCreditoComponent, { datos: { detalle, tipoPedido } })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destruccion))
+      .subscribe((emitida) => {
+        if (emitida) void this.irANota(emitida);
+      });
+  }
+
+  private async irANota(emitida: NotaCreditoEmitida): Promise<void> {
+    this.avisos.toast('exito', MENSAJES_NOTA_CREDITO.emitida(emitida.numero));
+    await this.router.navigate(['..', emitida.comprobanteId], { relativeTo: this.ruta });
+  }
+
+  private urlConNotaCredito(tipoPedido: string | null): string {
+    const queryParams = { [PARAMETRO_ACCION]: ACCION_NOTA_CREDITO, ...(tipoPedido ? { [PARAMETRO_TIPO_NOTA]: tipoPedido } : {}) };
+    return this.router.serializeUrl(this.router.createUrlTree([], { relativeTo: this.ruta, queryParams }));
+  }
+
+  /** De vuelta de MFA: quita los parámetros de la URL y abre el panel si la acción sigue disponible. */
+  private async atenderAccionPedida(): Promise<void> {
+    const parametros = this.ruta.snapshot.queryParamMap;
+    if (parametros.get(PARAMETRO_ACCION) !== ACCION_NOTA_CREDITO) return;
+    await this.router.navigate([], {
+      relativeTo: this.ruta,
+      queryParams: { [PARAMETRO_ACCION]: null, [PARAMETRO_TIPO_NOTA]: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+    const detalle = this.detalle();
+    if (detalle && this.vista()?.acciones.notaCredito && this.pasoMfa.vigente()) this.abrirPanelNotaCredito(detalle, parametros.get(PARAMETRO_TIPO_NOTA));
+  }
+
+  private async entrarA(comprobanteId: string): Promise<void> {
+    this.comprobanteId = comprobanteId;
+    this.detalle.set(null);
+    await this.cargar();
+    await this.atenderAccionPedida();
   }
 
   private seguirReenvio(detalle: DetalleMonitor): void {
@@ -176,20 +251,31 @@ export class MonitorDetallePage {
     return resultado.confirmado ? (resultado.motivo ?? '').trim() : null;
   }
 
-  /**
-   * El aal2 pudo vencer entre la carga del contexto y el clic: el mismo camino que sin MFA. Con el plazo vencido, el
-   * aviso remite a la NC 01; el botón «Emitir NC 01» lo suma el 58b.
-   */
+  /** El aal2 pudo vencer entre la carga del contexto y el clic: el mismo camino que sin MFA. */
   private async avisarErrorDeBaja(error: ErrorFe): Promise<void> {
     if (error.codigo === CODIGOS_ERROR_MONITOR.mfaRequerida) {
       await this.pasoMfa.verificar();
       return;
     }
     if (error.codigo === CODIGOS_ERROR_MONITOR.plazoBajaVencido) {
-      await this.avisos.advertencia(MENSAJES_ACCIONES_MONITOR.noSePudoComunicarBaja, error.message);
+      await this.ofrecerAnulacion(error);
       return;
     }
     await this.avisos.error(MENSAJES_ACCIONES_MONITOR.noSePudoComunicarBaja, error.message);
+  }
+
+  /** Con el plazo de baja vencido el aviso remite a la NC 01; con permiso, la ofrece por el mismo camino que el botón. */
+  private async ofrecerAnulacion(error: ErrorFe): Promise<void> {
+    if (!this.vista()?.acciones.notaCredito) {
+      await this.avisos.advertencia(MENSAJES_ACCIONES_MONITOR.noSePudoComunicarBaja, error.message);
+      return;
+    }
+    const emitir = await this.avisos.confirmar({
+      titulo: MENSAJES_ACCIONES_MONITOR.noSePudoComunicarBaja,
+      texto: error.message,
+      textoConfirmar: MENSAJES_NOTA_CREDITO.emitirAnulacion,
+    });
+    if (emitir) await this.emitirNotaCredito(TIPO_NOTA_ANULACION);
   }
 
   private async cargar(): Promise<void> {

@@ -1,0 +1,77 @@
+<form [formGroup]="formulario" (ngSubmit)="emitir()" novalidate>
+  <vit-panel-lateral [titulo]="mensajes.titulo">
+    <div class="flex flex-col gap-4">
+      <p class="m-0 text-sm text-sobre-superficie-variante tabular-nums" data-contexto>{{ contexto }}</p>
+
+      @if (error(); as mensajeError) {
+        <p role="alert" class="m-0 flex items-start gap-3 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="emision">
+          <mat-icon class="shrink-0" aria-hidden="true">error</mat-icon>{{ mensajeError }}
+        </p>
+      }
+
+      <dl class="m-0 grid grid-cols-2 gap-x-4 rounded-tarjeta bg-superficie-contenedor px-4 py-3 text-sm text-sobre-superficie-variante tabular-nums" data-origen>
+        <div>
+          <dt>{{ mensajes.totalOrigen }}</dt>
+          <dd class="m-0 text-base font-medium text-sobre-superficie" data-origen="total">{{ origen.total }}</dd>
+        </div>
+        <div>
+          <dt>{{ mensajes.saldoDisponible }}</dt>
+          <dd class="m-0 text-base font-medium text-sobre-superficie" data-origen="saldo">{{ origen.saldo }}</dd>
+        </div>
+      </dl>
+
+      <div class="flex flex-col gap-1">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mb-4">
+          <mat-label>{{ mensajes.tipo }}</mat-label>
+          <mat-select formControlName="tipoNota" data-campo="tipo" (selectionChange)="elegirTipo()">
+            @for (opcion of tipos; track opcion.codigo) {
+              <mat-option [value]="opcion.codigo" [disabled]="opcion.bloqueado" [attr.data-tipo]="opcion.codigo">{{ mensajes.opcionTipo(opcion.codigo, opcion.nombre) }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint data-ayuda="tipo">{{ ayudaTipo }}</mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>{{ mensajes.motivo }}</mat-label>
+          <textarea matInput rows="2" formControlName="motivo" data-campo="motivo" [maxlength]="maximoMotivo" required></textarea>
+          <mat-hint>{{ mensajes.ayudaMotivo }}</mat-hint>
+          <mat-hint align="end" class="tabular-nums" data-contador>{{ mensajes.contadorMotivo(largoMotivo(), maximoMotivo) }}</mat-hint>
+          <mat-error>{{ formulario.controls.motivo.errors | mensajeValidacion }}</mat-error>
+        </mat-form-field>
+
+        @if (pideSerie()) {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ mensajes.serie }}</mat-label>
+            <input matInput formControlName="serie" data-campo="serie" class="font-mono uppercase" maxlength="4" autocomplete="off" spellcheck="false" required />
+            <mat-hint>{{ ayudaSerie }}</mat-hint>
+          </mat-form-field>
+        }
+      </div>
+
+      <vit-lineas-nota [tipo]="tipo()" [lineas]="detalle.lineas" [moneda]="detalle.moneda" [nombreOrigen]="nombreOrigen" [(marcadas)]="marcadas" [(libre)]="libre" />
+
+      <div class="flex flex-col gap-1.5 rounded-tarjeta border border-borde px-4 py-3 text-sm tabular-nums" aria-live="polite" data-totales>
+        <div class="flex justify-between gap-3">
+          <span class="text-sobre-superficie-variante">{{ mensajes.valorVenta }}</span><span data-total="valor-venta">{{ vistaTotales().valorVenta }}</span>
+        </div>
+        <div class="flex justify-between gap-3">
+          <span class="text-sobre-superficie-variante">{{ textoIgv }}</span><span data-total="igv">{{ vistaTotales().igv }}</span>
+        </div>
+        <div class="flex justify-between gap-3 border-t border-borde pt-1.5 text-base font-medium" [class.text-error]="superaSaldo()">
+          <span>{{ mensajes.totalNota }}</span><span data-total="nota">{{ vistaTotales().total }}</span>
+        </div>
+      </div>
+
+      @if (superaSaldo()) {
+        <p role="alert" class="m-0 flex items-start gap-3 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-franja="saldo">
+          <mat-icon class="shrink-0" aria-hidden="true">error</mat-icon>{{ mensajes.superaSaldo(origen.saldo) }}
+        </p>
+      }
+    </div>
+
+    <div accionesPanel class="flex flex-wrap items-center gap-2">
+      <small class="flex-1 text-xs text-sobre-superficie-variante">{{ mensajes.pie }}</small>
+      <vit-acciones-formulario [textoGuardar]="mensajes.emitir" [guardando]="emitiendo()" [deshabilitado]="!emitible()" (cancelar)="cerrar()" />
+    </div>
+  </vit-panel-lateral>
+</form>

@@ -1,5 +1,6 @@
 import type { CodigoTipoComprobante, EstadoComprobante, Moneda } from '../../domain/comprobante/tipo-comprobante.js';
 import type { FiltroMonitor, PaginacionMonitor } from '../../domain/monitor/filtro-monitor.js';
+import type { LineaVista } from '../vista-comprobante.js';
 
 /** Lo que el actor puede leer: sin alcance TENANT, solo la sucursal de X-Sucursal-Id (patrón del 20b). */
 export interface AlcanceMonitor {
@@ -57,6 +58,10 @@ export interface ComprobanteMonitorDetalle extends ComprobanteMonitor {
   /** Solo mientras el calendario de reintentos (spec 56) está PENDIENTE. */
   proximoIntentoEn: Date | null;
   venceEnvioEn: Date | null;
+  /** Spec 58b: por `orden`, para armar la nota de crédito. */
+  lineas: LineaVista[];
+  /** IGV + IPM aplicada (`'0.1800'`). */
+  tasaIgv: string;
 }
 
 export interface CantidadPorEstado {

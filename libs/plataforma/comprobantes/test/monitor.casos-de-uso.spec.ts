@@ -14,6 +14,7 @@ import {
   ComprobanteRechazadoNoReenviableError,
   RangoMonitorInvalidoError,
 } from '../src/domain/errores.js';
+import { monto } from '../src/domain/comprobante/dinero.js';
 import { MAXIMO_FILAS_EXPORTACION, type FiltroMonitor } from '../src/domain/monitor/filtro-monitor.js';
 import { PERMISOS_FE } from '../src/domain/permisos-fe.js';
 import { ArchivosCpeMemoria } from './support/dobles-envio.js';
@@ -107,6 +108,36 @@ describe('Monitor de comprobantes: lista, totales y detalle (spec 57)', () => {
     await expect(consultar.ejecutar(id(7))).rejects.toBeInstanceOf(ComprobanteNoEncontradoError);
     dobles.alcanceActor.conAlcanceTenant.add(PERMISOS_FE.monitorear);
     expect((await consultar.ejecutar(id(3))).sucursalId).toBe(SUCURSAL_NORTE);
+  });
+
+  it('spec 58b: el saldo de una factura descuenta su NC previa e ignora la rechazada; trae líneas y tasa', async () => {
+    const linea = {
+      orden: 1,
+      codigo: null,
+      descripcion: 'Pisco sour',
+      unidad: 'NIU',
+      cantidad: '8.0000',
+      valorUnitario: '22.0000',
+      afectacionIgv: '10',
+      valorVenta: '176.00',
+      igv: '31.68',
+      precioUnitario: '25.9600',
+    };
+    dobles.lectura.agregar(comprobanteMonitor({ id: id(8), estado: 'ACEPTADO', total: '207.68', lineas: [linea] }));
+    dobles.comprobantes.porOrigen.set(id(8), [
+      { tipo: 'NOTA_CREDITO', total: monto('51.92', 'total'), estado: 'ACEPTADO' },
+      { tipo: 'NOTA_CREDITO', total: monto('100.00', 'total'), estado: 'RECHAZADO' },
+    ]);
+
+    const detalle = await new ConsultarComprobanteMonitor(dobles).ejecutar(id(8));
+
+    expect(detalle).toMatchObject({ saldo: '155.76', tasaIgv: '0.1800', lineas: [linea] });
+  });
+
+  it('spec 58b: una nota de crédito no tiene saldo', async () => {
+    dobles.lectura.agregar(comprobanteMonitor({ id: id(9), tipo: '07', serie: 'FC01', estado: 'ACEPTADO' }));
+
+    expect((await new ConsultarComprobanteMonitor(dobles).ejecutar(id(9))).saldo).toBeNull();
   });
 });
 

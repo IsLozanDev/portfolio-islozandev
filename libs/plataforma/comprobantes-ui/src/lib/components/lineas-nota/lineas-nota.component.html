@@ -1,0 +1,149 @@
+@switch (forma()) {
+  @case ('TOTAL') {
+    <section class="flex flex-col gap-2.5" data-lineas="total">
+      <h3 class="m-0 flex justify-between gap-2 text-sm font-medium">
+        {{ mensajes.lineas }} <span class="font-normal text-sobre-superficie-variante">{{ mensajes.copiadasDelOrigen }}</span>
+      </h3>
+      <p class="m-0 flex items-start gap-3 rounded-tarjeta bg-chip-info p-3 text-sm text-sobre-chip-info" data-franja="total">
+        <mat-icon class="shrink-0" aria-hidden="true">content_copy</mat-icon>{{ mensajes.repiteLineas(filas().length, nombreOrigen()) }}
+      </p>
+      <ul class="m-0 flex list-none flex-col overflow-hidden rounded-lg border border-borde p-0">
+        @for (fila of filas(); track fila.orden) {
+          <li class="flex items-center gap-2.5 border-t border-borde px-3 py-2.5 first:border-t-0" data-linea>
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="truncate text-sm font-medium">{{ fila.descripcion }}</span>
+              <small class="text-xs text-sobre-superficie-variante tabular-nums">{{ fila.detalle }}</small>
+            </span>
+            <span class="text-sm whitespace-nowrap tabular-nums">{{ fila.subtotal }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+  @case ('LIBRE') {
+    <section class="flex flex-col gap-1" data-lineas="libre">
+      <h3 class="m-0 mb-2 text-sm font-medium">{{ tipo().nombre }}</h3>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ mensajes.descripcion }}</mat-label>
+        <input
+          #campoDescripcion
+          matInput
+          data-campo="libre-descripcion"
+          autocomplete="off"
+          [value]="libre().descripcion"
+          (input)="cambiarLibre({ descripcion: campoDescripcion.value })"
+        />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ mensajes.montoSinIgv }}</mat-label>
+        <input
+          #campoMonto
+          matInput
+          inputmode="decimal"
+          data-campo="libre-monto"
+          autocomplete="off"
+          [value]="libre().monto"
+          (input)="cambiarLibre({ monto: campoMonto.value })"
+        />
+        @if (afectaciones().length === 1) {
+          <mat-hint data-ayuda="afectacion">{{ mensajes.ayudaAfectacionUnica(nombreAfectacion(afectaciones()[0])) }}</mat-hint>
+        }
+      </mat-form-field>
+      @if (afectaciones().length > 1) {
+        <mat-form-field appearance="outline">
+          <mat-label>{{ mensajes.afectacion }}</mat-label>
+          <mat-select data-campo="libre-afectacion" [value]="libre().afectacionIgv" (selectionChange)="cambiarLibre({ afectacionIgv: $event.value })">
+            @for (afectacion of afectaciones(); track afectacion) {
+              <mat-option [value]="afectacion">{{ nombreAfectacion(afectacion) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+    </section>
+  }
+  @default {
+    <section class="flex flex-col gap-2.5" data-lineas="items">
+      <h3 class="m-0 flex justify-between gap-2 text-sm font-medium">
+        {{ mensajes.lineasDelOrigen }} <span class="font-normal text-sobre-superficie-variante" data-marcadas>{{ mensajes.marcadas(marcadas().length) }}</span>
+      </h3>
+      <ul class="m-0 flex list-none flex-col overflow-hidden rounded-lg border border-borde p-0" role="group" [attr.aria-label]="mensajes.grupoLineas">
+        @for (fila of filas(); track fila.orden) {
+          <li class="flex flex-col gap-2.5 border-t border-borde px-3 py-2.5 first:border-t-0" data-linea [class.bg-contenedor-secundario]="fila.marcada">
+            <div class="flex items-center gap-2.5">
+              <mat-checkbox class="-my-2 -ml-2.5" [checked]="!!fila.marcada" [aria-label]="fila.descripcion" (change)="alternar(fila, $event.checked)" />
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="truncate text-sm font-medium">{{ fila.descripcion }}</span>
+                <small class="text-xs text-sobre-superficie-variante tabular-nums">{{ fila.detalle }}</small>
+              </span>
+              <span class="text-sm whitespace-nowrap tabular-nums" data-subtotal>{{ fila.subtotal }}</span>
+            </div>
+
+            @if (fila.marcada; as marcada) {
+              @switch (forma()) {
+                @case ('DEVOLUCION') {
+                  <div class="flex flex-wrap items-center gap-3 pl-7" data-editor="cantidad">
+                    <span class="text-xs text-sobre-superficie-variante">{{ mensajes.cantidadADevolver }}</span>
+                    <span class="inline-flex items-center rounded-full border border-borde">
+                      <button
+                        mat-icon-button
+                        type="button"
+                        data-accion="menos"
+                        [attr.aria-label]="mensajes.unaMenos"
+                        [disabled]="marcada.cantidad <= 1"
+                        (click)="cambiarCantidad(fila.orden, marcada.cantidad - 1)"
+                      >
+                        <mat-icon aria-hidden="true">remove</mat-icon>
+                      </button>
+                      <output class="min-w-7 text-center text-sm tabular-nums" data-cantidad>{{ marcada.cantidad }}</output>
+                      <button
+                        mat-icon-button
+                        type="button"
+                        data-accion="mas"
+                        [attr.aria-label]="mensajes.unaMas"
+                        [disabled]="marcada.cantidad >= fila.maximo"
+                        (click)="cambiarCantidad(fila.orden, marcada.cantidad + 1)"
+                      >
+                        <mat-icon aria-hidden="true">add</mat-icon>
+                      </button>
+                    </span>
+                    <span class="text-xs text-sobre-superficie-variante tabular-nums">{{ mensajes.deCantidad(fila.maximo) }}</span>
+                  </div>
+                }
+                @case ('DESCUENTO') {
+                  <mat-form-field appearance="outline" class="pl-7" subscriptSizing="dynamic">
+                    <mat-label>{{ mensajes.descuento }}</mat-label>
+                    <input
+                      #campoDescuento
+                      matInput
+                      inputmode="decimal"
+                      data-campo="descuento"
+                      autocomplete="off"
+                      [value]="marcada.descuento"
+                      (input)="cambiarDescuento(fila.orden, campoDescuento.value)"
+                    />
+                  </mat-form-field>
+                }
+                @case ('CORRECCION') {
+                  <mat-form-field appearance="outline" class="pl-7" subscriptSizing="dynamic">
+                    <mat-label>{{ mensajes.descripcionCorrecta }}</mat-label>
+                    <input
+                      #campoCorreccion
+                      matInput
+                      data-campo="correccion"
+                      autocomplete="off"
+                      [value]="marcada.descripcion"
+                      (input)="cambiarDescripcion(fila.orden, campoCorreccion.value)"
+                    />
+                  </mat-form-field>
+                }
+              }
+            }
+          </li>
+        }
+      </ul>
+      @if (forma() === 'CORRECCION') {
+        <p class="m-0 text-xs text-sobre-superficie-variante" data-ayuda="correccion">{{ mensajes.ayudaCorreccion }}</p>
+      }
+    </section>
+  }
+}

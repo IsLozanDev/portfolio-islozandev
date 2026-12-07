@@ -13,9 +13,9 @@ export class PasoMfaService {
     return this.sesion.contexto()?.mfaVigente ?? false;
   }
 
-  /** A la verificación, con vuelta a la URL actual (filtros incluidos). */
-  async verificar(): Promise<void> {
+  /** A la verificación, con vuelta a la URL actual (filtros incluidos) o a `retorno`, p. ej. con la acción que se pidió. */
+  async verificar(retorno: string = this.router.url): Promise<void> {
     if (!this.rutaMfa) return;
-    await this.router.navigate([this.rutaMfa], { queryParams: { [PARAMETRO_RETORNO]: this.router.url } });
+    await this.router.navigate([this.rutaMfa], { queryParams: { [PARAMETRO_RETORNO]: retorno } });
   }
 }

@@ -1,5 +1,5 @@
 import type { AlcanceActor } from '@vitrina/plataforma/seguridad';
-import type { DependenciasMonitor } from '../../src/application/monitor/alcance-monitor.js';
+import type { DependenciasConsultaMonitor } from '../../src/application/monitor/consultar-comprobante-monitor.js';
 import type { ColaEnviosFe, TrabajoCalendarioFe } from '../../src/application/ports/cola-envios-fe.js';
 import type {
   AlcanceMonitor,
@@ -9,7 +9,9 @@ import type {
   FiltroMonitorResuelto,
   LecturaMonitor,
 } from '../../src/application/ports/lectura-monitor.js';
+import type { RepositorioComprobantes } from '../../src/application/ports/repositorio-comprobantes.js';
 import type { EstadoComprobante } from '../../src/domain/comprobante/tipo-comprobante.js';
+import type { NotaDelOrigen } from '../../src/domain/nota/saldo.js';
 import type { PaginacionMonitor } from '../../src/domain/monitor/filtro-monitor.js';
 import { AuditoriaMemoria, ContextoFijo, RelojFijo, TENANT_A, UnidadDeTrabajoMemoria, USUARIO } from './dobles.js';
 
@@ -106,6 +108,15 @@ export class LecturaMonitorMemoria implements LecturaMonitor {
   }
 }
 
+/** Spec 58b: las notas ya emitidas sobre cada origen, para el saldo del detalle. */
+export class NotasDelOrigenMemoria implements Pick<RepositorioComprobantes, 'notasDe'> {
+  readonly porOrigen = new Map<string, NotaDelOrigen[]>();
+
+  notasDe(comprobanteOrigenId: string): Promise<NotaDelOrigen[]> {
+    return Promise.resolve(this.porOrigen.get(comprobanteOrigenId) ?? []);
+  }
+}
+
 /** `fe-envios` con la deduplicación de BullMQ: un jobId que ya está en la cola no agrega otro trabajo. */
 export class ColaEnviosMemoria implements Pick<ColaEnviosFe, 'encolarReenvio'> {
   readonly trabajos = new Map<string, TrabajoCalendarioFe>();
@@ -151,11 +162,13 @@ export function comprobanteMonitor(cambios: Partial<ComprobanteMonitorDetalle> =
     intentosEnvio: [],
     proximoIntentoEn: null,
     venceEnvioEn: null,
+    lineas: [],
+    tasaIgv: '0.1800',
     ...cambios,
   };
 }
 
-export interface DoblesMonitor extends DependenciasMonitor {
+export interface DoblesMonitor extends DependenciasConsultaMonitor {
   unidadDeTrabajo: UnidadDeTrabajoMemoria;
   contexto: ContextoFijo;
   reloj: RelojFijo;
@@ -163,6 +176,7 @@ export interface DoblesMonitor extends DependenciasMonitor {
   lectura: LecturaMonitorMemoria;
   auditoria: AuditoriaMemoria;
   cola: ColaEnviosMemoria;
+  comprobantes: NotasDelOrigenMemoria;
 }
 
 /** Un usuario de la sucursal principal (X-Sucursal-Id) sin alcance TENANT, salvo que la prueba se lo dé. */
@@ -179,5 +193,6 @@ export function crearDoblesMonitor(): DoblesMonitor {
     lectura: new LecturaMonitorMemoria(contexto),
     auditoria,
     cola: new ColaEnviosMemoria(),
+    comprobantes: new NotasDelOrigenMemoria(),
   };
 }

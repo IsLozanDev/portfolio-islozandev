@@ -10,9 +10,10 @@ import type {
   IntentoMonitor,
   LecturaMonitor,
 } from '../../application/ports/lectura-monitor.js';
+import type { LineaVista } from '../../application/vista-comprobante.js';
 import type { CodigoTipoComprobante, EstadoComprobante, Moneda } from '../../domain/comprobante/tipo-comprobante.js';
 import type { PaginacionMonitor } from '../../domain/monitor/filtro-monitor.js';
-import { ComprobanteEntidad, EnvioEntidad, type FilaComprobante } from './entidades-comprobante.js';
+import { ComprobanteEntidad, EnvioEntidad, LineaComprobanteEntidad, type FilaComprobante } from './entidades-comprobante.js';
 import { ReintentoEnvioEntidad } from './entidades-reintento.js';
 
 /** Lote de la exportación: memoria acotada sin offset. */
@@ -51,6 +52,7 @@ interface FilaMonitorDetalle extends FilaMonitor {
   estadoReintento: string | null;
   proximoIntentoEn: Date | null;
   venceEnvioEn: Date | null;
+  tasaIgv: string;
 }
 
 interface CursorExportacion {
@@ -87,6 +89,7 @@ const COLUMNAS_DETALLE: readonly Columna[] = [
   ['reintento.estado', 'estadoReintento'],
   ['reintento.proximoIntentoEn', 'proximoIntentoEn'],
   ['reintento.venceEnvioEn', 'venceEnvioEn'],
+  ['comprobante.tasaIgv', 'tasaIgv'],
 ];
 
 /**
@@ -121,7 +124,7 @@ export class LecturaMonitorTypeOrm implements LecturaMonitor {
     const consulta = conAlcance(conReintento(this.delTenant()), alcance).andWhere('comprobante.id = :comprobanteId', { comprobanteId });
     const fila = await this.conColumnas(consulta, COLUMNAS_DETALLE).getRawOne<FilaMonitorDetalle>();
     if (!fila) return null;
-    return detalleDe(fila, await this.intentosDe(comprobanteId));
+    return detalleDe(fila, await this.intentosDe(comprobanteId), await this.lineasDe(comprobanteId));
   }
 
   contar(filtro: FiltroMonitorResuelto): Promise<number> {
@@ -157,6 +160,28 @@ export class LecturaMonitorTypeOrm implements LecturaMonitor {
       order: { intento: 'ASC' },
     });
     return envios.map(({ intento, resultado, codigo, descripcion, enviadoEn, duracionMs }) => ({ intento, resultado, codigo, descripcion, enviadoEn, duracionMs }));
+  }
+
+  /** Solo se llama con el comprobante ya hallado dentro del alcance. */
+  private async lineasDe(comprobanteId: string): Promise<LineaVista[]> {
+    const filas = await this.unidadDeTrabajo.manager
+      .getRepository(LineaComprobanteEntidad)
+      .createQueryBuilder('linea')
+      .where('linea.comprobanteId = :comprobanteId AND linea.tenantId = :tenantId', { comprobanteId, tenantId: this.tenantId })
+      .orderBy('linea.orden', 'ASC')
+      .getMany();
+    return filas.map(({ orden, codigo, descripcion, unidad, cantidad, valorUnitario, afectacionIgv, valorVenta, igv, precioUnitario }) => ({
+      orden,
+      codigo,
+      descripcion,
+      unidad,
+      cantidad,
+      valorUnitario,
+      afectacionIgv,
+      valorVenta,
+      igv,
+      precioUnitario,
+    }));
   }
 
   private filtrados(filtro: FiltroMonitorResuelto, unirReintento: boolean): SelectQueryBuilder<FilaComprobante> {
@@ -235,7 +260,7 @@ function comprobanteDe(fila: FilaMonitor): ComprobanteMonitor {
   };
 }
 
-function detalleDe(fila: FilaMonitorDetalle, intentosEnvio: IntentoMonitor[]): ComprobanteMonitorDetalle {
+function detalleDe(fila: FilaMonitorDetalle, intentosEnvio: IntentoMonitor[], lineas: LineaVista[]): ComprobanteMonitorDetalle {
   return {
     ...comprobanteDe(fila),
     observaciones: fila.observaciones,
@@ -245,5 +270,7 @@ function detalleDe(fila: FilaMonitorDetalle, intentosEnvio: IntentoMonitor[]): C
     intentosEnvio,
     proximoIntentoEn: fila.estadoReintento === REINTENTO_PENDIENTE ? fila.proximoIntentoEn : null,
     venceEnvioEn: fila.venceEnvioEn,
+    lineas,
+    tasaIgv: fila.tasaIgv,
   };
 }
