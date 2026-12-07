@@ -50,7 +50,7 @@ Lo que hay en el código hoy (revisado al redactar):
   - **Punto de montaje para el 58b:** la barra expone un lugar para la acción «Nota de crédito»; este spec no la implementa.
 - **Tonos de estado** (`TONOS_ESTADO_COMPROBANTE`): `ACEPTADO` éxito, `ACEPTADO_CON_OBSERVACIONES` advertencia, `ENVIADO` info, `PENDIENTE_ENVIO` advertencia, `RECHAZADO` error, `ANULADO` neutro. Etiquetas: «Aceptado», «Aceptado con observaciones», «Enviado», «Pendiente de envío», «Rechazado», «Anulado».
 - **Mensajes en español** para cada código de error que usan estas pantallas: los del 57 (`SucursalFueraDeAlcanceError`, `COMPROBANTE_RECHAZADO_NO_REENVIABLE`, `COMPROBANTE_NO_REENVIABLE`, `ARCHIVO_CPE_NO_DISPONIBLE`, `EXPORTACION_DEMASIADO_GRANDE`, rango inválido), los de la baja del 55 y `COMPROBANTE_RECHAZADO` del 53.
-- **Utilidades compartidas:** `descargarArchivo` y `conCuerpoJson` pasan de `admin-cliente` a `shared/ui` (exportadas por ruta explícita); `admin-cliente` y `comprobantes-ui` las importan de ahí. La copia de `consola-catalogos` no se toca.
+- **Utilidades compartidas:** `descargarArchivo` y `conCuerpoJson` pasan de `admin-cliente` a `shared/ui` (exportadas por ruta explícita); `admin-cliente` y `comprobantes-ui` las importan de ahí. También `provideFechaPeru`, `AdaptadorFechaPeru` y `CalendarioEnEspanol`, para el selector del rango de fechas (decidido al implementar). Las copias de `consola-catalogos` no se tocan.
 - **Canvas** «Vitrina · Diseño UI», página «58 · Monitor FE» (ya diseñada): lista con totales (uno activo), lista vacía, detalle de un rechazado, detalle de un pendiente con reenvío en seguimiento, confirmación de baja con motivo; claro, oscuro y 600 px. Es la referencia visual de la implementación.
 - **Verificación** con Playwright en claro, oscuro y 600 px.
 
@@ -155,6 +155,7 @@ Con `nx serve` de `api` y `plataforma-admin`, sesión de `PLAT_ENCARGADO_FACTURA
 - **Sí:** ante `PLAZO_BAJA_VENCIDO`, aviso y acceso a la NC 01 cuando el 58b exista. Decisión del usuario.
 - **No:** ocultar «Comunicar baja» al pasar el plazo. Se ofreció en la pregunta, pero al redactar se vio que el plazo es el parámetro `plat.fe.plazo_baja_dias` por tenant: la UI tendría que leerlo con otro permiso o repetir el 7 por defecto, que podría no ser el vigente. Decide el back y la UI muestra su mensaje.
 - **Sí:** mover `descargarArchivo` y `conCuerpoJson` a `shared/ui`. Una tercera copia rompería la regla de código duplicado; `comprobantes-ui` no puede importar de `admin-cliente`.
+- **Sí:** mover también `provideFechaPeru` y su adaptador y calendario a `shared/ui`. Decisión del usuario al implementar: la lista necesita el selector de fechas en es-PE y una tercera copia rompería la misma regla.
 - **Sí:** baja con `AvisosService.confirmarDestructiva` y motivo, no con panel lateral. Es una confirmación con un solo campo, como las revocaciones de SEG.
 - **Sí:** aal2 al pulsar exportar y baja, no al entrar. La lista y el detalle no son sensibles; el patrón es el del 20c.
 - **No:** sondeo o SSE en la lista. El monitor se revisa a demanda; el sondeo solo tiene sentido tras una acción del usuario.

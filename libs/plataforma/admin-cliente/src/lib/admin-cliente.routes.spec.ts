@@ -208,7 +208,8 @@ describe('ADMIN_CLIENTE_ROUTES', () => {
   it('/admin/fe/monitor abre con plat.fe.monitorear sin pedir MFA, y sin él va a /403 (spec 58)', async () => {
     conMfa = false;
     sesion.conPermisos(PERMISOS_FE.monitorear);
-    expect(await navegar('/admin/fe/monitor')).toEqual({ url: '/admin/fe/monitor', titulo: 'Monitor de comprobantes' });
+    const semana = '/admin/fe/monitor?fecha_desde=2026-12-01&fecha_hasta=2026-12-07';
+    expect(await navegar(semana)).toEqual({ url: semana, titulo: 'Monitor de comprobantes' });
 
     TestBed.resetTestingModule();
     sesion = new DobleSesion().conPermisos(PERMISOS_FE.consultar);

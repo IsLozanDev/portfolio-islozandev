@@ -15,6 +15,7 @@ import {
   CargandoComponent,
   descargarArchivo,
   FiltrosComponent,
+  provideFechaPeru,
   TablaComponent,
   type CambioPagina,
   type ColumnaTabla,
@@ -23,7 +24,6 @@ import {
   type ValorFiltros,
 } from '@vitrina/shared/ui';
 import { FranjaIntegridadComponent } from '../../components/franja-integridad/franja-integridad.component';
-import { provideFechaPeru } from '../../config/provide-fecha-peru';
 import { aErrorAdmin, CODIGO_MFA_REQUERIDA, type ErrorAdmin } from '../../models/error-admin';
 import { TIPOS_EVENTO_AUDITORIA, type EventoAuditoria, type FiltroAuditoria, type TipoEventoAuditoria } from '../../models/evento-auditoria';
 import type { Listado } from '../../models/listado';
