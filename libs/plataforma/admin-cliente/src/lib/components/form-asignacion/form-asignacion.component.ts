@@ -5,11 +5,9 @@ import { MatDatepickerIntl, MatDatepickerModule } from '@angular/material/datepi
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MensajeValidacionPipe } from '@vitrina/shared/ui';
+import { AdaptadorFechaPeru, CalendarioEnEspanol, MensajeValidacionPipe } from '@vitrina/shared/ui';
 import type { Asignables } from '../../models/asignable';
 import { MENSAJES_ASIGNACION } from '../../models/mensajes-admin';
-import { AdaptadorFechaPeru } from '../../services/adaptador-fecha-peru.service';
-import { CalendarioEnEspanol } from '../../services/calendario-en-espanol.service';
 import { ERROR_UBICACION_REQUERIDA, ERROR_VIGENCIA_INVALIDA, PREFIJO_PERFIL, PREFIJO_ROL, type GrupoAsignacion } from '../../utils/formulario-asignacion';
 import { SelectorAlcanceComponent } from '../selector-alcance/selector-alcance.component';
 

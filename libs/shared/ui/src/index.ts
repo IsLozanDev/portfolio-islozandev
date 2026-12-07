@@ -1,3 +1,4 @@
+export { provideFechaPeru } from './lib/config/provide-fecha-peru';
 export { AccionesFormularioComponent } from './lib/components/acciones-formulario/acciones-formulario.component';
 export { CargandoComponent } from './lib/components/cargando/cargando.component';
 export { ChipEstadoComponent } from './lib/components/chip-estado/chip-estado.component';
@@ -32,9 +33,13 @@ export type { PreferenciaTema, TemaEfectivo } from './lib/models/tema';
 export { ATRIBUTO_TEMA, CLAVE_TEMA, CONSULTA_OSCURO, PREFERENCIAS_TEMA } from './lib/models/tema';
 export { MENSAJES_CAMBIOS_SIN_GUARDAR, MENSAJES_UI } from './lib/models/mensajes-ui';
 export { MensajeValidacionPipe } from './lib/pipes/mensaje-validacion.pipe';
+export { AdaptadorFechaPeru } from './lib/services/adaptador-fecha-peru.service';
 export { AvisosService } from './lib/services/avisos.service';
+export { CalendarioEnEspanol } from './lib/services/calendario-en-espanol.service';
 export { PanelLateralService } from './lib/services/panel-lateral.service';
 export { TemaService } from './lib/services/tema.service';
+export { descargarArchivo, nombreDeArchivo } from './lib/utils/descarga';
+export { conCuerpoJson } from './lib/utils/error-de-blob';
 export { filasDePagina } from './lib/utils/filas-de-pagina';
 export { mensajeDeValidacion } from './lib/utils/mensaje-de-validacion';
 export { aE164, esTelefonoPeru, formatoTelefono, telefonoPeru } from './lib/utils/telefono-peru';

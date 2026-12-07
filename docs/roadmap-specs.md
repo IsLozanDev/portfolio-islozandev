@@ -118,13 +118,13 @@ Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden
 | 55 | fe-resumen-diario-baja | R2-07: TR-RF-057, 058 | 8-9 (real 13-15, un solo spec por decisión del usuario) | 54 | `tr-fe/fe-notas-resumen-baja.md` | Implementado |
 | 56 | fe-reintentos-contingencia | R2-08: TR-RF-060 (calendario, plazo y alerta) | 6-7 | 52, 44 | `tr-fe/fe-contingencia-monitor.md` | Implementado |
 | 56b | fe-circuito-consulta-cdr | R2-08: TR-RF-060 (circuito en Redis y `getStatusCdr`) | 5-6 | 56, 51c | `tr-fe/fe-contingencia-monitor.md` | Implementado |
-| 57 | fe-monitor-api | R2-08: TR-RF-063 (back) | 4-5 | 52, 55, 33 | `tr-fe/fe-contingencia-monitor.md` | Implementado |
+| 57 | fe-monitor-api | R2-08: TR-RF-063 (back) | 4-5 | 52, 55, 33 | `tr-fe/fe-contingencia-monitor.md` | Implementado (PR #80) |
 | 58 | fe-monitor-ui | R2-08: UI de 063 (baja y nota de crédito manual) | 5-6 | 57, 15, 17c | `tr-fe/fe-contingencia-monitor.md` | Pendiente |
 | 59 | fe-entrega-comprobante | R2-09: TR-RF-062 (correo, con adjuntos en TR-NOT) | 5-6 | 42, 46, 52, 53 | `tr-fe/fe-entrega-comprobante.md` | Implementado |
 | 60 | seq-series-ui | UI de TR-RF-035 (deuda de D-05, R1) | 5-6 | 10, 17c | `tr-fe/fe-admin-ui.md` | Implementado |
 | 61 | cfg-parametros-ui | UI de TR-RF-031, 033 (deuda de D-05, R1), más `editable` en la definición | 7-8 | 09, 17c | `tr-pendientes-base/README.md` (pendiente 3) | Implementado |
 | 62 | fe-admin-emisor-ui | R2-11: UI de 052 y `GET /v1/fe/emisores` | 7,5-8,5 | 49, 50, 51c, 17c, 15e | `tr-fe/fe-admin-ui.md` | Implementado |
-| 63 | aud-incidentes-datos | R2-17: TR-RF-091 (back) y consumidor de `aud.integridad.rota` | 7 | 20b, 42 | `tr-aud-arco/arco-incidentes-datos.md` | Implementado |
+| 63 | aud-incidentes-datos | R2-17: TR-RF-091 (back) y consumidor de `aud.integridad.rota` | 7 | 20b, 42 | `tr-aud-arco/arco-incidentes-datos.md` | Implementado (PR #80) |
 | 64 | arco-solicitud-plazos | R2-17: TR-RF-088 (registro por el responsable), alertas 50/80 % | 8 | 10, 19c, 20a, 33, 42 | `tr-aud-arco/arco-registro-atencion.md` | Pendiente |
 | 65 | arco-atencion-compilado | R2-17: TR-RF-089 | 7 | 64, 33 | `tr-aud-arco/arco-registro-atencion.md` | Pendiente |
 | 66 | aud-incidentes-consola-ui | UI de 091 en la consola | 5 | 63, 17b | `tr-aud-arco/arco-incidentes-datos.md` | Pendiente |
@@ -144,7 +144,8 @@ Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden
 | 80 | rep-definiciones-motor | R3-04: TR-RF-096, 097 (síncrono) | 7 | 07, 20a | `tr-rep/rep-definiciones-ejecucion-exportacion.md` | Implementado |
 | 81 | rep-exportacion-asincrona | R3-04: TR-RF-097 (segundo plano) | 8 | 80, 11, 33, 42 | `tr-rep/rep-definiciones-ejecucion-exportacion.md` | Pendiente |
 | 82 | rep-ui-admin | UI de reportes en admin-cliente | 6 | 80, 81, 15b-d, 17c | `tr-rep/rep-definiciones-ejecucion-exportacion.md` | Pendiente |
-| 83 | cms-sitio-dominio-marca | R3-05: TR-RF-119 | 8 | 07, 11, 15, 33 | `tr-cms/cms-sitio-dominio-seo.md` | Pendiente |
+| 83 | cms-sitio-dominio-marca | R3-05: TR-RF-119 | 8 | 07, 11, 15, 33 | `tr-cms/cms-sitio-dominio-seo.md` | Implementado (PR #78) |
+| 83b | cms-sitio-ui | R3-05: UI de TR-RF-119 en admin-cliente (sitios, dominio propio con registros DNS y marca con vista previa) | 8-9 | 83, 36, 17c, 15b-d, 15e | `tr-cms/cms-sitio-dominio-seo.md` | Implementado (PR #79) |
 | 84 | cms-paginas-bloques | R3-05: TR-RF-120 (back y editor) | 9 | 83 | `tr-cms/cms-paginas-bloques-render.md` | Pendiente |
 | 85 | cms-render-ssr | R3-05: TR-RF-120 (render SSR, CDN) | 8 | 84 | `tr-cms/cms-paginas-bloques-render.md` | Pendiente |
 | 86 | cms-seo-sitemap | R3-05: TR-RF-123 | 4 | 84, 85 | `tr-cms/cms-sitio-dominio-seo.md` | Pendiente |

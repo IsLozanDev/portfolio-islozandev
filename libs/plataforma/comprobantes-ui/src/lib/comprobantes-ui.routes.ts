@@ -16,4 +16,15 @@ export const FE_ROUTES: Routes = [
     canActivate: [aal2Guard],
     loadComponent: () => import('./pages/emisor-configuracion/emisor-configuracion.page').then((modulo) => modulo.EmisorConfiguracionPage),
   },
+  {
+    // Sin aal2 al entrar: solo exportar y comunicar la baja lo exigen, al pulsarlas (spec 58).
+    path: 'monitor',
+    canMatch: [permisoGuard(PERMISOS_FE_UI.monitorear)],
+    loadComponent: () => import('./pages/monitor-lista/monitor-lista.page').then((modulo) => modulo.MonitorListaPage),
+  },
+  {
+    path: 'monitor/:comprobanteId',
+    canMatch: [permisoGuard(PERMISOS_FE_UI.monitorear)],
+    loadComponent: () => import('./pages/monitor-detalle/monitor-detalle.page').then((modulo) => modulo.MonitorDetallePage),
+  },
 ];

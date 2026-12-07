@@ -13,7 +13,9 @@ import {
   AccionesFilaDirective,
   AvisosService,
   CargandoComponent,
+  descargarArchivo,
   FiltrosComponent,
+  provideFechaPeru,
   TablaComponent,
   type CambioPagina,
   type ColumnaTabla,
@@ -22,7 +24,6 @@ import {
   type ValorFiltros,
 } from '@vitrina/shared/ui';
 import { FranjaIntegridadComponent } from '../../components/franja-integridad/franja-integridad.component';
-import { provideFechaPeru } from '../../config/provide-fecha-peru';
 import { aErrorAdmin, CODIGO_MFA_REQUERIDA, type ErrorAdmin } from '../../models/error-admin';
 import { TIPOS_EVENTO_AUDITORIA, type EventoAuditoria, type FiltroAuditoria, type TipoEventoAuditoria } from '../../models/evento-auditoria';
 import type { Listado } from '../../models/listado';
@@ -30,7 +31,6 @@ import { COLUMNAS_AUDITORIA, ETIQUETAS_TIPO_AUDITORIA, MENSAJES_AUDITORIA, TONOS
 import { PERMISOS_ADMIN } from '../../models/permisos-admin';
 import type { EstadoFranja } from '../../models/verificacion-integridad';
 import { AuditoriaCliente } from '../../services/auditoria.cliente';
-import { descargarArchivo } from '../../utils/descarga';
 import {
   accionNormalizada,
   ESTADO_RETORNO_AUDITORIA,

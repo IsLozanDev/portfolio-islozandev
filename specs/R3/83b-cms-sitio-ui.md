@@ -1,6 +1,6 @@
 # SPEC 83b — CMS: pantalla «Sitio web» en la administración del cliente con direcciones, dominio propio y marca
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 83, SPEC 36, SPEC 17c, SPEC 15b, SPEC 15c, SPEC 15d, SPEC 15e
 > **Date:** 2026-12-05
 > **Objective:** Dar al administrador del cliente, en la app de administración, la lista de sus sitios públicos y una página por sitio donde crea el sitio con su subdominio, agrega, verifica y retira el dominio propio con los registros DNS a crear, y edita la marca (logo, favicon, colores y tipografía) con una vista previa (UI de TR-RF-119).

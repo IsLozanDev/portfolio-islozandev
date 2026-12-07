@@ -1,6 +1,7 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { CONFIG_AUTH, OMITIR_AVISO_ERROR } from '@vitrina/shared/auth';
+import { conCuerpoJson, nombreDeArchivo } from '@vitrina/shared/ui';
 import { firstValueFrom } from 'rxjs';
 import { aErrorAdmin } from '../models/error-admin';
 import {
@@ -13,8 +14,6 @@ import {
   type FiltroBitacora,
 } from '../models/evento-seguridad';
 import { aListado, type Listado } from '../models/listado';
-import { nombreDeArchivo } from '../utils/descarga';
-import { conCuerpoJson } from '../utils/error-de-blob';
 import { solicitar } from '../utils/solicitar';
 
 const RUTA_BITACORA = '/seg/bitacora';

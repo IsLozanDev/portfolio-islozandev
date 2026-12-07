@@ -11,8 +11,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CONFIG_AUTH, PARAMETRO_RETORNO, SesionService, SiPermisoDirective } from '@vitrina/shared/auth';
 import {
   AccionesFilaDirective,
+  AdaptadorFechaPeru,
   AvisosService,
+  CalendarioEnEspanol,
   CargandoComponent,
+  descargarArchivo,
   FiltrosComponent,
   TablaComponent,
   type CambioPagina,
@@ -26,11 +29,8 @@ import { TIPOS_EVENTO, type EventoSeguridad, type FiltroBitacora, type TipoEvent
 import type { Listado } from '../../models/listado';
 import { COLUMNAS_BITACORA, ETIQUETAS_TIPO_EVENTO, MENSAJES_BITACORA, TONOS_TIPO_EVENTO } from '../../models/mensajes-bitacora';
 import { PERMISOS_ADMIN } from '../../models/permisos-admin';
-import { AdaptadorFechaPeru } from '../../services/adaptador-fecha-peru.service';
 import { BitacoraCliente } from '../../services/bitacora.cliente';
-import { CalendarioEnEspanol } from '../../services/calendario-en-espanol.service';
 import { resumenLegible } from '../../utils/datos-ingreso-bitacora';
-import { descargarArchivo } from '../../utils/descarga';
 import { filtroBitacoraDesdeUrl, filtroBitacoraParaUrl, LONGITUD_MINIMA_USUARIO, PARAMETRO_URL_BITACORA } from '../../utils/filtro-url-bitacora';
 import { formatearFechaHora } from '../../utils/formato';
 import { fechaCalendario } from '../../utils/formulario-asignacion';

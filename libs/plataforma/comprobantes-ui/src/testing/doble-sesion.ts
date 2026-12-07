@@ -2,9 +2,11 @@ import { signal } from '@angular/core';
 import type { ContextoUsuario } from '@vitrina/shared/auth';
 import { vi } from 'vitest';
 
-/** Doble de `SesionService` con lo que usan `*siPermiso` y la página: sesión y permisos. */
+type ContextoDePrueba = Pick<ContextoUsuario, 'permisos' | 'mfaVigente'> & Partial<Pick<ContextoUsuario, 'sucursales' | 'sucursalActual'>>;
+
+/** Doble de `SesionService` con lo que usan `*siPermiso` y las páginas: permisos, MFA y sucursales. */
 export class DobleSesion {
-  readonly contexto = signal<Pick<ContextoUsuario, 'permisos' | 'mfaVigente'> | null>({ permisos: [], mfaVigente: true });
+  readonly contexto = signal<ContextoDePrueba | null>({ permisos: [], mfaVigente: true });
   readonly autenticado = signal(true);
   readonly iniciar = vi.fn(async (): Promise<void> => undefined);
 

@@ -1,0 +1,20 @@
+<div class="flex flex-col gap-4">
+  @if (proximoIntento() || venceEnvio()) {
+    <dl class="m-0 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+      @if (proximoIntento(); as proximo) {
+        <div class="flex gap-2" data-prueba="proximo-intento">
+          <dt class="text-sobre-superficie-variante">{{ mensajes.proximoIntento }}</dt>
+          <dd class="m-0 tabular-nums">{{ proximo }}</dd>
+        </div>
+      }
+      @if (venceEnvio(); as vence) {
+        <div class="flex gap-2" data-prueba="vence-envio">
+          <dt class="text-sobre-superficie-variante">{{ mensajes.plazoEnvioVence }}</dt>
+          <dd class="m-0 tabular-nums">{{ vence }}</dd>
+        </div>
+      }
+    </dl>
+  }
+
+  <vit-tabla [columnas]="columnas" [filas]="filas()" [total]="filas().length" [tamanosPagina]="tamanosPagina" [textoVacio]="mensajes.sinIntentos" />
+</div>

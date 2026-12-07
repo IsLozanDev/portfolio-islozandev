@@ -1,0 +1,128 @@
+<section class="flex max-w-[960px] flex-col gap-5">
+  <a mat-button class="self-start" data-accion="volver" [routerLink]="volverA">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>{{ mensajes.volver }}
+  </a>
+
+  @if (errorCarga(); as mensajeError) {
+    <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="carga">{{ mensajeError }}</p>
+  }
+
+  @if (cargando() && !vista()) {
+    <vit-cargando />
+  } @else if (vista(); as vista) {
+    <header class="flex flex-wrap items-start gap-4">
+      <div class="flex min-w-0 flex-[1_1_280px] flex-col gap-1.5">
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="m-0 font-mono text-2xl font-medium">{{ vista.detalle.numero }}</h1>
+          <vit-chip-estado data-chip="estado" [texto]="vista.estado" [tono]="vista.tono" />
+          @if (vista.detalle.vencido) {
+            <vit-chip-estado data-chip="vencido" [texto]="vencido" tono="error" />
+          }
+        </div>
+        <p class="m-0 text-sm text-sobre-superficie-variante">{{ vista.subtitulo }}</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2" data-barra="acciones">
+        <button mat-button type="button" data-accion="actualizar" [disabled]="cargando()" (click)="actualizar()">
+          <mat-icon aria-hidden="true">refresh</mat-icon>
+          {{ mensajes.actualizar }}
+        </button>
+        @if (vista.acciones.reenviar) {
+          <button
+            mat-flat-button
+            type="button"
+            data-accion="reenviar"
+            [disabled]="ocupado() || consultaSeguimiento() !== null"
+            [attr.aria-busy]="ocupado()"
+            (click)="reenviar()"
+          >
+            <mat-icon aria-hidden="true">send</mat-icon>
+            {{ ocupado() ? mensajes.reenviando : mensajes.reenviar }}
+          </button>
+        }
+        @if (vista.acciones.comunicarBaja) {
+          <button mat-stroked-button type="button" class="vit-destructivo" data-accion="baja" [disabled]="ocupado()" (click)="comunicarBaja()">
+            <mat-icon aria-hidden="true">block</mat-icon>
+            {{ mensajes.comunicarBaja }}
+          </button>
+        }
+        <!-- Spec 58b: la acción «Nota de crédito» se monta aquí. -->
+      </div>
+    </header>
+
+    @if (consultaSeguimiento(); as consulta) {
+      <div role="status" class="flex items-start gap-3 rounded-tarjeta bg-contenedor-secundario p-3 text-sm" data-franja="seguimiento">
+        <mat-icon class="shrink-0" aria-hidden="true">hourglass_top</mat-icon>
+        <span class="flex flex-col gap-0.5">
+          <strong class="font-medium">{{ mensajesAcciones.reenvioEncolado }}</strong>
+          <span>{{ mensajesAcciones.siguiendoReenvio(consulta, maximoConsultas) }}</span>
+        </span>
+      </div>
+    }
+
+    @if (vista.rechazado) {
+      <div role="status" class="flex items-start gap-3 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-franja="rechazo">
+        <mat-icon class="shrink-0" aria-hidden="true">error</mat-icon>
+        <span class="flex flex-col gap-0.5">
+          <strong class="font-medium">{{ mensajes.franjaRechazo }}</strong>
+          <span>{{ mensajes.franjaRechazoAyuda }}</span>
+        </span>
+      </div>
+    }
+
+    <vit-grupo-plegable>
+      <vit-seccion-plegable
+        data-seccion="comprobante"
+        [titulo]="mensajes.seccionComprobante"
+        [resumen]="vista.resumenes.comprobante"
+        [expandida]="expandidas().comprobante"
+        (expandidaChange)="alternar('comprobante', $event)"
+      >
+        <dl class="m-0 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
+          <dt class="text-sobre-superficie-variante">{{ mensajes.fechaEmision }}</dt>
+          <dd class="m-0 tabular-nums">{{ vista.datos.fechaEmision }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.sucursal }}</dt>
+          <dd class="m-0">{{ vista.datos.sucursal }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.adquirente }}</dt>
+          <dd class="m-0">{{ vista.datos.adquirente }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.documento }}</dt>
+          <dd class="m-0 tabular-nums">{{ vista.datos.documento }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.total }}</dt>
+          <dd class="m-0 font-medium tabular-nums">{{ vista.datos.total }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.modoEnvio }}</dt>
+          <dd class="m-0">{{ vista.datos.modoEnvio }}</dd>
+        </dl>
+      </vit-seccion-plegable>
+
+      <vit-seccion-plegable
+        data-seccion="respuesta"
+        [titulo]="mensajes.seccionRespuesta"
+        [resumen]="vista.resumenes.respuesta"
+        [expandida]="expandidas().respuesta"
+        (expandidaChange)="alternar('respuesta', $event)"
+      >
+        <vit-seccion-respuesta [detalle]="vista.detalle" />
+      </vit-seccion-plegable>
+
+      <vit-seccion-plegable
+        data-seccion="envios"
+        [titulo]="mensajes.seccionEnvios"
+        [resumen]="vista.resumenes.envios"
+        [expandida]="expandidas().envios"
+        (expandidaChange)="alternar('envios', $event)"
+      >
+        <vit-seccion-envios [detalle]="vista.detalle" />
+      </vit-seccion-plegable>
+
+      <vit-seccion-plegable
+        data-seccion="archivos"
+        [titulo]="mensajes.seccionArchivos"
+        [resumen]="vista.resumenes.archivos"
+        [expandida]="expandidas().archivos"
+        (expandidaChange)="alternar('archivos', $event)"
+      >
+        <vit-seccion-archivos [detalle]="vista.detalle" [conPdf]="vista.acciones.descargarPdf" />
+      </vit-seccion-plegable>
+    </vit-grupo-plegable>
+  }
+</section>

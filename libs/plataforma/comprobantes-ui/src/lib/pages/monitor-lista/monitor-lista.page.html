@@ -1,0 +1,104 @@
+<section class="flex flex-col gap-4">
+  <header class="flex flex-wrap items-start gap-4">
+    <div class="flex min-w-0 flex-[1_1_280px] flex-col gap-1">
+      <h1 class="m-0 text-2xl font-medium">{{ mensajes.titulo }}</h1>
+      <p class="m-0 text-sm text-sobre-superficie-variante">{{ mensajes.subtitulo }}</p>
+    </div>
+    <div *siPermiso="permisos.exportar" class="flex items-center gap-3">
+      @if (exportando()) {
+        <vit-cargando />
+      }
+      <button mat-button type="button" data-accion="exportar" [disabled]="exportando()" (click)="exportar()">
+        <mat-icon aria-hidden="true">download</mat-icon>
+        {{ mensajes.exportar }}
+      </button>
+    </div>
+  </header>
+
+  <vit-totales-estado [totales]="totales()" [activo]="filtro().estado" (alternar)="elegirEstado($event)" />
+
+  <div class="flex flex-wrap items-center gap-3">
+    <mat-form-field class="w-full sm:w-72" appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ mensajes.rangoFechas }}</mat-label>
+      <mat-date-range-input [formGroup]="rango" [rangePicker]="calendarioRango">
+        <input matStartDate formControlName="desde" [placeholder]="mensajes.desde" data-campo="desde" />
+        <input matEndDate formControlName="hasta" [placeholder]="mensajes.hasta" data-campo="hasta" (dateChange)="cambiarRango()" />
+      </mat-date-range-input>
+      <mat-datepicker-toggle matIconSuffix [for]="calendarioRango" />
+      <mat-date-range-picker #calendarioRango />
+      @if (rangoInvalido()) {
+        <mat-hint class="text-error" data-error="rango">{{ mensajes.rangoDemasiadoLargo }}</mat-hint>
+      }
+    </mat-form-field>
+
+    @for (version of [versionFiltros()]; track version) {
+      <vit-filtros class="min-w-0" [definiciones]="filtros" [conBusqueda]="false" [valorInicial]="valorInicialFiltros()" (cambio)="filtrar($event)" />
+    }
+
+    <mat-checkbox data-campo="vencidos" [checked]="filtro().soloVencidos" (change)="cambiarVencidos($event.checked)">
+      {{ mensajes.soloVencidos }}
+    </mat-checkbox>
+  </div>
+
+  @if (etiquetaEstado(); as estado) {
+    <mat-chip-set>
+      <mat-chip data-chip="estado" (removed)="elegirEstado(undefined)">
+        {{ mensajes.filtroEstado }}: {{ estado }}
+        <button matChipRemove type="button" [attr.aria-label]="mensajes.quitarFiltroEstado">
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      </mat-chip>
+    </mat-chip-set>
+  }
+
+  @if (error(); as mensajeError) {
+    <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="api">{{ mensajeError }}</p>
+  }
+
+  <vit-tabla
+    [columnas]="columnas"
+    [filas]="filas()"
+    [total]="total()"
+    [cargando]="cargando()"
+    [indicePagina]="filtro().pagina - 1"
+    [tamanoPagina]="tamanoPagina"
+    [tamanosPagina]="tamanosPagina"
+    [textoVacio]="mensajes.sinResultados"
+    (pagina)="paginar($event)"
+  >
+    <ng-template vitCeldaTabla="comprobante" let-fila>
+      <span class="flex flex-col py-1 leading-[17px]">
+        <span class="font-mono font-medium">{{ fila.comprobante }}</span>
+        <small class="text-xs text-sobre-superficie-variante">{{ fila.tipo }}</small>
+      </span>
+    </ng-template>
+    <ng-template vitCeldaTabla="adquirente" let-fila>
+      <span class="flex flex-col py-1 leading-[17px]">
+        <span>{{ fila.adquirente }}</span>
+        <small class="text-xs text-sobre-superficie-variante tabular-nums">{{ fila.documento }}</small>
+      </span>
+    </ng-template>
+    <ng-template vitCeldaTabla="total" let-fila>
+      <span class="tabular-nums">{{ fila.total }}</span>
+    </ng-template>
+    <ng-template vitCeldaTabla="estado" let-fila>
+      <span class="inline-flex items-center gap-1.5">
+        <vit-chip-estado [texto]="fila.estado" [tono]="fila.tonoEstado" />
+        @if (fila.vencido) {
+          <vit-chip-estado data-chip="vencido" [texto]="mensajes.vencido" tono="error" />
+        }
+      </span>
+    </ng-template>
+    <ng-template vitCeldaTabla="descripcionRespuesta" let-fila>
+      <span class="block max-w-[260px] truncate" [title]="fila.descripcionRespuesta">
+        <span class="mr-1.5 font-mono font-medium">{{ fila.codigoRespuesta }}</span>
+        <span>{{ fila.descripcionRespuesta }}</span>
+      </span>
+    </ng-template>
+    <ng-template vitAccionesFila let-fila>
+      <a mat-icon-button [routerLink]="fila.id" [state]="estadoRetorno()" [attr.aria-label]="mensajes.verDetalle + ' ' + fila.comprobante">
+        <mat-icon aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    </ng-template>
+  </vit-tabla>
+</section>
