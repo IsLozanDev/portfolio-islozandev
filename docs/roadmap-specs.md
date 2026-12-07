@@ -2,7 +2,7 @@
 
 Un spec es un archivo `specs/NN-slug.md`: un componente TR o un slice de uno. Objetivo en una frase, tres áreas como máximo, cabe en 10 h. `/spec` asigna el número según el orden en que se guardan; esta lista fija el orden de construcción y el contenido.
 
-Estado: columna Estado, tomada del encabezado de cada `specs/NN-slug.md` (revisado el 2026-12-05). Se actualiza cuando un spec pasa a Aprobado o Implementado; sin archivo, Pendiente.
+Estado: columna Estado, tomada del encabezado de cada `specs/NN-slug.md` (revisado el 2026-12-07). Se actualiza cuando un spec pasa a Aprobado o Implementado; sin archivo, Pendiente.
 
 Versión 2: partida tras revisar los paquetes de contexto (`docs/spec-context/`). Los specs 03, 04, 06 y 07 originales superaban el tope de 10 h y el alta de tenant dependía de componentes que se construyen después.
 
@@ -119,7 +119,8 @@ Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden
 | 56 | fe-reintentos-contingencia | R2-08: TR-RF-060 (calendario, plazo y alerta) | 6-7 | 52, 44 | `tr-fe/fe-contingencia-monitor.md` | Implementado |
 | 56b | fe-circuito-consulta-cdr | R2-08: TR-RF-060 (circuito en Redis y `getStatusCdr`) | 5-6 | 56, 51c | `tr-fe/fe-contingencia-monitor.md` | Implementado |
 | 57 | fe-monitor-api | R2-08: TR-RF-063 (back) | 4-5 | 52, 55, 33 | `tr-fe/fe-contingencia-monitor.md` | Implementado (PR #80) |
-| 58 | fe-monitor-ui | R2-08: UI de 063 (baja y nota de crédito manual) | 5-6 | 57, 15, 17c | `tr-fe/fe-contingencia-monitor.md` | Pendiente |
+| 58 | fe-monitor-ui | R2-08: UI de 063 (lista, totales, detalle, reenvío, descargas, exportación y baja) | 5-6 | 57, 15, 17c | `tr-fe/fe-contingencia-monitor.md` | Implementado (PR #81) |
+| 58b | fe-nota-credito-ui | R2-07: UI de TR-RF-055. Nota de crédito manual (01 a 07 y 09) desde el detalle del monitor, panel lateral con líneas del origen y saldo; el detalle del 57 suma `lineas`, `saldo` y `tasa_igv`, y el encargado recibe `plat.fe.nota_credito`. Canvas «58b · Nota de crédito» | 7-8 | 58, 57, 54, 15b-d | `tr-fe/fe-notas-resumen-baja.md` | Aprobado |
 | 59 | fe-entrega-comprobante | R2-09: TR-RF-062 (correo, con adjuntos en TR-NOT) | 5-6 | 42, 46, 52, 53 | `tr-fe/fe-entrega-comprobante.md` | Implementado |
 | 60 | seq-series-ui | UI de TR-RF-035 (deuda de D-05, R1) | 5-6 | 10, 17c | `tr-fe/fe-admin-ui.md` | Implementado |
 | 61 | cfg-parametros-ui | UI de TR-RF-031, 033 (deuda de D-05, R1), más `editable` en la definición | 7-8 | 09, 17c | `tr-pendientes-base/README.md` (pendiente 3) | Implementado |

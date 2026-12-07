@@ -383,7 +383,12 @@ function proveedoresMonitor(logger: Logger): Provider[] {
     },
     delMonitor(ListarComprobantesMonitor),
     delMonitor(ContarComprobantesPorEstado),
-    delMonitor(ConsultarComprobanteMonitor),
+    {
+      provide: ConsultarComprobanteMonitor,
+      useFactory: (dependencias: DependenciasMonitor, unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext) =>
+        new ConsultarComprobanteMonitor({ ...dependencias, comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto) }),
+      inject: [DEPENDENCIAS_MONITOR, TypeOrmUnitOfWork, TENANT_CONTEXT],
+    },
     {
       provide: ReenviarComprobante,
       useFactory: (dependencias: DependenciasMonitor, auditoria: AuditoriaPort, abierta: ColaEnviosFeAbierta) =>

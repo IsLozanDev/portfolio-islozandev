@@ -149,6 +149,7 @@ describe('HTTP /v1/fe/monitor/comprobantes (spec 57)', () => {
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body).toMatchObject({ id: RECHAZADO, tiene_xml: true, tiene_cdr: false, intentos_envio: [], proximo_intento_en: null, vence_envio_en: null });
+    expect(respuesta.body).toMatchObject({ lineas: [], saldo: '118.00', tasa_igv: '0.1800' });
   });
 
   it('TR-CA-160: reenviar un RECHAZADO → 422 con el mensaje; un PENDIENTE vencido → 202 y un solo trabajo', async () => {
@@ -213,5 +214,7 @@ describe('HTTP /v1/fe/monitor/comprobantes (spec 57)', () => {
     expect(Object.keys(documento.paths[`${RUTA}/{id}/reenvio`].post?.responses ?? {}).sort()).toEqual(['202', '400', '401', '403', '404', '422']);
     expect(Object.keys(documento.paths[`${RUTA}/exportacion`].get?.responses ?? {}).sort()).toEqual(['200', '400', '401', '403', '422', '503']);
     expect(documento.paths[RUTA].get?.parameters).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'X-Sucursal-Id', in: 'header', required: true })]));
+    const detalle = documento.components?.schemas?.['ComprobanteMonitorDetalleDto'] as { required: string[] };
+    expect(detalle.required).toEqual(expect.arrayContaining(['lineas', 'saldo', 'tasa_igv']));
   });
 });

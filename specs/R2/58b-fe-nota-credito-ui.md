@@ -1,6 +1,6 @@
 # SPEC 58b — Facturación electrónica: nota de crédito manual desde el detalle del monitor
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 58, SPEC 57, SPEC 54, SPEC 15b, SPEC 15c, SPEC 15d
 > **Date:** 2026-12-06
 > **Objective:** Permitir al encargado de facturación emitir, desde el detalle del monitor, una nota de crédito de cualquier tipo soportado (01 a 07 y 09) sobre una factura o boleta aceptada, en un panel lateral que arma las líneas a partir de las del comprobante origen y valida el saldo antes de enviar (UI de TR-RF-055).

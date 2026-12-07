@@ -1,6 +1,6 @@
 # SPEC 58 — Facturación electrónica: pantallas del monitor de comprobantes con reenvío, descargas, exportación y baja
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 57, SPEC 62, SPEC 55, SPEC 53, SPEC 17c, SPEC 15b, SPEC 15c, SPEC 15d, SPEC 15e
 > **Date:** 2026-12-06
 > **Objective:** Dar al encargado de facturación, en `comprobantes-ui`, la lista del monitor con filtros y totales por estado clicables y una página de detalle con intentos, descarga de XML, CDR y PDF, reenvío con seguimiento, exportación XLSX y comunicación de baja (UI de TR-RF-063).

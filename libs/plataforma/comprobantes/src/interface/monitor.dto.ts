@@ -1,10 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { TotalesPorEstado } from '../application/monitor/contar-comprobantes-por-estado.js';
+import type { DetalleMonitorConSaldo } from '../application/monitor/consultar-comprobante-monitor.js';
 import type { ListadoMonitor } from '../application/monitor/listar-comprobantes-monitor.js';
 import type { ReenvioSolicitado } from '../application/monitor/reenviar-comprobante.js';
-import type { ComprobanteMonitor, ComprobanteMonitorDetalle, IntentoMonitor } from '../application/ports/lectura-monitor.js';
+import type { ComprobanteMonitor, IntentoMonitor } from '../application/ports/lectura-monitor.js';
 import { ESTADOS_COMPROBANTE, formatearNumero, MODOS_ENVIO, MONEDAS } from '../domain/comprobante/tipo-comprobante.js';
 import { TIPOS_MONITOR } from '../domain/monitor/filtro-monitor.js';
+import { LineaDetalleDto, lineaDetalleDto } from './comprobantes.dto.js';
 
 class AdquirenteMonitorDto {
   @ApiProperty({ example: 'RUC' })
@@ -130,6 +132,19 @@ export class ComprobanteMonitorDetalleDto extends ComprobanteMonitorDto {
 
   @ApiProperty({ format: 'date-time', nullable: true, description: 'Plazo de envío a SUNAT, si entró al calendario' })
   vence_envio_en!: string | null;
+
+  @ApiProperty({ type: [LineaDetalleDto], description: 'Spec 58b: las líneas del comprobante por orden, para armar una nota de crédito' })
+  lineas!: LineaDetalleDto[];
+
+  @ApiProperty({
+    example: '18.00',
+    nullable: true,
+    description: 'Spec 58b: de una factura o boleta, total − notas de crédito + notas de débito (sin las rechazadas). null en una nota',
+  })
+  saldo!: string | null;
+
+  @ApiProperty({ example: '0.1800', description: 'Spec 58b: IGV + IPM aplicada, para la vista previa del total de una nota' })
+  tasa_igv!: string;
 }
 
 export class ReenvioSolicitadoDto {
@@ -180,7 +195,7 @@ function intentoMonitorDto(intento: IntentoMonitor): IntentoMonitorDto {
   };
 }
 
-export function comprobanteMonitorDetalleDto(detalle: ComprobanteMonitorDetalle): ComprobanteMonitorDetalleDto {
+export function comprobanteMonitorDetalleDto(detalle: DetalleMonitorConSaldo): ComprobanteMonitorDetalleDto {
   return {
     ...comprobanteMonitorDto(detalle),
     observaciones: detalle.observaciones,
@@ -190,6 +205,9 @@ export function comprobanteMonitorDetalleDto(detalle: ComprobanteMonitorDetalle)
     intentos_envio: detalle.intentosEnvio.map(intentoMonitorDto),
     proximo_intento_en: fechaIso(detalle.proximoIntentoEn),
     vence_envio_en: fechaIso(detalle.venceEnvioEn),
+    lineas: detalle.lineas.map(lineaDetalleDto),
+    saldo: detalle.saldo,
+    tasa_igv: detalle.tasaIgv,
   };
 }
 

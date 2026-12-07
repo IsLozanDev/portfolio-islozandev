@@ -3,7 +3,7 @@ import { ESTADOS_MENSAJE, type EstadoMensaje } from '@vitrina/plataforma/notific
 import type { EntregaRegistrada } from '../application/entregar-comprobante.js';
 import type { BajaSolicitada, ComprobanteEmitido } from '../application/ports/comprobante.port.js';
 import { ESTADOS_SOLICITUD_BAJA, LARGO_MAXIMO_MOTIVO_BAJA, LARGO_MINIMO_MOTIVO_BAJA, VIAS_BAJA } from '../domain/baja/solicitud-baja.js';
-import type { VistaComprobante } from '../application/vista-comprobante.js';
+import type { LineaVista, VistaComprobante } from '../application/vista-comprobante.js';
 import { ESTADOS_COMPROBANTE, FORMAS_PAGO, MODOS_ENVIO, MONEDAS, TIPOS_COMPROBANTE, TIPOS_NOTA } from '../domain/comprobante/tipo-comprobante.js';
 import { LARGO_MAXIMO_MOTIVO, LARGO_MINIMO_MOTIVO } from '../domain/nota/referencia-nota.js';
 import { REGIMENES_IGV } from '../domain/regimen-igv.js';
@@ -194,7 +194,7 @@ export class ComprobanteEmitidoDto extends ComprobanteBaseDto {
   repetido!: boolean;
 }
 
-class LineaDetalleDto extends LineaDto {
+export class LineaDetalleDto extends LineaDto {
   @ApiProperty({ example: 1 })
   orden!: number;
 
@@ -358,6 +358,21 @@ export function comprobanteEmitidoDto(emitido: ComprobanteEmitido): ComprobanteE
   };
 }
 
+export function lineaDetalleDto(linea: LineaVista): LineaDetalleDto {
+  return {
+    orden: linea.orden,
+    ...(linea.codigo !== null && { codigo: linea.codigo }),
+    descripcion: linea.descripcion,
+    unidad: linea.unidad,
+    cantidad: linea.cantidad,
+    valor_unitario: linea.valorUnitario,
+    afectacion_igv: linea.afectacionIgv,
+    valor_venta: linea.valorVenta,
+    igv: linea.igv,
+    precio_unitario: linea.precioUnitario,
+  };
+}
+
 export function comprobanteDetalleDto(vista: VistaComprobante): ComprobanteDetalleDto {
   const { adquirente } = vista;
   return {
@@ -385,18 +400,7 @@ export function comprobanteDetalleDto(vista: VistaComprobante): ComprobanteDetal
     estado: vista.estado,
     advertencias: vista.advertencias.map((advertencia) => ({ ...advertencia })),
     origen: vista.origen && { ...vista.origen },
-    lineas: vista.lineas.map((linea) => ({
-      orden: linea.orden,
-      ...(linea.codigo !== null && { codigo: linea.codigo }),
-      descripcion: linea.descripcion,
-      unidad: linea.unidad,
-      cantidad: linea.cantidad,
-      valor_unitario: linea.valorUnitario,
-      afectacion_igv: linea.afectacionIgv,
-      valor_venta: linea.valorVenta,
-      igv: linea.igv,
-      precio_unitario: linea.precioUnitario,
-    })),
+    lineas: vista.lineas.map(lineaDetalleDto),
     cuotas: vista.cuotas.map((cuota) => ({ numero: cuota.numero, monto: cuota.monto, fecha_vencimiento: cuota.fechaVencimiento })),
     creado_en: vista.creadoEn.toISOString(),
     respuesta: vista.respuesta && {

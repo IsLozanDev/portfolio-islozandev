@@ -20,7 +20,15 @@ interface Sembrado {
   norte: string;
   rechazados: string[];
   pendienteVencido: string;
+  aceptada: string;
 }
+
+/** Se insertan fuera de orden para ver que el detalle las ordena. */
+const LINEAS_DESORDENADAS = [
+  [3, 'Servicio de catering'],
+  [1, 'Menú ejecutivo'],
+  [2, 'Pisco sour'],
+] as const;
 
 describeConDb('Monitor de comprobantes con TypeORM (spec 57, PostgreSQL 16)', () => {
   let baseTemporal: TempDb;
@@ -85,7 +93,15 @@ describeConDb('Monitor de comprobantes con TypeORM (spec 57, PostgreSQL 16)', ()
       await insertarComprobante(enPrincipal, { numero: 2, fecha: '2026-11-27', ...rechazo }),
       await insertarComprobante(enNorte, { numero: 3, fecha: '2026-11-30', serie: 'F002', ...rechazo }),
     ];
-    await insertarComprobante(enPrincipal, { numero: 4, fecha: '2026-11-26', estado: 'ACEPTADO', codigo: '0' });
+    const aceptada = await insertarComprobante(enPrincipal, { numero: 4, fecha: '2026-11-26', estado: 'ACEPTADO', codigo: '0' });
+    for (const [orden, descripcion] of LINEAS_DESORDENADAS) {
+      await crudo(
+        `INSERT INTO fe.comprobante_linea (comprobante_id, tenant_id, orden, descripcion, unidad, cantidad, valor_unitario, afectacion_igv,
+                                           valor_venta, igv, precio_unitario)
+         VALUES ($1, $2, $3, $4, 'NIU', 2, 10, '10', 20, 3.60, 11.80)`,
+        [aceptada, tenantId, orden, descripcion],
+      );
+    }
     await insertarComprobante(enPrincipal, { numero: 5, fecha: '2026-11-20', ...rechazo });
     await insertarComprobante(enPrincipal, { numero: 1, fecha: '2026-11-28', tipo: '03', serie: 'B001', estado: 'ACEPTADO' });
     const pendienteVencido = await insertarComprobante(enPrincipal, { numero: 6, fecha: '2026-11-25', estado: 'PENDIENTE_ENVIO' });
@@ -101,7 +117,7 @@ describeConDb('Monitor de comprobantes con TypeORM (spec 57, PostgreSQL 16)', ()
        VALUES ($1, $2, 'PENDIENTE', 2, 'ERROR_TECNICO', now() + interval '1 hour', now() - interval '1 hour', true)`,
       [pendienteVencido, tenantId],
     );
-    return { tenantId, principal, norte, rechazados, pendienteVencido };
+    return { tenantId, principal, norte, rechazados, pendienteVencido, aceptada };
   }
 
   beforeAll(async () => {
@@ -187,6 +203,31 @@ describeConDb('Monitor de comprobantes con TypeORM (spec 57, PostgreSQL 16)', ()
     expect(detalle?.venceEnvioEn).toBeInstanceOf(Date);
     expect(await enTenant(tenantA.tenantId, () => lectura.detalle(tenantA.pendienteVencido, { sucursalForzada: tenantA.norte }))).toBeNull();
     expect(await enTenant(tenantB.tenantId, () => lectura.detalle(tenantA.pendienteVencido, {}))).toBeNull();
+  });
+
+  it('spec 58b: el detalle trae las líneas por orden y la tasa; el alcance por sucursal sigue igual', async () => {
+    const detalle = await enTenant(tenantA.tenantId, () => lectura.detalle(tenantA.aceptada, { sucursalForzada: tenantA.principal }));
+
+    expect(detalle?.tasaIgv).toBe('0.1800');
+    expect(detalle?.lineas.map((linea) => [linea.orden, linea.descripcion])).toEqual([
+      [1, 'Menú ejecutivo'],
+      [2, 'Pisco sour'],
+      [3, 'Servicio de catering'],
+    ]);
+    expect(detalle?.lineas[0]).toEqual({
+      orden: 1,
+      codigo: null,
+      descripcion: 'Menú ejecutivo',
+      unidad: 'NIU',
+      cantidad: '2.0000',
+      valorUnitario: '10.0000',
+      afectacionIgv: '10',
+      valorVenta: '20.00',
+      igv: '3.60',
+      precioUnitario: '11.8000',
+    });
+    expect(await enTenant(tenantA.tenantId, () => lectura.detalle(tenantA.aceptada, { sucursalForzada: tenantA.norte }))).toBeNull();
+    expect(await enTenant(tenantB.tenantId, () => lectura.detalle(tenantA.aceptada, {}))).toBeNull();
   });
 
   it('recorrer entrega todas las filas en el orden de la lista, sin repetir, y solo del tenant', async () => {
