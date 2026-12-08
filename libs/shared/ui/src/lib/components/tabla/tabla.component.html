@@ -2,7 +2,7 @@
   <div class="relative overflow-x-auto">
     @if (esMovil()) {
       <ul class="vit-lista-movil">
-        @for (fila of filas(); track fila) {
+        @for (fila of filasVisibles(); track fila) {
           <li class="flex min-h-14 items-center gap-3 py-1.5 pr-2 pl-4">
             @if (columnaInicio(); as inicio) {
               <div class="shrink-0">
@@ -37,11 +37,14 @@
         }
       </ul>
     } @else {
-      <table mat-table class="vit-tabla-compacta w-full" [dataSource]="filas()" matSort (matSortChange)="cambiarOrden($event)">
+      <table mat-table class="vit-tabla-compacta w-full" [dataSource]="filasVisibles()" matSort (matSortChange)="cambiarOrden($event)">
         @for (columna of columnas(); track columna.clave) {
           <ng-container [matColumnDef]="columna.clave">
-            <th *matHeaderCellDef mat-header-cell mat-sort-header [disabled]="!columna.ordenable">{{ columna.titulo }}</th>
-            <td *matCellDef="let fila" mat-cell>
+            <th *matHeaderCellDef mat-header-cell mat-sort-header class="vit-columna-redimensionable" [disabled]="!esOrdenable(columna)" [style]="estiloDe(columna.clave)">
+              <span class="truncate">{{ columna.titulo }}</span>
+              <span vitRedimensionarColumna [tituloColumna]="columna.titulo" [ancho]="anchoDe(columna.clave)" (anchoCambiado)="fijarAncho(columna.clave, $event)"></span>
+            </th>
+            <td *matCellDef="let fila" mat-cell [style]="estiloDe(columna.clave)" [attr.title]="tituloDe(fila, columna)">
               <ng-container *ngTemplateOutlet="celda; context: { $implicit: fila, columna }" />
             </td>
           </ng-container>

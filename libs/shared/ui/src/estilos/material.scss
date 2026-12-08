@@ -30,6 +30,7 @@ $tabla-linea: var(--mat-sys-outline-variant);
 $tabla-linea-encabezado: var(--mat-sys-outline-variant);
 $tabla-fila-resaltada: light-dark(#EEF6F3, #1E2A27);
 $tabla-ancho-maximo-celda: 12rem;
+$tabla-ancho-asa: 8px;
 
 /* Superficie oscura del shell: los textos e iconos de Material que heredan on-surface pasan a sobre-noche. */
 @mixin sobre-noche() {
@@ -84,43 +85,6 @@ $tabla-ancho-maximo-celda: 12rem;
     /* Mientras el ancho anima (15d), el contenido no saca barra horizontal. */
     .mat-drawer-inner-container {
       overflow-x: hidden;
-    }
-  }
-
-  /* Submenú de la franja de iconos (15d): vive en el overlay del CDK, fuera del componente. */
-  .vit-submenu-riel {
-    /* `mat-menu` solo abre debajo del botón; con `overlapTrigger` y este margen queda a la derecha de la franja de 72 px. */
-    margin-inline-start: 68px;
-    min-width: 240px;
-    @include mat.menu-overrides((
-      container-color: #10302A,
-      container-shape: 12px,
-      item-label-text-color: $sobre-noche,
-      item-hover-state-layer-color: color-mix(in srgb, #{$sobre-noche} 10%, transparent),
-      item-focus-state-layer-color: color-mix(in srgb, #{$menta} 16%, transparent),
-    ));
-
-    .vit-titulo-submenu,
-    .vit-grupo-submenu {
-      margin: 6px 0;
-      padding-inline: 12px;
-      font-size: 13px;
-      font-weight: 500;
-    }
-
-    .vit-titulo-submenu {
-      color: $menta-suave;
-    }
-
-    .vit-grupo-submenu {
-      color: $sobre-noche;
-    }
-
-    .vit-submenu-activo {
-      background: color-mix(in srgb, #{$menta} 16%, transparent);
-      @include mat.menu-overrides((
-        item-label-text-color: #fff,
-      ));
     }
   }
 
@@ -355,6 +319,7 @@ $tabla-ancho-maximo-celda: 12rem;
       white-space: nowrap;
     }
 
+    /* El tope vale mientras no se elija un ancho con el asa: ese ancho va en línea y le gana. */
     .mat-mdc-cell {
       max-width: $tabla-ancho-maximo-celda;
       overflow: hidden;
@@ -363,6 +328,58 @@ $tabla-ancho-maximo-celda: 12rem;
 
     .mat-column-acciones {
       padding: 0 8px;
+    }
+
+    /* Encabezado con asa de ancho (`vitRedimensionarColumna`). El contenedor de `mat-sort-header` es relativo;
+       se anula para que el asa se ubique contra la celda y cubra su alto y su borde derecho. */
+    .vit-columna-redimensionable {
+      position: relative;
+
+      .mat-sort-header-container {
+        position: static;
+      }
+
+      /* Sin esto el título no se angosta y no se corta con «…». */
+      .mat-sort-header-content {
+        min-width: 0;
+      }
+
+      /* Con el foco en el asa, el subrayado del orden haría pensar que Enter ordena. */
+      &:has(.vit-asa-columna:focus-visible) .mat-sort-header-container {
+        border-bottom: none;
+      }
+
+      /* Al pasar por el encabezado se insinúa el asa; sobre ella, con foco o arrastrando, se marca en primario. */
+      &:hover .vit-asa-columna::after {
+        background-color: var(--mat-sys-outline);
+      }
+
+      .vit-asa-columna:hover::after,
+      .vit-asa-columna:focus-visible::after,
+      .vit-asa-columna.vit-asa-activa::after {
+        background-color: var(--mat-sys-primary);
+      }
+    }
+
+    .vit-asa-columna {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      width: $tabla-ancho-asa;
+      cursor: col-resize;
+      touch-action: none;
+      user-select: none;
+      outline: none;
+
+      /* La línea que se ve es más fina que la zona que se agarra. */
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: 6px;
+        inset-inline-end: 0;
+        width: 3px;
+        border-radius: 2px;
+      }
     }
 
     .mat-mdc-header-cell + .mat-mdc-header-cell {

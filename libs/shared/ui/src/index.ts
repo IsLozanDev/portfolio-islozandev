@@ -25,6 +25,7 @@ export type {
   TipoAviso,
 } from './lib/models/aviso';
 export type { CambioOrden, CambioPagina, ColumnaTabla, RolMovil } from './lib/models/columna-tabla';
+export type { ValorOrden } from './lib/utils/ordenar-filas';
 export type { ConCambiosSinGuardar } from './lib/models/con-cambios-sin-guardar';
 export type { DefinicionFiltro, OpcionFiltro, ValorFiltros } from './lib/models/filtro';
 export type { OpcionesPanelLateral } from './lib/models/panel-lateral';
