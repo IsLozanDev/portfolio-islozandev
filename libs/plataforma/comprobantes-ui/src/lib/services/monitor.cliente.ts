@@ -22,7 +22,7 @@ import { PARAMETRO_URL_MONITOR, TAMANO_PAGINA_MONITOR, type FiltroMonitor, type 
 import { conErroresFe, solicitar } from '../utils/solicitar';
 
 export const RUTA_MONITOR = '/fe/monitor/comprobantes';
-const CABECERA_DISPOSICION = 'Content-Disposition';
+export const CABECERA_DISPOSICION = 'Content-Disposition';
 const VERDADERO = 'true';
 
 export type ArchivoCpe = 'xml' | 'cdr';

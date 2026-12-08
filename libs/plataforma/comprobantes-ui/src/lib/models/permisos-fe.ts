@@ -15,4 +15,6 @@ export const PERMISOS_FE_UI = {
   baja: 'plat.fe.baja',
   /** Sensible: exige aal2 (spec 58b). */
   notaCredito: 'plat.fe.nota_credito',
+  /** Sensible: exige aal2 (spec 119). */
+  registroVentas: 'plat.fe.registro_ventas',
 } as const;

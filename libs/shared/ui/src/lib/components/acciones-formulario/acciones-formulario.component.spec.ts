@@ -6,13 +6,20 @@ import { AccionesFormularioComponent } from './acciones-formulario.component';
   imports: [AccionesFormularioComponent],
   template: `
     <form (submit)="enviado = enviado + 1; $event.preventDefault()">
-      <vit-acciones-formulario [guardando]="guardando()" [deshabilitado]="deshabilitado()" textoGuardar="Crear" (cancelar)="cancelado = cancelado + 1" />
+      <vit-acciones-formulario
+        [guardando]="guardando()"
+        [deshabilitado]="deshabilitado()"
+        [textoGuardando]="textoGuardando()"
+        textoGuardar="Crear"
+        (cancelar)="cancelado = cancelado + 1"
+      />
     </form>
   `,
 })
 class FormularioDePrueba {
   readonly guardando = signal(false);
   readonly deshabilitado = signal(false);
+  readonly textoGuardando = signal<string | undefined>(undefined);
   enviado = 0;
   cancelado = 0;
 }
@@ -47,6 +54,18 @@ describe('AccionesFormularioComponent', () => {
     expect(guardar.disabled).toBe(true);
     expect(guardar.getAttribute('aria-busy')).toBe('true');
     expect(guardar.querySelector('mat-progress-spinner')?.getAttribute('aria-label')).toBe('Guardando');
+    expect(guardar.textContent?.trim()).toBe('');
+  });
+
+  it('con textoGuardando, muestra el texto junto al indicador mientras guarda', async () => {
+    fixture.componentInstance.textoGuardando.set('Descargando…');
+    fixture.componentInstance.guardando.set(true);
+    await fixture.whenStable();
+
+    const guardar = boton(fixture, 'submit');
+    expect(guardar.disabled).toBe(true);
+    expect(guardar.textContent?.trim()).toBe('Descargando…');
+    expect(guardar.querySelector('mat-progress-spinner')?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('con deshabilitado deshabilita «Guardar» sin el indicador de guardando', async () => {

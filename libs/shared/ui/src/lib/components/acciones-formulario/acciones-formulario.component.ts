@@ -16,7 +16,9 @@ export class AccionesFormularioComponent {
   readonly textoGuardar = input<string>(MENSAJES_UI.guardar);
   /** «Descartar» cuando el formulario no se cierra al cancelar, como la marca del sitio (spec 83b). */
   readonly textoCancelar = input<string>(MENSAJES_UI.cancelar);
+  /** Con valor, se ve junto al indicador mientras guarda, p. ej. «Descargando…» (spec 119b). Sin él, solo el indicador. */
+  readonly textoGuardando = input<string>();
   readonly cancelar = output<void>();
 
-  protected readonly textoGuardando = MENSAJES_UI.guardando;
+  protected readonly textoGuardandoPorDefecto = MENSAJES_UI.guardando;
 }

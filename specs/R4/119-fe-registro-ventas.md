@@ -1,6 +1,6 @@
 # SPEC 119 — Facturación electrónica: exportación del registro de ventas del periodo en TXT de reemplazo SIRE (RVIE) y en XLSX
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 51, SPEC 54, SPEC 55, SPEC 57
 > **Date:** 2026-12-07
 > **Objective:** Exportar, para una empresa y un periodo `AAAA-MM`, el registro de ventas electrónico con los comprobantes aceptados, anulados y las notas, en el TXT de reemplazo de la propuesta RVIE de SIRE o en XLSX con detalle y totales, de forma síncrona y auditada, y guardar el tipo de cambio de los comprobantes en USD desde la emisión (TR-RF-064, TR-RN-047).

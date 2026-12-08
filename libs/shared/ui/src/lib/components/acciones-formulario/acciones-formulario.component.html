@@ -2,7 +2,13 @@
   <button mat-stroked-button type="button" (click)="cancelar.emit()">{{ textoCancelar() }}</button>
   <button mat-flat-button type="submit" [disabled]="guardando() || deshabilitado()" [attr.aria-busy]="guardando()">
     @if (guardando()) {
-      <mat-progress-spinner mode="indeterminate" diameter="18" [attr.aria-label]="textoGuardando" />
+      @if (textoGuardando(); as texto) {
+        <span class="inline-flex items-center gap-2">
+          <mat-progress-spinner mode="indeterminate" diameter="18" aria-hidden="true" />{{ texto }}
+        </span>
+      } @else {
+        <mat-progress-spinner mode="indeterminate" diameter="18" [attr.aria-label]="textoGuardandoPorDefecto" />
+      }
     } @else {
       {{ textoGuardar() }}
     }

@@ -1,6 +1,6 @@
 # SPEC 119b — Facturación electrónica: panel «Registro de ventas» en el monitor para descargar el TXT SIRE o el XLSX del periodo
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 119, SPEC 58, SPEC 62, SPEC 15b, SPEC 15c, SPEC 15d
 > **Date:** 2026-12-07
 > **Objective:** Permitir al encargado de facturación descargar, desde la lista del monitor de comprobantes, el registro de ventas de una empresa y un mes en TXT de reemplazo SIRE o en XLSX, con un panel lateral que pide empresa, periodo y formato sobre la API del spec 119 (UI de TR-RF-064).
