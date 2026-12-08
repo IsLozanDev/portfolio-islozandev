@@ -9,7 +9,7 @@ import { CONFIG_AUTH, SesionService } from '@vitrina/shared/auth';
 import { of } from 'rxjs';
 import { contextoDePrueba, DobleSesion, RUTAS_DE_PRUEBA } from '../../../testing/pagina-de-prueba';
 import { ORIGENES_VOLVER_A } from '../../config/volver-a.config';
-import { CLAVE_NOMBRE_APP, CLAVE_PREFIJO_MENU } from '../../models/datos-ruta-shell';
+import { CLAVE_NOMBRE_APP, CLAVE_PREFIJO_MENU, CLAVE_RUTA_INICIO } from '../../models/datos-ruta-shell';
 import { CLAVE_MENU_COLAPSADO } from '../../services/preferencia-menu.service';
 import { LayoutComponent } from './layout.component';
 
@@ -96,6 +96,20 @@ describe('LayoutComponent', () => {
     const menu = elemento().querySelector('vit-menu-lateral')?.textContent;
     expect(menu).toContain('Tenants');
     expect(menu).not.toContain('Usuarios');
+  });
+
+  it('con ruta de inicio el menú empieza con «Inicio», que lleva a esa página y queda activo en ella', async () => {
+    await abrir(true, { [CLAVE_RUTA_INICIO]: '/' });
+
+    const enlaces = [...elemento().querySelectorAll<HTMLAnchorElement>('vit-menu-lateral a[mat-list-item]')];
+    expect(enlaces.map((enlace) => enlace.textContent?.trim())).toEqual(['homeInicio', 'groupUsuarios']);
+    expect(enlaces[0].getAttribute('href')).toBe('/');
+    expect(enlaces[0].getAttribute('aria-current')).toBe('page');
+  });
+
+  it('sin ruta de inicio no hay «Inicio» en el menú', async () => {
+    await abrir(true);
+    expect(elemento().querySelector('vit-menu-lateral')?.textContent).not.toContain('Inicio');
   });
 
   it('reemplaza el menú cuando cambia el contexto', async () => {

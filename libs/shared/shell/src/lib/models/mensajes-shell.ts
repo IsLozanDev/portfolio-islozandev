@@ -8,6 +8,7 @@ export const MENSAJES_SHELL = {
   cargandoSucursales: 'Cargando sus sucursales…',
   errorCargarSucursales: 'No se pudieron cargar sus sucursales. Inténtelo de nuevo.',
   volverAlInicio: 'Volver al inicio',
+  inicio: 'Inicio',
   salir: 'Salir',
   marca: 'Vitrina',
   nombreAppPorDefecto: 'Plataforma',

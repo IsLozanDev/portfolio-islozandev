@@ -1,6 +1,6 @@
 import type { Routes } from '@angular/router';
 import { autenticadoGuard, sesionGuard } from '@vitrina/shared/auth';
-import { CLAVE_NOMBRE_APP, CLAVE_PREFIJO_MENU } from './models/datos-ruta-shell';
+import { CLAVE_NOMBRE_APP, CLAVE_PREFIJO_MENU, CLAVE_RUTA_INICIO } from './models/datos-ruta-shell';
 import { MENSAJES_SHELL } from './models/mensajes-shell';
 
 /**
@@ -8,9 +8,10 @@ import { MENSAJES_SHELL } from './models/mensajes-shell';
  * Selección de sucursal y sin accesos quedan fuera del layout y usan `sesionGuard`:
  * con `autenticadoGuard` se redirigirían a sí mismas. La app pone `/auth` antes.
  * `nombreApp` aparece en la barra superior. Con `prefijoMenu` el menú muestra solo las opciones de
- * la app (p. ej. `/consola`), porque `mi-contexto` trae las de todas las apps del producto.
+ * la app (p. ej. `/consola`), porque `mi-contexto` trae las de todas las apps del producto. Con
+ * `rutaInicio` el menú empieza con «Inicio», que lleva a esa página.
  */
-export function rutasDelShell(hijas: Routes, nombreApp: string = MENSAJES_SHELL.nombreAppPorDefecto, prefijoMenu?: string): Routes {
+export function rutasDelShell(hijas: Routes, nombreApp: string = MENSAJES_SHELL.nombreAppPorDefecto, prefijoMenu?: string, rutaInicio?: string): Routes {
   return [
     {
       path: 'seleccionar-sucursal',
@@ -25,7 +26,11 @@ export function rutasDelShell(hijas: Routes, nombreApp: string = MENSAJES_SHELL.
     {
       path: '',
       canActivate: [autenticadoGuard],
-      data: { [CLAVE_NOMBRE_APP]: nombreApp, ...(prefijoMenu ? { [CLAVE_PREFIJO_MENU]: prefijoMenu } : {}) },
+      data: {
+        [CLAVE_NOMBRE_APP]: nombreApp,
+        ...(prefijoMenu ? { [CLAVE_PREFIJO_MENU]: prefijoMenu } : {}),
+        ...(rutaInicio ? { [CLAVE_RUTA_INICIO]: rutaInicio } : {}),
+      },
       loadComponent: () => import('./components/layout/layout.component').then((modulo) => modulo.LayoutComponent),
       children: [
         ...hijas,

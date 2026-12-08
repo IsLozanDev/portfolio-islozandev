@@ -8,12 +8,12 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { SesionService } from '@vitrina/shared/auth';
 import { filter, map } from 'rxjs';
-import { CLAVE_NOMBRE_APP, CLAVE_PREFIJO_MENU } from '../../models/datos-ruta-shell';
+import { CLAVE_NOMBRE_APP, CLAVE_PREFIJO_MENU, CLAVE_RUTA_INICIO } from '../../models/datos-ruta-shell';
 import { ANCHO_MENU_OCULTO_PX, ANCHO_MENU_VISIBLE_PX, DURACION_ANIMACION_MENU_MS } from '../../models/medidas-shell';
 import { MENSAJES_SHELL, mensajeVolverA } from '../../models/mensajes-shell';
 import { PreferenciaMenuService } from '../../services/preferencia-menu.service';
 import { VolverAService } from '../../services/volver-a.service';
-import { construirArbolMenu, filtrarMenuPorPrefijo } from '../../utils/arbol-menu';
+import { conInicio, construirArbolMenu, filtrarMenuPorPrefijo } from '../../utils/arbol-menu';
 import { BannerSoporteComponent } from '../banner-soporte/banner-soporte.component';
 import { MenuLateralComponent } from '../menu-lateral/menu-lateral.component';
 import { MenuUsuarioComponent } from '../menu-usuario/menu-usuario.component';
@@ -58,12 +58,15 @@ export class LayoutComponent {
 
   private readonly datosRuta = inject(ActivatedRoute).snapshot.data;
   private readonly prefijoMenu: string | undefined = this.datosRuta[CLAVE_PREFIJO_MENU];
+  private readonly rutaInicio: string | undefined = this.datosRuta[CLAVE_RUTA_INICIO];
 
   protected readonly mensajes = MENSAJES_SHELL;
   protected readonly mensajeVolverA = mensajeVolverA;
   protected readonly volverA = inject(VolverAService).destino;
   protected readonly nombreApp: string = this.datosRuta[CLAVE_NOMBRE_APP] ?? MENSAJES_SHELL.nombreAppPorDefecto;
-  protected readonly menu = computed(() => construirArbolMenu(filtrarMenuPorPrefijo(this.sesion.contexto()?.menu ?? [], this.prefijoMenu)));
+  protected readonly menu = computed(() =>
+    conInicio(construirArbolMenu(filtrarMenuPorPrefijo(this.sesion.contexto()?.menu ?? [], this.prefijoMenu)), this.rutaInicio),
+  );
   protected readonly escritorio = toSignal(
     inject(BreakpointObserver)
       .observe(CONSULTA_ESCRITORIO)
