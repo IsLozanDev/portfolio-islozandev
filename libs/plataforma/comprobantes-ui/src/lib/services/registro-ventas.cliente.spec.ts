@@ -2,15 +2,12 @@ import type { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { OMITIR_AVISO_ERROR } from '@vitrina/shared/auth';
 import { API_URL, prepararHttpDePrueba } from '../../testing/http-de-prueba';
+import { cuerpoErrorBlob } from '../../testing/registro-ventas-de-prueba';
 import type { SolicitudRegistroVentas } from '../models/registro-ventas';
 import { RegistroVentasCliente } from './registro-ventas.cliente';
 
 const URL_REGISTRO = `${API_URL}/fe/registro-ventas`;
 const SOLICITUD: SolicitudRegistroVentas = { empresaId: 'e-1', periodo: '2026-11', formato: 'SIRE_TXT' };
-
-function cuerpoJson(codigo: string): Blob {
-  return new Blob([JSON.stringify({ codigo, mensaje: 'x' })], { type: 'application/json' });
-}
 
 describe('RegistroVentasCliente', () => {
   let cliente: RegistroVentasCliente;
@@ -43,7 +40,7 @@ describe('RegistroVentasCliente', () => {
     const descargado = cliente.descargar(SOLICITUD);
     http
       .expectOne((candidata) => candidata.url === URL_REGISTRO)
-      .flush(cuerpoJson('EXPORTACION_DEMASIADO_GRANDE'), { status: 422, statusText: 'Unprocessable Entity' });
+      .flush(cuerpoErrorBlob('EXPORTACION_DEMASIADO_GRANDE'), { status: 422, statusText: 'Unprocessable Entity' });
 
     await expect(descargado).rejects.toMatchObject({
       codigo: 'EXPORTACION_DEMASIADO_GRANDE',
@@ -57,14 +54,14 @@ describe('RegistroVentasCliente', () => {
     const descargado = cliente.descargar(SOLICITUD);
     http
       .expectOne((candidata) => candidata.url === URL_REGISTRO)
-      .flush(cuerpoJson('AUDITORIA_NO_DISPONIBLE'), { status: 503, statusText: 'Service Unavailable' });
+      .flush(cuerpoErrorBlob('AUDITORIA_NO_DISPONIBLE'), { status: 503, statusText: 'Service Unavailable' });
 
     await expect(descargado).rejects.toMatchObject({ message: 'No se pudo registrar la descarga en la auditoría. Intente en unos minutos.' });
   });
 
   it('un código sin texto propio del registro conserva el del mapa general', async () => {
     const descargado = cliente.descargar(SOLICITUD);
-    http.expectOne((candidata) => candidata.url === URL_REGISTRO).flush(cuerpoJson('MFA_REQUERIDA'), { status: 401, statusText: 'Unauthorized' });
+    http.expectOne((candidata) => candidata.url === URL_REGISTRO).flush(cuerpoErrorBlob('MFA_REQUERIDA'), { status: 401, statusText: 'Unauthorized' });
 
     await expect(descargado).rejects.toMatchObject({ codigo: 'MFA_REQUERIDA', estado: 401 });
   });

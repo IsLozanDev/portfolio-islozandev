@@ -10,7 +10,7 @@
           </p>
         } @else if (listaEmpresas.length === 0) {
           <vit-estado-vacio icono="domain_disabled" [titulo]="mensajes.sinEmpresas" [texto]="mensajes.sinEmpresasDetalle" data-vacio="empresas">
-            <a *siPermiso="permisos.configurar" mat-button [routerLink]="urlEmisores" data-accion="ir-emisores">
+            <a *siPermiso="permisos.configurar" mat-button [routerLink]="urlEmisores" data-accion="ir-emisores" (click)="cerrar()">
               <mat-icon aria-hidden="true">arrow_forward</mat-icon>{{ mensajes.irAEmisores }}
             </a>
           </vit-estado-vacio>

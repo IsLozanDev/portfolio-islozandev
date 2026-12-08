@@ -99,11 +99,14 @@ export class PanelRegistroVentasComponent {
     return empresas?.length === 1 ? empresas[0] : null;
   });
   private readonly empresaElegida = computed(() => this.empresas()?.find((empresa) => empresa.empresaId === this.valores().empresaId) ?? null);
-  private readonly periodo = computed(() => armarPeriodo({ anio: this.valores().anio ?? this.periodoInicial.anio, mes: this.valores().mes ?? this.periodoInicial.mes }));
-  protected readonly meses = computed(() => {
-    const anio = this.valores().anio ?? this.periodoInicial.anio;
-    return NOMBRES_MES.map((nombre, indice) => ({ numero: indice + 1, nombre, futuro: !esPeriodoPermitido(armarPeriodo({ anio, mes: indice + 1 }), this.datos.hoy) }));
-  });
+  private readonly anioElegido = computed(() => this.valores().anio ?? this.periodoInicial.anio);
+  private readonly periodo = computed(() => armarPeriodo({ anio: this.anioElegido(), mes: this.valores().mes ?? this.periodoInicial.mes }));
+  protected readonly meses = computed(() =>
+    NOMBRES_MES.map((nombre, indice) => {
+      const numero = indice + 1;
+      return { numero, nombre, futuro: !esPeriodoPermitido(armarPeriodo({ anio: this.anioElegido(), mes: numero }), this.datos.hoy) };
+    }),
+  );
   protected readonly ayudaPeriodo = computed(() => this.mensajes.ayudaPeriodo(ultimoDiaDelPeriodo(this.periodo()), aTextoPeriodo(this.periodo())));
   protected readonly formatoElegido = computed(() => this.valores().formato ?? FORMATOS_REGISTRO_VENTAS.xlsx);
   protected readonly resumen = computed(() => {
@@ -129,6 +132,7 @@ export class PanelRegistroVentasComponent {
     this.formulario.controls.mes.setValue(partesDePeriodo(periodoEnCurso(this.datos.hoy)).mes);
   }
 
+  /** También al seguir el enlace a emisores: `MatDialog` solo se cierra solo con la navegación del historial, no con `routerLink`. */
   protected cerrar(): void {
     this.referencia.close();
   }

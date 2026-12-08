@@ -82,7 +82,7 @@ Sin datos persistidos ni cambios de API. Tipos nuevos en el front:
 2. **Panel.** Select de empresas (una sola preseleccionada y de solo lectura; ninguna, vacío), periodo, formato, nota, pie, descarga con aviso, errores en el panel. Pruebas del componente.
 3. **Acción en el monitor.** Botón según permiso; sin MFA, a MFA con `?accion=registro-ventas` y los filtros; al volver, abre el panel y quita `accion`; 401 `MFA_REQUERIDA` con el panel abierto toma el mismo camino. Pruebas de la página.
 4. **Verificación en el navegador** (MCP Playwright, con la app y la API del 119 levantadas): recorrer los criterios de abajo, consola sin errores, capturas del panel en claro, oscuro y 600 px.
-5. **Cierre.** `code-simplifier` sobre los archivos tocados; `npx nx run-many -t lint test -p comprobantes-ui admin-cliente`.
+5. **Cierre.** `code-simplifier` sobre los archivos tocados; `npx nx run-many -t lint test -p comprobantes-ui shared-ui plataforma-admin-cliente`.
 
 ## Criterios de aceptación
 
@@ -97,7 +97,7 @@ Sin datos persistidos ni cambios de API. Tipos nuevos en el front:
 - [ ] El panel se ve bien en tema claro y oscuro y a 600 px, solo con tokens de color, y usa `PanelLateralService` y `vit-acciones-formulario`.
 - [ ] Consola del navegador sin errores en el recorrido.
 - [ ] El código nuevo sigue la sección «Código limpio» y la estructura de libs Angular de `CLAUDE.md` (un artefacto por archivo, plantillas en `.html`, pruebas junto a su archivo).
-- [ ] `npx nx run-many -t lint test -p comprobantes-ui admin-cliente` verde; `nx affected` verde en el CI del PR.
+- [ ] `npx nx run-many -t lint test -p comprobantes-ui shared-ui plataforma-admin-cliente` verde; `nx affected` verde en el CI del PR.
 
 ## Decisiones
 

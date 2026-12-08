@@ -1,6 +1,7 @@
 import type { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import type { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { Component } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -22,6 +23,9 @@ const URL_EMISORES = `${API_URL}/fe/emisores`;
 const URL_REGISTRO = `${API_URL}/fe/registro-ventas`;
 const SIETE_DE_DICIEMBRE = new Date('2026-12-07T15:00:00.000Z');
 const NOMBRE_XLSX = 'registro-ventas-20611122233-2026-11.xlsx';
+
+@Component({ selector: 'vit-destino-registro', template: '' })
+class Destino {}
 
 interface OpcionesApertura {
   empresas?: EmpresaConEmisorRespuesta[];
@@ -49,13 +53,13 @@ describe('PanelRegistroVentasComponent (spec 119b)', () => {
     await fixture.whenStable();
   }
 
-  async function abrir({ empresas = EMPRESAS_REGISTRO, hoy = SIETE_DE_DICIEMBRE, permisos = [PERMISOS_FE_UI.configurar] }: OpcionesApertura = {}): Promise<void> {
+  function montar({ hoy = SIETE_DE_DICIEMBRE, permisos = [PERMISOS_FE_UI.configurar] }: OpcionesApertura = {}): void {
     cerrar = vi.fn();
     toast = vi.fn();
     const datos: DatosPanelRegistroVentas = { hoy, urlEmisores: '/admin/fe/emisores' };
     TestBed.configureTestingModule({ imports: [PanelRegistroVentasComponent] });
     http = prepararHttpDePrueba([
-      provideRouter([]),
+      provideRouter([{ path: '**', component: Destino }]),
       { provide: MAT_DIALOG_DATA, useValue: datos },
       { provide: MatDialogRef, useValue: { close: cerrar, keydownEvents: () => EMPTY } },
       { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
@@ -64,7 +68,11 @@ describe('PanelRegistroVentasComponent (spec 119b)', () => {
     ]);
     fixture = TestBed.createComponent(PanelRegistroVentasComponent);
     cargador = TestbedHarnessEnvironment.loader(fixture);
-    http.expectOne(URL_EMISORES).flush(empresas);
+  }
+
+  async function abrir(opciones: OpcionesApertura = {}): Promise<void> {
+    montar(opciones);
+    http.expectOne(URL_EMISORES).flush(opciones.empresas ?? EMPRESAS_REGISTRO);
     await estable();
   }
 
@@ -129,6 +137,16 @@ describe('PanelRegistroVentasComponent (spec 119b)', () => {
     expect(botonDescargar()).toBeNull();
     (buscar('[data-accion="cerrar"]') as HTMLButtonElement).click();
     expect(cerrar).toHaveBeenCalledWith();
+  });
+
+  it('seguir el enlace a Emisor electrónico cierra el panel', async () => {
+    await abrir({ empresas: SIN_EMPRESAS_REGISTRO });
+
+    // `click()` de los enlaces está simulado para las descargas: se dispara el evento.
+    buscar('[data-accion="ir-emisores"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+    await estable();
+
+    expect(cerrar).toHaveBeenCalledOnce();
   });
 
   it('sin plat.fe.configurar, el estado vacío no trae el enlace', async () => {
@@ -226,16 +244,7 @@ describe('PanelRegistroVentasComponent (spec 119b)', () => {
   });
 
   it('si no se pudo leer la lista de empresas, lo dice en el panel', async () => {
-    cerrar = vi.fn();
-    TestBed.configureTestingModule({ imports: [PanelRegistroVentasComponent] });
-    http = prepararHttpDePrueba([
-      provideRouter([]),
-      { provide: MAT_DIALOG_DATA, useValue: { hoy: SIETE_DE_DICIEMBRE, urlEmisores: '/admin/fe/emisores' } },
-      { provide: MatDialogRef, useValue: { close: cerrar, keydownEvents: () => EMPTY } },
-      { provide: SesionService, useValue: new DobleSesion() },
-      { provide: AvisosService, useValue: { toast: vi.fn() } },
-    ]);
-    fixture = TestBed.createComponent(PanelRegistroVentasComponent);
+    montar({ permisos: [] });
     http.expectOne(URL_EMISORES).flush({ codigo: 'SIN_PERMISO', mensaje: 'x' }, { status: 403, statusText: 'Forbidden' });
     await estable();
 

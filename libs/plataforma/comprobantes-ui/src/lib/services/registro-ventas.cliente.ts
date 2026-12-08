@@ -10,6 +10,12 @@ import { CABECERA_DISPOSICION, type ArchivoExportado } from './monitor.cliente';
 
 export const RUTA_REGISTRO_VENTAS = '/fe/registro-ventas';
 
+const PARAMETROS_REGISTRO = {
+  empresaId: 'empresa_id',
+  periodo: 'periodo',
+  formato: 'formato',
+} as const;
+
 const EXTENSION_POR_FORMATO: Readonly<Record<FormatoRegistroVentas, string>> = {
   [FORMATOS_REGISTRO_VENTAS.xlsx]: 'xlsx',
   [FORMATOS_REGISTRO_VENTAS.sireTxt]: 'txt',
@@ -37,7 +43,7 @@ export class RegistroVentasCliente {
 }
 
 function parametrosDe({ empresaId, periodo, formato }: SolicitudRegistroVentas): HttpParams {
-  return new HttpParams().set('empresa_id', empresaId).set('periodo', periodo).set('formato', formato);
+  return new HttpParams().set(PARAMETROS_REGISTRO.empresaId, empresaId).set(PARAMETROS_REGISTRO.periodo, periodo).set(PARAMETROS_REGISTRO.formato, formato);
 }
 
 function nombrePorDefecto({ periodo, formato }: SolicitudRegistroVentas): string {

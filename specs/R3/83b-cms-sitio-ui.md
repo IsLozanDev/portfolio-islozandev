@@ -126,7 +126,7 @@ Una migración de datos, `db/02n_seg_productos_sitio.sql` (inverso en `db/rollba
 5. **Lista y crear sitio.** Página de lista, estados vacíos, entrada directa con un solo sitio y panel de crear con disponibilidad.
 6. **Detalle, Direcciones.** Subdominio, dominio propio, registros DNS con copiar, «Verificar ahora», «Retirar» y panel de dominio propio.
 7. **Detalle, Marca.** Logo y favicon pendientes, campos de color, tipografía, advertencia, vista previa, guardar y conflicto de versión; solo lectura sin permiso.
-8. **Cierre.** `code-simplifier` sobre los archivos tocados; aplicar el manifiesto en dev; verificación con Playwright (abajo); `npx nx run-many -t lint test -p cms-ui admin-cliente ui plataforma-admin`.
+8. **Cierre.** `code-simplifier` sobre los archivos tocados; aplicar el manifiesto en dev; verificación con Playwright (abajo); `npx nx run-many -t lint test -p cms-ui plataforma-admin-cliente shared-ui plataforma-admin`.
 
 ## Criterios de aceptación
 
@@ -150,7 +150,7 @@ Una migración de datos, `db/02n_seg_productos_sitio.sql` (inverso en `db/rollba
 - [ ] Colores de la UI solo por tokens; los colores del cliente solo se aplican dentro de la vista previa y las muestras.
 - [ ] `admin-cliente` sigue igual tras mover el guard (sus pruebas pasan).
 - [ ] El código nuevo sigue «Código limpio» y «Estructura de libs Angular» de `CLAUDE.md` (sin `template` ni `styles` inline, un artefacto por archivo, `index.ts` sin `export *`).
-- [ ] `npx nx run-many -t lint test -p cms-ui admin-cliente ui plataforma-admin` verde; `nx affected` verde en el CI del PR.
+- [ ] `npx nx run-many -t lint test -p cms-ui plataforma-admin-cliente shared-ui plataforma-admin` verde; `nx affected` verde en el CI del PR.
 
 ## Decisiones
 

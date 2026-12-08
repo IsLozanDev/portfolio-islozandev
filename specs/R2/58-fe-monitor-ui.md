@@ -117,7 +117,7 @@ Si `manifiesto.aplicar.spec.ts` cuenta opciones o permisos de roles, se actualiz
 5. **Lista.** Filtros, totales clicables, tabla con vista de celular, paginación, vacío, 403 de sucursal y exportación con paso por MFA.
 6. **Detalle.** Encabezado, cuatro secciones plegables, descargas de XML, CDR y PDF.
 7. **Acciones.** Reenvío con sondeo y «Actualizar»; baja con motivo, paso por MFA y manejo de `PLAZO_BAJA_VENCIDO`; punto de montaje para el 58b.
-8. **Cierre.** `code-simplifier` sobre los archivos tocados; manifiesto aplicado en Supabase dev; verificación con Playwright (abajo); `npx nx run-many -t lint test -p comprobantes-ui admin-cliente ui seguridad plataforma-admin`.
+8. **Cierre.** `code-simplifier` sobre los archivos tocados; manifiesto aplicado en Supabase dev; verificación con Playwright (abajo); `npx nx run-many -t lint test -p comprobantes-ui plataforma-admin-cliente shared-ui seguridad plataforma-admin`.
 
 ### Verificación con Playwright
 
@@ -142,7 +142,7 @@ Con `nx serve` de `api` y `plataforma-admin`, sesión de `PLAT_ENCARGADO_FACTURA
 - [ ] La consola del navegador no tiene errores en los recorridos de la verificación.
 - [ ] `comprobantes-ui` sigue la estructura de libs Angular de `CLAUDE.md`; el detalle usa `vit-grupo-plegable`; las confirmaciones usan `AvisosService` y no hay diálogos con formulario.
 - [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
-- [ ] `npx nx run-many -t lint test -p comprobantes-ui admin-cliente ui seguridad plataforma-admin` verde; `nx affected` verde en el CI del PR.
+- [ ] `npx nx run-many -t lint test -p comprobantes-ui plataforma-admin-cliente shared-ui seguridad plataforma-admin` verde; `nx affected` verde en el CI del PR.
 
 ## Decisiones
 
