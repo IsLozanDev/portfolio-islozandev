@@ -235,7 +235,7 @@ Con esos datos reemplazo los `PENDIENTE`. Mientras quede alguno, `deploy-staging
 | Supabase staging | https://cswftpxqkuxgtzfmqhzl.supabase.co (ref `cswftpxqkuxgtzfmqhzl`) | Creado |
 | Railway `api` | https://api-production-87e9a495.up.railway.app | Creado |
 | Railway `worker` y Redis | — | Creado |
-| Railway `clamav` (spec 34) | Sin dominio; `clamav.railway.internal:3310` | **Pendiente de crear** (sección 2.1). Hasta entonces el worker de staging sigue con `eicar`. |
+| Railway `clamav` (spec 34) | Sin dominio; `clamav.railway.internal:3310` | Creado (2026-12-08); el worker usa `motor: clamav` |
 | Vercel admin | https://vitrina-admin-staging.vercel.app | Creado |
 | Vercel consola | https://vitrina-consola-staging.vercel.app | Creado |
 | Grafana Cloud | OTLP `https://otlp-gateway-prod-us-west-0.grafana.net/otlp` | Creado |
@@ -262,14 +262,41 @@ Con esos datos reemplazo los `PENDIENTE`. Mientras quede alguno, `deploy-staging
 
 Capturas en `.playwright-mcp/evidencia-staging/` (local, fuera del repo).
 
-### Spec 34: ClamAV en staging (pendiente)
+### Spec 34: ClamAV en staging (2026-12-08)
 
-Se completa al crear el servicio `clamav` (sección 2.1). Qué probar y qué anotar aquí, con fecha:
+Cargas por la API con la sesión del administrador sembrado, `entidad_tipo = HUMO_STAGING` (quedan como datos de prueba):
 
-- [ ] Log del worker al arrancar: `Antivirus listo`, `motor: clamav`.
-- [ ] TR-CA-201: subir un archivo con la cadena de prueba EICAR → `CUARENTENA`, evento `archivo.en_cuarentena` con la firma que devuelve ClamAV (no `EICAR-Test-File` ni `DESCONOCIDA`), el objeto sigue en Storage y la descarga responde 409.
-- [ ] Un PDF limpio → `DISPONIBLE` con `archivo.disponible`.
-- [ ] Un archivo de 25 MB (`26214400` bytes) → se analiza sin `TAMANO_EXCEDIDO`; anotar `duracion_ms` del log `arc.antivirus.analisis`.
-- [ ] RAM y costo reales del servicio `clamav` en Railway.
+- [x] Log del worker al arrancar: `Antivirus listo`, `motor: clamav`.
+- [x] TR-CA-201: `eicar.txt` (68 B, `ADJUNTO_SOPORTE`, archivo `01a2545b-722b-753c-adde-29ff1dc86af2`) → `CUARENTENA` en 7,6 s; `archivo.en_cuarentena` en `sync.outbox` con `firma = Eicar-Test-Signature`; la descarga responde 409 `ARCHIVO_NO_DISPONIBLE`. Log `arc.antivirus.analisis`: `INFECTADO`, `duracion_ms` 39. Que el objeto sigue en Storage no se comprobó.
+- [x] `limpio.pdf` (193 B, `DOCUMENTO`) → `DISPONIBLE` con `archivo.disponible`; `LIMPIO`, `duracion_ms` 40; la descarga emite la URL firmada.
+- [x] `grande-25mb.pdf` (`26214400` bytes, `DOCUMENTO`) → `DISPONIBLE` sin `TAMANO_EXCEDIDO`; subida a Storage 12,4 s; `LIMPIO`, `duracion_ms` 928.
+- [x] RAM: 1,01 GB estable (límite 4 GB). Costo: Railway no lo desglosa por servicio; a su tarifa de memoria (~USD 10 por GB al mes) son unos USD 10 al mes. Confirmar con la primera factura completa.
+
+### 2026-12-08: puesta al día con main y humos reales
+
+**Despliegue.** `Deploy staging` run `47997400125` (main `68d97cf`, PR #85) aplicó en staging 40 migraciones de `db/` (de `01l_per_busqueda` a `02r_fe_tipo_cambio`), 2 de `supabase/` y el manifiesto PLAT 1.46.0. La siembra no tuvo cambios.
+
+Tropiezos, ya resueltos:
+- **`pg_trgm` en `public`.** En staging se había activado desde el panel en el esquema `public`. `CREATE EXTENSION IF NOT EXISTS … WITH SCHEMA extensions` no la mueve, así que `01l_per_busqueda` falló con `operator class "extensions.gin_trgm_ops" does not exist` y se revirtió sola, porque cada migración va en su transacción. Se movió con `alter extension pg_trgm set schema extensions;` y el job `migrar` se relanzó. Antes de crear un ambiente nuevo hay que revisar `pg_extension`.
+- **Worker sin `SUPABASE_URL` ni `SUPABASE_SECRET_KEY`.** Desde el spec 33 el worker lee Storage y sin ellas no arranca (`Variables de entorno inválidas … invalid_type`). Van como referencias a la api: `${{api.SUPABASE_URL}}` y `${{api.SUPABASE_SECRET_KEY}}`. El humo del pipeline no lo detectó, porque solo prueba la api.
+- **Worker sin `RESEND_API_KEY` ni `NOT_REMITENTE`.** El envío falló con `ProveedorNoConfiguradoError` y el mensaje quedó `ENCOLADO`. Las variables compartidas del worker (Resend, remitente, sal, clave del enlace y claves maestras) van ahora como referencias `${{api.…}}`.
+
+**Humos:**
+- [x] ClamAV: sección «Spec 34: ClamAV en staging».
+- [x] Correo (spec 42) y preferencias (spec 46): sección 18 de `supabase-ambientes.md`.
+- [x] Catálogos oficiales: los 13 CSV `APLICADA`, más el `UPDATE` de `AFECTACION_IGV` (sección 17 de `supabase-ambientes.md`).
+- [x] Emisor `SUNAT` en la beta: `VERIFICADO` en la empresa del tenant operador (sección 20 de `supabase-ambientes.md`).
+- [ ] Ingreso con Google: `authorize?provider=google` responde 400 porque el proveedor no está activado en Supabase staging.
+- [ ] Dominio verificado en Resend: hoy sale desde `onboarding@resend.dev`, que solo entrega al dueño de la cuenta.
+
+**Corregido en el repo** (rama `cierre-staging`):
+- El humo del pipeline revisa el worker: lee el log de su último deployment y falla con «Variables de entorno inválidas».
+- `db/` y `supabase/` son proyectos de Nx (`db` y `supabase-migraciones`) de los que depende `migrar`: un cambio en sus SQL corre `migrar:test` en el CI.
+- `afectacion_igv.csv` trae `grupo` y `oneroso`, y el importador los exige (`docs/datos-oficiales/FUENTES.md`). En un ambiente nuevo ya no hay que repetir el `UPDATE` de `01u`.
+- Manifiesto PLAT 1.47.0: `PLAT_PROPIETARIO` suma los siete `plat.persona.*`. Antes ningún rol predefinido los tenía y el propietario no veía «Personas».
+
+En la ventana de Chromium que controla Playwright, «Elegir archivo» no abre el diálogo: lo intercepta el MCP. El archivo se carga con `browser_file_upload` o `setInputFiles`, y solo desde una ruta dentro del repo, como `.playwright-mcp/`.
+
+### Spec 34: referencia local
 
 Referencia medida en local el 2026-11-18 con `clamav/clamav:1.5` (ClamAV 1.5.4) en Docker y los tres límites en `30M`: clamd responde `PONG` a los ~16 s de arrancar el contenedor con las firmas de la imagen; usa ~1,0 GiB de RAM en reposo; analiza 25 MB en ~4 s; con 31 MB responde `INSTREAM size limit exceeded` y el adaptador lanza `TAMANO_EXCEDIDO`. No reemplaza la prueba en staging.
