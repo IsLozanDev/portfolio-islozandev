@@ -26,7 +26,7 @@ describe('Manifiesto PLAT 1.27.0: parte de org (specs 12 y 17a)', () => {
   });
 
   it('declara los permisos de org con su alcance; crear y cambiar estado de tenants son sensibles', () => {
-    expect(manifiesto.version).toBe('1.46.0');
+    expect(manifiesto.version).toBe('1.47.0');
     const declarados = [...PERMISOS_TENANTS, ...PERMISOS_ORGANIZACION].map((codigo) => [codigo, permiso(codigo)?.alcance_minimo, permiso(codigo)?.sensible]);
     expect(declarados).toEqual([
       ['plat.tenant.crear', 'TENANT', true],
@@ -57,6 +57,7 @@ describe('Manifiesto PLAT 1.27.0: parte de org (specs 12 y 17a)', () => {
     // (spec 58b); emitir comprobantes es solo suyo (spec 51), igual que las notas de débito (spec 54) y reenviar el
     // comprobante al adquirente (spec 59). Las plantillas de
     // notificación son solo suyas (spec 43). Subir y ver archivos, para el logo de la empresa (spec 17d). El sitio público, solo suyo (spec 83). Los incidentes de datos, solo suyos (spec 63). Las solicitudes ARCO las comparte con PLAT_RESPONSABLE_DATOS (spec 64).
+    // Personas, desde 1.47.0: el propietario ve y gestiona las personas de su tenant.
     const soloPropietario = [
       'plat.soporte.autorizar',
       'plat.catalogo.gestionar',
@@ -88,6 +89,13 @@ describe('Manifiesto PLAT 1.27.0: parte de org (specs 12 y 17a)', () => {
       'plat.incidente.gestionar',
       'plat.arco.registrar',
       'plat.arco.atender',
+      'plat.persona.leer',
+      'plat.persona.registrar',
+      'plat.persona.rol',
+      'plat.persona.editar',
+      'plat.persona.consentimiento',
+      'plat.persona.texto_finalidad',
+      'plat.persona.fusionar',
     ];
     const esperados = new Set([...ROLES_ADMIN.flatMap(permisosDe), ...permisosDe('PLAT_AUDITOR'), ...PERMISOS_ORGANIZACION, ...soloPropietario]);
     expect(new Set(permisosDe('PLAT_PROPIETARIO'))).toEqual(esperados);

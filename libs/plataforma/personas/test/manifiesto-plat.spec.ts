@@ -18,7 +18,7 @@ describe('Manifiesto PLAT 1.28.0: parte de per (specs 31, 32, 37, 38 y 39)', () 
   });
 
   it('está en la versión 1.28.0 y declara los siete permisos con alcance TENANT; solo fusionar es sensible', () => {
-    expect(manifiesto.version).toBe('1.46.0');
+    expect(manifiesto.version).toBe('1.47.0');
     const dePersonas = manifiesto.permisos.filter((permiso) => esDePersonas(permiso.codigo));
     expect(dePersonas.map((permiso) => [permiso.codigo, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_PER.leer, 'TENANT', false],
@@ -36,8 +36,10 @@ describe('Manifiesto PLAT 1.28.0: parte de per (specs 31, 32, 37, 38 y 39)', () 
     expect(dePersonas[6].descripcion).toBe('Descartar duplicados y fusionar personas del tenant');
   });
 
-  it('ningún rol predefinido los incluye: cada producto o tenant los suma a sus roles', () => {
-    expect(manifiesto.roles_predefinidos.flatMap((rol) => rol.permisos).filter(esDePersonas)).toEqual([]);
+  it('1.47.0: solo PLAT_PROPIETARIO los incluye, los siete; los demás roles de PLAT no', () => {
+    const rolesConPersonas = manifiesto.roles_predefinidos.filter((rol) => rol.permisos.some(esDePersonas));
+    expect(rolesConPersonas.map((rol) => rol.codigo)).toEqual(['PLAT_PROPIETARIO']);
+    expect(rolesConPersonas[0].permisos.filter(esDePersonas)).toEqual(Object.values(PERMISOS_PER));
   });
 
   it('spec 38: la opción «Personas» de Organización lleva a /admin/personas con plat.persona.leer, y es la única de personas', () => {

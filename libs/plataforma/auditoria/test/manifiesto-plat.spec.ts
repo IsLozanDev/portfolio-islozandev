@@ -20,8 +20,8 @@ describe('Manifiesto PLAT 1.27.0: parte de aud (spec 20b)', () => {
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.46.0', () => {
-    expect(manifiesto.version).toBe('1.46.0');
+  it('está en la versión 1.47.0', () => {
+    expect(manifiesto.version).toBe('1.47.0');
   });
 
   it('declara PERMISOS_AUD con alcance mínimo SUCURSAL; exportar es sensible (TR-RN-009)', () => {
