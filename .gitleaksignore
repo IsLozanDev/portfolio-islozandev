@@ -1,0 +1,4 @@
+# Hallazgos que quedan en el historial de git, ya rotados en su proveedor y quitados del árbol (2026-12-07).
+# Reescribir el historial rompería los clones; con el token rotado, el valor viejo ya no sirve.
+619ca3eccf4ccc65e29e6a1f7c3d5a03416596d8:.env.example:generic-api-key:82
+a0d98bc45ddcb8bd4960b1809ecb7378a62ccf4f:libs/plataforma/comprobantes/test/pse.spec.ts:generic-api-key:15
