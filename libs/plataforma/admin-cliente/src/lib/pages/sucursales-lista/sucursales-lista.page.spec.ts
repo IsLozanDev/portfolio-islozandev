@@ -11,6 +11,7 @@ import { DobleSesion } from '../../../testing/doble-sesion';
 import { API_URL } from '../../../testing/http-de-prueba';
 import { MENSAJES_SUCURSALES } from '../../models/mensajes-organizacion';
 import { PERMISOS_ADMIN } from '../../models/permisos-admin';
+import { PERMISOS_CATALOGOS_ADMIN } from '../../models/permisos-catalogos-admin';
 import { RecargaContextoService } from '../../services/recarga-contexto.service';
 import { SucursalesListaPage } from './sucursales-lista.page';
 
@@ -114,6 +115,17 @@ describe('SucursalesListaPage', () => {
     expect(filaDe('Cayma')?.textContent).toContain('0002');
     expect(filaDe('Cayma')?.textContent).not.toContain('Principal');
     expect(filaDe('Yanahuara')?.textContent).toContain(MENSAJES_SUCURSALES.sinEstablecimiento);
+  });
+
+  it('con el catálogo UBIGEO el ubigeo se ve como departamento / provincia / distrito; sin él, el código', async () => {
+    sesion.conPermisos(PERMISOS_ADMIN.organizacionConsultar, PERMISOS_CATALOGOS_ADMIN.leer);
+    await abrirConSucursales([CENTRO, fila('s-mollendo', 'Mollendo', { ubigeo: '040701' })]);
+
+    esperar(`${API_URL}/catalogos/UBIGEO/items`).flush([{ codigo: '040103', nombre: 'CAYMA', atributos: { provincia: 'AREQUIPA', departamento: 'AREQUIPA' } }]);
+    await estable();
+
+    expect(filaDe('Centro')?.textContent).toContain('AREQUIPA / AREQUIPA / CAYMA');
+    expect(filaDe('Mollendo')?.textContent).toContain('040701');
   });
 
   it('el filtro «Todas» quita activo de la petición y queda en la URL', async () => {

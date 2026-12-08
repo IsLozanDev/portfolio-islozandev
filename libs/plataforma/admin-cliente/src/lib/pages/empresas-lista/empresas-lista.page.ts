@@ -1,10 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink, type Params } from '@angular/router';
 import { SiPermisoDirective } from '@vitrina/shared/auth';
-import { AccionesFilaDirective, CeldaTablaDirective, TablaComponent, tamanoPaginaParaUrl, type CambioPagina, type ColumnaTabla } from '@vitrina/shared/ui';
+import { AccionesFilaDirective, CeldaTablaDirective, formatoTelefono, TablaComponent, tamanoPaginaParaUrl, type CambioPagina, type ColumnaTabla } from '@vitrina/shared/ui';
 import { LogoEmpresaComponent } from '../../components/logo-empresa/logo-empresa.component';
 import type { Empresa } from '../../models/empresa';
 import { aErrorAdmin } from '../../models/error-admin';
@@ -13,6 +13,7 @@ import { MENSAJES_EMPRESAS, MENSAJES_ORGANIZACION } from '../../models/mensajes-
 import { PERMISOS_ADMIN } from '../../models/permisos-admin';
 import { EmpresasCliente } from '../../services/empresas.cliente';
 import { LogosEmpresaService } from '../../services/logos-empresa.service';
+import { UbigeosOrganizacionService } from '../../services/ubigeos-organizacion.service';
 import { PARAMETRO_URL_ORGANIZACION, paginaDesdeUrl, paginaParaUrl, tamanoDesdeUrl } from '../../utils/filtro-url-organizacion';
 
 /** Lo que muestra cada celda, ya como texto. */
@@ -23,15 +24,19 @@ export interface FilaEmpresa {
   ruc: string;
   razonSocial: string;
   nombreComercial: string;
+  direccionFiscal: string;
   ubigeo: string;
+  telefono: string;
 }
 
 const COLUMNAS: ColumnaTabla<FilaEmpresa>[] = [
-  { clave: 'logoArchivoId', titulo: MENSAJES_EMPRESAS.logo, movil: 'inicio' },
+  { clave: 'logoArchivoId', titulo: MENSAJES_EMPRESAS.logo, movil: 'inicio', ordenable: false },
   { clave: 'ruc', titulo: MENSAJES_EMPRESAS.ruc, movil: 'detalle' },
   { clave: 'razonSocial', titulo: MENSAJES_EMPRESAS.razonSocial, movil: 'titulo' },
   { clave: 'nombreComercial', titulo: MENSAJES_EMPRESAS.nombreComercial },
+  { clave: 'direccionFiscal', titulo: MENSAJES_EMPRESAS.direccionFiscal },
   { clave: 'ubigeo', titulo: MENSAJES_EMPRESAS.ubigeo },
+  { clave: 'telefono', titulo: MENSAJES_EMPRESAS.columnaTelefono },
 ];
 
 /** Empresas del tenant con la página en la URL (U-05, TR-RF-002). */
@@ -43,6 +48,7 @@ const COLUMNAS: ColumnaTabla<FilaEmpresa>[] = [
 export class EmpresasListaPage {
   private readonly empresas = inject(EmpresasCliente);
   private readonly logos = inject(LogosEmpresaService);
+  private readonly ubigeos = inject(UbigeosOrganizacionService);
   private readonly router = inject(Router);
   private readonly ruta = inject(ActivatedRoute);
 
@@ -53,7 +59,9 @@ export class EmpresasListaPage {
 
   protected readonly pagina = signal(paginaDesdeUrl(this.ruta.snapshot.queryParamMap));
   protected readonly tamano = signal(tamanoDesdeUrl(this.ruta.snapshot.queryParamMap));
-  protected readonly listado = signal<Listado<FilaEmpresa>>({ items: [], total: 0 });
+  protected readonly listado = signal<Listado<Empresa>>({ items: [], total: 0 });
+  /** Se rehace cuando llega el catálogo UBIGEO: el código pasa a «departamento / provincia / distrito». */
+  protected readonly filas = computed(() => this.listado().items.map((empresa) => this.filaDe(empresa)));
   /** Por id de archivo; sin entrada (sin logo, sin permiso o aún sin firmar) se ve la inicial. */
   protected readonly urlsLogo = signal<Readonly<Record<string, string>>>({});
   protected readonly cargando = signal(false);
@@ -62,6 +70,7 @@ export class EmpresasListaPage {
   private consultaActual = 0;
 
   constructor() {
+    this.ubigeos.precargar();
     this.ruta.queryParamMap.pipe(takeUntilDestroyed()).subscribe((parametros) => {
       this.pagina.set(paginaDesdeUrl(parametros));
       this.tamano.set(tamanoDesdeUrl(parametros));
@@ -86,7 +95,7 @@ export class EmpresasListaPage {
     try {
       const listado = await this.empresas.listar({ pagina: this.pagina(), tamano: this.tamano() });
       if (consulta !== this.consultaActual) return;
-      this.listado.set({ items: listado.items.map(filaDe), total: listado.total });
+      this.listado.set(listado);
       void this.firmarLogos(consulta, listado.items);
     } catch (error) {
       if (consulta !== this.consultaActual) return;
@@ -105,15 +114,17 @@ export class EmpresasListaPage {
     if (consulta !== this.consultaActual) return;
     this.urlsLogo.set(Object.fromEntries(firmadas.filter((firmada): firmada is readonly [string, string] => firmada[0] !== null && firmada[1] !== null)));
   }
-}
 
-function filaDe(empresa: Empresa): FilaEmpresa {
-  return {
-    id: empresa.id,
-    logoArchivoId: empresa.logoArchivoId,
-    ruc: empresa.ruc,
-    razonSocial: empresa.razonSocial,
-    nombreComercial: empresa.nombreComercial ?? MENSAJES_ORGANIZACION.sinDato,
-    ubigeo: empresa.ubigeo ?? MENSAJES_ORGANIZACION.sinDato,
-  };
+  private filaDe(empresa: Empresa): FilaEmpresa {
+    return {
+      id: empresa.id,
+      logoArchivoId: empresa.logoArchivoId,
+      ruc: empresa.ruc,
+      razonSocial: empresa.razonSocial,
+      nombreComercial: empresa.nombreComercial ?? MENSAJES_ORGANIZACION.sinDato,
+      direccionFiscal: empresa.direccionFiscal ?? MENSAJES_ORGANIZACION.sinDato,
+      ubigeo: empresa.ubigeo ? this.ubigeos.texto(empresa.ubigeo) : MENSAJES_ORGANIZACION.sinDato,
+      telefono: empresa.telefono ? formatoTelefono(empresa.telefono) : MENSAJES_ORGANIZACION.sinDato,
+    };
+  }
 }

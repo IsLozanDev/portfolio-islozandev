@@ -12,6 +12,7 @@ import { TablaComponent } from '@vitrina/shared/ui';
 import { DobleSesion } from '../../../testing/doble-sesion';
 import { API_URL } from '../../../testing/http-de-prueba';
 import { PERMISOS_ADMIN } from '../../models/permisos-admin';
+import { PERMISOS_CATALOGOS_ADMIN } from '../../models/permisos-catalogos-admin';
 import { EmpresasListaPage } from './empresas-lista.page';
 
 const SABORES = {
@@ -92,6 +93,26 @@ describe('EmpresasListaPage', () => {
     expect(fila).toContain('20512345671');
     expect(fila).toContain('Sabores del Sur SAC');
     expect(fila).toContain('—');
+  });
+
+  it('con el catálogo UBIGEO muestra departamento / provincia / distrito, la dirección fiscal y el teléfono con formato', async () => {
+    sesion.conPermisos(PERMISOS_ADMIN.organizacionConsultar, PERMISOS_CATALOGOS_ADMIN.leer);
+    const peticion = await abrir();
+    http.expectOne(`${API_URL}/catalogos/UBIGEO/items`).flush([{ codigo: '040101', nombre: 'AREQUIPA', atributos: { provincia: 'AREQUIPA', departamento: 'AREQUIPA' } }]);
+
+    await responder(peticion, { items: [{ ...SABORES, direccion_fiscal: 'Av. Ejército 101', telefono: '+51987654321' }], total: 1 });
+
+    const fila = elemento().querySelector('tr[mat-row]')?.textContent ?? '';
+    expect(fila).toContain('AREQUIPA / AREQUIPA / AREQUIPA');
+    expect(fila).toContain('Av. Ejército 101');
+    expect(fila).toContain('987 654 321');
+  });
+
+  it('sin permiso para leer catálogos no pide UBIGEO y muestra el código', async () => {
+    await responder(await abrir(), { items: [SABORES], total: 1 });
+
+    http.expectNone(`${API_URL}/catalogos/UBIGEO/items`);
+    expect(elemento().querySelector('tr[mat-row]')?.textContent).toContain('040101');
   });
 
   it('la página de la URL viaja a la API', async () => {

@@ -39,9 +39,19 @@ describe('PadronCliente (spec 28b)', () => {
       razonSocial: 'Inversiones Misti S.A.C.',
       estado: 'ACTIVO',
       condicion: 'NO HABIDO',
+      direccionFiscal: 'Calle Santa Catalina 210, Arequipa',
+      ubigeo: '040101',
       aptoFactura: false,
       motivoNoApto: 'Condición NO HABIDO',
     });
+  });
+
+  it('la dirección «-» de SUNAT y un ubigeo que no es de 6 dígitos llegan como null', async () => {
+    const respuesta = cliente.consultarRuc(RUC_MISTI);
+    http
+      .expectOne((solicitud) => solicitud.url === URL_MISTI)
+      .flush({ razon_social: 'Otra S.A.C.', estado: 'ACTIVO', condicion: 'HABIDO', direccion_fiscal: ' - ', ubigeo: '-', apto_factura: true });
+    await expect(respuesta).resolves.toMatchObject({ direccionFiscal: null, ubigeo: null });
   });
 
   it('un contribuyente apto no trae motivo', async () => {

@@ -7,7 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ArchivoCargaComponent, PERMISOS_ARCHIVOS, type ArchivoDisponible } from '@vitrina/plataforma/archivos-ui';
-import { UbigeoAutocompletarComponent } from '@vitrina/plataforma/personas-ui';
+import { UbigeoAutocompletarComponent, type ValorUbigeo } from '@vitrina/plataforma/personas-ui';
 import { SesionService } from '@vitrina/shared/auth';
 import { AccionesFormularioComponent, AvisosService, CargandoComponent, ChipEstadoComponent, EstadoVacioComponent, TelefonoDirective } from '@vitrina/shared/ui';
 import { LogoEmpresaComponent } from '../../components/logo-empresa/logo-empresa.component';
@@ -105,6 +105,8 @@ export class EmpresaFormularioPage {
 
   /** Evita repetir la consulta al salir otra vez del campo con el mismo RUC. */
   private rucConsultado: string | null = null;
+  /** Lo que puso el padrón en dirección y ubigeo: si cambia el RUC y nadie lo tocó, se quita. */
+  private domicilioDelPadron: { direccionFiscal: string | null; ubigeo: ValorUbigeo } = { direccionFiscal: null, ubigeo: null };
 
   constructor() {
     if (this.empresaId) void this.cargar(this.empresaId);
@@ -112,7 +114,10 @@ export class EmpresaFormularioPage {
     this.grupo.controls.ruc.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.olvidarPadron());
   }
 
-  /** Spec 28b: solo en el alta, con RUC válido y permiso de consulta, prellena la razón social del padrón. */
+  /**
+   * Spec 28b: solo en el alta, con RUC válido y permiso de consulta, prellena la razón social del padrón; también la
+   * dirección fiscal y el ubigeo si están vacíos.
+   */
   protected async alSalirDelRuc(): Promise<void> {
     const ruc = rucDe(this.grupo);
     if (this.empresaId || ruc === this.rucConsultado || !validarRuc(ruc) || !this.sesion.tiene(PERMISO_CONSULTAR_IDENTIDAD)) return;
@@ -122,7 +127,9 @@ export class EmpresaFormularioPage {
     try {
       // Cualquier fallo de la consulta deja el registro manual, como sin padrón (TR-RNF-007).
       const datos = await this.padron.consultarRuc(ruc).catch(() => null);
-      if (rucDe(this.grupo) === ruc) this.aplicarPadron(datos);
+      if (rucDe(this.grupo) !== ruc) return;
+      this.aplicarPadron(datos);
+      if (datos) await this.completarDomicilio(datos);
     } finally {
       this.consultandoPadron.set(false);
     }
@@ -202,12 +209,35 @@ export class EmpresaFormularioPage {
     this.motivoNoApto.set(datos.aptoFactura ? null : datos.motivoNoApto);
   }
 
-  /** Un RUC nuevo vuelve a habilitar la razón social y pide otra consulta. */
+  /** Dirección y ubigeo del padrón solo en campos vacíos: a diferencia de la razón social, quedan editables. */
+  private async completarDomicilio({ direccionFiscal, ubigeo }: DatosPadronRuc): Promise<void> {
+    const { direccionFiscal: campoDireccion, ubigeo: campoUbigeo } = this.grupo.controls;
+    if (direccionFiscal && campoDireccion.value.trim() === '') {
+      campoDireccion.setValue(direccionFiscal);
+      this.domicilioDelPadron.direccionFiscal = direccionFiscal;
+    }
+    if (ubigeo && campoUbigeo.value === null) {
+      const valorUbigeo = await this.ubigeos.valorGuardado(campoUbigeo, ubigeo);
+      campoUbigeo.setValue(valorUbigeo);
+      this.domicilioDelPadron.ubigeo = valorUbigeo;
+    }
+  }
+
+  /** Un RUC nuevo vuelve a habilitar la razón social, quita el domicilio del RUC anterior y pide otra consulta. */
   private olvidarPadron(): void {
     this.rucConsultado = null;
     this.grupo.controls.razonSocial.enable({ emitEvent: false });
     this.noEstaEnPadron.set(false);
     this.motivoNoApto.set(null);
+    this.quitarDomicilioDelPadron();
+  }
+
+  private quitarDomicilioDelPadron(): void {
+    const { direccionFiscal: campoDireccion, ubigeo: campoUbigeo } = this.grupo.controls;
+    const { direccionFiscal, ubigeo } = this.domicilioDelPadron;
+    if (direccionFiscal !== null && campoDireccion.value === direccionFiscal) campoDireccion.setValue('');
+    if (ubigeo !== null && campoUbigeo.value === ubigeo) campoUbigeo.setValue(null);
+    this.domicilioDelPadron = { direccionFiscal: null, ubigeo: null };
   }
 
   private async enviar(): Promise<void> {

@@ -23,6 +23,7 @@ const RUC_MISTI = '20456789120';
 const RUC_FUERA_DEL_PADRON = '20601234565';
 const ADVERTENCIA_NO_HABIDO = 'Contribuyente NO HABIDO: no podrá emitir comprobantes hasta regularizar';
 const PADRON_ANDINA = { razon_social: 'Comercial Andina S.A.C.', estado: 'ACTIVO', condicion: 'HABIDO', apto_factura: true };
+const PADRON_ANDINA_CON_DOMICILIO = { ...PADRON_ANDINA, direccion_fiscal: 'Av. Ejército 101, Cayma', ubigeo: '040103' };
 const PADRON_MISTI = { razon_social: 'Inversiones Misti S.A.C.', estado: 'ACTIVO', condicion: 'NO HABIDO', apto_factura: false, motivo_no_apto: 'Condición NO HABIDO' };
 const SABORES = {
   id: 'e-sabores',
@@ -202,6 +203,47 @@ describe('EmpresaFormularioPage', () => {
       await estable();
       await pasarAEdicion('e-andina');
       expect(avisos.advertencia).not.toHaveBeenCalled();
+    });
+
+    it('prellena la dirección fiscal y el ubigeo del padrón, editables, y los envía al registrar', async () => {
+      await abrir('/admin/empresas/nueva');
+      await escribir('ruc', RUC_ANDINA);
+      await salirDelRuc();
+      padronDe(RUC_ANDINA).flush(PADRON_ANDINA_CON_DOMICILIO);
+      await estable();
+
+      expect(campo('direccionFiscal')?.value).toBe('Av. Ejército 101, Cayma');
+      expect(campo('direccionFiscal')?.disabled).toBe(false);
+
+      await enviar();
+      const registro = http.expectOne(URL_EMPRESAS);
+      expect(registro.request.body).toMatchObject({ direccion_fiscal: 'Av. Ejército 101, Cayma', ubigeo: '040103' });
+      registro.flush({ empresa_id: 'e-andina', sucursal_principal_id: 's-centro', advertencias: [] });
+      await estable();
+      await pasarAEdicion('e-andina');
+    });
+
+    it('no pisa la dirección que ya se escribió', async () => {
+      await abrir('/admin/empresas/nueva');
+      await escribir('direccionFiscal', 'Jr. Propio 5');
+      await escribir('ruc', RUC_ANDINA);
+      await salirDelRuc();
+      padronDe(RUC_ANDINA).flush(PADRON_ANDINA_CON_DOMICILIO);
+      await estable();
+
+      expect(campo('direccionFiscal')?.value).toBe('Jr. Propio 5');
+    });
+
+    it('cambiar el RUC quita la dirección que puso el padrón', async () => {
+      await abrir('/admin/empresas/nueva');
+      await escribir('ruc', RUC_ANDINA);
+      await salirDelRuc();
+      padronDe(RUC_ANDINA).flush(PADRON_ANDINA_CON_DOMICILIO);
+      await estable();
+
+      await escribir('ruc', '2051234567');
+
+      expect(campo('direccionFiscal')?.value).toBe('');
     });
 
     it('salir otra vez del campo con el mismo RUC no repite la consulta', async () => {

@@ -54,6 +54,7 @@ export const MENSAJES_EMPRESAS = {
   recienRegistrada: 'Empresa registrada.',
   ahoraPuedeSubirLogo: 'Ahora puede subir el logo.',
   telefono: 'Teléfono (opcional)',
+  columnaTelefono: 'Teléfono',
   correo: 'Correo (opcional)',
   ayudaCorreo: 'Se guarda en minúsculas.',
   sitioWeb: 'Página web (opcional)',

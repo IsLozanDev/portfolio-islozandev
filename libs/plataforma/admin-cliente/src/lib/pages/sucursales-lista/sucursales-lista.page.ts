@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -16,6 +16,7 @@ import type { Ubicacion } from '../../models/ubicacion';
 import { OrganizacionCliente } from '../../services/organizacion.cliente';
 import { RecargaContextoService } from '../../services/recarga-contexto.service';
 import { SucursalesCliente } from '../../services/sucursales.cliente';
+import { UbigeosOrganizacionService } from '../../services/ubigeos-organizacion.service';
 import {
   activoDeEstado,
   ESTADOS_FILTRO,
@@ -69,6 +70,7 @@ export class SucursalesListaPage {
   private readonly organizacion = inject(OrganizacionCliente);
   private readonly recargaContexto = inject(RecargaContextoService);
   private readonly avisos = inject(AvisosService);
+  private readonly ubigeos = inject(UbigeosOrganizacionService);
   private readonly router = inject(Router);
   private readonly ruta = inject(ActivatedRoute);
 
@@ -82,7 +84,9 @@ export class SucursalesListaPage {
 
   protected readonly empresas = signal<Ubicacion[] | null>(null);
   protected readonly filtro = signal<FiltroSucursalesUrl>(filtroDesdeUrl(this.ruta.snapshot.queryParamMap));
-  protected readonly listado = signal<Listado<FilaSucursal>>({ items: [], total: 0 });
+  protected readonly listado = signal<Listado<Sucursal>>({ items: [], total: 0 });
+  /** Se rehace cuando llega el catálogo UBIGEO: el código pasa a «departamento / provincia / distrito». */
+  protected readonly filas = computed(() => this.listado().items.map((sucursal) => this.filaDe(sucursal)));
   protected readonly cargando = signal(false);
   protected readonly procesando = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -90,6 +94,7 @@ export class SucursalesListaPage {
   private consultaActual = 0;
 
   constructor() {
+    this.ubigeos.precargar();
     void this.cargarEmpresas();
     this.ruta.queryParamMap.pipe(takeUntilDestroyed()).subscribe((parametros) => {
       this.filtro.set(filtroDesdeUrl(parametros));
@@ -119,7 +124,7 @@ export class SucursalesListaPage {
 
   /** TR-CA-009: la API traslada la marca y el 0000 en la misma operación. */
   protected async marcarPrincipal(sucursal: Sucursal): Promise<void> {
-    const actual = this.listado().items.find((fila) => fila.sucursal.esPrincipal)?.nombre ?? MENSAJES_SUCURSALES.principalActual;
+    const actual = this.listado().items.find((item) => item.esPrincipal)?.nombre ?? MENSAJES_SUCURSALES.principalActual;
     const { confirmado } = await this.avisos.confirmarDestructiva({
       titulo: MENSAJES_SUCURSALES.tituloMarcarPrincipal,
       texto: MENSAJES_SUCURSALES.textoMarcarPrincipal(sucursal.nombre, actual),
@@ -196,7 +201,7 @@ export class SucursalesListaPage {
     try {
       const listado = await this.sucursales.listar(empresaId, { activo: activoDeEstado(estado), pagina, tamano });
       if (consulta !== this.consultaActual) return;
-      this.listado.set({ items: listado.items.map(filaDe), total: listado.total });
+      this.listado.set(listado);
     } catch (error) {
       if (consulta !== this.consultaActual) return;
       this.listado.set({ items: [], total: 0 });
@@ -205,21 +210,21 @@ export class SucursalesListaPage {
       if (consulta === this.consultaActual) this.cargando.set(false);
     }
   }
+
+  private filaDe(sucursal: Sucursal): FilaSucursal {
+    return {
+      id: sucursal.id,
+      codigo: sucursal.codigo,
+      nombre: sucursal.nombre,
+      establecimiento: sucursal.codigoEstablecimientoSunat ?? MENSAJES_SUCURSALES.sinEstablecimiento,
+      ubigeo: sucursal.ubigeo ? this.ubigeos.texto(sucursal.ubigeo) : MENSAJES_ORGANIZACION.sinDato,
+      principal: sucursal.esPrincipal ? MENSAJES_SUCURSALES.principal : '',
+      estado: sucursal.activo ? MENSAJES_SUCURSALES.activa : MENSAJES_SUCURSALES.inactiva,
+      sucursal,
+    };
+  }
 }
 
 function filtroDesdeUrl(parametros: ParamMap): FiltroSucursalesUrl {
   return { empresaId: parametros.get(PARAMETRO_URL_ORGANIZACION.empresa), estado: estadoDesdeUrl(parametros), pagina: paginaDesdeUrl(parametros), tamano: tamanoDesdeUrl(parametros) };
-}
-
-function filaDe(sucursal: Sucursal): FilaSucursal {
-  return {
-    id: sucursal.id,
-    codigo: sucursal.codigo,
-    nombre: sucursal.nombre,
-    establecimiento: sucursal.codigoEstablecimientoSunat ?? MENSAJES_SUCURSALES.sinEstablecimiento,
-    ubigeo: sucursal.ubigeo ?? MENSAJES_ORGANIZACION.sinDato,
-    principal: sucursal.esPrincipal ? MENSAJES_SUCURSALES.principal : '',
-    estado: sucursal.activo ? MENSAJES_SUCURSALES.activa : MENSAJES_SUCURSALES.inactiva,
-    sucursal,
-  };
 }
