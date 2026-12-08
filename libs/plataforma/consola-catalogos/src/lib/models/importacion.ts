@@ -25,7 +25,8 @@ export interface FilaImportada {
   nombre: string;
   abreviatura: string | null;
   orden: number;
-  atributos: Readonly<Record<string, string>>;
+  /** Texto, o booleano si la columna del diseño es booleana (`oneroso` de AFECTACION_IGV). */
+  atributos: Readonly<Record<string, string | boolean>>;
 }
 
 interface FilaImportadaRespuesta {
@@ -35,7 +36,7 @@ interface FilaImportadaRespuesta {
   nombre: string;
   abreviatura: string | null;
   orden: number;
-  atributos: Record<string, string>;
+  atributos: Record<string, string | boolean>;
 }
 
 /** El ítem global como está hoy, antes del cambio. */

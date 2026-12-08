@@ -1,3 +1,4 @@
+import { columnaBooleana, columnaLista, columnaTexto, type ColumnaAtributo } from './columna-atributo.js';
 import { ColumnasInvalidasError } from './errores.js';
 import type { TablaImportable } from './tipos.js';
 
@@ -6,11 +7,14 @@ export interface DisenoTabla {
   obligatorias: readonly string[];
   opcionales: readonly string[];
   formatoCodigo: RegExp;
-  atributos: readonly string[];
+  atributos: readonly ColumnaAtributo[];
 }
 
 const BASE = ['codigo', 'descripcion'] as const;
-const ATRIBUTOS_TRIBUTO = ['nombre_tributo', 'codigo_internacional'] as const;
+const COLUMNAS_TRIBUTO = ['nombre_tributo', 'codigo_internacional'] as const;
+/** Derivadas del código, no del Anexo 8 (docs/datos-oficiales/FUENTES.md): FE calcula el IGV con ellas. */
+const COLUMNAS_AFECTACION = ['grupo', 'oneroso'] as const;
+const GRUPOS_AFECTACION = ['GRAVADO', 'EXONERADO', 'INAFECTO', 'EXPORTACION', 'IVAP'] as const;
 
 /** Catálogos SUNAT cuyo código va tal cual al comprobante y que solo traen código y descripción. */
 function disenoCodigoSunat(formatoCodigo: RegExp): DisenoTabla {
@@ -22,7 +26,7 @@ export const DISENOS_TABLAS: Readonly<Record<TablaImportable, DisenoTabla>> = {
     obligatorias: [...BASE, 'departamento', 'provincia'],
     opcionales: ['orden'],
     formatoCodigo: /^[0-9]{6}$/,
-    atributos: ['departamento', 'provincia'],
+    atributos: [columnaTexto('departamento'), columnaTexto('provincia')],
   },
   CIE10: {
     obligatorias: BASE,
@@ -49,10 +53,10 @@ export const DISENOS_TABLAS: Readonly<Record<TablaImportable, DisenoTabla>> = {
     atributos: [],
   },
   AFECTACION_IGV: {
-    obligatorias: BASE,
+    obligatorias: [...BASE, ...COLUMNAS_AFECTACION],
     opcionales: ['orden'],
     formatoCodigo: /^[0-9]{2}$/,
-    atributos: [],
+    atributos: [columnaLista('grupo', GRUPOS_AFECTACION), columnaBooleana('oneroso')],
   },
   MONEDA: {
     obligatorias: BASE,
@@ -61,10 +65,10 @@ export const DISENOS_TABLAS: Readonly<Record<TablaImportable, DisenoTabla>> = {
     atributos: [],
   },
   TRIBUTO: {
-    obligatorias: [...BASE, ...ATRIBUTOS_TRIBUTO],
+    obligatorias: [...BASE, ...COLUMNAS_TRIBUTO],
     opcionales: ['orden'],
     formatoCodigo: /^[0-9]{4}$/,
-    atributos: ATRIBUTOS_TRIBUTO,
+    atributos: COLUMNAS_TRIBUTO.map((nombre) => columnaTexto(nombre)),
   },
   TIPO_NOTA_CREDITO: disenoCodigoSunat(/^[0-9]{2}$/),
   TIPO_NOTA_DEBITO: disenoCodigoSunat(/^[0-9]{2}$/),

@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { ValorAtributo } from '../domain/importacion/columna-atributo.js';
 import { ESTADOS_IMPORTACION } from '../domain/importacion/tipos.js';
 
 // Cuerpos y respuestas de las importaciones (spec 19b) en snake_case, solo para OpenAPI. La validación va con zod.
@@ -34,7 +35,12 @@ export class FilaImportadaDto {
   @ApiProperty() nombre!: string;
   @ApiProperty({ nullable: true, type: String }) abreviatura!: string | null;
   @ApiProperty() orden!: number;
-  @ApiProperty({ type: 'object', additionalProperties: { type: 'string' } }) atributos!: Record<string, string>;
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { oneOf: [{ type: 'string' }, { type: 'boolean' }] },
+    description: 'Las columnas de atributo del diseño; las booleanas, como booleano',
+  })
+  atributos!: Record<string, ValorAtributo>;
 }
 
 export class ItemAntesDto {

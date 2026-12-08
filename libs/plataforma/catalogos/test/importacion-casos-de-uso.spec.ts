@@ -150,6 +150,38 @@ describe('PrevisualizarImportacion (TR-RF-028)', () => {
       expect(actual.importaciones.filas.size).toBe(0);
     });
 
+    describe('AFECTACION_IGV: grupo y oneroso vienen en el archivo', () => {
+      const CABECERA = 'codigo,descripcion,grupo,oneroso';
+
+      beforeEach(async () => {
+        const afectacion = await actual.catalogo('AFECTACION_IGV', 'GLOBAL');
+        await actual.global(afectacion, '10', 'Gravado - Operación Onerosa', 2, { grupo: 'GRAVADO', oneroso: true });
+        await actual.global(afectacion, '21', 'Exonerado - Transferencia gratuita', 3);
+      });
+
+      it('con los atributos que dejó 01u no hay cambio; sin ellos, el cambio los trae; el código nuevo es alta', async () => {
+        const archivo = csv(
+          CABECERA,
+          '10,Gravado - Operación Onerosa,GRAVADO,true',
+          '21,Exonerado - Transferencia gratuita,EXONERADO,false',
+          '37,Inafecto - Transferencia gratuita,INAFECTO,false',
+        );
+        const resultado = await previsualizar.ejecutar(deTabla('AFECTACION_IGV', archivo));
+        expect(resultado.resumen).toMatchObject({ altas: 1, cambios: 1, bajas: 0, sinCambios: 1, totalFilas: 3 });
+        expect(resultado.muestra.cambios.map((cambio) => [cambio.antes.atributos, cambio.despues.atributos])).toEqual([
+          [{}, { grupo: 'EXONERADO', oneroso: false }],
+        ]);
+        expect(resultado.muestra.altas[0]).toMatchObject({ codigo: '37', atributos: { grupo: 'INAFECTO', oneroso: false } });
+      });
+
+      it('el archivo anterior, sin grupo ni oneroso, da COLUMNAS_INVALIDAS y no guarda nada', async () => {
+        const anterior = await capturar(previsualizar.ejecutar(deTabla('AFECTACION_IGV', csv('codigo,descripcion', '10,Gravado - Operación Onerosa'))));
+        expect(anterior).toBeInstanceOf(ColumnasInvalidasError);
+        expect(anterior.message).toBe('Falta la columna grupo');
+        expect(actual.importaciones.filas.size).toBe(0);
+      });
+    });
+
     it('TIPO_OPERACION: el código 01 da FILAS_INVALIDAS y no escribe ningún ítem', async () => {
       const escriturasPrevias = actual.items.escrituras;
       const error = await capturar<FilasInvalidasError>(previsualizar.ejecutar(deTabla('TIPO_OPERACION', csv('codigo,descripcion', '01,Venta interna'))));

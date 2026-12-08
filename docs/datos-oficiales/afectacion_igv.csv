@@ -1,20 +1,20 @@
-codigo,descripcion
-10,Gravado - Operación Onerosa
-11,Gravado – Retiro por premio
-12,Gravado – Retiro por donación
-13,Gravado – Retiro
-14,Gravado – Retiro por publicidad
-15,Gravado – Bonificaciones
-16,Gravado – Retiro por entrega a trabajadores
-17,Gravado - IVAP
-20,Exonerado - Operación Onerosa
-21,Exonerado - Transferencia gratuita
-30,Inafecto - Operación Onerosa
-31,Inafecto – Retiro por Bonificación
-32,Inafecto – Retiro
-33,Inafecto – Retiro por Muestras Médicas
-34,Inafecto - Retiro por Convenio Colectivo
-35,Inafecto – Retiro por premio
-36,Inafecto - Retiro por publicidad
-37,Inafecto - Transferencia gratuita
-40,Exportación de Bienes o Servicios
+codigo,descripcion,grupo,oneroso
+10,Gravado - Operación Onerosa,GRAVADO,true
+11,Gravado – Retiro por premio,GRAVADO,false
+12,Gravado – Retiro por donación,GRAVADO,false
+13,Gravado – Retiro,GRAVADO,false
+14,Gravado – Retiro por publicidad,GRAVADO,false
+15,Gravado – Bonificaciones,GRAVADO,false
+16,Gravado – Retiro por entrega a trabajadores,GRAVADO,false
+17,Gravado - IVAP,IVAP,true
+20,Exonerado - Operación Onerosa,EXONERADO,true
+21,Exonerado - Transferencia gratuita,EXONERADO,false
+30,Inafecto - Operación Onerosa,INAFECTO,true
+31,Inafecto – Retiro por Bonificación,INAFECTO,false
+32,Inafecto – Retiro,INAFECTO,false
+33,Inafecto – Retiro por Muestras Médicas,INAFECTO,false
+34,Inafecto - Retiro por Convenio Colectivo,INAFECTO,false
+35,Inafecto – Retiro por premio,INAFECTO,false
+36,Inafecto - Retiro por publicidad,INAFECTO,false
+37,Inafecto - Transferencia gratuita,INAFECTO,false
+40,Exportación de Bienes o Servicios,EXPORTACION,true

@@ -1,3 +1,5 @@
+import type { ValorAtributo } from './columna-atributo.js';
+
 /** Fila del archivo normalizada y validada contra el diseño de su tabla. */
 export interface FilaImportada {
   numero: number;
@@ -7,5 +9,5 @@ export interface FilaImportada {
   abreviatura: string | null;
   orden: number;
   /** Solo las claves que define el diseño. */
-  atributos: Record<string, string>;
+  atributos: Record<string, ValorAtributo>;
 }
