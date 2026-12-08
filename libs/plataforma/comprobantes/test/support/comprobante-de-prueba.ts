@@ -17,6 +17,8 @@ export const EMPRESA: DatosEmisor = {
   ubigeo: '150122',
 };
 export const ESTABLECIMIENTO = '0001';
+/** Spec 119: en USD la emisión exige el tipo de cambio. */
+export const EN_DOLARES: Pick<DatosEmision, 'moneda' | 'tipoCambio'> = { moneda: 'USD', tipoCambio: Decimal.desdeTexto('3.750', 3, 'tipo_cambio') };
 const AFECTACION_POR_GRUPO: Record<GrupoAfectacion, string> = { GRAVADO: '10', EXONERADO: '20', INAFECTO: '30' };
 
 export function linea(cantidad: string, valorUnitario: string, grupo: GrupoAfectacion = 'GRAVADO'): EntradaLinea {
@@ -42,6 +44,7 @@ export function comprobante(cambios: Partial<DatosEmision> = {}, numero = 100): 
     serie: 'F001',
     fechaEmision: FECHA,
     moneda: 'PEN',
+    tipoCambio: null,
     formaPago: 'CONTADO',
     cuotas: [],
     adquirente: { tipoDocumento: 'RUC', numero: RUC_ADQUIRENTE, nombre: 'CLIENTE SAC', correo: null, personaId: null },
@@ -85,6 +88,7 @@ export function datosNota(cambios: Partial<DatosNota> = {}): DatosNota {
     motivo: 'Anulación de la operación',
     lineas: null,
     moneda: null,
+    tipoCambio: null,
     origen: null,
     claveIdempotencia: 'clave-nota',
     huellaSolicitud: 'b'.repeat(64),

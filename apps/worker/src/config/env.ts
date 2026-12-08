@@ -42,6 +42,8 @@ const esquema = z.object({
   AUD_VERIFICACION_CRON: cron('30 3 * * *'),
   // Spec 63: cada cuánto se revisan los plazos de 48 h de los incidentes (15 min: el umbral de 40 h pide minutos).
   AUD_PLAZOS_INCIDENTES_CADA_MS: entero(900_000),
+  // Spec 64: alertas al 50 % y 80 % del plazo de las solicitudes ARCO, una vez al día en America/Lima.
+  AUD_PLAZOS_ARCO_CRON: cron('0 7 * * *'),
   // Spec 63: código del tenant operador, donde viven los incidentes (el mismo que la api).
   ORG_TENANT_OPERADOR: z.string().min(3).max(30).default('plataforma'),
   // Spec 21: logs, sal de documentos y ambiente (TR-RNF-026, TR-RNF-111).

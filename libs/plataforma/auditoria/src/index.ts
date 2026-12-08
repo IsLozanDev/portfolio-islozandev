@@ -2,6 +2,7 @@ export { AUDITORIA, type AuditoriaPort } from './application/ports/auditoria.por
 export { AuditoriaModule } from './auditoria.module.js';
 export { ENTIDADES_AUDITORIA } from './infrastructure/typeorm/entidades.js';
 export { ENTIDADES_INCIDENTES } from './infrastructure/typeorm/entidades-incidente.js';
+export { ENTIDADES_ARCO } from './infrastructure/typeorm/entidades-arco.js';
 export { Auditable, AuditableInterceptor, type OpcionesAuditable } from './interface/auditable.interceptor.js';
 export { EVENTOS_AUDITADOS } from './interface/auditoria.consumidor.js';
 export {
@@ -33,7 +34,14 @@ export { PERMISOS_AUD } from './domain/permisos-aud.js';
 export { calcularCambios, type Cambio } from './domain/cambios.js';
 export type { FiltroAuditoria, Paginacion, TipoEventoAuditoria } from './domain/filtro-auditoria.js';
 export type { ModoVerificacion, MotivoRotura, Verificacion } from './domain/verificacion.js';
-export { EVENTOS_AUD, type IncidentePorVencer, type IncidenteRegistrado, type IntegridadRota } from './domain/eventos.js';
+export {
+  EVENTOS_AUD,
+  type ArcoPorVencer,
+  type ArcoSolicitado,
+  type IncidentePorVencer,
+  type IncidenteRegistrado,
+  type IntegridadRota,
+} from './domain/eventos.js';
 export { ESQUEMAS_AUD, registrarEsquemasAud } from './infrastructure/event-schemas.js';
 export { VerificarIntegridad } from './application/verificar-integridad.js';
 export { VerificarTodosLosTenants, type ResultadoVerificacionDiaria } from './application/verificar-todos-los-tenants.js';
@@ -46,3 +54,15 @@ export type { EjecutarEnTenant, TenantOperador } from './application/ports/tenan
 export { AlertarPlazosIncidentes, EVENTOS_LOG_PLAZOS } from './application/incidentes/alertar-plazos-incidentes.js';
 export { CONSUMIDOR_INCIDENTES } from './interface/integridad-rota.consumidor.js';
 export { PLAZO_NOTIFICACION_HORAS, UMBRALES_ALERTA_HORAS, type UmbralAlerta } from './domain/incidente/estados-incidente.js';
+
+// Solicitudes ARCO (spec 64).
+export type { ArcoApiOpciones, ArcoWorkerOpciones } from './arco.proveedores.js';
+export type { CalendarioArco, DocumentoIdentidadArco, PlazosArco, TitularPersona } from './application/ports/dependencias-externas-arco.port.js';
+export type { CorreoTitularArco, CorreoTitularComando } from './application/ports/correo-titular-arco.port.js';
+export type { DocumentoArco } from './domain/arco/documento-identidad.js';
+export type { ParametroPlazoArco } from './domain/arco/plazo-arco.js';
+export { AlertarPlazosArco, EVENTOS_LOG_PLAZOS_ARCO } from './application/arco/alertar-plazos-arco.js';
+export { crearAutorizadorSolicitudArco } from './infrastructure/arc/autorizador-solicitud-arco.js';
+export { CONSUMIDOR_CONSTANCIA_ARCO } from './interface/arco-solicitado.consumidor.js';
+export { CATEGORIA_DOCUMENTO_IDENTIDAD, ENTIDAD_SOLICITUD_ARCO } from './domain/arco/documento-identidad.js';
+export { PLANTILLA_CONSTANCIA_ARCO } from './domain/arco/constancia-arco.js';

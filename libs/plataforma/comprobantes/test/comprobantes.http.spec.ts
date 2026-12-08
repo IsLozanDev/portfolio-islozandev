@@ -150,6 +150,18 @@ describe('HTTP /v1/fe/comprobantes (TR-RF-053 y 054)', () => {
     expect(dobles.seriesMemoria.pedidos).toBe(0);
   });
 
+  it('spec 119: USD sin tipo_cambio → 422 TIPO_CAMBIO_INVALIDO; con más de 3 decimales → 400; el detalle lo devuelve', async () => {
+    const sinTipoCambio = await emitir({ ...cuerpoFactura, moneda: 'USD' });
+    expect([sinTipoCambio.status, sinTipoCambio.body.codigo]).toEqual([422, 'TIPO_CAMBIO_INVALIDO']);
+    const conCuatroDecimales = await emitir({ ...cuerpoFactura, moneda: 'USD', tipo_cambio: '3.7501' });
+    expect([conCuatroDecimales.status, conCuatroDecimales.body.errores]).toEqual([400, ['tipo_cambio']]);
+    expect(dobles.seriesMemoria.pedidos).toBe(0);
+
+    const { body } = await emitir({ ...cuerpoFactura, moneda: 'USD', tipo_cambio: '3.75' });
+    const detalle = await http().get(`${RUTA}/${body.comprobante_id}`).set('X-Sucursal-Id', SUCURSAL);
+    expect([detalle.body.moneda, detalle.body.tipo_cambio]).toEqual(['USD', '3.750']);
+  });
+
   it('errores normativos → 422 con su código; emisor no habilitado → 409; sucursal ajena → 404', async () => {
     const conDni = await emitir({ ...cuerpoFactura, adquirente: { tipo_documento: 'DNI', numero: '12345678', nombre: 'PERSONA' } });
     expect([conDni.status, conDni.body]).toEqual([422, { codigo: 'FACTURA_REQUIERE_RUC', mensaje: 'La factura requiere RUC del adquirente' }]);

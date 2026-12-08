@@ -1,8 +1,9 @@
 /**
  * Declarados en el manifiesto PLAT: `configurar` y `consultar` desde 1.25.0, `emitir` desde 1.29.0 (spec 51), `pdf`
- * desde 1.31.0 (spec 53), las notas (spec 54) y `entregar` (spec 59) desde 1.34.0, `baja` (spec 55) desde 1.38.0 y los
- * del monitor (spec 57) desde 1.42.0. `configurar`, `notaCredito`, `baja` y `exportar` son sensibles: PermisoGuard exige
- * aal2 (TR-RN-009). `emitir`, `pdf`, `notaDebito` y `entregar` no: la caja emite, imprime y reenvía sin step-up.
+ * desde 1.31.0 (spec 53), las notas (spec 54) y `entregar` (spec 59) desde 1.34.0, `baja` (spec 55) desde 1.38.0, los
+ * del monitor (spec 57) desde 1.42.0 y `registroVentas` (spec 119) desde 1.46.0. `configurar`, `notaCredito`, `baja`,
+ * `exportar` y `registroVentas` son sensibles: PermisoGuard exige aal2 (TR-RN-009). `emitir`, `pdf`, `notaDebito` y
+ * `entregar` no: la caja emite, imprime y reenvía sin step-up.
  */
 export const PERMISOS_FE = {
   configurar: 'plat.fe.configurar',
@@ -20,6 +21,8 @@ export const PERMISOS_FE = {
   reenviar: 'plat.fe.reenviar',
   /** Spec 57: exportación XLSX del monitor; lleva documentos de adquirentes, sensible (aal2). */
   exportar: 'plat.fe.exportar',
+  /** Spec 119: registro de ventas en TXT SIRE o XLSX; alcance TENANT, lleva documentos de adquirentes, sensible (aal2). */
+  registroVentas: 'plat.fe.registro_ventas',
 } as const;
 
 export const PARAMETRO_DIAS_AVISO_CERTIFICADO = 'plat.fe.dias_aviso_certificado';

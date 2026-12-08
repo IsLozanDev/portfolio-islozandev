@@ -57,6 +57,8 @@ export interface VistaComprobante {
   numeroFormateado: string;
   fechaEmision: string;
   moneda: Moneda;
+  /** Spec 119: con tres decimales; null en PEN y en los USD emitidos antes del 119. */
+  tipoCambio: string | null;
   formaPago: FormaPago;
   adquirente: Adquirente;
   regimenIgv: RegimenIgv;
@@ -127,6 +129,7 @@ export function vistaComprobanteDe(comprobante: Comprobante, saldo: string | nul
     numeroFormateado: comprobante.numeroFormateado,
     fechaEmision: datos.fechaEmision,
     moneda: datos.moneda,
+    tipoCambio: datos.tipoCambio?.aTexto() ?? null,
     formaPago: datos.formaPago,
     adquirente: { ...datos.adquirente },
     regimenIgv: datos.regimenIgv,

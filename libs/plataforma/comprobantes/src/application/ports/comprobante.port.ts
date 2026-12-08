@@ -37,6 +37,8 @@ export interface EmitirComprobanteComando {
   /** Sin serie, FE toma la única activa del tipo en la sucursal. */
   serie?: string;
   moneda: Moneda;
+  /** Spec 119: obligatorio en USD (mayor que 0, hasta 3 decimales) y no se acepta en PEN. */
+  tipoCambio?: string;
   formaPago: FormaPago;
   cuotas?: CuotaComando[];
   /** Sin adquirente, la boleta va a «Clientes varios» (hasta el umbral). */
@@ -63,6 +65,8 @@ export interface EmitirNotaComando {
   lineas?: LineaComando[];
   /** Si se envía, debe ser la del origen; si no, la nota toma la del origen. */
   moneda?: Moneda;
+  /** Spec 119: sin él, la nota toma el del origen. En una nota en PEN no se acepta. */
+  tipoCambio?: string;
   origen?: { producto: string; id: string };
   /** uuid. La misma clave con el mismo contenido devuelve la nota existente. */
   claveIdempotencia: string;

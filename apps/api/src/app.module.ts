@@ -1,7 +1,7 @@
 import { Logger, Module, type DynamicModule } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
-import { AuditoriaModule } from '@vitrina/plataforma/auditoria';
-import { CatalogosModule } from '@vitrina/plataforma/catalogos';
+import { AuditoriaModule, crearAutorizadorSolicitudArco } from '@vitrina/plataforma/auditoria';
+import { CALENDARIO_PORT, CatalogosModule, type CalendarioPort } from '@vitrina/plataforma/catalogos';
 import { CmsModule, crearAutorizadorSitio } from '@vitrina/plataforma/cms';
 import { ComprobantesModule, type EntornoFe } from '@vitrina/plataforma/comprobantes';
 import type { Clock, IdGenerator, TenantContext } from '@vitrina/plataforma/kernel';
@@ -33,7 +33,7 @@ import {
   VALIDADOR_LOGO_PORT,
 } from '@vitrina/plataforma/org';
 import { DefinicionesRepositorioTypeOrm, PARAMETRO_PORT, ParametrosModule, type ParametroPort } from '@vitrina/plataforma/parametros';
-import { PersonasModule, VerificadorReferenciasPer } from '@vitrina/plataforma/personas';
+import { PERSONA_PORT, PersonasModule, VerificadorReferenciasPer, type PersonaPort } from '@vitrina/plataforma/personas';
 import { ARCHIVO_PORT, ArchivosModule, type ArchivoPort } from '@vitrina/plataforma/archivos';
 import { InvitarPropietario, ResolverPermisos, SeguridadModule, type SeguridadOpciones } from '@vitrina/plataforma/seguridad';
 import { SecretosModule, type ClavesMaestras } from '@vitrina/plataforma/secretos';
@@ -55,7 +55,11 @@ import { ConsolaTenants } from './org/consulta-tenants.js';
 import { ConsultaTenantsTypeOrm } from './org/consulta-tenants.typeorm.js';
 import { EmpresasController } from './org/empresas.controller.js';
 import { ExigirOperador } from './org/operador.js';
+import { CalendarioArcoCatalogos } from './auditoria/calendario-arco.catalogos.js';
 import { DatosTenantsAfectadosOrg } from './auditoria/datos-tenants-afectados.org.js';
+import { DocumentoIdentidadArchivos } from './auditoria/documento-identidad.archivos.js';
+import { PlazosArcoParametros } from './auditoria/plazos-arco.parametros.js';
+import { TitularPersonaPersonas } from './auditoria/titular-persona.personas.js';
 import { VerificadorOperadorIncidentes } from './auditoria/verificador-operador.js';
 import { SucursalesController } from './org/sucursales.controller.js';
 import { TenantsPorCodigoTypeOrm } from './org/tenants-por-codigo.typeorm.js';
@@ -144,7 +148,8 @@ export class AppModule {
       },
     });
     // Spec 37: la misma referencia en AppModule y PersonasModule (evidencia de consentimientos): un solo Redis y una cola.
-    // Spec 33: cada producto registra el autorizador de su entidad. Spec 83: el sitio público (CMS_SITIO).
+    // Spec 33: cada producto registra el autorizador de su entidad. Spec 83: el sitio público (CMS_SITIO). Spec 64: el
+    // documento de identidad del titular de una solicitud ARCO.
     const archivosModulo = ArchivosModule.register({
       redisUrl: seguridad.redisUrl,
       supabase: { url: seguridad.supabaseUrl, secretKey: seguridad.invitaciones.supabaseSecretKey },
@@ -152,6 +157,7 @@ export class AppModule {
       autorizadores: {
         useFactory: (unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext, resolverPermisos: ResolverPermisos) => [
           crearAutorizadorSitio(unidadDeTrabajo, contexto, resolverPermisos),
+          crearAutorizadorSolicitudArco(unidadDeTrabajo, contexto, resolverPermisos),
         ],
         inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, ResolverPermisos],
       },
@@ -201,6 +207,18 @@ export class AppModule {
             inject: [TypeOrmUnitOfWork, TENANT_CONTEXT],
           },
           datosTenantsAfectados: { useFactory: () => new DatosTenantsAfectadosOrg(new ConsultaTenantsTypeOrm(dataSource)) },
+        }),
+        // Spec 64: /v1/aud/arco. Documento en ARC, titular en PER, plazos en CFG y días hábiles en CAT.
+        AuditoriaModule.registrarArcoApi({
+          imports: [archivosModulo, personasModulo, parametros, catalogosModulo],
+          documentoIdentidad: { useFactory: (archivos: ArchivoPort) => new DocumentoIdentidadArchivos(archivos), inject: [ARCHIVO_PORT] },
+          titularPersona: { useFactory: (personas: PersonaPort) => new TitularPersonaPersonas(personas), inject: [PERSONA_PORT] },
+          plazos: { useFactory: (parametroPort: ParametroPort) => new PlazosArcoParametros(parametroPort), inject: [PARAMETRO_PORT] },
+          calendario: {
+            useFactory: (calendario: CalendarioPort, unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext) =>
+              new CalendarioArcoCatalogos(calendario, unidadDeTrabajo, contexto),
+            inject: [CALENDARIO_PORT, TypeOrmUnitOfWork, TENANT_CONTEXT],
+          },
         }),
         identidadModulo,
         personasModulo,

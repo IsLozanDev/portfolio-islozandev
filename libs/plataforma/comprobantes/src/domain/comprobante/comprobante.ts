@@ -36,6 +36,7 @@ import {
   type TipoComprobante,
   type TipoEmision,
 } from './tipo-comprobante.js';
+import { exigirTipoCambio } from './tipo-cambio.js';
 import { calcularTotales, verificarTotalEsperado, type Totales } from './totales.js';
 
 export const VERSION_INICIAL_COMPROBANTE = 1;
@@ -67,6 +68,8 @@ export interface DatosEmision {
   /** `YYYY-MM-DD` en Lima. */
   fechaEmision: string;
   moneda: Moneda;
+  /** Spec 119: el que envió el llamador; se valida contra la moneda al preparar. */
+  tipoCambio: Decimal | null;
   formaPago: FormaPago;
   cuotas: Cuota[];
   adquirente: Adquirente | null;
@@ -95,6 +98,8 @@ export interface ComprobanteProps {
   numero: number;
   fechaEmision: string;
   moneda: Moneda;
+  /** Spec 119: tres decimales, solo en moneda extranjera; null en PEN y en los USD emitidos antes del 119. */
+  tipoCambio: Decimal | null;
   formaPago: FormaPago;
   adquirente: Adquirente;
   regimenIgv: RegimenIgv;
@@ -124,6 +129,7 @@ export interface ComprobanteProps {
 export interface EmisionPreparada {
   datos: DatosEmision;
   adquirente: Adquirente;
+  tipoCambio: Decimal | null;
   lineas: LineaCalculada[];
   totales: Totales;
 }
@@ -133,16 +139,17 @@ function adquirenteSegunTipo(datos: DatosEmision, totales: Totales): Adquirente 
   return adquirenteDeBoleta(datos.adquirente, totales.total, datos.umbralBoleta);
 }
 
-/** TR-RN-017, 018 y 021 y las cuotas: todo lo que puede rechazar la emisión, antes de consumir un número. */
+/** TR-RN-017, 018 y 021, las cuotas y el tipo de cambio: todo lo que puede rechazar la emisión, antes de consumir un número. */
 export function prepararEmision(datos: DatosEmision): EmisionPreparada {
   if (datos.lineas.length === 0) throw new DatosComprobanteInvalidosError('lineas: el comprobante exige al menos una línea');
   exigirSerieDelTipo(datos.tipo, datos.serie);
+  const tipoCambio = exigirTipoCambio(datos.moneda, datos.tipoCambio);
   const lineas = datos.lineas.map((linea, indice) => calcularLinea(linea, indice + 1, datos.tasaIgv));
   const totales = calcularTotales(lineas);
   verificarTotalEsperado(totales.total, datos.totalEsperado);
   const adquirente = adquirenteSegunTipo(datos, totales);
   exigirCuotas(datos.formaPago, datos.cuotas, totales.total, datos.fechaEmision);
-  return { datos, adquirente, lineas, totales };
+  return { datos, adquirente, tipoCambio, lineas, totales };
 }
 
 /**
@@ -159,7 +166,7 @@ export class Comprobante {
   }
 
   /** Nace en PENDIENTE_ENVIO y levanta `cpe.emitido`. */
-  static emitir({ datos, adquirente, lineas, totales }: EmisionPreparada, numero: number): Comprobante {
+  static emitir({ datos, adquirente, tipoCambio, lineas, totales }: EmisionPreparada, numero: number): Comprobante {
     const comprobante = new Comprobante({
       id: datos.id,
       tenantId: datos.tenantId,
@@ -171,6 +178,7 @@ export class Comprobante {
       numero,
       fechaEmision: datos.fechaEmision,
       moneda: datos.moneda,
+      tipoCambio,
       formaPago: datos.formaPago,
       adquirente,
       regimenIgv: datos.regimenIgv,
@@ -199,7 +207,7 @@ export class Comprobante {
    * TR-RF-055 y 056: la nota copia del origen la empresa, la sucursal, el adquirente, la moneda, el IGV y el modo de
    * envío. Nace en PENDIENTE_ENVIO y levanta `cpe.emitido` (el 52 la envía sin cambios) y `cpe.nota_emitida`.
    */
-  static emitirNota({ datos, origen, referencia, lineas, totales }: NotaPreparada, numero: number): Comprobante {
+  static emitirNota({ datos, origen, referencia, tipoCambio, lineas, totales }: NotaPreparada, numero: number): Comprobante {
     const nota = new Comprobante({
       id: datos.id,
       tenantId: datos.tenantId,
@@ -211,6 +219,7 @@ export class Comprobante {
       numero,
       fechaEmision: datos.fechaEmision,
       moneda: origen.moneda,
+      tipoCambio,
       formaPago: origen.formaPago,
       adquirente: { ...origen.adquirente },
       regimenIgv: origen.regimenIgv,

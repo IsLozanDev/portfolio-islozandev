@@ -108,6 +108,7 @@ export class EmitirNota implements Pick<ComprobantePort, 'emitirNotaCredito' | '
         motivo: solicitud.motivo,
         lineas,
         moneda: comando.moneda ?? null,
+        tipoCambio: solicitud.tipoCambio,
         origen: comando.origen ?? null,
         claveIdempotencia: comando.claveIdempotencia,
         huellaSolicitud: solicitud.huella,

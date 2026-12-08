@@ -3,7 +3,7 @@ import { documentoDesdeComprobante } from '../src/domain/comprobante/documento-d
 import { exigirDatosEmisor } from '../src/domain/emisor-documento.js';
 import { DatosComprobanteInvalidosError, DatosEmisorIncompletosError } from '../src/domain/errores.js';
 import { montoEnLetras } from '../src/domain/monto-en-letras.js';
-import { comprobante, EMPRESA, ESTABLECIMIENTO, FECHA, linea, RUC_ADQUIRENTE } from './support/comprobante-de-prueba.js';
+import { comprobante, EMPRESA, EN_DOLARES, ESTABLECIMIENTO, FECHA, linea, RUC_ADQUIRENTE } from './support/comprobante-de-prueba.js';
 
 describe('documentoDesdeComprobante', () => {
   it('TR-CA-136: factura F001-00000100 de 118.00 con IGV 18.00, emisor de ORG y hora de Lima', () => {
@@ -70,7 +70,7 @@ describe('documentoDesdeComprobante', () => {
   });
 
   it('en dólares, la leyenda dice DÓLARES AMERICANOS', () => {
-    const documento = documentoDesdeComprobante(comprobante({ moneda: 'USD' }), EMPRESA, ESTABLECIMIENTO, '6');
+    const documento = documentoDesdeComprobante(comprobante(EN_DOLARES), EMPRESA, ESTABLECIMIENTO, '6');
     expect(documento.montoEnLetras).toBe('CIENTO DIECIOCHO CON 00/100 DÓLARES AMERICANOS');
   });
 });

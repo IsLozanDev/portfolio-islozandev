@@ -18,7 +18,7 @@ describe('Manifiesto PLAT 1.27.0: parte de arc (specs 33 y 35)', () => {
   });
 
   it('está en la versión 1.27.0 y declara los tres permisos con alcance TENANT, no sensibles', () => {
-    expect(manifiesto.version).toBe('1.44.0');
+    expect(manifiesto.version).toBe('1.46.0');
     const deArchivos = manifiesto.permisos.filter((permiso) => esDeArchivos(permiso.codigo));
     expect(deArchivos.map((permiso) => [permiso.codigo, permiso.descripcion, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_ARC.subir, 'Subir archivos', 'TENANT', false],
@@ -27,13 +27,16 @@ describe('Manifiesto PLAT 1.27.0: parte de arc (specs 33 y 35)', () => {
     ]);
   });
 
-  it('solo PLAT_PROPIETARIO sube y descarga, para el logo de la empresa (spec 17d); ninguna opción de menú los incluye', () => {
+  it('suben y descargan PLAT_PROPIETARIO, para el logo de la empresa (spec 17d), y PLAT_RESPONSABLE_DATOS, para el documento ARCO (spec 64); ninguna opción de menú los incluye', () => {
     const conArchivos = manifiesto.roles_predefinidos
       .map((rol) => [rol.codigo, rol.permisos.filter(esDeArchivos)] as const)
       .filter(([, permisos]) => permisos.length > 0);
     const enMenu = manifiesto.opciones.flatMap((opcion) => opcion.permisos).filter(esDeArchivos);
 
-    expect(conArchivos).toEqual([['PLAT_PROPIETARIO', [PERMISOS_ARC.subir, PERMISOS_ARC.descargar]]]);
+    expect(conArchivos).toEqual([
+      ['PLAT_PROPIETARIO', [PERMISOS_ARC.subir, PERMISOS_ARC.descargar]],
+      ['PLAT_RESPONSABLE_DATOS', [PERMISOS_ARC.subir, PERMISOS_ARC.descargar]],
+    ]);
     expect(enMenu).toEqual([]);
   });
 });

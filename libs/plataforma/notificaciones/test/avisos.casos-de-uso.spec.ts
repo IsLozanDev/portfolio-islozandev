@@ -1,6 +1,7 @@
 import type { EventoEntregado } from '@vitrina/plataforma/eventos';
 import { uuidV7 } from '@vitrina/plataforma/kernel-infra';
 import type { PropietarioTenant } from '@vitrina/plataforma/seguridad';
+import { AvisarArcoPorVencer } from '../src/application/avisos/avisar-arco-por-vencer.js';
 import { AvisarBajaRechazada } from '../src/application/avisos/avisar-baja-rechazada.js';
 import { AvisarEnvioPorVencer } from '../src/application/avisos/avisar-envio-por-vencer.js';
 import { AvisarIncidentePorVencer } from '../src/application/avisos/avisar-incidente-por-vencer.js';
@@ -109,6 +110,7 @@ describe('avisos de plataforma (spec 44)', () => {
       bajaRechazada: new AvisarBajaRechazada(envio),
       incidenteRegistrado: new AvisarIncidenteRegistrado(envio),
       incidentePorVencer: new AvisarIncidentePorVencer(envio),
+      arcoPorVencer: new AvisarArcoPorVencer(envio),
     });
   }
 
@@ -347,6 +349,26 @@ describe('avisos de plataforma (spec 44)', () => {
         'INC-2026-0001: Quedan 8 horas para notificar a la ANPD',
         'INC-2026-0001: Venció el plazo para notificar a la ANPD',
       ]);
+    });
+  });
+  describe('solicitudes ARCO (spec 64)', () => {
+    const POR_VENCER_ARCO = { solicitud_id: '0193f3a0-0000-7000-8000-00000000a001', numero: 'ARCO-2026-00001', umbral: 80, dias_restantes: 2, vence_en: '2026-10-23' };
+
+    it('TR-CA-220: aud.arco.por_vencer manda un solo correo a cada propietario del tenant: «por vencer en 2 días hábiles»', async () => {
+      const entregado = evento('aud.arco.por_vencer', POR_VENCER_ARCO);
+      await entregar((recibido) => consumidor.arcoPorVencer(recibido), entregado);
+      await entregar((recibido) => consumidor.arcoPorVencer(recibido), entregado);
+
+      const guardados = mensajes();
+      expect(guardados.map((mensaje) => [mensaje.tenantId, mensaje.destino]).sort()).toEqual([
+        [TENANT_A, ANA.correo],
+        [TENANT_A, LUIS.correo],
+      ]);
+      for (const mensaje of guardados) {
+        expect(mensaje.plantillaId).toBe('64000000-0000-0000-0000-000000000002');
+        expect(mensaje.asunto).toBe('Solicitud ARCO ARCO-2026-00001 por vencer en 2 días hábiles');
+        expect(mensaje.cuerpo).toContain('23/10/2026');
+      }
     });
   });
 });

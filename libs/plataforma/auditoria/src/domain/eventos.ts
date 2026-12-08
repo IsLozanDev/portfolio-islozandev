@@ -5,6 +5,8 @@ export const EVENTOS_AUD = {
   integridadRota: 'aud.integridad.rota',
   incidenteRegistrado: 'aud.incidente.registrado',
   incidentePorVencer: 'aud.incidente.por_vencer',
+  arcoSolicitado: 'arco.solicitado',
+  arcoPorVencer: 'aud.arco.por_vencer',
 } as const;
 
 const TIPO_AGREGADO_VERIFICACION = 'verificacion_integridad';
@@ -52,5 +54,27 @@ export interface IncidentePorVencer {
   estado: string;
   umbral_horas: number;
   /** ISO 8601 UTC. */
+  vence_en: string;
+}
+
+/**
+ * Al registrar una solicitud ARCO (spec 64). Solo ids, número, derecho y vencimiento: sin titular, documento, correo
+ * ni descripción (TR-RNF-026). La constancia al titular la manda el consumidor de aud; el 65 suma los productos.
+ */
+export interface ArcoSolicitado {
+  solicitud_id: string;
+  numero: string;
+  derecho: string;
+  /** Fecha de calendario `YYYY-MM-DD`. */
+  vence_en: string;
+}
+
+/** Una vez por umbral de 50 % y 80 % del plazo (spec 64, TR-CA-220). NOT avisa a los propietarios del tenant. */
+export interface ArcoPorVencer {
+  solicitud_id: string;
+  numero: string;
+  umbral: number;
+  dias_restantes: number;
+  /** Fecha de calendario `YYYY-MM-DD`. */
   vence_en: string;
 }

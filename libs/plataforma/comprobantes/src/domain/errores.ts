@@ -583,3 +583,21 @@ export class ArchivoCpeNoDisponibleError extends NotFoundError {
     super(`El comprobante no tiene ${archivo} disponible`);
   }
 }
+
+// ---------------------------------------------------------------------
+// Tipo de cambio y registro de ventas (spec 119, TR-RF-064).
+// ---------------------------------------------------------------------
+
+/** HTTP 422: en USD falta, en PEN sobra, o no es mayor que cero. */
+export class TipoCambioInvalidoError extends ComprobanteNoAceptadoError {
+  override readonly code = 'TIPO_CAMBIO_INVALIDO';
+}
+
+/** HTTP 422, como el rango del monitor: el periodo no es `AAAA-MM` o ese mes no existe. */
+export class PeriodoInvalidoError extends ComprobanteNoAceptadoError {
+  override readonly code = 'PERIODO_INVALIDO';
+
+  constructor() {
+    super('El periodo debe tener la forma AAAA-MM');
+  }
+}

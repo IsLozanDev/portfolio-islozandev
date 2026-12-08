@@ -31,7 +31,9 @@ GRANT USAGE ON SCHEMA not_personalizable_test TO not_personalizable_test_app;
 -- Bases: INTEGRIDAD_ROTA no es personalizable; las otras cuatro sí. Cada una con su nombre.
 -- ---------------------------------------------------------------------
 DO $$ BEGIN
-  IF (SELECT array_agg(codigo ORDER BY codigo) FROM ntf.plantilla WHERE tenant_id IS NULL AND NOT personalizable)
+  -- Las de incidentes (02o) y ARCO (02q) nacen no personalizables y traen su propia prueba: se miran las de 02b.
+  IF (SELECT array_agg(codigo ORDER BY codigo) FROM ntf.plantilla WHERE tenant_id IS NULL AND NOT personalizable
+        AND codigo IN ('INTEGRIDAD_ROTA', 'PRUEBA_CORREO', 'SUSCRIPCION_POR_VENCER', 'TENANT_SUSPENDIDO', 'SOPORTE_SOLICITADO'))
      <> ARRAY['INTEGRIDAD_ROTA']::varchar[] THEN
     RAISE EXCEPTION 'solo INTEGRIDAD_ROTA debía quedar no personalizable';
   END IF;

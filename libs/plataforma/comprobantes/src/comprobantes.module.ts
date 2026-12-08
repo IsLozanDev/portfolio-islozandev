@@ -33,6 +33,8 @@ import { ListarComprobantesMonitor } from './application/monitor/listar-comproba
 import { ObtenerUrlArchivoCpe } from './application/monitor/obtener-url-archivo-cpe.js';
 import { ReenviarComprobante } from './application/monitor/reenviar-comprobante.js';
 import { FABRICA_ESCRITOR_MONITOR, type FabricaEscritorMonitor } from './application/ports/escritor-monitor.js';
+import { FABRICA_ESCRITOR_REGISTRO } from './application/ports/escritor-registro-ventas.js';
+import { ExportarRegistroVentas } from './application/registro-ventas/exportar-registro-ventas.js';
 import { EmitirComprobante } from './application/emitir-comprobante.js';
 import { EmitirComprobanteAuditado } from './application/emitir-comprobante-auditado.js';
 import { EmitirNota } from './application/emitir-nota.js';
@@ -99,10 +101,13 @@ import { RepositorioEntregasTypeOrm } from './infrastructure/typeorm/entregas.re
 import { RepositorioEnviosTypeOrm } from './infrastructure/typeorm/envios.repositorio.js';
 import { RepositorioRepresentacionesTypeOrm } from './infrastructure/typeorm/representaciones.repositorio.js';
 import { LecturaMonitorTypeOrm } from './infrastructure/typeorm/lectura-monitor.typeorm.js';
+import { LecturaRegistroVentasTypeOrm } from './infrastructure/typeorm/lectura-registro-ventas.typeorm.js';
+import { fabricaEscritorRegistro } from './infrastructure/fabrica-escritor-registro.js';
 import { EscritorMonitorXlsx } from './infrastructure/xlsx/escritor-monitor.xlsx.js';
 import { ComprobantesController } from './interface/comprobantes.controller.js';
 import { EmisoresController } from './interface/emisores.controller.js';
 import { MonitorController } from './interface/monitor.controller.js';
+import { RegistroVentasController } from './interface/registro-ventas.controller.js';
 import { reglasEntornoFe, type EntornoFe } from './interface/entorno-fe.js';
 import { EntregasFeConsumidor } from './interface/entregas-fe.consumidor.js';
 import { EnviosFeConsumidor } from './interface/envios-fe.consumidor.js';
@@ -411,6 +416,34 @@ function proveedoresMonitor(logger: Logger): Provider[] {
   ];
 }
 
+/** Spec 119: el registro de ventas, con AUDITORIA (global). */
+function proveedoresRegistroVentas(logger: Logger): Provider[] {
+  return [
+    {
+      provide: ExportarRegistroVentas,
+      useFactory: (
+        unidadDeTrabajo: TypeOrmUnitOfWork,
+        contexto: TenantContext,
+        consultarEmpresa: ConsultarEmpresa,
+        listarEmpresas: ListarEmpresas,
+        catalogo: CatalogoPort,
+        auditoria: AuditoriaPort,
+      ) =>
+        new ExportarRegistroVentas({
+          unidadDeTrabajo,
+          empresas: new EmpresaEmisoraOrg(consultarEmpresa, listarEmpresas),
+          emisores: new RepositorioEmisoresTypeOrm(unidadDeTrabajo, contexto),
+          catalogos: new CatalogosSunatCatalogo(catalogo),
+          lectura: new LecturaRegistroVentasTypeOrm(unidadDeTrabajo, contexto),
+          auditoria,
+          avisar: (mensaje, datos) => logger.warn({ evento: mensaje, ...datos }),
+        }),
+      inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, ConsultarEmpresa, ListarEmpresas, CATALOGO_PORT, AUDITORIA],
+    },
+    { provide: FABRICA_ESCRITOR_REGISTRO, useValue: fabricaEscritorRegistro },
+  ];
+}
+
 /** Cierra una cola de FE con la app (app.close() en pruebas y apagado). */
 class CierreColaFe implements OnModuleDestroy {
   constructor(private readonly abierta: { cerrar(): Promise<void> }) {}
@@ -431,11 +464,12 @@ export class ComprobantesModule {
     return {
       module: ComprobantesModule,
       imports,
-      controllers: [EmisoresController, ComprobantesController, MonitorController],
+      controllers: [EmisoresController, ComprobantesController, MonitorController, RegistroVentasController],
       providers: [
         proveedorColaEnvios(redisUrl, logger),
         { provide: CierreColaFe, useFactory: (abierta: ColaEnviosFeAbierta) => new CierreColaFe(abierta), inject: [COLA_ENVIOS_ABIERTA] },
         ...proveedoresMonitor(logger),
+        ...proveedoresRegistroVentas(logger),
         {
           provide: EmitirNota,
           useFactory: (

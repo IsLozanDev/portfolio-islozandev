@@ -1,4 +1,5 @@
 import { SuscribirEvento, type EventoEntregado } from '@vitrina/plataforma/eventos';
+import type { AvisarArcoPorVencer } from '../application/avisos/avisar-arco-por-vencer.js';
 import type { AvisarBajaRechazada } from '../application/avisos/avisar-baja-rechazada.js';
 import type { AvisarEnvioPorVencer } from '../application/avisos/avisar-envio-por-vencer.js';
 import type { AvisarIncidentePorVencer } from '../application/avisos/avisar-incidente-por-vencer.js';
@@ -11,6 +12,7 @@ import type { AvisarTenantSuspendido } from '../application/avisos/avisar-tenant
 import type { EventoDeAviso } from '../application/avisos/envio-avisos.js';
 import {
   EVENTOS_AVISADOS,
+  type CargaArcoPorVencer,
   type CargaBajaRechazada,
   type CargaEnvioPorVencer,
   type CargaIncidentePorVencer,
@@ -34,6 +36,7 @@ export interface CasosDeUsoAvisos {
   bajaRechazada: AvisarBajaRechazada;
   incidenteRegistrado: AvisarIncidenteRegistrado;
   incidentePorVencer: AvisarIncidentePorVencer;
+  arcoPorVencer: AvisarArcoPorVencer;
 }
 
 function eventoDeAviso<Carga>(evento: EventoEntregado): EventoDeAviso<Carga> {
@@ -42,7 +45,8 @@ function eventoDeAviso<Carga>(evento: EventoEntregado): EventoDeAviso<Carga> {
 
 /**
  * Correos de los eventos de plataforma (spec 44), del envío a SUNAT por vencer (spec 56), del resumen o la baja
- * rechazados (spec 55) y de los incidentes de seguridad de datos (spec 63). Idempotente por `event_id`; EventosModule.registrarWorker lo descubre.
+ * rechazados (spec 55), de los incidentes de seguridad de datos (spec 63) y de los plazos ARCO (spec 64). Idempotente por
+ * `event_id`; EventosModule.registrarWorker lo descubre.
  */
 export class AvisosPlataformaConsumidor {
   constructor(private readonly avisos: CasosDeUsoAvisos) {}
@@ -90,5 +94,10 @@ export class AvisosPlataformaConsumidor {
   @SuscribirEvento(EVENTOS_AVISADOS.incidentePorVencer, { consumidor: CONSUMIDOR_AVISOS })
   incidentePorVencer(evento: EventoEntregado): Promise<void> {
     return this.avisos.incidentePorVencer.ejecutar(eventoDeAviso<CargaIncidentePorVencer>(evento));
+  }
+
+  @SuscribirEvento(EVENTOS_AVISADOS.arcoPorVencer, { consumidor: CONSUMIDOR_AVISOS })
+  arcoPorVencer(evento: EventoEntregado): Promise<void> {
+    return this.avisos.arcoPorVencer.ejecutar(eventoDeAviso<CargaArcoPorVencer>(evento));
   }
 }

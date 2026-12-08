@@ -1,5 +1,6 @@
 import { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
-import { monto } from '../src/domain/comprobante/dinero.js';
+import { Comprobante } from '../src/domain/comprobante/comprobante.js';
+import { Decimal, monto } from '../src/domain/comprobante/dinero.js';
 import { exigirSerieDeNota, tipoDesdeCodigo } from '../src/domain/comprobante/tipo-comprobante.js';
 import {
   DatosComprobanteInvalidosError,
@@ -9,6 +10,7 @@ import {
   NotaTotalConNotasPreviasError,
   OrigenNoAceptadoError,
   SerieNoCorrespondeError,
+  TipoCambioInvalidoError,
   TipoNotaNoSoportadoError,
 } from '../src/domain/errores.js';
 import { EVENTOS_FE } from '../src/domain/eventos-fe.js';
@@ -119,6 +121,19 @@ describe('Nota de crédito y de débito: forma, saldo y referencia (TR-RF-055 y 
     expect(() => nota({ motivo: ' Anul ' }, origen)).toThrow(DatosComprobanteInvalidosError);
     expect(nota({ motivo: '  Anulación  ' }, origen).datos.referencia?.motivo).toBe('Anulación');
     expect(() => prepararNota(datosNota({ motivo: 'x'.repeat(251) }), origen, [])).toThrow(DatosComprobanteInvalidosError);
+  });
+
+  it('spec 119: la nota en USD sin tipo de cambio hereda el del origen; con uno propio, lo usa; en PEN no lo acepta', () => {
+    const tipoCambio = (texto: string) => Decimal.desdeTexto(texto, 3, 'tipo_cambio');
+    const enDolares = respondido(comprobante({ moneda: 'USD', tipoCambio: tipoCambio('3.700') }));
+    // Un USD emitido antes del spec 119 no tiene tipo de cambio: solo existe reconstituido desde la base.
+    const historico = Comprobante.reconstituir({ ...enDolares.datos, tipoCambio: null });
+    const enSoles = respondido(comprobante());
+
+    expect(nota({}, enDolares).datos.tipoCambio?.aTexto()).toBe('3.700');
+    expect(nota({ tipoCambio: tipoCambio('3.810') }, enDolares).datos.tipoCambio?.aTexto()).toBe('3.810');
+    expect(nota({}, historico).datos.tipoCambio).toBeNull();
+    expect(() => nota({ tipoCambio: tipoCambio('3.810') }, enSoles)).toThrow(TipoCambioInvalidoError);
   });
 
   it('la nota de una boleta RESUMEN hereda el modo y la sucursal del origen', () => {

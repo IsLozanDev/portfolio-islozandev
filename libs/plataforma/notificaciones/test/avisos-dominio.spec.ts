@@ -3,6 +3,7 @@ import {
   fechaDeCalendarioDiaMesAnio,
   instanteDiaMesAnio,
   instanteDiaMesAnioHora,
+  variablesArcoPorVencer,
   variablesBajaRechazada,
   variablesEnvioPorVencer,
   variablesIncidentePorVencer,
@@ -131,6 +132,16 @@ describe('avisos de incidentes de seguridad de datos (spec 63)', () => {
   });
 });
 
+describe('avisos de solicitudes ARCO (spec 64)', () => {
+  it('TR-CA-220: número, días hábiles restantes y vencimiento en dd/mm/aaaa; nada del titular', () => {
+    expect(variablesArcoPorVencer({ solicitud_id: EVENTO, numero: 'ARCO-2026-00012', umbral: 80, dias_restantes: 2, vence_en: '2026-10-24' })).toEqual({
+      numero: 'ARCO-2026-00012',
+      dias: 2,
+      vence_en: '24/10/2026',
+    });
+  });
+});
+
 describe('semilla 01s_not_avisos_plataforma', () => {
   const saneador = new SaneadorHtmlSanitize();
 
@@ -166,6 +177,9 @@ describe('semilla 01s_not_avisos_plataforma', () => {
       ),
       [CODIGOS_AVISO.incidenteRegistrado]: variablesIncidenteRegistrado(INCIDENTE_REGISTRADO, ZONA_LIMA),
       [CODIGOS_AVISO.incidentePorVencer]: variablesIncidentePorVencer({ ...INCIDENTE_REGISTRADO, umbral_horas: 40 }, ZONA_LIMA),
+      // La arma aud (variablesConstanciaArco): NOT solo declara la plantilla.
+      [CODIGOS_AVISO.arcoConstancia]: { numero: 'ARCO-2026-00012', derecho: 'acceso', recibida_en: '12/10/2026', vence_en: '09/11/2026' },
+      [CODIGOS_AVISO.arcoPorVencer]: variablesArcoPorVencer({ solicitud_id: EVENTO, numero: 'ARCO-2026-00012', umbral: 80, dias_restantes: 2, vence_en: '2026-10-24' }),
     };
     for (const plantilla of plantillas) {
       expect(saneador.sanear(plantilla.cuerpo)).toBe(plantilla.cuerpo);

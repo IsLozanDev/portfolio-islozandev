@@ -9,6 +9,7 @@ interface Manifiesto {
   permisos: { codigo: string; alcance_minimo: string; sensible: boolean }[];
   opciones: { permisos: string[] }[];
   roles_predefinidos: { codigo: string; permisos: string[] }[];
+  parametros: { codigo: string; tipo: string; valor_defecto: unknown; alcance_maximo: string; editable?: boolean }[];
 }
 
 describe('Manifiesto PLAT 1.27.0: parte de aud (spec 20b)', () => {
@@ -19,8 +20,8 @@ describe('Manifiesto PLAT 1.27.0: parte de aud (spec 20b)', () => {
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.27.0', () => {
-    expect(manifiesto.version).toBe('1.44.0');
+  it('está en la versión 1.46.0', () => {
+    expect(manifiesto.version).toBe('1.46.0');
   });
 
   it('declara PERMISOS_AUD con alcance mínimo SUCURSAL; exportar es sensible (TR-RN-009)', () => {
@@ -41,6 +42,33 @@ describe('Manifiesto PLAT 1.27.0: parte de aud (spec 20b)', () => {
     expect(incidentes.map((permiso) => [permiso.codigo, permiso.alcance_minimo, permiso.sensible])).toEqual([[PERMISOS_AUD.gestionarIncidentes, 'TENANT', true]]);
     expect(manifiesto.roles_predefinidos.filter((rol) => rol.permisos.includes(PERMISOS_AUD.gestionarIncidentes)).map((rol) => rol.codigo)).toEqual([
       'PLAT_PROPIETARIO',
+    ]);
+  });
+
+  it('spec 64: plat.arco.registrar y plat.arco.atender son TENANT y sensibles; los traen PLAT_RESPONSABLE_DATOS y PLAT_PROPIETARIO', () => {
+    const arco = manifiesto.permisos.filter((permiso) => permiso.codigo.startsWith('plat.arco.'));
+    expect(arco.map((permiso) => [permiso.codigo, permiso.alcance_minimo, permiso.sensible])).toEqual([
+      [PERMISOS_AUD.registrarArco, 'TENANT', true],
+      [PERMISOS_AUD.atenderArco, 'TENANT', true],
+    ]);
+    expect([...permisosDe('PLAT_RESPONSABLE_DATOS')].sort()).toEqual([
+      'plat.archivo.descargar',
+      'plat.archivo.subir',
+      PERMISOS_AUD.atenderArco,
+      PERMISOS_AUD.registrarArco,
+      'plat.sesion.contexto',
+    ]);
+    expect(manifiesto.roles_predefinidos.filter((rol) => rol.permisos.includes(PERMISOS_AUD.registrarArco)).map((rol) => rol.codigo).sort()).toEqual([
+      'PLAT_PROPIETARIO',
+      'PLAT_RESPONSABLE_DATOS',
+    ]);
+  });
+
+  it('spec 64: los plazos ARCO son parámetros TENANT no editables, 20 días hábiles para acceso y 10 para los demás (TR-RN-029)', () => {
+    const plazos = manifiesto.parametros.filter((parametro) => parametro.codigo.startsWith('plat.arco.'));
+    expect(plazos.map((parametro) => [parametro.codigo, parametro.tipo, parametro.valor_defecto, parametro.alcance_maximo, parametro.editable])).toEqual([
+      ['plat.arco.dias_acceso', 'NUMERO', 20, 'TENANT', false],
+      ['plat.arco.dias_otros', 'NUMERO', 10, 'TENANT', false],
     ]);
   });
 

@@ -18,6 +18,7 @@ import {
   SerieNoCorrespondeError,
   SucursalNoEncontradaError,
   TasaIgvNoVigenteError,
+  TipoCambioInvalidoError,
   TotalNoCoincideError,
 } from '../src/domain/errores.js';
 import { EVENTOS_FE } from '../src/domain/eventos-fe.js';
@@ -179,7 +180,21 @@ describe('EmitirComprobante (TR-RF-053 y 054)', () => {
 
   it('moneda que CAT no tiene vigente → 422 con el campo moneda', async () => {
     delete dobles.catalogo.items.MONEDA.USD;
-    await expect(emitir(factura({ moneda: 'USD' }))).rejects.toMatchObject({ code: 'CODIGO_SUNAT_INVALIDO', campo: 'moneda' });
+    await expect(emitir(factura({ moneda: 'USD', tipoCambio: '3.750' }))).rejects.toMatchObject({ code: 'CODIGO_SUNAT_INVALIDO', campo: 'moneda' });
+  });
+
+  it('spec 119: USD sin tipo de cambio o PEN con tipo de cambio → 422 TIPO_CAMBIO_INVALIDO sin consumir número', async () => {
+    await expect(emitir(factura({ moneda: 'USD' }))).rejects.toThrow(TipoCambioInvalidoError);
+    await expect(emitir(factura({ moneda: 'USD', tipoCambio: '0' }))).rejects.toThrow(TipoCambioInvalidoError);
+    await expect(emitir(factura({ tipoCambio: '3.750' }))).rejects.toMatchObject({ code: 'TIPO_CAMBIO_INVALIDO' });
+    expect(dobles.seriesMemoria.pedidos).toBe(0);
+  });
+
+  it('spec 119: USD con tipo de cambio se guarda con tres decimales; otro tipo de cambio con la misma clave → conflicto', async () => {
+    const emitido = await emitir(factura({ moneda: 'USD', tipoCambio: '3.75' }));
+    expect(dobles.comprobantes.filas[0].datos.tipoCambio?.aTexto()).toBe('3.750');
+    expect(await emitir(factura({ moneda: 'USD', tipoCambio: '3.750' }))).toEqual({ ...emitido, repetido: true });
+    await expect(emitir(factura({ moneda: 'USD', tipoCambio: '3.760' }))).rejects.toThrow(IdempotenciaConflictoError);
   });
 
   it('crédito sin cuotas, que no suman o con vencimiento no posterior → CUOTAS_INVALIDAS; con cuotas correctas se emite y se guardan', async () => {

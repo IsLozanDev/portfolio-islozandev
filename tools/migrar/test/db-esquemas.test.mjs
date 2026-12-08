@@ -68,6 +68,7 @@ afterAll(async () => {
   await ejecutar(ADMIN_URL, 'DROP ROLE IF EXISTS rep_test_app');
   await ejecutar(ADMIN_URL, 'DROP ROLE IF EXISTS cms_test_app');
   for (const rol of ['aud_incidentes_test_app', 'aud_incidentes_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
+  for (const rol of ['aud_arco_test_app', 'aud_arco_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
 }, TIMEOUT_MS);
 
 // Una sola base para todas: los roles anon/authenticated son del clúster y dos archivos de Jest
@@ -135,7 +136,93 @@ const CASOS = [
   { migracion: '02n_seg_productos_sitio.sql', esquema: 'seg', prueba: 'tests/02n_seg_productos_sitio.test.sql' },
   { migracion: '02o_aud_incidentes.sql', esquema: 'aud', prueba: 'tests/02o_aud_incidentes.test.sql' },
   { migracion: '02p_fe_monitor.sql', esquema: 'fe', prueba: 'tests/02p_fe_monitor.test.sql' },
+  { migracion: '02q_aud_arco.sql', esquema: 'aud', prueba: 'tests/02q_aud_arco.test.sql' },
+  { migracion: '02r_fe_tipo_cambio.sql', esquema: 'fe', prueba: 'tests/02r_fe_tipo_cambio.test.sql' },
 ];
+
+// Tablas, función, plantillas base y categoría de ARC de 02q_aud_arco (spec 64).
+const OBJETOS_ARCO = ['ARCO_CONSTANCIA', 'ARCO_POR_VENCER', 'DOCUMENTO_IDENTIDAD', 'alerta_arco', 'arco_por_alertar', 'contador_arco', 'solicitud_arco'];
+const objetosArco = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT tablename::text AS o FROM pg_tables WHERE schemaname = 'aud' AND tablename IN ('solicitud_arco', 'alerta_arco', 'contador_arco')
+       UNION ALL SELECT p.proname::text FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'aud' AND p.proname = 'arco_por_alertar'
+       UNION ALL SELECT codigo::text FROM ntf.plantilla WHERE tenant_id IS NULL AND codigo IN ('ARCO_CONSTANCIA', 'ARCO_POR_VENCER')
+       UNION ALL SELECT codigo::text FROM arc.categoria WHERE codigo = 'DOCUMENTO_IDENTIDAD'`,
+    )
+  ).rows
+    .map((r) => r.o)
+    .sort();
+
+// Columna y CHECK que agrega 02r_fe_tipo_cambio (spec 119).
+const OBJETOS_TIPO_CAMBIO = ['ck_comprobante_tipo_cambio_moneda', 'ck_comprobante_tipo_cambio_positivo', 'tipo_cambio'];
+const objetosTipoCambio = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT column_name::text AS o FROM information_schema.columns WHERE table_schema = 'fe' AND table_name = 'comprobante' AND column_name = 'tipo_cambio'
+       UNION ALL SELECT conname::text FROM pg_constraint WHERE conrelid = 'fe.comprobante'::regclass AND conname LIKE 'ck_comprobante_tipo_cambio%'`,
+    )
+  ).rows
+    .map((r) => r.o)
+    .sort();
+
+// Con una solicitud registrada el inverso de 02q_aud_arco se niega; la transacción se revierte.
+async function inversoArcoConSolicitud() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    const tenantId = '64000000-0000-0000-0000-0000000000ff';
+    await c.query(`SELECT set_config('app.tenant_id', '${tenantId}', true)`);
+    await c.query(
+      `INSERT INTO aud.solicitud_arco (id, tenant_id, numero, derecho, descripcion, canal, titular_tipo_documento, titular_numero_documento,
+                                       titular_nombre, documento_archivo_id, estado, recibida_en, plazo_dias_habiles, vence_en, alerta_50_en, alerta_80_en)
+       VALUES (gen_random_uuid(), '${tenantId}', 'ARCO-2026-00001', 'ACCESO', 'Solicitud de prueba', 'PRESENCIAL', 'DNI', '45678912',
+               'Juana Quispe', gen_random_uuid(), 'REGISTRADA', '2026-10-12', 20, '2026-11-07', '2026-10-24', '2026-11-02')`,
+    );
+    return await c.query(await readFile(rutaDb('rollback/02q_aud_arco.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
+
+// Con un comprobante en USD con tipo de cambio el inverso de 02r_fe_tipo_cambio se niega; la transacción se revierte.
+async function inversoTipoCambioConComprobante() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    await c.query(
+      `INSERT INTO org.tenant (id, codigo, nombre, estado, version) VALUES ('11900000-0000-0000-0000-0000000000fa', 'fe-tc-inverso', 'FE TC inverso', 'ACTIVO', 1);
+       INSERT INTO org.empresa (id, tenant_id, ruc, razon_social, version)
+       VALUES ('11900000-0000-0000-0000-0000000000fb', '11900000-0000-0000-0000-0000000000fa', '20601234561', 'FE TC inverso SAC', 1);
+       INSERT INTO org.sucursal (id, tenant_id, empresa_id, codigo, nombre, codigo_establecimiento_sunat, es_principal, version)
+       VALUES ('11900000-0000-0000-0000-0000000000fc', '11900000-0000-0000-0000-0000000000fa', '11900000-0000-0000-0000-0000000000fb', 'PRI', 'Principal', '0000', true, 1);
+       INSERT INTO fe.emisor (id, tenant_id, empresa_id, proveedor, creado_por, estado)
+       VALUES ('11900000-0000-0000-0000-0000000000fd', '11900000-0000-0000-0000-0000000000fa', '11900000-0000-0000-0000-0000000000fb', 'SIMULADO', gen_random_uuid(), 'VERIFICADO');
+       INSERT INTO fe.comprobante (id, tenant_id, empresa_id, sucursal_id, emisor_id, tipo, serie, numero, fecha_emision, moneda, tipo_cambio,
+                                   forma_pago, adquirente_tipo_doc, adquirente_numero, adquirente_nombre, regimen_igv, tasa_igv,
+                                   total_gravado, total_exonerado, total_inafecto, igv, total, estado, clave_idempotencia, huella_solicitud)
+       VALUES (gen_random_uuid(), '11900000-0000-0000-0000-0000000000fa', '11900000-0000-0000-0000-0000000000fb', '11900000-0000-0000-0000-0000000000fc',
+               '11900000-0000-0000-0000-0000000000fd', '01', 'F001', 1, '2026-11-20', 'USD', 3.750, 'CONTADO', 'RUC', '20512345671', 'CLIENTE SAC',
+               'GENERAL', 0.18, 100, 0, 0, 18, 118, 'ACEPTADO', gen_random_uuid(), repeat('c', 64))`,
+    );
+    return await c.query(await readFile(rutaDb('rollback/02r_fe_tipo_cambio.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
 
 // Índices del monitor que agrega 02p_fe_monitor (spec 57).
 const INDICES_MONITOR = ['ix_comprobante_monitor', 'ix_comprobante_monitor_sucursal'];
@@ -1766,7 +1853,25 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
-    // El inverso de 02p_fe_monitor borra los dos índices del monitor y se puede reaplicar. Va primero: es la última.
+    // El inverso de 02r_fe_tipo_cambio se niega con comprobantes que tienen tipo de cambio; sin ellos borra la columna
+    // y sus CHECK, y se puede reaplicar. Va primero: es la última.
+    expect(await objetosTipoCambio()).toEqual(OBJETOS_TIPO_CAMBIO);
+    expect(await inversoTipoCambioConComprobante()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02r_fe_tipo_cambio.sql'), 'utf8'));
+    expect(await objetosTipoCambio()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02r_fe_tipo_cambio.sql'), 'utf8'));
+    expect(await objetosTipoCambio()).toEqual(OBJETOS_TIPO_CAMBIO);
+
+    // El inverso de 02q_aud_arco se niega con solicitudes; sin ellas borra las tablas, la función, las plantillas base
+    // y la categoría de ARC, y se puede reaplicar. Va después del de 02r.
+    expect(await objetosArco()).toEqual(OBJETOS_ARCO);
+    expect(await inversoArcoConSolicitud()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02q_aud_arco.sql'), 'utf8'));
+    expect(await objetosArco()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02q_aud_arco.sql'), 'utf8'));
+    expect(await objetosArco()).toEqual(OBJETOS_ARCO);
+
+    // El inverso de 02p_fe_monitor borra los dos índices del monitor y se puede reaplicar. Va después del de 02q.
     expect(await indicesMonitor()).toEqual(INDICES_MONITOR);
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02p_fe_monitor.sql'), 'utf8'));
     expect(await indicesMonitor()).toEqual([]);
@@ -2204,6 +2309,12 @@ describeConDb('db/ y supabase/migrations', () => {
     await ejecutar(urlDb, await readFile(rutaDb('01g_aud_integridad.sql'), 'utf8'));
     expect(await existeEsquema('aud')).toBe(true);
     expect(await objetosIntegridad()).toHaveLength(8);
+    // DROP SCHEMA aud se llevó los incidentes (02o) y las solicitudes ARCO (02q): se reaplican para que el inverso
+    // completo de db/ los encuentre. ntf y arc ya se reaplicaron más arriba sin sus plantillas ni su categoría.
+    await ejecutar(urlDb, await readFile(rutaDb('02o_aud_incidentes.sql'), 'utf8'));
+    await ejecutar(urlDb, await readFile(rutaDb('02q_aud_arco.sql'), 'utf8'));
+    expect(await objetosIncidentes()).toEqual(OBJETOS_INCIDENTES);
+    expect(await objetosArco()).toEqual(OBJETOS_ARCO);
 
     // El inverso de 01f_cat_tablas_fe borra las definiciones vacías, deja la que tiene ítems y se puede reaplicar.
     // Va antes que el de 01f_cat_importacion: consulta cat.importacion.

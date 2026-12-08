@@ -1,6 +1,8 @@
 import type { Comprobante, ComprobanteProps, Origen } from '../comprobante/comprobante.js';
 import { calcularLinea, type EntradaLinea, type LineaCalculada } from '../comprobante/linea-comprobante.js';
 import { esNota, exigirSerieDeNota, type EstadoComprobante, type Moneda, type TipoNotaComprobante } from '../comprobante/tipo-comprobante.js';
+import type { Decimal } from '../comprobante/dinero.js';
+import { tipoCambioDeNota } from '../comprobante/tipo-cambio.js';
 import { calcularTotales, type Totales } from '../comprobante/totales.js';
 import {
   DatosComprobanteInvalidosError,
@@ -30,6 +32,8 @@ export interface DatosNota {
   lineas: EntradaLinea[] | null;
   /** La que envió el llamador, si la envió: debe ser la del origen. */
   moneda: Moneda | null;
+  /** Spec 119: el que envió el llamador; sin él, el del origen. */
+  tipoCambio: Decimal | null;
   origen: Origen | null;
   claveIdempotencia: string;
   huellaSolicitud: string;
@@ -43,6 +47,7 @@ export interface NotaPreparada {
   /** Lo que la nota copia de su origen: empresa, sucursal, adquirente, moneda, IGV y modo de envío. */
   origen: Readonly<ComprobanteProps>;
   referencia: ReferenciaNota;
+  tipoCambio: Decimal | null;
   lineas: LineaCalculada[];
   totales: Totales;
 }
@@ -96,6 +101,7 @@ export function prepararNota(datos: DatosNota, comprobanteOrigen: Comprobante, n
   const forma = formaDeNota(datos.tipo, datos.tipoNota);
   const motivo = exigirMotivo(datos.motivo);
   if (datos.moneda !== null && datos.moneda !== origen.moneda) throw new MonedaDistintaError();
+  const tipoCambio = tipoCambioDeNota(origen.moneda, datos.tipoCambio, origen.tipoCambio);
   exigirSerieDeNota(datos.serie, origen.serie);
   const lineas = lineasDeLaNota(forma, datos, origen);
   const totales = calcularTotales(lineas);
@@ -108,5 +114,5 @@ export function prepararNota(datos: DatosNota, comprobanteOrigen: Comprobante, n
     tipoNota: datos.tipoNota,
     motivo,
   };
-  return { datos, origen, referencia, lineas, totales };
+  return { datos, origen, referencia, tipoCambio, lineas, totales };
 }

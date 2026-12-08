@@ -1,6 +1,6 @@
 # SPEC 64 — Auditoría: registro de solicitudes ARCO por el responsable de datos, con vencimiento en días hábiles, constancia y alertas al 50 % y 80 % del plazo
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 09, SPEC 19c, SPEC 20a, SPEC 31, SPEC 33, SPEC 42, SPEC 44
 > **Date:** 2026-12-07
 > **Objective:** Agregar a `libs/plataforma/auditoria` la solicitud de derechos ARCO registrada por el responsable de datos del tenant (número `ARCO-AAAA-NNNNN`, documento de identidad obligatorio, vencimiento en días hábiles, constancia por correo al titular y evento `arco.solicitado`), con una tarea diaria que avisa a los propietarios al 50 % y 80 % del plazo (TR-RF-088 y alertas de TR-RF-089, TR-RN-029, TR-RNF-116).
@@ -39,7 +39,7 @@ Lo que hay en el código hoy (revisado al redactar):
 - **Constancia al titular** por correo, sin PDF: plantilla `ARCO_CONSTANCIA` con número, derecho, fecha de recepción y vencimiento. La envía un consumidor de `arco.solicitado` en `auditoria`, solo si la solicitud tiene correo; idempotente por `event_id`.
 - **Alertas al 50 % y 80 % del plazo** (TR-RNF-116, TR-CA-220): tarea diaria en `apps/worker` que publica `aud.arco.por_vencer` una sola vez por umbral y solicitud abierta. Aviso por correo a los propietarios del tenant (`EnvioAvisos.aPropietarios`, plantilla `ARCO_POR_VENCER`): «Solicitud ARCO {numero} por vencer en {dias} días hábiles».
 - **API** `/v1/aud/arco`: registrar, listar y detalle, con `@Permiso` y OpenAPI.
-- **Permisos y rol:** `plat.arco.registrar` y `plat.arco.atender`, ambos sensibles (aal2). Rol predefinido nuevo `PLAT_RESPONSABLE_DATOS` con los dos más `plat.sesion.contexto`; `PLAT_PROPIETARIO` también los recibe.
+- **Permisos y rol:** `plat.arco.registrar` y `plat.arco.atender`, ambos sensibles (aal2). Rol predefinido nuevo `PLAT_RESPONSABLE_DATOS` con los dos más `plat.archivo.subir`, `plat.archivo.descargar` y `plat.sesion.contexto`; `PLAT_PROPIETARIO` también los recibe.
 - **Auditoría** (TR-RN-028) del registro y de cada alerta emitida.
 - Migración `db/02q_aud_arco.sql` con inverso y prueba SQL.
 
@@ -86,7 +86,7 @@ La letra se fija al implementar según el orden real de llegada a main.
 ### Manifiesto (`plat.manifiesto.json`, versión siguiente)
 
 - Permisos `plat.arco.registrar` y `plat.arco.atender`: alcance `TENANT`, `sensible: true`.
-- Rol `PLAT_RESPONSABLE_DATOS`: `plat.arco.registrar`, `plat.arco.atender`, `plat.sesion.contexto`. `PLAT_PROPIETARIO` suma los dos permisos.
+- Rol `PLAT_RESPONSABLE_DATOS`: `plat.arco.registrar`, `plat.arco.atender`, `plat.archivo.subir`, `plat.archivo.descargar`, `plat.sesion.contexto`. Los de archivos hacen falta para subir y ver el documento de identidad por ARC. `PLAT_PROPIETARIO` suma los dos permisos.
 - Parámetros `plat.arco.dias_acceso` (ENTERO, 20) y `plat.arco.dias_otros` (ENTERO, 10), `editable: false`.
 
 ### Dominio (`libs/plataforma/auditoria/src/domain/arco/`)
@@ -130,25 +130,25 @@ La letra se fija al implementar según el orden real de llegada a main.
 
 ## Criterios de aceptación
 
-- [ ] TR-CA-217 adaptado: el responsable registra un pedido de ACCESO de Juana Quispe recibido por correo el 12/10/2026, con documento: queda `ARCO-2026-NNNNN` `REGISTRADA` con vencimiento a 20 días hábiles, y Juana recibe la constancia por correo.
-- [ ] TR-CA-218 adaptado: sin documento de identidad, o con un archivo que no es `DOCUMENTO_IDENTIDAD` de esa solicitud o no está `DISPONIBLE`, responde 422 y no registra nada.
-- [ ] TR-CA-220: una RECTIFICACION en su día hábil 8 de 10 genera una sola alerta «Solicitud ARCO {numero} por vencer en 2 días hábiles» a los propietarios del tenant.
-- [ ] Las alertas de 50 % y 80 % salen una sola vez cada una, aunque la tarea corra dos veces o en dos workers; una solicitud fuera de los estados abiertos no alerta.
-- [ ] El vencimiento salta fines de semana (según `plat.calendario.sabado_habil`) y los feriados globales y del tenant.
-- [ ] Cambiar `plat.arco.dias_acceso` no mueve el vencimiento de las solicitudes ya registradas.
-- [ ] Una fecha de recepción futura responde 422; un canal `CORREO` sin correo del titular responde 422.
-- [ ] Si la persona existe en PER, la solicitud queda con `persona_titular_id`; si no, se registra igual con el id nulo.
-- [ ] El número sale `ARCO-AAAA-NNNNN` sin huecos ni repetidos con registros concurrentes del mismo tenant.
-- [ ] El mismo `id` registrado dos veces con los mismos datos devuelve la misma solicitud; con otros datos responde 409.
-- [ ] `arco.solicitado` se escribe en el outbox en la misma transacción del registro; si el registro falla, no hay evento.
-- [ ] Un usuario sin `plat.arco.registrar` recibe 403 al registrar; sin `plat.arco.atender`, al listar o ver el detalle; los dos exigen aal2.
-- [ ] Un tenant no ve ni registra solicitudes de otro (RLS y contexto).
+- [x] TR-CA-217 adaptado: el responsable registra un pedido de ACCESO de Juana Quispe recibido por correo el 12/10/2026, con documento: queda `ARCO-2026-NNNNN` `REGISTRADA` con vencimiento a 20 días hábiles, y Juana recibe la constancia por correo.
+- [x] TR-CA-218 adaptado: sin documento de identidad, o con un archivo que no es `DOCUMENTO_IDENTIDAD` de esa solicitud o no está `DISPONIBLE`, responde 422 y no registra nada.
+- [x] TR-CA-220: una RECTIFICACION en su día hábil 8 de 10 genera una sola alerta «Solicitud ARCO {numero} por vencer en 2 días hábiles» a los propietarios del tenant.
+- [x] Las alertas de 50 % y 80 % salen una sola vez cada una, aunque la tarea corra dos veces o en dos workers; una solicitud fuera de los estados abiertos no alerta.
+- [x] El vencimiento salta fines de semana (según `plat.calendario.sabado_habil`) y los feriados globales y del tenant.
+- [x] Cambiar `plat.arco.dias_acceso` no mueve el vencimiento de las solicitudes ya registradas.
+- [x] Una fecha de recepción futura responde 422; un canal `CORREO` sin correo del titular responde 422.
+- [x] Si la persona existe en PER, la solicitud queda con `persona_titular_id`; si no, se registra igual con el id nulo.
+- [x] El número sale `ARCO-AAAA-NNNNN` sin huecos ni repetidos con registros concurrentes del mismo tenant.
+- [x] El mismo `id` registrado dos veces con los mismos datos devuelve la misma solicitud; con otros datos responde 409.
+- [x] `arco.solicitado` se escribe en el outbox en la misma transacción del registro; si el registro falla, no hay evento.
+- [x] Un usuario sin `plat.arco.registrar` recibe 403 al registrar; sin `plat.arco.atender`, al listar o ver el detalle; los dos exigen aal2.
+- [x] Un tenant no ve ni registra solicitudes de otro (RLS y contexto).
 - [ ] La descarga del documento de identidad queda auditada como sensible por ARC.
-- [ ] El registro y cada alerta quedan en la auditoría inmutable.
-- [ ] Los eventos y logs no llevan documento, nombre, correo ni descripción del titular: solo ids, número, derecho, umbral y fechas (TR-RNF-026).
+- [x] El registro y cada alerta quedan en la auditoría inmutable.
+- [x] Los eventos y logs no llevan documento, nombre, correo ni descripción del titular: solo ids, número, derecho, umbral y fechas (TR-RNF-026).
 - [ ] Migración `02q_aud_arco` reversible y probada en CI contra PostgreSQL 16.
-- [ ] Cobertura de dominio de `auditoria` ≥ 70 %.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`; persistencia con TypeORM, y el único SQL crudo es el contador y `aud.arco_por_alertar`.
+- [x] Cobertura de dominio de `auditoria` ≥ 70 %.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`; persistencia con TypeORM, y el único SQL crudo es el contador y `aud.arco_por_alertar`.
 - [ ] `npx nx run-many -t lint test -p auditoria notificaciones archivos api worker migrar` verde; `nx affected` verde en el CI del PR.
 
 ## Decisiones

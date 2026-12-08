@@ -94,11 +94,13 @@ export class WorkerModule {
         CmsWorkerModule.register({ dataSource, redisUrl: config.REDIS_URL, cadaMs: config.CMS_VERIFICACION_CADA_MS }),
         ImportacionesModule.register({ redisUrl: config.REDIS_URL }),
         // Spec 63: consumidor de aud.integridad.rota (incidente BORRADOR) y control de plazos de 48 h cada 15 min.
+        // Spec 64: constancia ARCO al titular por TR-NOT y alertas diarias al 50 % y 80 % del plazo.
         VerificacionModule.register({
           dataSource,
           redisUrl: config.REDIS_URL,
           patron: config.AUD_VERIFICACION_CRON,
           incidentes: { plazosCadaMs: config.AUD_PLAZOS_INCIDENTES_CADA_MS, tenantOperador: config.ORG_TENANT_OPERADOR },
+          arco: { patron: config.AUD_PLAZOS_ARCO_CRON, notificaciones: notificacionesModulo },
         }),
         // Spec 49: aviso diario de certificados digitales por vencer.
         CertificadosFeModule.register({ dataSource, redisUrl: config.REDIS_URL, programar: true }),
