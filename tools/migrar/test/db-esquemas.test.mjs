@@ -1863,13 +1863,15 @@ describeConDb('db/ y supabase/migrations', () => {
     expect(await objetosTipoCambio()).toEqual(OBJETOS_TIPO_CAMBIO);
 
     // El inverso de 02q_aud_arco se niega con solicitudes; sin ellas borra las tablas, la función, las plantillas base
-    // y la categoría de ARC, y se puede reaplicar. Va después del de 02r.
+    // y la categoría de ARC, y se puede reaplicar. Va después del de 02r. Queda revertida hasta reaplicar 01g_aud:
+    // sus plantillas base dependen de las columnas de 02b, que se revierte más abajo.
     expect(await objetosArco()).toEqual(OBJETOS_ARCO);
     expect(await inversoArcoConSolicitud()).toBe('55006');
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02q_aud_arco.sql'), 'utf8'));
     expect(await objetosArco()).toEqual([]);
     await ejecutar(urlDb, await readFile(rutaDb('02q_aud_arco.sql'), 'utf8'));
     expect(await objetosArco()).toEqual(OBJETOS_ARCO);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02q_aud_arco.sql'), 'utf8'));
 
     // El inverso de 02p_fe_monitor borra los dos índices del monitor y se puede reaplicar. Va después del de 02q.
     expect(await indicesMonitor()).toEqual(INDICES_MONITOR);
@@ -1879,13 +1881,14 @@ describeConDb('db/ y supabase/migrations', () => {
     expect(await indicesMonitor()).toEqual(INDICES_MONITOR);
 
     // El inverso de 02o_aud_incidentes se niega con incidentes; sin ellos borra las tablas, las funciones y las
-    // plantillas base, y se puede reaplicar. Va después del de 02p.
+    // plantillas base, y se puede reaplicar. Va después del de 02p. Queda revertida hasta reaplicar 01g_aud, como 02q.
     expect(await objetosIncidentes()).toEqual(OBJETOS_INCIDENTES);
     expect(await inversoIncidentesConIncidente()).toBe('55006');
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02o_aud_incidentes.sql'), 'utf8'));
     expect(await objetosIncidentes()).toEqual([]);
     await ejecutar(urlDb, await readFile(rutaDb('02o_aud_incidentes.sql'), 'utf8'));
     expect(await objetosIncidentes()).toEqual(OBJETOS_INCIDENTES);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02o_aud_incidentes.sql'), 'utf8'));
 
     // El inverso de 02n_seg_productos_sitio quita PSI y deja REST, que ya usan los permisos y roles de la prueba de
     // 01b_seg (como los usaría su manifiesto); se puede reaplicar. Va después del de 02o.
@@ -2150,6 +2153,8 @@ describeConDb('db/ y supabase/migrations', () => {
     expect(await objetosRep()).toEqual(OBJETOS_REP);
     await ejecutar(urlDb, await readFile(rutaDb('02p_fe_monitor.sql'), 'utf8'));
     expect(await indicesMonitor()).toEqual(INDICES_MONITOR);
+    await ejecutar(urlDb, await readFile(rutaDb('02r_fe_tipo_cambio.sql'), 'utf8'));
+    expect(await objetosTipoCambio()).toEqual(OBJETOS_TIPO_CAMBIO);
 
     // Después, el de 01o_not se niega con mensajes ENCOLADO; sin ellos borra ntf y se puede reaplicar.
     expect(await inversoNotificacionesConEncolados()).toBe('55006');
@@ -2309,8 +2314,8 @@ describeConDb('db/ y supabase/migrations', () => {
     await ejecutar(urlDb, await readFile(rutaDb('01g_aud_integridad.sql'), 'utf8'));
     expect(await existeEsquema('aud')).toBe(true);
     expect(await objetosIntegridad()).toHaveLength(8);
-    // DROP SCHEMA aud se llevó los incidentes (02o) y las solicitudes ARCO (02q): se reaplican para que el inverso
-    // completo de db/ los encuentre. ntf y arc ya se reaplicaron más arriba sin sus plantillas ni su categoría.
+    // Los incidentes (02o) y las solicitudes ARCO (02q) quedaron revertidos más arriba: se reaplican sobre aud, ntf
+    // (con 02b) y arc ya reaplicados, para que el inverso completo de db/ los encuentre.
     await ejecutar(urlDb, await readFile(rutaDb('02o_aud_incidentes.sql'), 'utf8'));
     await ejecutar(urlDb, await readFile(rutaDb('02q_aud_arco.sql'), 'utf8'));
     expect(await objetosIncidentes()).toEqual(OBJETOS_INCIDENTES);
