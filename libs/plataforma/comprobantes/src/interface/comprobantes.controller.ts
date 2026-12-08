@@ -33,6 +33,7 @@ import {
   LARGO_MAXIMO_NUMERO_DOCUMENTO,
   LARGO_MAXIMO_TIPO_DOCUMENTO,
 } from '../domain/comprobante/adquirente.js';
+import { FORMATO_TIPO_CAMBIO } from '../domain/comprobante/tipo-cambio.js';
 import { FORMAS_PAGO, MODOS_ENVIO, MONEDAS, TIPOS_COMPROBANTE, type TipoNotaComprobante } from '../domain/comprobante/tipo-comprobante.js';
 import { LARGO_MAXIMO_MOTIVO_BAJA, LARGO_MINIMO_MOTIVO_BAJA } from '../domain/baja/solicitud-baja.js';
 import { LARGO_MAXIMO_MOTIVO, LARGO_MINIMO_MOTIVO } from '../domain/nota/referencia-nota.js';
@@ -71,6 +72,7 @@ const CABECERA_IDEMPOTENCIA = 'idempotency-key';
 
 const monto = z.string().regex(/^\d{1,12}(\.\d{1,2})?$/);
 const unitario = z.string().regex(/^\d{1,10}(\.\d{1,4})?$/);
+const tipoCambio = z.string().regex(FORMATO_TIPO_CAMBIO);
 const texto = (largoMaximo: number) => z.string().trim().min(1).max(largoMaximo);
 const EsquemaLinea = z.object({
   codigo: texto(LARGO_MAXIMO_CODIGO).optional(),
@@ -87,6 +89,7 @@ const EsquemaEmision = z.object({
   sucursal_id: z.uuid(),
   serie: z.string().length(LARGO_MAXIMO_SERIE).optional(),
   moneda: z.enum(MONEDAS),
+  tipo_cambio: tipoCambio.optional(),
   forma_pago: z.enum(FORMAS_PAGO),
   cuotas: z.array(z.object({ monto, fecha_vencimiento: z.iso.date() })).max(CUOTAS_MAXIMAS).optional(),
   adquirente: z
@@ -110,6 +113,7 @@ const EsquemaNota = z.object({
   motivo: z.string().trim().min(LARGO_MINIMO_MOTIVO).max(LARGO_MAXIMO_MOTIVO),
   serie: z.string().length(LARGO_MAXIMO_SERIE).optional(),
   lineas: z.array(EsquemaLinea).min(1).max(LINEAS_MAXIMAS).optional(),
+  tipo_cambio: tipoCambio.optional(),
 });
 const EsquemaBaja = z.object({ motivo: z.string().trim().min(LARGO_MINIMO_MOTIVO_BAJA).max(LARGO_MAXIMO_MOTIVO_BAJA) });
 const EsquemaClave = z.uuid();
@@ -145,6 +149,7 @@ function comandoNotaDe(comprobanteOrigenId: string, cuerpo: CuerpoNota, claveIde
     motivo: cuerpo.motivo,
     serie: cuerpo.serie,
     lineas: cuerpo.lineas?.map(lineaComandoDe),
+    tipoCambio: cuerpo.tipo_cambio,
     claveIdempotencia,
   };
 }
@@ -157,6 +162,7 @@ function comandoDe(cuerpo: CuerpoEmision, claveIdempotencia: string): EmitirComp
     sucursalId: cuerpo.sucursal_id,
     serie: cuerpo.serie,
     moneda: cuerpo.moneda,
+    tipoCambio: cuerpo.tipo_cambio,
     formaPago: cuerpo.forma_pago,
     cuotas: cuerpo.cuotas?.map((cuota) => ({ monto: cuota.monto, fechaVencimiento: cuota.fecha_vencimiento })),
     adquirente: adquirente && {
@@ -211,7 +217,8 @@ const ERRORES_NOTA_409 =
   'ORIGEN_NO_ACEPTADO («Solo se emiten notas sobre comprobantes aceptados»), EMISOR_NO_HABILITADO o IDEMPOTENCIA_CONFLICTO';
 const ERRORES_NOTA_422 =
   'TIPO_NOTA_NO_SOPORTADO, NOTA_SOBRE_NOTA, MONTO_SUPERA_SALDO («El monto supera el saldo disponible del comprobante (S/ 18,00)»), ' +
-  'NOTA_TOTAL_CON_NOTAS_PREVIAS, SERIE_NOTA_NO_CONFIGURADA, SERIE_NO_CORRESPONDE, SERIE_AMBIGUA o CODIGO_SUNAT_INVALIDO. Ninguno consume número';
+  'NOTA_TOTAL_CON_NOTAS_PREVIAS, SERIE_NOTA_NO_CONFIGURADA, SERIE_NO_CORRESPONDE, SERIE_AMBIGUA, CODIGO_SUNAT_INVALIDO o ' +
+  'TIPO_CAMBIO_INVALIDO (en una nota en PEN o no mayor que 0). Ninguno consume número';
 const EJEMPLO_BAJA = { motivo: 'RUC del adquirente errado' };
 const ERRORES_NOTA_400 = 'SOLICITUD_INVALIDA (cuerpo, id o Idempotency-Key) o DATOS_COMPROBANTE_INVALIDOS (líneas que la forma de la nota no admite)';
 
@@ -262,7 +269,8 @@ export class ComprobantesController {
     type: ErrorFeDto,
     description:
       'FACTURA_REQUIERE_RUC, BOLETA_REQUIERE_ADQUIRENTE (sobre el umbral sin documento y nombre), SERIE_NO_CORRESPONDE, ' +
-      'SERIE_AMBIGUA («Indique la serie»), CODIGO_SUNAT_INVALIDO (con el campo), CUOTAS_INVALIDAS o TOTAL_NO_COINCIDE. Ninguno consume número',
+      'SERIE_AMBIGUA («Indique la serie»), CODIGO_SUNAT_INVALIDO (con el campo), CUOTAS_INVALIDAS, TOTAL_NO_COINCIDE o ' +
+      'TIPO_CAMBIO_INVALIDO (falta en USD, viene en PEN o no es mayor que 0). Ninguno consume número',
   })
   async emitir(
     @Body() cuerpo: unknown,

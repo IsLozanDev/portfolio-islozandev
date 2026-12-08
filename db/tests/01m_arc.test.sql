@@ -42,7 +42,9 @@ DO $$ BEGIN
        WHERE codigo IN ('IMAGEN', 'DOCUMENTO', 'CPE_XML', 'EVIDENCIA', 'ADJUNTO_SOPORTE')) <> 5 THEN
     RAISE EXCEPTION 'debían sembrarse cinco categorías';
   END IF;
-  IF (SELECT array_agg(codigo ORDER BY codigo) FROM arc.categoria WHERE sensible) <> ARRAY['DOCUMENTO', 'EVIDENCIA']::varchar[] THEN
+  -- DOCUMENTO_IDENTIDAD (02q_aud_arco) también es sensible: se miran solo las de 01m_arc.
+  IF (SELECT array_agg(codigo ORDER BY codigo) FROM arc.categoria
+       WHERE sensible AND codigo IN ('IMAGEN', 'DOCUMENTO', 'CPE_XML', 'EVIDENCIA', 'ADJUNTO_SOPORTE')) <> ARRAY['DOCUMENTO', 'EVIDENCIA']::varchar[] THEN
     RAISE EXCEPTION 'las sensibles debían ser DOCUMENTO y EVIDENCIA';
   END IF;
   IF (SELECT tamano_max_bytes FROM arc.categoria WHERE codigo = 'IMAGEN') <> 10485760 THEN

@@ -2,6 +2,7 @@ import type { Adquirente } from '../domain/comprobante/adquirente.js';
 import { Decimal, ESCALA_UNITARIO, monto } from '../domain/comprobante/dinero.js';
 import { huellaDeSolicitud } from '../domain/comprobante/huella-solicitud.js';
 import type { Cuota } from '../domain/comprobante/reglas-factura.js';
+import { tipoCambioDesdeTexto } from '../domain/comprobante/tipo-cambio.js';
 import { MODO_ENVIO_POR_DEFECTO, type ModoEnvio } from '../domain/comprobante/tipo-comprobante.js';
 import { DatosComprobanteInvalidosError } from '../domain/errores.js';
 import type { EmitirComprobanteComando, LineaComando } from './ports/comprobante.port.js';
@@ -25,7 +26,20 @@ export interface SolicitudEmision {
   lineas: LineaSolicitada[];
   totalEsperado: Decimal | null;
   modoEnvio: ModoEnvio;
+  tipoCambio: Decimal | null;
   huella: string;
+}
+
+const CAMPO_TIPO_CAMBIO = 'tipoCambio';
+
+/** Spec 119: el texto del llamador con su escala; null si no lo envió. */
+export function tipoCambioSolicitado(texto: string | undefined): Decimal | null {
+  return texto === undefined ? null : tipoCambioDesdeTexto(texto, CAMPO_TIPO_CAMBIO);
+}
+
+/** Solo si vino: las solicitudes de antes del spec 119 conservan su huella y su reintento sigue siendo idempotente. */
+export function tipoCambioEnHuella(tipoCambio: Decimal | null): { tipoCambio?: string } {
+  return tipoCambio === null ? {} : { tipoCambio: tipoCambio.aTexto() };
 }
 
 function exigirFecha(texto: string, campo: string): string {
@@ -77,6 +91,7 @@ function huellaDe(comando: EmitirComprobanteComando, solicitud: Omit<SolicitudEm
     totalEsperado: solicitud.totalEsperado?.aTexto() ?? null,
     modoEnvio: solicitud.modoEnvio,
     origen: comando.origen ? { ...comando.origen } : null,
+    ...tipoCambioEnHuella(solicitud.tipoCambio),
   });
 }
 
@@ -92,6 +107,7 @@ export function normalizarSolicitud(comando: EmitirComprobanteComando): Solicitu
     lineas: comando.lineas.map(lineaSolicitada),
     totalEsperado: comando.totalEsperado === undefined ? null : monto(comando.totalEsperado, 'totalEsperado'),
     modoEnvio: comando.modoEnvio ?? MODO_ENVIO_POR_DEFECTO,
+    tipoCambio: tipoCambioSolicitado(comando.tipoCambio),
   };
   return { comando, ...partes, huella: huellaDe(comando, partes) };
 }

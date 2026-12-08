@@ -1,4 +1,5 @@
 import type { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
+import { DERECHOS_ARCO, UMBRALES_ALERTA_ARCO } from '../domain/arco/derechos-arco.js';
 import { EVENTOS_AUD } from '../domain/eventos.js';
 import { ESTADOS_INCIDENTE, UMBRALES_ALERTA_HORAS } from '../domain/incidente/estados-incidente.js';
 import { MODOS_VERIFICACION, MOTIVOS_ROTURA } from '../domain/verificacion.js';
@@ -10,6 +11,9 @@ const codigoIncidente = { type: 'string', pattern: '^INC-\\d{4}-\\d{4}$' };
 /** ISO 8601 de `toISOString()`. */
 const instante = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$' };
 const estadoIncidente = { enum: [...ESTADOS_INCIDENTE] };
+const numeroArco = { type: 'string', pattern: '^ARCO-\\d{4}-\\d{5}$' };
+/** Fecha de calendario `YYYY-MM-DD`. */
+const fecha = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' };
 
 /** Esquemas de los eventos de aud, todos en schema_version 1. */
 export const ESQUEMAS_AUD: Readonly<Record<string, object>> = {
@@ -41,6 +45,25 @@ export const ESQUEMAS_AUD: Readonly<Record<string, object>> = {
       vence_en: instante,
     },
     required: ['incidente_id', 'codigo', 'estado', 'umbral_horas', 'vence_en'],
+    additionalProperties: false,
+  },
+  // Spec 64: sin documento, nombre, correo ni descripción del titular (TR-RNF-026).
+  [EVENTOS_AUD.arcoSolicitado]: {
+    type: 'object',
+    properties: { solicitud_id: uuid, numero: numeroArco, derecho: { enum: [...DERECHOS_ARCO] }, vence_en: fecha },
+    required: ['solicitud_id', 'numero', 'derecho', 'vence_en'],
+    additionalProperties: false,
+  },
+  [EVENTOS_AUD.arcoPorVencer]: {
+    type: 'object',
+    properties: {
+      solicitud_id: uuid,
+      numero: numeroArco,
+      umbral: { enum: [...UMBRALES_ALERTA_ARCO] },
+      dias_restantes: { type: 'integer', minimum: 0 },
+      vence_en: fecha,
+    },
+    required: ['solicitud_id', 'numero', 'umbral', 'dias_restantes', 'vence_en'],
     additionalProperties: false,
   },
 };

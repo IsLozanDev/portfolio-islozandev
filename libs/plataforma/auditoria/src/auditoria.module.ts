@@ -23,6 +23,9 @@ import { AuditoriaController } from './interface/auditoria.controller.js';
 import { AuditoriaConsumidor } from './interface/auditoria.consumidor.js';
 import { AlertarPlazosIncidentes } from './application/incidentes/alertar-plazos-incidentes.js';
 import { IncidentesController } from './interface/incidentes.controller.js';
+import { AlertarPlazosArco } from './application/arco/alertar-plazos-arco.js';
+import { proveedoresArcoApi, proveedoresArcoWorker, type ArcoApiOpciones, type ArcoWorkerOpciones } from './arco.proveedores.js';
+import { ArcoController } from './interface/arco.controller.js';
 import {
   proveedoresIncidentesApi,
   proveedoresIncidentesWorker,
@@ -164,6 +167,22 @@ export class AuditoriaModule {
    */
   static registrarIncidentesWorker(opciones: IncidentesWorkerOpciones): DynamicModule {
     return { module: AuditoriaModule, providers: proveedoresIncidentesWorker(opciones), exports: [AlertarPlazosIncidentes] };
+  }
+
+  /**
+   * Solicitudes ARCO del tenant (spec 64): /v1/aud/arco. Usa AUDITORIA de registrarApi; los adaptadores sobre ARC, PER,
+   * CFG y CAT los arma apps/api.
+   */
+  static registrarArcoApi(opciones: ArcoApiOpciones): DynamicModule {
+    return { module: AuditoriaModule, imports: opciones.imports, controllers: [ArcoController], providers: proveedoresArcoApi(opciones) };
+  }
+
+  /**
+   * ARCO en apps/worker (spec 64): constancia al titular por `arco.solicitado` y `AlertarPlazosArco` para la tarea
+   * diaria de plazos. Usa AUDITORIA de registrarPuerto.
+   */
+  static registrarArcoWorker(opciones: ArcoWorkerOpciones): DynamicModule {
+    return { module: AuditoriaModule, imports: opciones.imports, providers: proveedoresArcoWorker(opciones), exports: [AlertarPlazosArco] };
   }
 
   /** Consumidor `auditoria` de los eventos de plataforma. EventosModule.registrarWorker lo descubre por `@SuscribirEvento`. */

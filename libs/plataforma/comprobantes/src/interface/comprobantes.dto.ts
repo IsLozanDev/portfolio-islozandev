@@ -4,12 +4,14 @@ import type { EntregaRegistrada } from '../application/entregar-comprobante.js';
 import type { BajaSolicitada, ComprobanteEmitido } from '../application/ports/comprobante.port.js';
 import { ESTADOS_SOLICITUD_BAJA, LARGO_MAXIMO_MOTIVO_BAJA, LARGO_MINIMO_MOTIVO_BAJA, VIAS_BAJA } from '../domain/baja/solicitud-baja.js';
 import type { LineaVista, VistaComprobante } from '../application/vista-comprobante.js';
+import { FORMATO_TIPO_CAMBIO } from '../domain/comprobante/tipo-cambio.js';
 import { ESTADOS_COMPROBANTE, FORMAS_PAGO, MODOS_ENVIO, MONEDAS, TIPOS_COMPROBANTE, TIPOS_NOTA } from '../domain/comprobante/tipo-comprobante.js';
 import { LARGO_MAXIMO_MOTIVO, LARGO_MINIMO_MOTIVO } from '../domain/nota/referencia-nota.js';
 import { REGIMENES_IGV } from '../domain/regimen-igv.js';
 
 const MONTO = { type: String, pattern: '^\\d{1,12}(\\.\\d{1,2})?$' } as const;
 const UNITARIO = { type: String, pattern: '^\\d{1,10}(\\.\\d{1,4})?$' } as const;
+const TIPO_CAMBIO = { type: String, pattern: FORMATO_TIPO_CAMBIO.source } as const;
 
 class CuotaDto {
   @ApiProperty({ ...MONTO, example: '59.00' })
@@ -80,6 +82,13 @@ export class EmitirComprobanteDto {
   @ApiProperty({ enum: MONEDAS, example: 'PEN' })
   moneda!: string;
 
+  @ApiPropertyOptional({
+    ...TIPO_CAMBIO,
+    example: '3.750',
+    description: 'Spec 119: obligatorio en USD, mayor que 0 y con hasta 3 decimales; en PEN no se envía. Si no, 422 TIPO_CAMBIO_INVALIDO',
+  })
+  tipo_cambio?: string;
+
   @ApiProperty({ enum: FORMAS_PAGO, example: 'CONTADO' })
   forma_pago!: string;
 
@@ -124,6 +133,13 @@ export class EmitirNotaDto {
     description: 'Obligatorias salvo en las NC 01, 02 y 06, que copian las del origen. NC 03: monto 0. ND: monto mayor que 0',
   })
   lineas?: LineaDto[];
+
+  @ApiPropertyOptional({
+    ...TIPO_CAMBIO,
+    example: '3.750',
+    description: 'Spec 119: solo en una nota en USD; sin él, la nota toma el del comprobante que modifica. En PEN, 422 TIPO_CAMBIO_INVALIDO',
+  })
+  tipo_cambio?: string;
 }
 
 /** De una nota: el comprobante que modifica, el tipo de nota y el motivo. */
@@ -301,6 +317,9 @@ export class ComprobanteDetalleDto extends ComprobanteBaseDto {
   @ApiProperty({ enum: MONEDAS })
   moneda!: string;
 
+  @ApiProperty({ example: '3.750', nullable: true, description: 'Spec 119: con 3 decimales; null en PEN y en los USD emitidos antes del spec 119' })
+  tipo_cambio!: string | null;
+
   @ApiProperty({ enum: FORMAS_PAGO })
   forma_pago!: string;
 
@@ -385,6 +404,7 @@ export function comprobanteDetalleDto(vista: VistaComprobante): ComprobanteDetal
     numero_formateado: vista.numeroFormateado,
     fecha_emision: vista.fechaEmision,
     moneda: vista.moneda,
+    tipo_cambio: vista.tipoCambio,
     forma_pago: vista.formaPago,
     adquirente: {
       tipo_documento: adquirente.tipoDocumento,

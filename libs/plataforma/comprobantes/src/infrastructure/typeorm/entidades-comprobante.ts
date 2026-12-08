@@ -1,8 +1,8 @@
 import { EntitySchema } from 'typeorm';
 
 // Mapeo ORM de fe.comprobante y sus líneas y cuotas (01u_fe_comprobante), con la respuesta de SUNAT y los intentos
-// de envío (01x_fe_envio) y los datos de nota (02c_fe_notas). Sin synchronize. Los numeric viajan como
-// texto (node-pg) y se pasan a Decimal en el mapeo: nunca por number.
+// de envío (01x_fe_envio), los datos de nota (02c_fe_notas) y el tipo de cambio (02r_fe_tipo_cambio). Sin
+// synchronize. Los numeric viajan como texto (node-pg) y se pasan a Decimal en el mapeo: nunca por number.
 
 export interface FilaComprobante {
   id: string;
@@ -17,6 +17,8 @@ export interface FilaComprobante {
   /** `date`: texto `YYYY-MM-DD`. */
   fechaEmision: string;
   moneda: string;
+  /** numeric(10,3), spec 119 (02r): solo en moneda extranjera. */
+  tipoCambio: string | null;
   formaPago: string;
   adquirenteTipoDoc: string;
   adquirenteNumero: string;
@@ -123,6 +125,7 @@ export const ComprobanteEntidad = new EntitySchema<FilaComprobante>({
     numero: { type: 'bigint' },
     fechaEmision: { name: 'fecha_emision', type: 'date' },
     moneda: { type: 'char', length: 3 },
+    tipoCambio: { name: 'tipo_cambio', type: 'numeric', precision: 10, scale: 3, nullable: true },
     formaPago: { name: 'forma_pago', type: 'varchar', length: 7 },
     adquirenteTipoDoc: { name: 'adquirente_tipo_doc', type: 'varchar', length: 10 },
     adquirenteNumero: { name: 'adquirente_numero', type: 'varchar', length: 15 },

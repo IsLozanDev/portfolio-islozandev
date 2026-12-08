@@ -3,7 +3,7 @@ import { claveDeEntrega, claveDeReenvio } from '../src/domain/entrega/clave-entr
 import { nombreAdjunto } from '../src/domain/entrega/nombre-adjunto.js';
 import { variablesEntrega } from '../src/domain/entrega/variables-entrega.js';
 import { ComprobanteNoEncontradoError, ComprobanteNoEntregableError, EntregaSinDestinatarioError } from '../src/domain/errores.js';
-import { comprobante } from './support/comprobante-de-prueba.js';
+import { comprobante, EN_DOLARES } from './support/comprobante-de-prueba.js';
 import { ADQUIRENTE_ANDINA, CORREO_ANDINA, crearDoblesEntrega, PDF_A4, PERSONA, XML_FIRMADO } from './support/dobles-entrega.js';
 import { TENANT_B, USUARIO } from './support/dobles.js';
 
@@ -242,7 +242,7 @@ describe('dominio de la entrega (spec 59)', () => {
   });
 
   it('variablesEntrega nombra la boleta y formatea la fecha como se imprime', () => {
-    const boleta = comprobante({ tipo: 'BOLETA', serie: 'B002', moneda: 'USD' }, 125);
+    const boleta = comprobante({ tipo: 'BOLETA', serie: 'B002', ...EN_DOLARES }, 125);
 
     expect(variablesEntrega(boleta, 'EL SAZON SAC')).toMatchObject({ tipo: 'Boleta de venta electrónica', serie_numero: 'B002-00000125', moneda: 'USD', fecha_emision: '24/11/2026' });
   });

@@ -97,6 +97,7 @@ export class EmitirComprobante implements Pick<ComprobantePort, 'emitir'> {
       serie,
       fechaEmision: fechaCalendarioDe(ahora),
       moneda: comando.moneda,
+      tipoCambio: solicitud.tipoCambio,
       formaPago: comando.formaPago,
       cuotas: solicitud.cuotas,
       adquirente: solicitud.adquirente,

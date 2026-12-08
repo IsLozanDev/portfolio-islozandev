@@ -14,7 +14,7 @@ import { PLAZO_ENVIO_DIAS_POR_DEFECTO } from '../src/domain/reintento/plazo-envi
 
 const RUTA_MANIFIESTO = new URL('../../seguridad/manifiesto/plat.manifiesto.json', import.meta.url);
 
-describe('Manifiesto PLAT 1.44.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56, 55, 57, 58 y 58b)', () => {
+describe('Manifiesto PLAT 1.46.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56, 55, 57, 58, 58b y 119)', () => {
   interface Manifiesto {
     version: string;
     permisos: { codigo: string; descripcion: string; alcance_minimo: string; sensible: boolean }[];
@@ -32,8 +32,8 @@ describe('Manifiesto PLAT 1.44.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56,
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.44.0; sensibles plat.fe.configurar, plat.fe.nota_credito, plat.fe.baja y plat.fe.exportar; los del monitor con alcance SUCURSAL', () => {
-    expect(manifiesto.version).toBe('1.44.0');
+  it('está en la versión 1.46.0; sensibles plat.fe.configurar, plat.fe.nota_credito, plat.fe.baja, plat.fe.exportar y plat.fe.registro_ventas; los del monitor con alcance SUCURSAL', () => {
+    expect(manifiesto.version).toBe('1.46.0');
     const deFe = manifiesto.permisos.filter((permiso) => esDeFe(permiso.codigo));
     expect(deFe.map((permiso) => [permiso.codigo, permiso.descripcion, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_FE.configurar, 'Configurar el emisor electrónico', 'TENANT', true],
@@ -47,10 +47,11 @@ describe('Manifiesto PLAT 1.44.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56,
       [PERMISOS_FE.monitorear, 'Ver el monitor de comprobantes electrónicos y descargar su XML y CDR (TR-RF-063)', 'SUCURSAL', false],
       [PERMISOS_FE.reenviar, 'Reenviar a SUNAT un comprobante pendiente de envío (TR-RF-063)', 'SUCURSAL', false],
       [PERMISOS_FE.exportar, 'Exportar el monitor de comprobantes electrónicos a Excel (TR-RF-063)', 'SUCURSAL', true],
+      [PERMISOS_FE.registroVentas, 'Exportar el registro de ventas electrónico en TXT de SIRE o Excel (TR-RF-064)', 'TENANT', true],
     ]);
   });
 
-  it('PLAT_PROPIETARIO tiene los once (las notas, spec 54, plat.fe.entregar, spec 59, plat.fe.baja, spec 55, y los del monitor, spec 57); PLAT_ENCARGADO_FACTURACION configura, consulta, imprime (spec 53), opera el monitor (spec 57), emite notas de crédito desde él (spec 58b) y lee PROVEEDOR_FE (spec 62); ningún otro rol', () => {
+  it('PLAT_PROPIETARIO tiene los doce (las notas, spec 54, plat.fe.entregar, spec 59, plat.fe.baja, spec 55, los del monitor, spec 57, y el registro de ventas, spec 119); PLAT_ENCARGADO_FACTURACION configura, consulta, imprime (spec 53), opera el monitor (spec 57), exporta el registro de ventas (spec 119), emite notas de crédito desde él (spec 58b) y lee PROVEEDOR_FE (spec 62); ningún otro rol', () => {
     expect(permisosDe('PLAT_PROPIETARIO').filter(esDeFe)).toEqual(Object.values(PERMISOS_FE));
     expect(permisosDe('PLAT_ENCARGADO_FACTURACION')).toEqual([
       PERMISOS_FE.configurar,
@@ -59,6 +60,7 @@ describe('Manifiesto PLAT 1.44.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56,
       PERMISOS_FE.monitorear,
       PERMISOS_FE.reenviar,
       PERMISOS_FE.exportar,
+      PERMISOS_FE.registroVentas,
       PERMISOS_FE.notaCredito,
       'plat.sesion.contexto',
       'plat.catalogo.leer',

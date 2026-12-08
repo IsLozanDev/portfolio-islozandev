@@ -12,6 +12,7 @@ import { AvisarIntegridadRota } from './application/avisos/avisar-integridad-rot
 import { AvisarSoporteSolicitado } from './application/avisos/avisar-soporte-solicitado.js';
 import { AvisarSuscripcionPorVencer } from './application/avisos/avisar-suscripcion-por-vencer.js';
 import { AvisarBajaRechazada } from './application/avisos/avisar-baja-rechazada.js';
+import { AvisarArcoPorVencer } from './application/avisos/avisar-arco-por-vencer.js';
 import { AvisarIncidentePorVencer } from './application/avisos/avisar-incidente-por-vencer.js';
 import { AvisarIncidenteRegistrado } from './application/avisos/avisar-incidente-registrado.js';
 import { AvisarEnvioPorVencer } from './application/avisos/avisar-envio-por-vencer.js';
@@ -373,6 +374,7 @@ export class NotificacionesModule {
               bajaRechazada: new AvisarBajaRechazada(envio),
               incidenteRegistrado: new AvisarIncidenteRegistrado(envio),
               incidentePorVencer: new AvisarIncidentePorVencer(envio),
+              arcoPorVencer: new AvisarArcoPorVencer(envio),
             });
           },
           inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CLOCK, NOTIFICACION_PORT],

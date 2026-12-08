@@ -1,6 +1,9 @@
 import type { ValoresVariables } from './renderizador-plantilla.js';
 
-/** Plantillas base de los avisos de plataforma (db/01s_not_avisos_plataforma.sql; las de FE, 02g y 02k; las de incidentes, 02o). */
+/**
+ * Plantillas base de los avisos de plataforma (db/01s_not_avisos_plataforma.sql; las de FE, 02g y 02k; las de incidentes,
+ * 02o; las de ARCO, 02q). ARCO_CONSTANCIA la manda aud al titular; NOT solo la declara.
+ */
 export const CODIGOS_AVISO = {
   suscripcionPorVencer: 'SUSCRIPCION_POR_VENCER',
   tenantSuspendido: 'TENANT_SUSPENDIDO',
@@ -11,11 +14,13 @@ export const CODIGOS_AVISO = {
   feBajaRechazada: 'FE_BAJA_RECHAZADA',
   incidenteRegistrado: 'INCIDENTE_REGISTRADO',
   incidentePorVencer: 'INCIDENTE_POR_VENCER',
+  arcoConstancia: 'ARCO_CONSTANCIA',
+  arcoPorVencer: 'ARCO_POR_VENCER',
 } as const;
 
 export type CodigoAviso = (typeof CODIGOS_AVISO)[keyof typeof CODIGOS_AVISO];
 
-/** Eventos de ORG, SEG, AUD (specs 44 y 63) y FE (specs 56 y 55) que NOT convierte en correo. */
+/** Eventos de ORG, SEG, AUD (specs 44, 63 y 64) y FE (specs 56 y 55) que NOT convierte en correo. */
 export const EVENTOS_AVISADOS = {
   suscripcionPorVencer: 'suscripcion.por_vencer',
   tenantSuspendido: 'tenant.suspendido',
@@ -26,6 +31,7 @@ export const EVENTOS_AVISADOS = {
   feBajaRechazada: 'fe.baja.rechazada',
   incidenteRegistrado: 'aud.incidente.registrado',
   incidentePorVencer: 'aud.incidente.por_vencer',
+  arcoPorVencer: 'aud.arco.por_vencer',
 } as const;
 
 /** Carga de `suscripcion.por_vencer` (org). `vigente_hasta` es una fecha de calendario `YYYY-MM-DD`. */
@@ -109,6 +115,15 @@ export interface CargaIncidentePorVencer {
   estado: string;
   umbral_horas: number;
   /** ISO 8601 UTC. */
+  vence_en: string;
+}
+
+/** Carga de `aud.arco.por_vencer` (spec 64): sin titular ni descripción. `vence_en` es una fecha de calendario. */
+export interface CargaArcoPorVencer {
+  solicitud_id: string;
+  numero: string;
+  umbral: number;
+  dias_restantes: number;
   vence_en: string;
 }
 
@@ -223,4 +238,9 @@ export function variablesIncidentePorVencer(carga: CargaIncidentePorVencer, zona
     aviso: AVISOS_PLAZO_INCIDENTE[carga.umbral_horas] ?? AVISO_PLAZO_DESCONOCIDO,
     vence_en: instanteDiaMesAnioHora(carga.vence_en, zonaHoraria),
   };
+}
+
+/** «Solicitud ARCO {numero} por vencer en {dias} días hábiles» (TR-CA-220). */
+export function variablesArcoPorVencer(carga: CargaArcoPorVencer): ValoresVariables {
+  return { numero: carga.numero, dias: carga.dias_restantes, vence_en: fechaDeCalendarioDiaMesAnio(carga.vence_en) };
 }

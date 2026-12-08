@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
-import { ENTIDADES_AUDITORIA, ENTIDADES_INCIDENTES } from '@vitrina/plataforma/auditoria';
+import { ENTIDADES_ARCO, ENTIDADES_AUDITORIA, ENTIDADES_INCIDENTES } from '@vitrina/plataforma/auditoria';
 import { ENTIDADES_CAT, registrarEsquemasCat } from '@vitrina/plataforma/catalogos';
 import { ENTIDADES_CMS, registrarEsquemasCms } from '@vitrina/plataforma/cms';
 import { ENTIDADES_FE, registrarEsquemasFe } from '@vitrina/plataforma/comprobantes';
@@ -32,7 +32,7 @@ const salDocumentos = salDocumento(config);
 const dataSource = new DataSource({
   type: 'postgres',
   url: config.DATABASE_URL,
-  entities: [...ENTIDADES_CFG, ...ENTIDADES_SEQ, ...ENTIDADES_CAT, ...ENTIDADES_EVT, ...ENTIDADES_ORG, ...ENTIDADES_SEG_LECTURA, ...ENTIDADES_SEG_SOPORTE, ...ENTIDADES_AUDITORIA, ...ENTIDADES_INCIDENTES, ...ENTIDADES_IDN, ...ENTIDADES_PER, ...ENTIDADES_ARC, ...ENTIDADES_SEC, ...ENTIDADES_NOT, ...ENTIDADES_FE, ...ENTIDADES_REP, ...ENTIDADES_CMS],
+  entities: [...ENTIDADES_CFG, ...ENTIDADES_SEQ, ...ENTIDADES_CAT, ...ENTIDADES_EVT, ...ENTIDADES_ORG, ...ENTIDADES_SEG_LECTURA, ...ENTIDADES_SEG_SOPORTE, ...ENTIDADES_AUDITORIA, ...ENTIDADES_INCIDENTES, ...ENTIDADES_ARCO, ...ENTIDADES_IDN, ...ENTIDADES_PER, ...ENTIDADES_ARC, ...ENTIDADES_SEC, ...ENTIDADES_NOT, ...ENTIDADES_FE, ...ENTIDADES_REP, ...ENTIDADES_CMS],
 });
 await dataSource.initialize();
 

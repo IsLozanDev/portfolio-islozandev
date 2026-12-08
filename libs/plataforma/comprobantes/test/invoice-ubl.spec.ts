@@ -3,7 +3,7 @@ import { documentoDesdeComprobante } from '../src/domain/comprobante/documento-d
 import type { DocumentoElectronico } from '../src/domain/documento-electronico.js';
 import { generarInvoiceUbl } from '../src/infrastructure/sunat/ubl/invoice-ubl.js';
 import { TRIBUTO_EXONERADO, TRIBUTO_IGV, TRIBUTO_INAFECTO, tributoDeAfectacion } from '../src/infrastructure/sunat/ubl/tributos-sunat.js';
-import { comprobante, EMPRESA, ESTABLECIMIENTO, linea, RUC_ADQUIRENTE } from './support/comprobante-de-prueba.js';
+import { comprobante, EMPRESA, EN_DOLARES, ESTABLECIMIENTO, linea, RUC_ADQUIRENTE } from './support/comprobante-de-prueba.js';
 import { consultasUbl } from './support/xpath-ubl.js';
 
 const FACTURA = 'inv:Invoice';
@@ -148,7 +148,7 @@ describe('generarInvoiceUbl', () => {
   });
 
   it('cada importe lleva currencyID con la moneda del documento', () => {
-    const consulta = ubl(documentoDesdeComprobante(comprobante({ moneda: 'USD' }), EMPRESA, ESTABLECIMIENTO, '6'));
+    const consulta = ubl(documentoDesdeComprobante(comprobante(EN_DOLARES), EMPRESA, ESTABLECIMIENTO, '6'));
     const importes = consulta.nodos('//cbc:*[contains(local-name(), "Amount")]');
     expect(importes.length).toBeGreaterThan(10);
     expect(consulta.cuenta('//cbc:*[contains(local-name(), "Amount")][not(@currencyID="USD")]')).toBe(0);

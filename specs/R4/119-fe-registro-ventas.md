@@ -71,6 +71,80 @@ La letra se fija al implementar según el orden real de llegada a main.
 - Inverso: borra la columna y el índice.
 - Prueba SQL: los `CHECK` y la inmutabilidad del tipo de cambio en un aceptado.
 
+### Estructura del TXT (paso 1)
+
+**Fuentes** (leídas el 2026-12-07 en sunat.gob.pe):
+
+- R.S. 112-2021/SUNAT, Anexo N.° 3 «Estructura y reglas para elaborar el archivo plano que permita la comparación con la propuesta RVIE o reemplazar esa última», texto original de 2021 (`legislacion/superin/2021/anexo-112-2021.pdf`): campos 1, 4 a 6, 14 a 28, 33 y CLU.
+- R.S. 000138-2023/SUNAT, Anexo III (`legislacion/superin/2023/anexoIII-000138-2023.pdf`), vigente desde el 2023-06-28: reemplaza los campos 2, 3, 7 a 13 y 29 a 32 y las notas 1, 3, 4, 5 y 6 del Anexo 3. El artículo 3 de esa resolución permite dejar en blanco el archivo de reemplazo si no hubo operaciones en el periodo.
+- R.S. 112-2021/SUNAT, Anexo N.° 2, nota 7: el archivo del generador lleva los campos 1 a 33 y 41 a 57 (CLU) y no lleva los campos 34 a 40, que SUNAT completa. La nota 4 del Anexo 3 dice lo mismo.
+- R.S. 112-2021/SUNAT, Anexo N.° 1, tabla 5 (separador `|`, monto negativo «- #.##»; la R.S. 138-2023 la modifica solo en la tabla de documentos y la nota del guion), tabla 6 (nombre del archivo) y tabla 7 (CAR).
+- «Manual de servicios Web API – SIRE Ventas» v22 (cpe.sunat.gob.pe): el reemplazo se importa como `.zip` con el TXT de nombre `LERRRRRRRRRRRAAAAMM0014040002OIM2.txt`. La v30 no se pudo descargar (Cloudflare); no hay una resolución posterior que modifique el Anexo 3.
+
+**Línea:** 33 campos separados por `|`, sin palote al final ni CLU (el Anexo 3 dice que, si no se usan, no van «ni la información ni los palotes»). Una línea por comprobante, separadas por CRLF, en UTF-8. Montos con dos decimales y punto; los negativos como `-118.00`. Texto: un `|` o un salto de línea dentro de un nombre se cambia por un espacio, para no romper la línea.
+
+| N.° | Campo (nemotécnico) | Formato | De dónde sale |
+| --- | --- | --- | --- |
+| 1 | RUC del generador | 11 numérico | `org.empresa.ruc` de la empresa pedida |
+| 2 | Razón social del generador (ID) | hasta 1500 | `org.empresa.razon_social` |
+| 3 | Periodo | `AAAAMM` | el periodo pedido |
+| 4 | CAR SUNAT | vacío | «Consignar vacío. Se completará automáticamente» |
+| 5 | Fecha de emisión | `DD/MM/AAAA` | `fecha_emision` |
+| 6 | Fecha de vencimiento o pago | vacío | solo para el tipo 14 (recibos de servicios públicos) |
+| 7 | Tipo CP/Doc. | 2 | `tipo` (01, 03, 07, 08) |
+| 8 | Serie del CDP | hasta 20 | `serie` |
+| 9 | Nro CP o Doc. / Nro inicial | hasta 20 | `numero`, sin ceros a la izquierda |
+| 10 | Nro final (rango) | vacío | solo para consolidar; aquí hay una fila por comprobante |
+| 11 | Tipo de documento de identidad del cliente | 1 | `codigo_externo` SUNAT (cat. 06) del `adquirente_tipo_doc` en TR-CAT, el mismo que va en el XML |
+| 12 | Número de documento del cliente | hasta 15 | `adquirente_numero` |
+| 13 | Apellidos y nombres o razón social del cliente | hasta 1500 | `adquirente_nombre` |
+| 14 | Valor facturado de la exportación | monto | `0.00`: FE no emite exportaciones |
+| 15 | BI gravada | monto | `total_gravado`; en una NC, negativo si el origen es del mismo periodo |
+| 16 | Dscto BI | monto | en una NC cuyo origen es de un periodo anterior, `-total_gravado`; si no, `0.00` |
+| 17 | IGV / IPM | monto | `igv`, con la misma regla que el 15 |
+| 18 | Dscto IGV / IPM | monto | en una NC cuyo origen es de un periodo anterior, `-igv`; si no, `0.00` |
+| 19 | Monto exonerado | monto | `total_exonerado`; negativo en una NC |
+| 20 | Monto inafecto | monto | `total_inafecto`; negativo en una NC |
+| 21 | ISC | monto | `0.00`: FE no emite con ISC |
+| 22 | BI gravada IVAP | monto | `0.00`: FE no emite IVAP |
+| 23 | IVAP | monto | `0.00` |
+| 24 | ICBPER | monto | `0.00` (obligatorio en 01, 03, 07 y 08; «de no tener información consignar 0.00») |
+| 25 | Otros tributos y cargos | monto | `0.00`: el total de FE es gravado + exonerado + inafecto + IGV |
+| 26 | Total CP | monto | `total`; negativo en una NC |
+| 27 | Moneda | 3 | `moneda` (PEN, USD) |
+| 28 | Tipo de cambio | `#.###` | `tipo_cambio` con tres decimales; obligatorio si la moneda no es PEN; vacío en PEN y en los USD emitidos antes de este spec |
+| 29 | Fecha de emisión del documento modificado | `DD/MM/AAAA` | `fecha_emision` del origen, solo en 07 y 08 |
+| 30 | Tipo CP modificado | 2 | `tipo` del origen, solo en 07 y 08 |
+| 31 | Serie CP modificado | hasta 20 | `serie` del origen, solo en 07 y 08 |
+| 32 | Nro CP modificado | hasta 20 | `numero` del origen, solo en 07 y 08 |
+| 33 | ID proyecto operadores atribución | vacío | solo consorcios y contratos de colaboración |
+
+Anulados (`ANULADO`, baja comunicada): los campos 14 a 26 van en `0.00` (nota 3 del Anexo 3). El TXT no tiene un campo de estado (el 35, «Est. Comp», es de los que completa SUNAT): el anulado se reconoce por los montos en cero y el XLSX lo muestra en su columna «Estado».
+
+**Nombre del archivo** (tabla 6 del Anexo 1, código de oportunidad 02):
+
+| Posición | Valor | Significado |
+| --- | --- | --- |
+| 1-2 | `LE` | fijo |
+| 3-13 | RUC | RUC del generador (`org.empresa.ruc`) |
+| 14-17 | `AAAA` | año del periodo |
+| 18-19 | `MM` | mes del periodo |
+| 20-21 | `00` | día: en el RVIE siempre `00` |
+| 22-27 | `140400` | identificador del libro: Registro de Ventas e Ingresos |
+| 28-29 | `02` | oportunidad: reemplaza la propuesta (`01` acepta, `03` ajustes posteriores) |
+| 30 | `1` | indicador de operaciones: `1` empresa operativa (`0` cierre por baja de RUC, `2` cierre del libro) |
+| 31 | `1` o `0` | contenido: `1` con información, `0` sin información (TR-CA-162) |
+| 32 | `1` | moneda de la contabilidad: `1` soles (`2` dólares) |
+| 33 | `2` | generado por el nuevo sistema (MIGE IGV/RVIE), fijo |
+
+Ejemplo, RUC 20601234561 y periodo 2026-11: `LE2060123456120261100140400021112.txt`; sin operaciones, `LE2060123456120261100140400021012.txt`.
+
+**Datos que el modelo no guarda y cómo se resuelven** (ninguno es un campo obligatorio sin dato):
+
+- Tipo de cambio (28): llega con la columna `tipo_cambio` de este spec. Los USD emitidos antes salen con el campo vacío y marcados en el XLSX, como decidió este spec; SUNAT los observará al importar.
+- Indicador de moneda del nombre (32): el modelo no guarda la moneda de la contabilidad. Se fija en `1` (soles), coherente con el «Resumen» en PEN.
+- Indicador de operaciones (30): no hay cierre de operaciones en el modelo; siempre `1`.
+
 ### Manifiesto (`plat.manifiesto.json`, versión siguiente)
 
 - Permiso `plat.fe.registro_ventas`: alcance `TENANT`, `sensible: true`. Se suma a los roles que tienen `plat.fe.exportar`.
@@ -105,22 +179,22 @@ La letra se fija al implementar según el orden real de llegada a main.
 
 ## Criterios de aceptación
 
-- [ ] La sección «Estructura del TXT» está en este spec con la fuente y la versión del anexo de SUNAT usadas.
-- [ ] TR-CA-161: con N comprobantes incluidos en el periodo, el TXT tiene N líneas y el XLSX N filas en «Detalle», y los totales de «Resumen» cuadran con el monitor filtrado por la misma empresa, periodo y estados.
-- [ ] TR-CA-162: un periodo sin comprobantes da un TXT vacío con el indicador de sin operaciones en el nombre, y un XLSX con «Sin operaciones».
-- [ ] Salen `ACEPTADO`, `ACEPTADO_CON_OBSERVACIONES` y `ANULADO` (con montos en cero); nunca `RECHAZADO`; `PENDIENTE_ENVIO` y `ENVIADO` no salen y su cantidad aparece en el «Resumen».
-- [ ] Cada nota lleva tipo, serie, número y fecha del comprobante que modifica; las notas de crédito, con montos negativos.
-- [ ] Cada línea del TXT tiene la cantidad de campos del anexo, separados por `|`, y el nombre del archivo sigue la norma con el RUC del emisor de la empresa.
-- [ ] Emitir en USD sin tipo de cambio, o en PEN con tipo de cambio, responde 422; una nota en USD sin tipo de cambio hereda el del origen.
-- [ ] Un comprobante en USD emitido antes de este spec sale sin tipo de cambio y marcado «Sin tipo de cambio» en el XLSX.
-- [ ] Un periodo con más de 10 000 filas responde 422 `EXPORTACION_DEMASIADO_GRANDE`.
-- [ ] Un periodo mal formado o una empresa de otro tenant o sin emisor responde 422 o 404, sin auditar.
-- [ ] Sin `plat.fe.registro_ventas` responde 403; con él exige aal2.
-- [ ] Cada exportación queda en la auditoría inmutable antes del primer byte; si la auditoría falla, responde 503 y no envía archivo.
-- [ ] Los logs no llevan documento ni nombre del adquirente (TR-RNF-026).
+- [x] La sección «Estructura del TXT» está en este spec con la fuente y la versión del anexo de SUNAT usadas.
+- [x] TR-CA-161: con N comprobantes incluidos en el periodo, el TXT tiene N líneas y el XLSX N filas en «Detalle», y los totales de «Resumen» cuadran con el monitor filtrado por la misma empresa, periodo y estados.
+- [x] TR-CA-162: un periodo sin comprobantes da un TXT vacío con el indicador de sin operaciones en el nombre, y un XLSX con «Sin operaciones».
+- [x] Salen `ACEPTADO`, `ACEPTADO_CON_OBSERVACIONES` y `ANULADO` (con montos en cero); nunca `RECHAZADO`; `PENDIENTE_ENVIO` y `ENVIADO` no salen y su cantidad aparece en el «Resumen».
+- [x] Cada nota lleva tipo, serie, número y fecha del comprobante que modifica; las notas de crédito, con montos negativos.
+- [x] Cada línea del TXT tiene la cantidad de campos del anexo, separados por `|`, y el nombre del archivo sigue la norma con el RUC del emisor de la empresa.
+- [x] Emitir en USD sin tipo de cambio, o en PEN con tipo de cambio, responde 422; una nota en USD sin tipo de cambio hereda el del origen.
+- [x] Un comprobante en USD emitido antes de este spec sale sin tipo de cambio y marcado «Sin tipo de cambio» en el XLSX.
+- [x] Un periodo con más de 10 000 filas responde 422 `EXPORTACION_DEMASIADO_GRANDE`.
+- [x] Un periodo mal formado o una empresa de otro tenant o sin emisor responde 422 o 404, sin auditar.
+- [x] Sin `plat.fe.registro_ventas` responde 403; con él exige aal2.
+- [x] Cada exportación queda en la auditoría inmutable antes del primer byte; si la auditoría falla, responde 503 y no envía archivo.
+- [x] Los logs no llevan documento ni nombre del adquirente (TR-RNF-026).
 - [ ] Migración `02r_fe_tipo_cambio` reversible y probada en CI contra PostgreSQL 16.
-- [ ] Cobertura de dominio de `comprobantes` ≥ 70 %.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`; persistencia con TypeORM y sin SQL crudo en la lectura.
+- [x] Cobertura de dominio de `comprobantes` ≥ 70 %.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`; persistencia con TypeORM y sin SQL crudo en la lectura.
 - [ ] `npx nx run-many -t lint test -p comprobantes api migrar` verde; `nx affected` verde en el CI del PR.
 
 ## Decisiones

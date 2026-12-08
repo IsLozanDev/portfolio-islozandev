@@ -3,6 +3,7 @@ import { Decimal, ESCALA_TASA, ESCALA_UNITARIO, monto } from '../../domain/compr
 import { esGrupoAfectacion, type GrupoAfectacion, type LineaCalculada } from '../../domain/comprobante/linea-comprobante.js';
 import type { Cuota } from '../../domain/comprobante/reglas-factura.js';
 import type { RespuestaComprobante } from '../../domain/comprobante/respuesta-comprobante.js';
+import { tipoCambioGuardado } from '../../domain/comprobante/tipo-cambio.js';
 import type { ReferenciaNota } from '../../domain/nota/referencia-nota.js';
 import {
   CODIGO_SUNAT_POR_TIPO,
@@ -110,6 +111,7 @@ export function comprobanteDesdeFilas(
     numero: Number(fila.numero),
     fechaEmision: fila.fechaEmision,
     moneda: fila.moneda as Moneda,
+    tipoCambio: tipoCambioGuardado(fila.tipoCambio),
     formaPago: fila.formaPago as FormaPago,
     adquirente: {
       tipoDocumento: fila.adquirenteTipoDoc,
@@ -164,6 +166,7 @@ export function filaDesdeComprobante(comprobante: Comprobante): FilaComprobante 
     numero: String(datos.numero),
     fechaEmision: datos.fechaEmision,
     moneda: datos.moneda,
+    tipoCambio: datos.tipoCambio?.aTexto() ?? null,
     formaPago: datos.formaPago,
     adquirenteTipoDoc: datos.adquirente.tipoDocumento,
     adquirenteNumero: datos.adquirente.numero,

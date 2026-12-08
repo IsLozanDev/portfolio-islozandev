@@ -48,6 +48,7 @@ function datos(cambios: Partial<DatosEmision> = {}): DatosEmision {
     serie: 'F001',
     fechaEmision: FECHA,
     moneda: 'PEN',
+    tipoCambio: null,
     formaPago: 'CONTADO',
     cuotas: [],
     adquirente: { tipoDocumento: 'RUC', numero: RUC_VALIDO, nombre: 'CLIENTE SAC', correo: null, personaId: null },

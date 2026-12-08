@@ -8,7 +8,7 @@ import { armarRepresentacion, type EmpresaImpresa } from '../src/domain/represen
 import { cadenaQr } from '../src/domain/representacion/cadena-qr.js';
 import { exigirFormatoRepresentacion } from '../src/domain/representacion/formato-representacion.js';
 import { huellaRepresentacion } from '../src/domain/representacion/huella-representacion.js';
-import { comprobante, linea, RUC_ADQUIRENTE } from './support/comprobante-de-prueba.js';
+import { comprobante, EN_DOLARES, linea, RUC_ADQUIRENTE } from './support/comprobante-de-prueba.js';
 
 const HASH = 'qZyB0E1Yx3cH4kq0xU1n8Yp3m6Q=';
 const LOGO = Uint8Array.from([0x89, 0x50, 0x4e, 0x47]);
@@ -151,7 +151,7 @@ describe('Representación impresa', () => {
   });
 
   it('en dólares: símbolo US$ y la leyenda en DÓLARES AMERICANOS', () => {
-    const representacion = armarRepresentacion(comprobante({ moneda: 'USD' }), EMPRESA, SIN_LEYENDA, '6', null);
+    const representacion = armarRepresentacion(comprobante(EN_DOLARES), EMPRESA, SIN_LEYENDA, '6', null);
 
     expect(representacion.moneda).toBe('DÓLARES AMERICANOS');
     expect(representacion.totales.at(-1)).toEqual({ etiqueta: 'IMPORTE TOTAL', importe: 'US$ 118.00' });
