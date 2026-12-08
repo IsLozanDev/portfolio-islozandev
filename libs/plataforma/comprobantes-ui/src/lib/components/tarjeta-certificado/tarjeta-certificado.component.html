@@ -47,7 +47,7 @@
       </div>
       <mat-form-field appearance="outline" class="sm:max-w-sm">
         <mat-label>{{ mensajes.clave }}</mat-label>
-        <input matInput type="password" autocomplete="off" data-campo="clave-certificado" [ngModel]="clave()" (ngModelChange)="clave.set($event)" />
+        <input matInput type="password" autocomplete="new-password" data-campo="clave-certificado" [ngModel]="clave()" (ngModelChange)="clave.set($event)" />
       </mat-form-field>
     </div>
     <div class="flex flex-wrap items-center justify-end gap-2 border-t border-borde pt-4">

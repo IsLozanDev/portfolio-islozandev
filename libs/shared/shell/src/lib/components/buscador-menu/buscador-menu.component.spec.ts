@@ -138,6 +138,17 @@ describe('BuscadorMenuComponent', () => {
     expect(fixture.componentInstance.elegidos()).toEqual([]);
   });
 
+  it('la caja va sola en un formulario de búsqueda que nunca se envía (Chrome no la autocompleta como usuario)', () => {
+    const formulario = caja().closest('form');
+    const envio = new Event('submit', { bubbles: true, cancelable: true });
+
+    formulario?.dispatchEvent(envio);
+
+    expect(formulario?.getAttribute('role')).toBe('search');
+    expect(formulario?.querySelectorAll('input')).toHaveLength(1);
+    expect(envio.defaultPrevented).toBe(true);
+  });
+
   it('pulsar un resultado lo emite', async () => {
     await escribir('caja');
     opciones()[0].click();
