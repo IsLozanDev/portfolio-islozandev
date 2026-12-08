@@ -3,6 +3,9 @@ import { LecturaRolesTypeOrm } from '../src/infrastructure/typeorm/lectura-roles
 import { crearEntorno, type Entorno } from './support/entorno.js';
 import { describeConDb } from './support/temp-db.js';
 
+// db/02n_seg_productos_sitio.sql (spec 83b) siembra REST con su nombre comercial; el entorno no lo pisa.
+const NOMBRE_REST = 'SazónPOS';
+
 describeConDb('LecturaRoles (spec 16b, PostgreSQL 16)', () => {
   let e: Entorno;
   let lectura: LecturaRolesTypeOrm;
@@ -82,7 +85,7 @@ describeConDb('LecturaRoles (spec 16b, PostgreSQL 16)', () => {
         ['MOZO_TERRAZA', false, true, 2],
         ['REST_MOZO', true, true, 3],
       ]);
-      expect(roles[0]).toMatchObject({ id: cajeroInactivo, productoCodigo: 'REST', productoNombre: 'REST' });
+      expect(roles[0]).toMatchObject({ id: cajeroInactivo, productoCodigo: 'REST', productoNombre: NOMBRE_REST });
     });
 
     it('no trae roles de otro tenant ni de productos no pedidos', async () => {
@@ -109,7 +112,7 @@ describeConDb('LecturaRoles (spec 16b, PostgreSQL 16)', () => {
         codigo: 'MOZO_TERRAZA',
         nombre: 'MOZO_TERRAZA',
         productoCodigo: 'REST',
-        productoNombre: 'REST',
+        productoNombre: NOMBRE_REST,
         predefinido: false,
         activo: true,
         permisos: ['rest.mesa.ver', 'rest.pedido.tomar'],
@@ -159,7 +162,7 @@ describeConDb('LecturaRoles (spec 16b, PostgreSQL 16)', () => {
   it('productos devuelve código y nombre de los pedidos', async () => {
     expect(await leer(tenant, () => lectura.productos(['REST', 'PLAT']))).toEqual([
       { codigo: 'PLAT', nombre: 'PLAT' },
-      { codigo: 'REST', nombre: 'REST' },
+      { codigo: 'REST', nombre: NOMBRE_REST },
     ]);
   });
 });

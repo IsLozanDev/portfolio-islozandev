@@ -48,6 +48,9 @@ describeConDb('Listas de organización (PostgreSQL 16)', () => {
       nombreComercial: null,
       direccionFiscal: null,
       ubigeo: null,
+      telefono: null,
+      correo: null,
+      sitioWeb: null,
     });
 
   /**
@@ -89,6 +92,10 @@ describeConDb('Listas de organización (PostgreSQL 16)', () => {
       nombreComercial: null,
       direccionFiscal: null,
       ubigeo: null,
+      telefono: null,
+      correo: null,
+      sitioWeb: null,
+      logoArchivoId: null,
       activo: true,
       version: 1,
     });

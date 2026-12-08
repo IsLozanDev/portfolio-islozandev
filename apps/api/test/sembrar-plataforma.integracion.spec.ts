@@ -7,7 +7,7 @@ import { DataSource } from 'typeorm';
 import { ENTIDADES_SEQ, registrarEsquemasSeq } from '@vitrina/plataforma/correlativos';
 import { ENTIDADES_EVT } from '@vitrina/plataforma/eventos';
 import { ID_GENERATOR, InMemoryEventSchemaValidator, TENANT_CONTEXT, TypeOrmUnitOfWork, uuidV7 } from '@vitrina/plataforma/kernel-infra';
-import { CrearTenant, registrarEsquemasOrg, RegistrarEmpresa } from '@vitrina/plataforma/org';
+import { CrearTenant, PADRON_RUC, PadronRucNulo, registrarEsquemasOrg, RegistrarEmpresa } from '@vitrina/plataforma/org';
 import { ENTIDADES_CFG, registrarEsquemasCfg } from '@vitrina/plataforma/parametros';
 import {
   AplicarManifiesto,
@@ -82,6 +82,9 @@ describeConDb('SembrarPlataforma contra PostgreSQL 16 (spec 12)', () => {
       .useValue({ marcar: async () => undefined })
       .overrideProvider(PROVEEDOR_IDENTIDAD)
       .useValue(proveedor)
+      // Como SiembraModule del CLI: la siembra no consulta el padrón (spec 28b) y la razón social sale del comando.
+      .overrideProvider(PADRON_RUC)
+      .useValue(new PadronRucNulo())
       .compile();
     app = modulo.createNestApplication({ logger: false });
     await app.init();
@@ -113,7 +116,7 @@ describeConDb('SembrarPlataforma contra PostgreSQL 16 (spec 12)', () => {
     const { tenantId } = resultado;
     expect(await dataSource.query('SELECT codigo, estado FROM org.tenant WHERE id = $1', [tenantId])).toEqual([{ codigo: 'plataforma', estado: 'ACTIVO' }]);
     expect(await contar('SELECT count(*) AS n FROM org.suscripcion WHERE tenant_id = $1', [tenantId])).toBe(0);
-    expect(await dataSource.query('SELECT ruc FROM org.empresa WHERE tenant_id = $1', [tenantId])).toEqual([{ ruc: '20601234565' }]);
+    expect(await dataSource.query('SELECT ruc, razon_social FROM org.empresa WHERE tenant_id = $1', [tenantId])).toEqual([{ ruc: '20601234565', razon_social: 'Plataforma' }]);
     expect(await dataSource.query('SELECT codigo_establecimiento_sunat FROM org.sucursal WHERE tenant_id = $1 AND es_principal', [tenantId])).toEqual([
       { codigo_establecimiento_sunat: '0000' },
     ]);

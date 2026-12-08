@@ -27,6 +27,7 @@ import { TenantsPorCodigoTypeOrm } from '../src/org/tenants-por-codigo.typeorm.j
 import { crearBaseTemporal, describeConDb, type BaseTemporal } from './support/temp-db.js';
 
 const DIAS_PRUEBA = 15;
+const PARAMETRO_DIAS_PRUEBA = 'plat.suscripcion.dias_prueba';
 const RUTA_MANIFIESTO = new URL('../../../libs/plataforma/seguridad/manifiesto/plat.manifiesto.json', import.meta.url);
 
 /** Doble de Supabase Admin: al invitar inserta `seg.usuario` como lo haría el trigger de `auth.users`. */
@@ -83,6 +84,9 @@ describeConDb('AltaTenant contra PostgreSQL 16 (TR-RF-001)', () => {
   };
 
   beforeAll(async () => {
+    const manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
+    const valoresPorDefecto = new Map<string, unknown>(manifiesto.parametros.map((parametro: { codigo: string; valor_defecto: unknown }) => [parametro.codigo, parametro.valor_defecto]));
+    valoresPorDefecto.set(PARAMETRO_DIAS_PRUEBA, DIAS_PRUEBA);
     base = await crearBaseTemporal();
     dataSource = new DataSource({ type: 'postgres', url: base.url, entities: [...ENTIDADES_CFG, ...ENTIDADES_SEQ, ...ENTIDADES_EVT, ...ENTIDADES_IDN] });
     await dataSource.initialize();
@@ -113,9 +117,10 @@ describeConDb('AltaTenant contra PostgreSQL 16 (TR-RF-001)', () => {
       .useValue({ marcar: async () => undefined })
       .overrideProvider(PROVEEDOR_IDENTIDAD)
       .useValue(proveedor)
-      // CFG ya tiene sus pruebas: aquí solo importa que el alta use el valor que resuelve.
+      // CFG ya tiene sus pruebas: aquí solo importa que el alta use el valor que resuelve. El padrón pasa por la
+      // cuota de idn (spec 29), que lee sus propios parámetros: el resto responde con el valor del manifiesto.
       .overrideProvider(PARAMETRO_PORT)
-      .useValue({ valor: async () => ({ valor: DIAS_PRUEBA, origen: 'DEFECTO' }) })
+      .useValue({ valor: async (codigo: string) => ({ valor: valoresPorDefecto.get(codigo), origen: 'DEFECTO' }) })
       .compile();
     app = modulo.createNestApplication({ logger: false });
     await app.init();
@@ -138,7 +143,7 @@ describeConDb('AltaTenant contra PostgreSQL 16 (TR-RF-001)', () => {
       tenantOperador: 'plataforma',
     };
 
-    await new AplicarManifiesto(new ManifiestoRepositorioTypeOrm(dataSource, { next: uuidV7 })).ejecutar(JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8')));
+    await new AplicarManifiesto(new ManifiestoRepositorioTypeOrm(dataSource, { next: uuidV7 })).ejecutar(manifiesto);
     await consultar(`INSERT INTO org.tenant (id, codigo, nombre, estado, version) VALUES ($1, 'plataforma', 'Plataforma', 'ACTIVO', 1), ($2, 'cliente-x', 'Cliente X', 'ACTIVO', 1)`, [
       operador,
       cliente,

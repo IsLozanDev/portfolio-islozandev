@@ -132,10 +132,10 @@ describeConDb('Repositorios org (PostgreSQL 16)', () => {
       const { tenant, empresa } = await sembrar('concurrencia');
       const [primera, segunda] = (await en(tenant.id, () => Promise.all([repos.empresas.buscar(empresa.id), repos.empresas.buscar(empresa.id)]))).map(hallado);
 
-      primera.editar({ ...primera.datos, nombreComercial: 'Primera' });
+      primera.editar({ ...primera.datos, nombreComercial: 'Primera' }, primera.logoArchivoId);
       await en(tenant.id, () => repos.empresas.guardar(primera));
 
-      segunda.editar({ ...segunda.datos, nombreComercial: 'Segunda' });
+      segunda.editar({ ...segunda.datos, nombreComercial: 'Segunda' }, segunda.logoArchivoId);
       await expect(en(tenant.id, () => repos.empresas.guardar(segunda))).rejects.toThrow(ConflictError);
 
       const leida = hallado(await en(tenant.id, () => repos.empresas.buscar(empresa.id)));

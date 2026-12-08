@@ -197,7 +197,17 @@ describeConDb('Plantillas personalizadas con TypeORM (spec 43, PostgreSQL 16)', 
     const listar = new ListarPlantillas(dependencias);
 
     const pagina = await enTenant(tenantId, () => listar.ejecutar({ pagina: 1, tamano: 25 }));
-    expect(pagina.items.map((item) => item.codigo)).toEqual(['PRUEBA_CORREO', 'SOPORTE_SOLICITADO', 'SUSCRIPCION_POR_VENCER', 'TENANT_SUSPENDIDO']);
+    // Las de FE (specs 55, 56 y 59) son personalizables; INTEGRIDAD_ROTA, las de incidentes (spec 63) y las de ARCO, no.
+    expect(pagina.items.map((item) => item.codigo)).toEqual([
+      'CPE_EMITIDO',
+      'CPE_ENVIO_POR_VENCER',
+      'FE_BAJA_RECHAZADA',
+      'FE_RESUMEN_RECHAZADO',
+      'PRUEBA_CORREO',
+      'SOPORTE_SOLICITADO',
+      'SUSCRIPCION_POR_VENCER',
+      'TENANT_SUSPENDIDO',
+    ]);
     expect((await enTenant(tenantId, () => listar.ejecutar({ q: 'suspendida', pagina: 1, tamano: 25 }))).items).toEqual([
       expect.objectContaining({ codigo: 'TENANT_SUSPENDIDO', nombre: 'Aviso de cuenta suspendida' }),
     ]);
