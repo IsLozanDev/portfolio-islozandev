@@ -227,7 +227,7 @@ Lo que el canvas fije y no esté arriba se anota en Decisiones al implementar.
 4. **Clientes y servicios.** `emisores.cliente`, `proveedores-fe.service` y `seguimiento-prueba.service`, con `HttpTestingController` y reloj falso: la consulta para al salir de `EN_PROCESO` y a los 40 intentos.
 5. **Lista.** Página `emisores-lista` con `vit-tabla`, vista móvil y estado vacío, y las rutas montadas en `admin-cliente`.
 6. **Página del emisor.** La página y las cuatro secciones plegables con `seccionesIniciales` y sus resúmenes, la tabla de comportamiento por estado, la confirmación con `AvisosService.confirmarDestructiva` y el modo de solo lectura con `vitSiPermiso`.
-7. **Cierre.** `code-simplifier` sobre los archivos tocados. `npx nx run-many -t lint test -p comprobantes comprobantes-ui admin-cliente plataforma-admin api seguridad boundaries-test`. Manifiesto `1.30.0` aplicado en Supabase dev. Verificación con Playwright (siguiente sección).
+7. **Cierre.** `code-simplifier` sobre los archivos tocados. `npx nx run-many -t lint test -p comprobantes comprobantes-ui plataforma-admin-cliente plataforma-admin api seguridad boundaries-test`. Manifiesto `1.30.0` aplicado en Supabase dev. Verificación con Playwright (siguiente sección).
 
 ## Verificación con Playwright
 
@@ -269,7 +269,7 @@ Se recorre en claro, oscuro y 600 px, con la consola sin errores y capturas comp
 
 - [ ] `comprobantes-ui` sigue la estructura de libs Angular de `CLAUDE.md` (un artefacto por archivo, `templateUrl` y `styleUrl`, `index.ts` sin `export *`); los formularios de las tarjetas no usan paneles laterales porque son de página, y no hay diálogos con formulario.
 - [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
-- [ ] `npx nx run-many -t lint test -p comprobantes comprobantes-ui admin-cliente plataforma-admin api seguridad boundaries-test` en verde; `nx affected` en verde en el CI del PR.
+- [ ] `npx nx run-many -t lint test -p comprobantes comprobantes-ui plataforma-admin-cliente plataforma-admin api seguridad boundaries-test` en verde; `nx affected` en verde en el CI del PR.
 
 ## Decisiones
 

@@ -1,6 +1,6 @@
 # SPEC 64 — Auditoría: registro de solicitudes ARCO por el responsable de datos, con vencimiento en días hábiles, constancia y alertas al 50 % y 80 % del plazo
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 09, SPEC 19c, SPEC 20a, SPEC 31, SPEC 33, SPEC 42, SPEC 44
 > **Date:** 2026-12-07
 > **Objective:** Agregar a `libs/plataforma/auditoria` la solicitud de derechos ARCO registrada por el responsable de datos del tenant (número `ARCO-AAAA-NNNNN`, documento de identidad obligatorio, vencimiento en días hábiles, constancia por correo al titular y evento `arco.solicitado`), con una tarea diaria que avisa a los propietarios al 50 % y 80 % del plazo (TR-RF-088 y alertas de TR-RF-089, TR-RN-029, TR-RNF-116).

@@ -3,14 +3,14 @@ import { CODIGOS_ERROR_FE, mensajeErrorFe } from './mensajes-emisor';
 
 export const CODIGO_DESCONOCIDO_FE = 'DESCONOCIDO';
 
-/** Error de /v1/fe con el código de la API y el texto en español de `MENSAJES_ERROR_FE`. */
+/** Error de /v1/fe con el código de la API y el texto en español de `MENSAJES_ERROR_FE`, o el `mensaje` que pase la pantalla. */
 export class ErrorFe extends Error {
   constructor(
     readonly codigo: string,
     readonly estado: number | null,
-    options?: { cause?: unknown },
+    options?: { cause?: unknown; mensaje?: string },
   ) {
-    super(mensajeErrorFe(codigo), options);
+    super(options?.mensaje ?? mensajeErrorFe(codigo), { cause: options?.cause });
     this.name = 'ErrorFe';
   }
 }

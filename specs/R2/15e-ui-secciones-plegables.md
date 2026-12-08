@@ -152,7 +152,7 @@ La página del emisor del spec 62 (`FE-Emisor`) usa el mismo patrón y sirve de 
    API del CDK por ctx7 antes de escribir.
 3. **Ficha de persona.** Secciones plegables, resúmenes `computed` en `personas-ui` con pruebas, y apertura de la sección cuando hay un error.
 4. **Regla.** El párrafo nuevo en `CLAUDE.md`, sección «Diseño UI».
-5. **Cierre.** `code-simplifier` sobre los archivos tocados; `npx nx run-many -t lint test -p ui personas-ui admin-cliente plataforma-admin`; recorrido con Playwright de la ficha en claro, oscuro y 600 px, con la consola sin errores y capturas comparadas con el canvas.
+5. **Cierre.** `code-simplifier` sobre los archivos tocados; `npx nx run-many -t lint test -p shared-ui personas-ui plataforma-admin-cliente plataforma-admin`; recorrido con Playwright de la ficha en claro, oscuro y 600 px, con la consola sin errores y capturas comparadas con el canvas.
 
 ## Criterios de aceptación
 
@@ -168,7 +168,7 @@ La página del emisor del spec 62 (`FE-Emisor`) usa el mismo patrón y sirve de 
 - [ ] axe-core no reporta violaciones en la ficha con secciones contraídas.
 - [ ] `CLAUDE.md` tiene la regla nueva en «Diseño UI».
 - [ ] Los componentes siguen la estructura de libs Angular de `CLAUDE.md` (`templateUrl`, `styleUrl`, un artefacto por archivo, `index.ts` sin `export *`) y la sección «Código limpio».
-- [ ] `npx nx run-many -t lint test -p ui personas-ui admin-cliente plataforma-admin` en verde; `nx affected` en verde en el CI del PR.
+- [ ] `npx nx run-many -t lint test -p shared-ui personas-ui plataforma-admin-cliente plataforma-admin` en verde; `nx affected` en verde en el CI del PR.
 
 ## Decisiones
 

@@ -1,4 +1,4 @@
-import { Component, DOCUMENT, computed, inject, signal } from '@angular/core';
+import { Component, DOCUMENT, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -18,6 +18,7 @@ import {
   ChipEstadoComponent,
   descargarArchivo,
   FiltrosComponent,
+  PanelLateralService,
   provideFechaPeru,
   TablaComponent,
   type CambioPagina,
@@ -26,6 +27,12 @@ import {
   type TonoEstado,
   type ValorFiltros,
 } from '@vitrina/shared/ui';
+import {
+  CIERRE_POR_MFA,
+  PanelRegistroVentasComponent,
+  type DatosPanelRegistroVentas,
+  type ResultadoPanelRegistroVentas,
+} from '../../components/panel-registro-ventas/panel-registro-ventas.component';
 import { TotalesEstadoComponent } from '../../components/totales-estado/totales-estado.component';
 import type { FilaMonitor, TotalesPorEstado } from '../../models/comprobante-monitor';
 import { aErrorFe, type ErrorFe } from '../../models/error-fe';
@@ -46,6 +53,7 @@ import {
   type FiltroMonitorSinPagina,
 } from '../../models/filtro-monitor';
 import { CODIGOS_ERROR_MONITOR, MENSAJES_ACCIONES_MONITOR, MENSAJES_MONITOR } from '../../models/mensajes-monitor';
+import { MENSAJES_REGISTRO_VENTAS } from '../../models/mensajes-registro-ventas';
 import { PERMISOS_FE_UI } from '../../models/permisos-fe';
 import { MonitorCliente } from '../../services/monitor.cliente';
 import { PasoMfaService } from '../../services/paso-mfa.service';
@@ -93,6 +101,12 @@ const DEFINICION_TIPO: DefinicionFiltro = {
 
 const SIN_TOTALES: TotalesPorEstado = { ACEPTADO: 0, ACEPTADO_CON_OBSERVACIONES: 0, ENVIADO: 0, PENDIENTE_ENVIO: 0, RECHAZADO: 0, ANULADO: 0 };
 
+/** `?accion=registro-ventas`: al volver de MFA la lista abre el panel (spec 119b, patrón del 58b). */
+const PARAMETRO_ACCION = 'accion';
+const ACCION_REGISTRO_VENTAS = 'registro-ventas';
+/** La lista de emisores, hermana del monitor bajo `fe`. */
+const RUTA_EMISORES_RELATIVA = '../emisores';
+
 /** Monitor de comprobantes con filtros en la URL y totales por estado (spec 58, UI de TR-RF-063; pantalla tipo «Lista»). */
 @Component({
   selector: 'vit-monitor-lista',
@@ -126,8 +140,11 @@ export class MonitorListaPage {
   private readonly avisos = inject(AvisosService);
   private readonly pasoMfa = inject(PasoMfaService);
   private readonly documento = inject(DOCUMENT);
+  private readonly panelLateral = inject(PanelLateralService);
+  private readonly destruccion = inject(DestroyRef);
 
   protected readonly mensajes = MENSAJES_MONITOR;
+  protected readonly textoRegistroVentas = MENSAJES_REGISTRO_VENTAS.accion;
   protected readonly permisos = PERMISOS_FE_UI;
   protected readonly columnas = COLUMNAS;
   protected readonly tamanoPagina = TAMANO_PAGINA_MONITOR;
@@ -217,10 +234,50 @@ export class MonitorListaPage {
     if (fallo) await this.avisarErrorDeExportacion(fallo);
   }
 
+  /** MFA al abrir el panel, no al descargar: así no se pierde lo elegido. Sin aal2, vuelve con `?accion=registro-ventas`. */
+  protected async abrirRegistroVentas(): Promise<void> {
+    if (!this.pasoMfa.vigente()) {
+      await this.pasoMfa.verificar(this.urlConRegistroVentas());
+      return;
+    }
+    this.abrirPanelRegistroVentas();
+  }
+
+  /** Si el MFA vence con el panel abierto, el panel se cierra y se toma el mismo camino que sin MFA. */
+  private abrirPanelRegistroVentas(): void {
+    const datos: DatosPanelRegistroVentas = { hoy: new Date(), urlEmisores: this.urlEmisores() };
+    this.panelLateral
+      .abrir<PanelRegistroVentasComponent, DatosPanelRegistroVentas, ResultadoPanelRegistroVentas>(PanelRegistroVentasComponent, { datos })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destruccion))
+      .subscribe((resultado) => {
+        if (resultado === CIERRE_POR_MFA) void this.pasoMfa.verificar(this.urlConRegistroVentas());
+      });
+  }
+
+  /** De vuelta de MFA: quita `accion` conservando los filtros y abre el panel si el permiso y el MFA siguen. */
+  private async atenderAccionPedida(): Promise<void> {
+    await this.navegar({}, false, true);
+    if (this.sesion.tiene(PERMISOS_FE_UI.registroVentas) && this.pasoMfa.vigente()) this.abrirPanelRegistroVentas();
+  }
+
+  private urlConRegistroVentas(): string {
+    const queryParams = { ...filtroMonitorParaUrl(this.filtro()), [PARAMETRO_ACCION]: ACCION_REGISTRO_VENTAS };
+    return this.router.serializeUrl(this.router.createUrlTree([], { relativeTo: this.ruta, queryParams }));
+  }
+
+  private urlEmisores(): string {
+    return this.router.serializeUrl(this.router.createUrlTree([RUTA_EMISORES_RELATIVA], { relativeTo: this.ruta }));
+  }
+
   private alCambiarUrl(parametros: ParamMap): void {
     const filtro = filtroMonitorDesdeUrl(parametros, new Date());
     this.filtro.set(filtro);
     this.rango.setValue({ desde: fechaDeDia(filtro.desde), hasta: fechaDeDia(filtro.hasta) }, { emitEvent: false });
+    if (parametros.get(PARAMETRO_ACCION) === ACCION_REGISTRO_VENTAS) {
+      void this.atenderAccionPedida();
+      return;
+    }
     // Sin rango (o con uno inválido) la URL toma el de por defecto: así se ve y se comparte.
     if (parametros.get(PARAMETRO_URL_MONITOR.desde) !== filtro.desde || parametros.get(PARAMETRO_URL_MONITOR.hasta) !== filtro.hasta) {
       void this.navegar({}, false, true);

@@ -1,0 +1,119 @@
+<form [formGroup]="formulario" (ngSubmit)="descargar()" novalidate>
+  <vit-panel-lateral [titulo]="mensajes.titulo">
+    <div class="flex flex-col gap-6">
+      <p class="m-0 text-sm text-sobre-superficie-variante">{{ mensajes.subtitulo }}</p>
+
+      @if (empresas(); as listaEmpresas) {
+        @if (errorEmpresas()) {
+          <p role="alert" class="m-0 flex items-start gap-3 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="empresas">
+            <mat-icon class="shrink-0" aria-hidden="true">error</mat-icon>{{ mensajes.errorEmpresas }}
+          </p>
+        } @else if (listaEmpresas.length === 0) {
+          <vit-estado-vacio icono="domain_disabled" [titulo]="mensajes.sinEmpresas" [texto]="mensajes.sinEmpresasDetalle" data-vacio="empresas">
+            <a *siPermiso="permisos.configurar" mat-button [routerLink]="urlEmisores" data-accion="ir-emisores" (click)="cerrar()">
+              <mat-icon aria-hidden="true">arrow_forward</mat-icon>{{ mensajes.irAEmisores }}
+            </a>
+          </vit-estado-vacio>
+        } @else {
+          @if (empresaUnica(); as empresa) {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ mensajes.empresa }}</mat-label>
+              <input matInput readonly [value]="opcionEmpresa(empresa)" data-campo="empresa-fija" />
+              <mat-icon matSuffix aria-hidden="true">lock</mat-icon>
+              <mat-hint>{{ mensajes.ayudaEmpresaUnica }}</mat-hint>
+            </mat-form-field>
+          } @else {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ mensajes.empresa }}</mat-label>
+              <mat-select formControlName="empresaId" data-campo="empresa">
+                @for (empresa of listaEmpresas; track empresa.empresaId) {
+                  <mat-option [value]="empresa.empresaId">{{ opcionEmpresa(empresa) }}</mat-option>
+                }
+              </mat-select>
+              <mat-hint>{{ mensajes.ayudaEmpresas }}</mat-hint>
+            </mat-form-field>
+          }
+
+          <div class="flex flex-col gap-1">
+            <div class="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ mensajes.mes }}</mat-label>
+                <mat-select formControlName="mes" data-campo="mes">
+                  @for (mes of meses(); track mes.numero) {
+                    <mat-option [value]="mes.numero" [disabled]="mes.futuro">{{ mes.nombre }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ mensajes.anio }}</mat-label>
+                <mat-select formControlName="anio" data-campo="anio" (selectionChange)="elegirAnio()">
+                  @for (anio of anios; track anio) {
+                    <mat-option [value]="anio">{{ anio }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <p class="m-0 px-4 text-xs text-sobre-superficie-variante" data-ayuda="periodo">{{ ayudaPeriodo() }}</p>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <p id="formato-registro-ventas" class="m-0 text-sm font-medium">{{ mensajes.formato }}</p>
+            <mat-radio-group formControlName="formato" aria-labelledby="formato-registro-ventas" class="flex flex-col gap-2">
+              @for (opcion of formatos; track opcion.codigo) {
+                @let elegido = formatoElegido() === opcion.codigo;
+                <mat-radio-button
+                  [value]="opcion.codigo"
+                  [attr.data-formato]="opcion.codigo"
+                  class="block rounded-tarjeta border py-1 pr-3"
+                  [class.border-borde]="!elegido"
+                  [class.border-primario]="elegido"
+                  [class.ring-1]="elegido"
+                  [class.ring-primario]="elegido"
+                  [class.bg-contenedor-secundario]="elegido"
+                >
+                  <span class="flex items-start gap-3 py-2">
+                    <mat-icon class="shrink-0 text-primario" aria-hidden="true">{{ opcion.icono }}</mat-icon>
+                    <span class="flex flex-col gap-0.5">
+                      <span class="font-medium">{{ opcion.nombre }}</span>
+                      <small class="text-sm text-sobre-superficie-variante">{{ opcion.detalle }}</small>
+                    </span>
+                  </span>
+                </mat-radio-button>
+              }
+            </mat-radio-group>
+          </div>
+
+          <p class="m-0 flex items-start gap-3 rounded-tarjeta bg-chip-info p-3 text-sm text-sobre-chip-info" data-nota>
+            <mat-icon class="shrink-0" aria-hidden="true">info</mat-icon>{{ mensajes.nota }}
+          </p>
+
+          @if (error(); as mensajeError) {
+            <p role="alert" class="m-0 flex items-start gap-3 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="descarga">
+              <mat-icon class="shrink-0" aria-hidden="true">error</mat-icon>{{ mensajeError }}
+            </p>
+          }
+        }
+      } @else {
+        <vit-cargando />
+      }
+    </div>
+
+    <div accionesPanel class="flex flex-wrap items-center gap-2">
+      @if (hayEmpresas()) {
+        <small class="min-w-40 flex-1 text-xs text-sobre-superficie-variante tabular-nums" data-resumen>{{ resumen() }}</small>
+        <vit-acciones-formulario
+          [textoGuardar]="mensajes.descargar"
+          [textoCancelar]="mensajes.cerrar"
+          [textoGuardando]="mensajes.descargando"
+          [guardando]="descargando()"
+          [deshabilitado]="!descargable()"
+          (cancelar)="cerrar()"
+        />
+      } @else {
+        <div class="flex flex-1 justify-end">
+          <button mat-stroked-button type="button" data-accion="cerrar" (click)="cerrar()">{{ mensajes.cerrar }}</button>
+        </div>
+      }
+    </div>
+  </vit-panel-lateral>
+</form>

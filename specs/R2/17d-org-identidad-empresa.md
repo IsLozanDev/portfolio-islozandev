@@ -348,7 +348,7 @@ export interface ValidadorLogoPort {
    - `pnpm db:up:remoto` y el CLI del manifiesto en Supabase dev.
    - Humo: registrar una empresa eligiendo «cayma» en el ubigeo y escribiendo un celular, subir un png, guardar, verlo en la lista y en la consola; intentar un webp; editar una sucursal con un teléfono viejo.
    - Verificación con el MCP Playwright de los criterios de UI en claro, oscuro y 600 px, consola sin errores y capturas comparadas con el canvas.
-   - `npx nx run-many -t lint test -p org archivos admin-cliente consola-tenants personas-ui shared-ui api migrar seguridad` (nombres exactos de proyecto según `nx show projects`).
+   - `npx nx run-many -t lint test -p org archivos plataforma-admin-cliente plataforma-consola-tenants personas-ui shared-ui api migrar seguridad` (nombres exactos de proyecto según `nx show projects`).
 
 ## Criterios de aceptación
 
@@ -381,7 +381,7 @@ export interface ValidadorLogoPort {
 - [ ] Colores solo por tokens; sin hex sueltos en los componentes nuevos.
 - [ ] Cobertura de dominio de `org` ≥ 70 %.
 - [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md` y la estructura de libs Angular; persistencia con TypeORM, sin SQL embebido nuevo.
-- [ ] `npx nx run-many -t lint test -p org archivos admin-cliente consola-tenants api migrar seguridad` verde; `nx affected` verde en el CI del PR.
+- [ ] `npx nx run-many -t lint test -p org archivos plataforma-admin-cliente plataforma-consola-tenants api migrar seguridad` verde; `nx affected` verde en el CI del PR.
 
 ## Decisiones
 

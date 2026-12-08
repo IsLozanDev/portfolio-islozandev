@@ -317,7 +317,7 @@ Ficha (piezas de `personas-ui`, compuestas en `persona-detalle` de `admin-client
 7. **Piezas de la ficha.** Datos básicos, contactos, direcciones con `vit-ubigeo-autocompletar`, roles y consentimientos, con pruebas.
 8. **Páginas en `admin-cliente` y manifiesto.** Lista, ficha, rutas, `filtro-url-personas.ts`, opción de menú y pruebas de manifiesto.
 9. **Verificación.** Migración en Supabase dev (`pnpm db:up:remoto`), api local con `IDN_PROVEEDOR=falso`, `nx serve` de `plataforma-admin`; recorrido con Playwright de los criterios de UI en claro, oscuro, 600 y 360 px, consola sin errores, axe-core y capturas comparadas con el canvas.
-10. **Cierre.** `code-simplifier` sobre los archivos tocados; `npx nx run-many -t lint test -p personas personas-ui admin-cliente plataforma-admin seguridad api migrar` y las demás libs con pruebas de manifiesto.
+10. **Cierre.** `code-simplifier` sobre los archivos tocados; `npx nx run-many -t lint test -p personas personas-ui plataforma-admin-cliente plataforma-admin seguridad api migrar` y las demás libs con pruebas de manifiesto.
 
 ## Criterios de aceptación
 
@@ -374,7 +374,7 @@ Ficha (piezas de `personas-ui`, compuestas en `persona-detalle` de `admin-client
 - [ ] El código nuevo sigue «Código limpio», «Estructura de libs Angular» y «Diseño UI» de `CLAUDE.md` (un artefacto por archivo, `templateUrl` y `styleUrl`, `.css` solo con estilos propios, `index.ts` con exportaciones explícitas).
 - [ ] `personas-ui` solo importa de `shared/*`; `admin-cliente` importa `personas-ui` por su `index.ts`; `personas` no importa nada nuevo fuera de `kernel`, `seg`, `org`, `cat`, `idn`, `arc`, `aud` y `scope:shared`.
 - [ ] Cobertura de dominio de `personas` ≥ 70 %.
-- [ ] `npx nx run-many -t lint test -p personas personas-ui admin-cliente plataforma-admin seguridad api migrar` (más las libs con pruebas de manifiesto) verde; `nx affected` verde en el CI del PR.
+- [ ] `npx nx run-many -t lint test -p personas personas-ui plataforma-admin-cliente plataforma-admin seguridad api migrar` (más las libs con pruebas de manifiesto) verde; `nx affected` verde en el CI del PR.
 
 ## Decisiones
 

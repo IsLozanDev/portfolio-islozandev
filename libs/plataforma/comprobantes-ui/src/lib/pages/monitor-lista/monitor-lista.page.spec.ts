@@ -5,12 +5,14 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { CONFIG_AUTH, SesionService } from '@vitrina/shared/auth';
-import { AvisosService } from '@vitrina/shared/ui';
+import { AvisosService, PanelLateralService } from '@vitrina/shared/ui';
+import { Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { respuestaDetalleDePrueba, SUCURSAL_ID } from '../../../testing/comprobante-de-prueba';
 import { DobleSesion } from '../../../testing/doble-sesion';
 import { API_URL } from '../../../testing/http-de-prueba';
 import type { ComprobanteMonitorRespuesta } from '../../models/comprobante-monitor';
+import { CIERRE_POR_MFA, PanelRegistroVentasComponent, type ResultadoPanelRegistroVentas } from '../../components/panel-registro-ventas/panel-registro-ventas.component';
 import { MENSAJES_MONITOR } from '../../models/mensajes-monitor';
 import { PERMISOS_FE_UI } from '../../models/permisos-fe';
 import { MonitorListaPage } from './monitor-lista.page';
@@ -49,6 +51,8 @@ describe('MonitorListaPage (spec 58)', () => {
   let harness: RouterTestingHarness;
   let http: HttpTestingController;
   let avisos: { error: ReturnType<typeof vi.fn>; advertencia: ReturnType<typeof vi.fn> };
+  let cierrePanel: Subject<ResultadoPanelRegistroVentas | undefined>;
+  let panel: { abrir: ReturnType<typeof vi.fn> };
 
   const elemento = () => harness.routeNativeElement as HTMLElement;
   const url = () => decodeURIComponent(TestBed.inject(Router).url);
@@ -71,6 +75,8 @@ describe('MonitorListaPage (spec 58)', () => {
       sucursalActual: SUCURSAL_ID,
     });
     avisos = { error: vi.fn(async () => undefined), advertencia: vi.fn(async () => undefined) };
+    cierrePanel = new Subject();
+    panel = { abrir: vi.fn(() => ({ afterClosed: () => cierrePanel })) };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -82,6 +88,7 @@ describe('MonitorListaPage (spec 58)', () => {
         { provide: SesionService, useValue: sesion },
         { provide: CONFIG_AUTH, useValue: { apiUrl: API_URL, rutas: { mfa: RUTA_MFA } } },
         { provide: AvisosService, useValue: avisos },
+        { provide: PanelLateralService, useValue: panel },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -209,6 +216,87 @@ describe('MonitorListaPage (spec 58)', () => {
     await responder({ items: [], total: 0 });
 
     expect(elemento().querySelector('[data-accion="exportar"]')).toBeNull();
+  });
+
+  describe('Registro de ventas (spec 119b)', () => {
+    const CON_REGISTRO = [PERMISOS_FE_UI.monitorear, PERMISOS_FE_UI.registroVentas];
+    const FILTRADA = `${SEMANA}&estado=RECHAZADO`;
+    const botonRegistro = () => elemento().querySelector('[data-accion="registro-ventas"]') as HTMLButtonElement | null;
+
+    it('con plat.fe.registro_ventas aparece «Registro de ventas»', async () => {
+      await abrir(SEMANA, { permisos: CON_REGISTRO });
+      await responder({ items: [], total: 0 });
+
+      expect(botonRegistro()?.textContent).toContain('Registro de ventas');
+    });
+
+    it('sin plat.fe.registro_ventas no aparece', async () => {
+      await abrir(SEMANA);
+      await responder({ items: [], total: 0 });
+
+      expect(botonRegistro()).toBeNull();
+    });
+
+    it('sin aal2 lleva a MFA con vuelta a la lista filtrada y `?accion=registro-ventas`', async () => {
+      await abrir(FILTRADA, { permisos: CON_REGISTRO });
+      await responder({ items: [], total: 0 });
+
+      botonRegistro()?.click();
+      await estable();
+
+      expect(url()).toBe(`${RUTA_MFA}?returnUrl=${FILTRADA}&accion=registro-ventas`);
+      expect(panel.abrir).not.toHaveBeenCalled();
+    });
+
+    it('con aal2 abre el panel lateral con la fecha de hoy', async () => {
+      await abrir(SEMANA, { permisos: CON_REGISTRO, mfaVigente: true });
+      await responder({ items: [], total: 0 });
+
+      botonRegistro()?.click();
+      await estable();
+
+      expect(panel.abrir).toHaveBeenCalledWith(PanelRegistroVentasComponent, { datos: { hoy: expect.any(Date), urlEmisores: expect.stringMatching(/\/emisores$/) } });
+    });
+
+    it('al volver de MFA abre el panel, conserva los filtros y quita `accion` de la URL', async () => {
+      await abrir(`${FILTRADA}&accion=registro-ventas`, { permisos: CON_REGISTRO, mfaVigente: true });
+      await responder({ items: [], total: 0 });
+
+      expect(url()).toBe(FILTRADA);
+      expect(panel.abrir).toHaveBeenCalledOnce();
+    });
+
+    it('al volver con `accion` sin el permiso, la quita y no abre el panel', async () => {
+      await abrir(`${SEMANA}&accion=registro-ventas`, { mfaVigente: true });
+      await responder({ items: [], total: 0 });
+
+      expect(url()).toBe(SEMANA);
+      expect(panel.abrir).not.toHaveBeenCalled();
+    });
+
+    it('si el MFA vence con el panel abierto, lleva a MFA y vuelve con `?accion=registro-ventas`', async () => {
+      await abrir(FILTRADA, { permisos: CON_REGISTRO, mfaVigente: true });
+      await responder({ items: [], total: 0 });
+      botonRegistro()?.click();
+      await estable();
+
+      cierrePanel.next(CIERRE_POR_MFA);
+      await estable();
+
+      expect(url()).toBe(`${RUTA_MFA}?returnUrl=${FILTRADA}&accion=registro-ventas`);
+    });
+
+    it('cerrar el panel sin más no navega', async () => {
+      await abrir(SEMANA, { permisos: CON_REGISTRO, mfaVigente: true });
+      await responder({ items: [], total: 0 });
+      botonRegistro()?.click();
+      await estable();
+
+      cierrePanel.next(undefined);
+      await estable();
+
+      expect(url()).toBe(SEMANA);
+    });
   });
 
   it('la fila abre el detalle', async () => {
