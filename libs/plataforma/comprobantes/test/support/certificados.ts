@@ -1,4 +1,4 @@
-import { generateKeyPairSync, randomBytes } from 'node:crypto';
+import { generateKeyPairSync, randomBytes, sign, type KeyObject } from 'node:crypto';
 import forge from 'node-forge';
 
 export const RUC_EMPRESA = '20601234561';
@@ -29,16 +29,32 @@ export const sujetoConRuc = (ruc: string): forge.pki.CertificateField[] => [
   { name: 'commonName', value: 'JUAN PEREZ' },
 ];
 
-function llaves(): { privada: forge.pki.rsa.PrivateKey; publica: forge.pki.rsa.PublicKey } {
+function llaves(): { privada: forge.pki.rsa.PrivateKey; publica: forge.pki.rsa.PublicKey; privadaNativa: KeyObject } {
   const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: BITS_RSA });
   return {
     privada: forge.pki.privateKeyFromPem(privateKey.export({ type: 'pkcs1', format: 'pem' }).toString()),
     publica: forge.pki.publicKeyFromPem(publicKey.export({ type: 'spki', format: 'pem' }).toString()),
+    privadaNativa: privateKey,
   };
 }
 
+/**
+ * Firma con node:crypto: la firma RSA de node-forge dentro de Jest tarda varios segundos por certificado y
+ * hacía pasar el límite de 30 s a las pruebas que crean varios .pfx. `sign` de node-forge deja el TBSCertificate
+ * en `tbsCertificate` antes de pedir la firma a la llave, y el resultado es el mismo PKCS#1 v1.5 con SHA-256.
+ */
+function firmar(certificadoX509: forge.pki.Certificate, privadaNativa: KeyObject): void {
+  const firmante = {
+    sign: () => {
+      const tbsCertificate = Buffer.from(forge.asn1.toDer(certificadoX509.tbsCertificate).getBytes(), 'binary');
+      return sign('sha256', tbsCertificate, privadaNativa).toString('binary');
+    },
+  };
+  certificadoX509.sign(firmante as unknown as forge.pki.PrivateKey, forge.md.sha256.create());
+}
+
 function certificado(sujeto: forge.pki.CertificateField[], emitidoEn: Date, venceEn: Date) {
-  const { privada, publica } = llaves();
+  const { privada, publica, privadaNativa } = llaves();
   const certificadoX509 = forge.pki.createCertificate();
   certificadoX509.publicKey = publica;
   certificadoX509.serialNumber = `01${randomBytes(BYTES_NUMERO_DE_SERIE).toString('hex')}`;
@@ -46,7 +62,7 @@ function certificado(sujeto: forge.pki.CertificateField[], emitidoEn: Date, venc
   certificadoX509.validity.notAfter = venceEn;
   certificadoX509.setSubject(sujeto);
   certificadoX509.setIssuer([{ name: 'commonName', value: 'EC de prueba' }]);
-  certificadoX509.sign(privada, forge.md.sha256.create());
+  firmar(certificadoX509, privadaNativa);
   return { certificadoX509, privada };
 }
 

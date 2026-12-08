@@ -104,6 +104,12 @@ SELECT gen_random_uuid(), id, tenant_id, 'CELULAR', '9' || lpad(numero_documento
 ANALYZE per.persona;
 ANALYZE per.contacto;
 
+-- Sin recorrido secuencial: con 10 000 filas, todas del mismo tenant, el PostgreSQL 16 de CI lo estima más barato
+-- (389 contra unos 700 del GIN, porque tenant_id coincide con todas las filas) y el plan dependería del volumen. Así la
+-- prueba verifica lo estructural: la consulta que arma el adaptador puede usar el índice y lo prefiere a los demás;
+-- si ningún índice le sirve, el plan sigue siendo Seq Scan y falla. PGlite ya arranca con enable_seqscan = off.
+SET LOCAL enable_seqscan = off;
+
 CREATE FUNCTION pg_temp.plan_usa(consulta text, indice text) RETURNS boolean LANGUAGE plpgsql AS $$
 DECLARE
   linea text;

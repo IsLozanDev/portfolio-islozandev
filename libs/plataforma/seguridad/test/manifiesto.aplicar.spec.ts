@@ -46,11 +46,9 @@ describeConDb('AplicarManifiesto (TR-RF-008, PostgreSQL 16)', () => {
 
     const primera = await aplicar.ejecutar(plat);
     expect(primera).toMatchObject({ producto: 'PLAT', version: '1.46.0', yaAplicado: false });
-    // 8 de seg, 3 de cfg (spec 09), 2 de seq (spec 10), 2 de evt (spec 11), 1 de org (spec 12), 6 de org (spec 17a), 3 de seg (spec 18)
-    // 1 de seg (spec 18b), 5 de cat (spec 19a), 1 de cat (spec 19b), 1 de feriados (spec 19c), 2 de aud (spec 20b),
-    // 5 de idn (specs 28 a 30), 3 de per (spec 31), 2 de arc (spec 33), 1 de per (spec 32), 1 de arc (spec 35), 1 de fe (spec 53),
-    // 2 de fe (spec 54), 1 de fe (spec 59), 1 de fe (spec 55), 2 de rep (spec 80), 2 de cms (spec 83), 3 de fe (spec 57) y 1 de aud (spec 63).
-    expect(primera.cambios.permisos.insertados).toBe(60);
+    // Por lib: 12 de seg, 3 de cfg, 2 de seq, 2 de evt, 7 de org, 7 de cat, 5 de aud (auditoría, incidentes y ARCO), 5 de idn,
+    // 7 de per, 3 de arc, 12 de fe, 2 de not (plantillas), 2 de rep y 2 de cms.
+    expect(primera.cambios.permisos.insertados).toBe(71);
     const filas = await contar("SELECT count(*) AS n FROM seg.manifiesto_aplicado WHERE producto_codigo = 'PLAT'");
 
     const segunda = await aplicar.ejecutar(plat);
@@ -65,10 +63,11 @@ describeConDb('AplicarManifiesto (TR-RF-008, PostgreSQL 16)', () => {
   });
 
   // Los plat.parametro.* son de cfg, los plat.serie.* de seq, los plat.evento.* de evt, los plat.catalogo.* y plat.feriado.* de cat, los plat.auditoria.* de aud,
-  // los plat.identidad.* de idn, los plat.persona.* de per, los plat.archivo.* de arc, los plat.sitio.* de cms, los plat.incidente.* de aud y los de tenants y organización de org: los verifican sus libs.
+  // los plat.identidad.* de idn, los plat.persona.* de per, los plat.archivo.* de arc, los plat.sitio.* de cms, los plat.incidente.* y plat.arco.* de aud,
+  // los plat.fe.* de fe, los plat.plantilla_notificacion.* de not, los plat.reporte.* de rep y los de tenants y organización de org: los verifican sus libs.
   it('PERMISOS_SEG son exactamente los permisos de seg del manifiesto PLAT', async () => {
     const plat = JSON.parse(await readFile(new URL('../manifiesto/plat.manifiesto.json', import.meta.url), 'utf8'));
-    const deOtrasLibs = ['plat.parametro.', 'plat.serie.', 'plat.evento.', 'plat.catalogo.', 'plat.feriado.', 'plat.auditoria.', 'plat.identidad.', 'plat.persona.', 'plat.archivo.', 'plat.tenant.', 'plat.organizacion.', 'plat.empresa.', 'plat.sucursal.', 'plat.unidad.', 'plat.reporte.', 'plat.sitio.', 'plat.incidente.'];
+    const deOtrasLibs = ['plat.parametro.', 'plat.serie.', 'plat.evento.', 'plat.catalogo.', 'plat.feriado.', 'plat.auditoria.', 'plat.identidad.', 'plat.persona.', 'plat.archivo.', 'plat.tenant.', 'plat.organizacion.', 'plat.empresa.', 'plat.sucursal.', 'plat.unidad.', 'plat.reporte.', 'plat.sitio.', 'plat.incidente.', 'plat.arco.', 'plat.fe.', 'plat.plantilla_notificacion.'];
     const deSeg = plat.permisos.map((p: { codigo: string }) => p.codigo).filter((codigo: string) => !deOtrasLibs.some((prefijo) => codigo.startsWith(prefijo)));
     expect(deSeg.sort()).toEqual(Object.values(PERMISOS_SEG).sort());
   });
