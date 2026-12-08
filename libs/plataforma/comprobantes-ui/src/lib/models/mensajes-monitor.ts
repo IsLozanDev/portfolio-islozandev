@@ -53,6 +53,7 @@ export const MENSAJES_MONITOR = {
   sinResultados: 'No hay comprobantes con estos filtros',
   rangoDemasiadoLargo: 'El rango puede tener 92 días como máximo.',
   sinDato: '—',
+  sinDocumento: 'Sin documento',
 } as const;
 
 /** Textos del detalle (artboard FE-Comprobante). */

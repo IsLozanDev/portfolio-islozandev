@@ -57,6 +57,7 @@ import { MENSAJES_REGISTRO_VENTAS } from '../../models/mensajes-registro-ventas'
 import { PERMISOS_FE_UI } from '../../models/permisos-fe';
 import { MonitorCliente } from '../../services/monitor.cliente';
 import { PasoMfaService } from '../../services/paso-mfa.service';
+import { documentoDelAdquirente } from '../../utils/documento-adquirente';
 import { diaDeFecha, fechaDeDia, formatoDiaCalendario } from '../../utils/fechas';
 import { esRangoValido, filtroMonitorDesdeUrl, filtroMonitorParaUrl } from '../../utils/filtro-monitor-url';
 import { formatoMonto } from '../../utils/monto';
@@ -375,7 +376,7 @@ function filaDe(fila: FilaMonitor, codigoDe: CodigoDeSucursal): FilaTablaMonitor
     emision: formatoDiaCalendario(fila.fechaEmision),
     sucursal: codigoDe(fila.sucursalId),
     adquirente: fila.adquirente.nombre,
-    documento: `${fila.adquirente.tipoDocumento} ${fila.adquirente.numero}`,
+    documento: documentoDelAdquirente(fila.adquirente),
     total: formatoMonto(fila.total, fila.moneda),
     estado: ETIQUETAS_ESTADO_COMPROBANTE[fila.estado],
     tonoEstado: TONOS_ESTADO_COMPROBANTE[fila.estado],

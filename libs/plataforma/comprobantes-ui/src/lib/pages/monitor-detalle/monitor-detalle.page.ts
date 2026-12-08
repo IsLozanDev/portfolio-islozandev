@@ -31,6 +31,7 @@ import { MonitorCliente } from '../../services/monitor.cliente';
 import { PasoMfaService } from '../../services/paso-mfa.service';
 import { MAXIMO_CONSULTAS_REENVIO, SeguimientoReenvioService, type EstadoSeguimientoReenvio } from '../../services/seguimiento-reenvio.service';
 import { accionesDisponibles } from '../../utils/acciones-disponibles';
+import { documentoDelAdquirente } from '../../utils/documento-adquirente';
 import { formatoDiaCalendario } from '../../utils/fechas';
 import { formatoMonto } from '../../utils/monto';
 import { resumenArchivos, resumenComprobante, resumenEnvios, resumenRespuesta, seccionExpandida, type SeccionDetalle } from '../../utils/resumenes-monitor';
@@ -312,7 +313,7 @@ export class MonitorDetallePage {
         fechaEmision,
         sucursal,
         adquirente: detalle.adquirente.nombre,
-        documento: `${detalle.adquirente.tipoDocumento} ${detalle.adquirente.numero}`,
+        documento: documentoDelAdquirente(detalle.adquirente),
         total: formatoMonto(detalle.total, detalle.moneda),
         modoEnvio: ETIQUETAS_MODO_ENVIO[detalle.modoEnvio],
       },
