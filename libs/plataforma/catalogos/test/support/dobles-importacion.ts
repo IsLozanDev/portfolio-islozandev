@@ -12,6 +12,7 @@ import type {
   TrabajoImportacion,
 } from '../../src/application/ports/importacion.js';
 import { CanalAvanceMemoria } from '../../src/infrastructure/canal-avance.memoria.js';
+import type { AtributosItem } from '../../src/domain/atributos-item.js';
 import type { Catalogo } from '../../src/domain/catalogo.js';
 import { ImportacionEnCursoError } from '../../src/domain/importacion/errores.js';
 import { Importacion, type ImportacionProps } from '../../src/domain/importacion/importacion.js';
@@ -215,7 +216,7 @@ export interface EscenarioImportacion extends Escenario {
   escritura: EscrituraEnMemoria;
   avisos: Record<string, unknown>[];
   /** Un global con nombre, orden y vigencia propios. */
-  global(catalogo: Catalogo, codigo: string, nombre: string, orden: number): Promise<ItemCatalogo>;
+  global(catalogo: Catalogo, codigo: string, nombre: string, orden: number, atributos?: AtributosItem): Promise<ItemCatalogo>;
 }
 
 export function escenarioImportacion(): EscenarioImportacion {
@@ -250,7 +251,7 @@ export function escenarioImportacion(): EscenarioImportacion {
       avisar,
     },
     procesar: { unidadDeTrabajo, contexto, reloj, catalogos, importaciones, escritura, eventos, canal, avisar },
-    global: async (catalogo, codigo, nombre, orden) => {
+    global: async (catalogo, codigo, nombre, orden, atributos = {}) => {
       const item = ItemCatalogo.crear({
         id: `0193f3a0-0000-7000-8000-0000000d${String(base.items.filas.size + 1).padStart(4, '0')}`,
         catalogo,
@@ -260,7 +261,7 @@ export function escenarioImportacion(): EscenarioImportacion {
         nombre,
         abreviatura: null,
         orden,
-        atributos: {},
+        atributos,
         vigencia: Vigencia.de('2026-01-01', null),
         activo: true,
         por: ANA,

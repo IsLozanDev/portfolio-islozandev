@@ -1,5 +1,5 @@
 import type { ContextoUsuario } from '@vitrina/shared/auth';
-import { construirArbolMenu, filtrarMenuPorPrefijo, ICONO_POR_DEFECTO } from './arbol-menu';
+import { CODIGO_NODO_INICIO, conInicio, construirArbolMenu, filtrarMenuPorPrefijo, ICONO_POR_DEFECTO } from './arbol-menu';
 
 type OpcionMenu = ContextoUsuario['menu'][number];
 
@@ -49,6 +49,18 @@ describe('construirArbolMenu', () => {
 
   it('sin icono usa el icono por defecto', () => {
     expect(construirArbolMenu([opcion('inicio', { icono: null })])[0].icono).toBe(ICONO_POR_DEFECTO);
+  });
+});
+
+describe('conInicio', () => {
+  const arbol = construirArbolMenu([opcion('usuarios')]);
+
+  it('con ruta de inicio pone «Inicio» primero, como enlace sin hijos', () => {
+    expect(conInicio(arbol, '/')).toEqual([{ codigo: CODIGO_NODO_INICIO, nombre: 'Inicio', ruta: '/', icono: 'home', hijos: [] }, ...arbol]);
+  });
+
+  it('sin ruta de inicio deja el árbol como está', () => {
+    expect(conInicio(arbol, undefined)).toBe(arbol);
   });
 });
 

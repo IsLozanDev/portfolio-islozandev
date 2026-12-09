@@ -21,6 +21,7 @@
     [indicePagina]="filtro().pagina - 1"
     [tamanoPagina]="filtro().tamano"
     [textoVacio]="mensajes.sinMiembros"
+    [ordenEnServidor]="true"
     (pagina)="paginar($event)"
     (orden)="ordenar($event)"
   >

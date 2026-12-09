@@ -8,7 +8,7 @@ export const CATALOGOS_SUNAT = {
   tipoDocumento: 'TIPO_DOC_IDENTIDAD',
   afectacion: 'AFECTACION_IGV',
 } as const;
-/** Atributos que 01u_fe_comprobante suma a AFECTACION_IGV. */
+/** Atributos de AFECTACION_IGV: vienen en su CSV oficial y 01u_fe_comprobante los suma a los ítems que ya existían. */
 const ATRIBUTO_GRUPO = 'grupo';
 const ATRIBUTO_ONEROSO = 'oneroso';
 

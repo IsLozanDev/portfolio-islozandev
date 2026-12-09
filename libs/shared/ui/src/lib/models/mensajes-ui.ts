@@ -12,6 +12,8 @@ export const MENSAJES_UI = {
   guardando: 'Guardando',
   sinRegistros: 'No hay registros.',
   acciones: 'Acciones',
+  anchoColumna: (titulo: string) => `Ancho de la columna ${titulo}`,
+  anchoEnPixeles: (ancho: number) => `${ancho} píxeles`,
   buscar: 'Buscar',
   limpiar: 'Limpiar',
   todos: 'Todos',

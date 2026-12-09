@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import type { FormControl } from '@angular/forms';
-import { UbigeosService, type ValorUbigeo } from '@vitrina/plataforma/personas-ui';
+import { formatoUbigeo, UbigeosService, type ValorUbigeo } from '@vitrina/plataforma/personas-ui';
 import { SesionService } from '@vitrina/shared/auth';
 import { PERMISOS_CATALOGOS_ADMIN } from '../models/permisos-catalogos-admin';
 
@@ -26,5 +26,17 @@ export class UbigeosOrganizacionService {
     }
     control.enable();
     return codigo ? (this.ubigeos.porCodigo(codigo) ?? codigo) : null;
+  }
+
+  /** Para las grillas: pide el catálogo si hay permiso. Sin permiso o si falla, `texto` sigue dando el código. */
+  precargar(): void {
+    if (this.sinPermiso()) return;
+    this.ubigeos.cargar().catch(() => undefined);
+  }
+
+  /** «AREQUIPA / AREQUIPA / CAYMA», o el código si el catálogo no lo tiene. Lee la señal del catálogo: sirve en un `computed`. */
+  texto(codigo: string): string {
+    const ubigeo = this.ubigeos.porCodigo(codigo);
+    return ubigeo ? formatoUbigeo(ubigeo) : codigo;
   }
 }

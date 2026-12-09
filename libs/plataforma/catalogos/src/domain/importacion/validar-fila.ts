@@ -1,3 +1,4 @@
+import { errorDeAtributo, valorDeAtributo, type ValorAtributo } from './columna-atributo.js';
 import { normalizarColumna, type DisenoTabla } from './disenos-tablas.js';
 import type { FilaImportada } from './fila-importada.js';
 import type { ErrorFila } from './tipos.js';
@@ -5,7 +6,6 @@ import type { ErrorFila } from './tipos.js';
 const NOMBRE_MAXIMO = 200;
 const CODIGO_EXTERNO_MAXIMO = 40;
 const ABREVIATURA_MAXIMA = 30;
-const ATRIBUTO_MAXIMO = 200;
 /** Las tablas oficiales no traen datos personales; el valor se recorta para no inflar el reporte. */
 const VALOR_MAXIMO_EN_ERROR = 100;
 const ENTERO = /^-?[0-9]+$/;
@@ -40,8 +40,9 @@ export function validarFila(diseno: DisenoTabla, numero: number, celdasCrudas: R
   }
   const orden = leerOrden(opcional(celdas, 'orden'), numero);
   if (orden === null) reportar('orden', 'El orden debe ser un número entero');
-  for (const atributo of diseno.atributos) {
-    if ((celdas.get(atributo) ?? '').length > ATRIBUTO_MAXIMO) reportar(atributo, `El valor debe tener como máximo ${ATRIBUTO_MAXIMO} caracteres`);
+  for (const columna of diseno.atributos) {
+    const error = errorDeAtributo(columna, celdas.get(columna.nombre) ?? '');
+    if (error) reportar(columna.nombre, error);
   }
 
   if (errores.length > 0 || orden === null) return { valida: false, errores };
@@ -67,8 +68,8 @@ function leerOrden(valor: string | null, numero: number): number | null {
   return Math.abs(orden) <= ORDEN_MAXIMO ? orden : null;
 }
 
-function leerAtributos(diseno: DisenoTabla, celdas: Celdas): Record<string, string> {
-  return Object.fromEntries(diseno.atributos.map((atributo) => [atributo, celdas.get(atributo) ?? '']));
+function leerAtributos(diseno: DisenoTabla, celdas: Celdas): Record<string, ValorAtributo> {
+  return Object.fromEntries(diseno.atributos.map((columna) => [columna.nombre, valorDeAtributo(columna, celdas.get(columna.nombre) ?? '')]));
 }
 
 function recortar(valor: string): string {

@@ -3,6 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
   "tags": ["scope:shared", "type:util"],
+  "implicitDependencies": ["db", "supabase-migraciones"],
   "targets": {
     "test": {
       "executor": "nx:run-commands",

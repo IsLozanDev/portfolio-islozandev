@@ -45,7 +45,7 @@ describeConDb('AplicarManifiesto (TR-RF-008, PostgreSQL 16)', () => {
     const plat = JSON.parse(await readFile(new URL('../manifiesto/plat.manifiesto.json', import.meta.url), 'utf8'));
 
     const primera = await aplicar.ejecutar(plat);
-    expect(primera).toMatchObject({ producto: 'PLAT', version: '1.46.0', yaAplicado: false });
+    expect(primera).toMatchObject({ producto: 'PLAT', version: '1.47.0', yaAplicado: false });
     // Por lib: 12 de seg, 3 de cfg, 2 de seq, 2 de evt, 7 de org, 7 de cat, 5 de aud (auditoría, incidentes y ARCO), 5 de idn,
     // 7 de per, 3 de arc, 12 de fe, 2 de not (plantillas), 2 de rep y 2 de cms.
     expect(primera.cambios.permisos.insertados).toBe(71);

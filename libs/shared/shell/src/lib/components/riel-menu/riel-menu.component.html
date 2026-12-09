@@ -19,16 +19,22 @@
   <nav class="flex flex-col items-center gap-1" [attr.aria-label]="mensajes.menuPrincipal">
     @for (nodo of nodos(); track nodo.codigo) {
       @if (nodo.ruta === null) {
+        <!-- Sin tooltip: el panel ya muestra el nombre del grupo. -->
         <button
           mat-icon-button
           type="button"
           class="vit-boton-riel"
+          cdkOverlayOrigin
+          #origen="cdkOverlayOrigin"
           [class.vit-riel-activo]="gruposActivos().has(nodo.codigo)"
+          [class.vit-riel-abierto]="estaAbierto(nodo)"
           [attr.aria-label]="etiqueta(nodo)"
-          [matTooltip]="nodo.nombre"
-          matTooltipPosition="right"
-          [matMenuTriggerFor]="submenu"
-          [matMenuTriggerData]="{ $implicit: nodo }"
+          [attr.aria-expanded]="estaAbierto(nodo)"
+          [attr.aria-controls]="estaAbierto(nodo) ? idPanel : null"
+          (mouseenter)="alEntrarAGrupo(nodo, origen)"
+          (mouseleave)="programarCierre()"
+          (click)="alPulsarGrupo($event, nodo, origen)"
+          (keydown)="alPulsarTeclaEnGrupo($event, nodo, origen)"
         >
           <mat-icon aria-hidden="true">{{ nodo.icono }}</mat-icon>
           @if (insignia(nodo); as cantidad) {
@@ -57,28 +63,50 @@
   </nav>
 </div>
 
-<mat-menu #submenu="matMenu" class="vit-submenu-riel" overlapTrigger>
-  <ng-template matMenuContent let-grupo>
-    <p class="vit-titulo-submenu" aria-hidden="true">{{ grupo.nombre }}</p>
-    @for (entrada of subarbol(grupo); track entrada.nodo.codigo) {
-      @if (entrada.nodo.ruta === null) {
-        <p class="vit-grupo-submenu" [style.padding-inline-start.px]="sangria(entrada.nivel)">{{ entrada.nodo.nombre }}</p>
-      } @else {
-        <a
-          mat-menu-item
-          [style.padding-inline-start.px]="sangria(entrada.nivel)"
-          [routerLink]="entrada.nodo.ruta"
-          routerLinkActive="vit-submenu-activo"
-          [routerLinkActiveOptions]="{ exact: esRutaExacta(entrada.nodo.ruta) }"
-          ariaCurrentWhenActive="page"
-        >
-          {{ entrada.nodo.nombre }}
-          @if (insignia(entrada.nodo); as cantidad) {
-            <span class="vit-insignia-menu ms-2" aria-hidden="true">{{ cantidad }}</span>
-            <span class="sr-only">{{ etiqueta(entrada.nodo) }}</span>
-          }
-        </a>
+@if (abierto(); as submenu) {
+  <!-- Sin fondo: el clic fuera llega por overlayOutsideClick y Escape lo maneja el componente. -->
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="submenu.origen"
+    [cdkConnectedOverlayOpen]="true"
+    [cdkConnectedOverlayPositions]="posicionesPanel"
+    [cdkConnectedOverlayViewportMargin]="margenPanel"
+    [cdkConnectedOverlayPush]="true"
+    [cdkConnectedOverlayDisableClose]="true"
+    (overlayOutsideClick)="alPulsarFuera($event)"
+    (overlayKeydown)="alPulsarTeclaEnPanel($event)"
+    (detach)="alDesprenderPanel()"
+  >
+    <nav
+      #panel
+      class="vit-panel-riel"
+      [id]="idPanel"
+      [attr.aria-label]="submenu.grupo.nombre"
+      (mouseenter)="cancelarCierre()"
+      (mouseleave)="programarCierre()"
+    >
+      <p class="vit-titulo-submenu" aria-hidden="true">{{ submenu.grupo.nombre }}</p>
+      @for (entrada of entradasPanel(); track entrada.nodo.codigo) {
+        @if (entrada.nodo.ruta === null) {
+          <p class="vit-grupo-submenu" [style.padding-inline-start.px]="sangria(entrada.nivel)">{{ entrada.nodo.nombre }}</p>
+        } @else {
+          <a
+            class="vit-enlace-submenu"
+            [style.padding-inline-start.px]="sangria(entrada.nivel)"
+            [routerLink]="entrada.nodo.ruta"
+            routerLinkActive="vit-submenu-activo"
+            [routerLinkActiveOptions]="{ exact: esRutaExacta(entrada.nodo.ruta) }"
+            ariaCurrentWhenActive="page"
+            (click)="cerrar()"
+          >
+            {{ entrada.nodo.nombre }}
+            @if (insignia(entrada.nodo); as cantidad) {
+              <span class="vit-insignia-menu ms-2" aria-hidden="true">{{ cantidad }}</span>
+              <span class="sr-only">{{ etiqueta(entrada.nodo) }}</span>
+            }
+          </a>
+        }
       }
-    }
+    </nav>
   </ng-template>
-</mat-menu>
+}

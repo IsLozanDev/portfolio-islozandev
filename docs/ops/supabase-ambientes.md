@@ -235,7 +235,8 @@ Orden:
 - [ ] (dev) El DNI conserva `id`, vigencia, `longitud` y `regex`; registrar una persona con DNI sigue funcionando.
 - [ ] (dev) `validarItem('TRIBUTO', '1000')` responde válido con `nombre_tributo` y `codigo_internacional`.
 - [ ] (dev, desde el 2027-01-01) Regenerar e importar `TIPO_COMPROBANTE`, `TIPO_NOTA_DEBITO` y `TIPO_OPERACION` con la RS 000048-2026.
-- [ ] (staging, prod) Migración e importación según el plan de pase.
+- [x] (staging, 2026-12-08) Los 13 CSV de `docs/datos-oficiales` importados desde la sesión del operador (con MFA) con `fecha_vigencia` 2026-12-08: las 13 importaciones `APLICADA`, sin filas inválidas ni bajas. `TIPO_COMPROBANTE` y `TIPO_DOC_IDENTIDAD`: 4 cambios cada uno (los ítems sembrados) y el resto altas. Después se aplicó a mano el `UPDATE` de la sección 6 de `01u_fe_comprobante.sql`: esa migración corrió con `AFECTACION_IGV` vacío y el CSV no trae `grupo` ni `oneroso`. Los 19 ítems quedaron con los dos atributos.
+- [ ] (prod) Migración e importación según el plan de pase. `afectacion_igv.csv` ya trae `grupo` y `oneroso` (desde el 2026-12-08): no hace falta el `UPDATE`.
 
 ### 18. Notificaciones por correo con Resend (SPEC 42)
 
@@ -256,10 +257,14 @@ Orden:
 
 - [ ] (dev) `01o_not.sql` aplicada; `PRUEBA_CORREO` visible desde cualquier tenant.
 - [x] (dev) Humo: `notificaciones:probar:remoto` entrega el correo al dueño de la cuenta y el mensaje queda `ENVIADO` con `id_externo`.
-- [ ] (staging) Dominio verificado, remitente propio y webhook registrado; un `email.delivered` deja el mensaje `ENTREGADO`.
-- [ ] (staging, prod) Las cuatro variables en el panel de despliegue de api y worker.
+- [x] (staging, 2026-12-08) Webhook registrado contra la api de staging. `notificaciones:probar:remoto` (worker de staging despachando) llevó el mensaje `01a25484-1693-74e7-8c04-ff34142db848` a `ENVIADO` y el `email.delivered` de Resend lo dejó `ENTREGADO` en 1 s.
+- [x] (staging, 2026-12-08) Pie de preferencias (spec 46), en el tenant operador: con la clave del enlace, la URL y la sal de la api en el entorno del CLI, el correo llegó con el enlace. «Dejar de recibir promociones» registró la baja `PROMOCIONAL`, y un transaccional enviado después llegó `ENTREGADO`. La baja `CANAL` (el siguiente envío queda `DESCARTADO`) no se prueba en el tenant operador: es permanente y cortaría las alertas a `NOT_CORREO_OPERACION`. Va en un tenant de prueba.
+- [ ] (staging) Dominio verificado y remitente propio: hoy usa `onboarding@resend.dev`, que solo entrega al dueño de la cuenta de Resend.
+- [x] (staging, 2026-12-08) Las variables en api y worker. En el worker van como referencias a la api (`${{api.RESEND_API_KEY}}`, `${{api.NOT_REMITENTE}}`, sal, clave del enlace y claves maestras), así quedan iguales en los dos. Sin `RESEND_API_KEY` o `NOT_REMITENTE` en el worker, el envío falla con `ProveedorNoConfiguradoError` y el mensaje queda `ENCOLADO` para siempre (la cola agota sus reintentos).
+- [ ] (prod) Las variables en el panel de despliegue de api y worker.
 - [x] (dev) `01s_not_avisos_plataforma.sql` aplicada; las cuatro plantillas de avisos visibles desde cualquier tenant.
-- [ ] (staging, prod) `NOT_CORREO_OPERACION` en el worker con la dirección de operación. Desde el spec 63 es obligatoria: sin ella no salen las alertas de plazo de incidentes (24, 40 y 48 h).
+- [x] (staging, 2026-12-08) `NOT_CORREO_OPERACION` en el worker (correo dueño de la cuenta de Resend).
+- [ ] (prod) `NOT_CORREO_OPERACION` en el worker con la dirección de operación. Desde el spec 63 es obligatoria: sin ella no salen las alertas de plazo de incidentes (24, 40 y 48 h).
 
 ### 19. Facturación electrónica: prueba en beta y producción (SPEC 50)
 
@@ -284,7 +289,8 @@ Orden:
 - [x] (dev) Humo con `SIMULADO`: `VERIFICADO` y producción rechazada.
 - [x] (dev) Humo con la cuenta demo de Nubefact: prueba `ACEPTADA`.
 - [ ] Regenerar el TOKEN de la cuenta demo de Nubefact (se compartió por chat el 2026-11-23).
-- [ ] (staging, prod) Las dos variables en el panel de despliegue de api y worker, según la tabla.
+- [x] (staging, 2026-12-08) Las dos variables en `false` en api y worker.
+- [ ] (prod) Las dos variables en el panel de despliegue de api y worker, según la tabla.
 
 ### 20. Facturación electrónica: SUNAT directo (SPEC 51c)
 
@@ -302,6 +308,7 @@ Orden:
 - [x] (dev) `01v_fe_sunat_directo.sql` aplicada.
 - [x] (dev) Prueba del emisor `SUNAT` en la beta real: `ACEPTADA` y `VERIFICADO`.
 - [x] (dev) Humo `FE_HUMO_SUNAT_BETA=1`: factura y boleta aceptadas con CDR.
+- [x] (staging, 2026-12-08) Prueba del emisor `SUNAT` en la beta real desde `plataforma-admin`, en la empresa del tenant operador (RUC `20601078326`). Se cargaron el domicilio fiscal y el ubigeo, `MODDATOS`/`moddatos` y un `.pfx` autofirmado con ese RUC (vence el 2027-12-08). Prueba n.º 1 `ACEPTADA` y emisor `VERIFICADO`, en beta. Producción no se tocó.
 
 ### 21. Facturación electrónica: envío de comprobantes y CDR (SPEC 52)
 

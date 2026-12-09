@@ -1,4 +1,5 @@
 import { EntitySchema } from 'typeorm';
+import type { ValorAtributo } from '../../domain/importacion/columna-atributo.js';
 import type { ErrorFila, EstadoImportacion } from '../../domain/importacion/tipos.js';
 import type { AlcanceFeriado } from '../../domain/feriados/tipos.js';
 import type { AlcanceCatalogo } from '../../domain/tipos.js';
@@ -155,7 +156,7 @@ export interface FilaOperacionJson {
   nombre: string;
   abreviatura: string | null;
   orden: number;
-  atributos: Record<string, string>;
+  atributos: Record<string, ValorAtributo>;
 }
 
 export interface OperacionesJson {

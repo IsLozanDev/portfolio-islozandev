@@ -9,14 +9,14 @@ Fechas de descarga:
 
 Los scripts de conversión fueron de un solo uso y no están en el repo.
 
-Verificación: cada archivo se previsualizó con `PrevisualizarImportacion` (lector, validación y diferencias reales; repositorios en memoria con la semilla del 19a). Todos dieron 0 filas inválidas y el resumen de la previsualización coincide con las filas de la tabla.
+Verificación: cada archivo se previsualizó con `PrevisualizarImportacion` (lector, validación y diferencias reales; repositorios en memoria con la semilla del 19a). Todos dieron 0 filas inválidas y el resumen de la previsualización coincide con las filas de la tabla. `afectacion_igv.csv` se volvió a previsualizar el 2026-12-08, ya con `grupo` y `oneroso`: en un catálogo vacío da 19 altas, cada una con los atributos que da la regla de `01u`.
 
 | Tabla | Archivo | Filas | Estado |
 | --- | --- | --- | --- |
 | `UBIGEO` | `ubigeo.csv` | 1 891 | Listo |
 | `TIPO_COMPROBANTE` | `tipo_comprobante.csv` | 40 | Listo (`RS-206-2019`; se regenera el 2027-01-01, ver nota) |
 | `TIPO_DOC_IDENTIDAD` | `tipo_doc_identidad.csv` | 12 | Listo (`RS-123-2022`) |
-| `AFECTACION_IGV` | `afectacion_igv.csv` | 19 | Listo (`RS-013-2019`) |
+| `AFECTACION_IGV` | `afectacion_igv.csv` | 19 | Listo (`RS-013-2019`; `grupo` y `oneroso` son derivadas, ver nota) |
 | `TRIBUTO` | `tributo.csv` | 10 | Listo (`RS-244-2019`) |
 | `TIPO_NOTA_CREDITO` | `tipo_nota_credito.csv` | 13 | Listo (`RS-165-2021`) |
 | `TIPO_NOTA_DEBITO` | `tipo_nota_debito.csv` | 5 | Listo (`RS-013-2019`; se regenera el 2027-01-01, ver nota) |
@@ -90,8 +90,30 @@ Los CSV de 01, 10 y 51 **no incluyen** la RS 000048-2026. Su vigencia se posterg
 - **TIPO_COMPROBANTE:** `codigo_externo` lleva el mismo código SUNAT.
 - **TRIBUTO:** `nombre_tributo` es la columna «Nombre» y `codigo_internacional` la columna «Código internacional» del catálogo 05. `-layout` desalinea esas dos columnas; el emparejamiento se confirmó en la imagen de la página 9 del anexo de la RS 244-2019 (cada fila del CSV coincide con la tabla), sale igual con `-raw` y con `-table`, y coincide con los anexos de las RS 013-2019 y 150-2019 en los tributos que comparten.
 - **TIPO_DOC_IDENTIDAD:** `DNI` = 1, `CE` = 4, `RUC` = 6, `PASAPORTE` = 7; los demás son `DOC_` más el código SUNAT (`DOC_0` y `DOC_A` a `DOC_G`); `codigo_externo` lleva el código SUNAT.
-- **AFECTACION_IGV:** se descarta la columna «Código de tributo» del catálogo 07.
+- **AFECTACION_IGV:** se descarta la columna «Código de tributo» del catálogo 07 y se agregan `grupo` y `oneroso`, que no son del Anexo 8 (ver la sección siguiente).
 - **TIPO_OPERACION:** se descarta la columna «Tipo de comprobante asociado» del catálogo 51.
+
+### AFECTACION_IGV: `grupo` y `oneroso` son derivadas
+
+Agregadas el 2026-12-08. No vienen del Anexo 8: se derivan del código con la misma regla de la sección 6 de `db/01u_fe_comprobante.sql`.
+
+- `grupo`: `IVAP` para el `17`; `GRAVADO` para los `1x`; `EXONERADO` para los `2x`; `INAFECTO` para los `3x`; `EXPORTACION` para el `40`.
+- `oneroso`: `true` para `10`, `17`, `20`, `30` y `40`; `false` para los demás.
+
+**Por qué están en el CSV.** FE (specs 51 y 52) lee los dos atributos para saber si una línea lleva IGV (`libs/plataforma/comprobantes/src/infrastructure/catalogos/catalogos-sunat.catalogo.ts`). Antes solo los ponía el `UPDATE` de `01u`, que actúa sobre los ítems que ya existen. En un ambiente nuevo, las migraciones corren con el catálogo vacío y el CSV se importa después, así que los ítems quedaban sin atributos y los comprobantes fallaban. Pasó en staging el 2026-12-08 y hubo que repetir el `UPDATE` a mano. Con las columnas en el CSV, el archivo basta en cualquier ambiente.
+
+**Cómo las valida el importador** (`DISENOS_TABLAS.AFECTACION_IGV`):
+
+- Son obligatorias. El CSV anterior, que solo trae `codigo,descripcion`, se rechaza con «Falta la columna grupo».
+- `grupo` solo admite los cinco valores de arriba, tal como están escritos.
+- `oneroso` admite `true` o `false`, en mayúsculas o minúsculas, porque Excel los guarda como `TRUE` y `FALSE`. Se guarda como booleano JSON, igual que lo deja `01u`.
+
+**Si SUNAT agrega un código al catálogo 07,** hay que darle su `grupo` y su `oneroso` a mano con esta regla y revisar si FE debe emitirlo.
+
+**Efecto al importarlo de nuevo.** Calculado con `calcularDiferencias`. La previsualización real en cada ambiente es la que manda.
+
+- **dev y staging:** si los ítems ya tienen los atributos de `01u`, resultan 0 altas, 0 cambios, 0 bajas y 19 sin cambios. Un ítem al que le falten aparece como cambio y la importación se los pone.
+- **Producción, o cualquier ambiente nuevo:** 19 altas que ya traen `grupo` y `oneroso`. No hace falta repetir el `UPDATE` de `01u`.
 
 ### Efecto previsto al importar en dev
 

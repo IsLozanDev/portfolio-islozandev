@@ -1,10 +1,20 @@
 import type { ContextoUsuario } from '@vitrina/shared/auth';
+import { MENSAJES_SHELL } from '../models/mensajes-shell';
 import type { NodoMenu } from '../models/nodo-menu';
 
 type OpcionMenu = ContextoUsuario['menu'][number];
 type HijosPorPadre = ReadonlyMap<string | null, readonly OpcionMenu[]>;
 
 export const ICONO_POR_DEFECTO = 'circle';
+/** No choca con las opciones del manifiesto, que van con prefijo de producto (`plat.…`). */
+export const CODIGO_NODO_INICIO = 'inicio';
+const ICONO_INICIO = 'home';
+
+/** «Inicio» primero, si la app tiene página de inicio; no viene del manifiesto ni pide permiso. */
+export function conInicio(arbol: NodoMenu[], rutaInicio: string | undefined): NodoMenu[] {
+  if (!rutaInicio) return arbol;
+  return [{ codigo: CODIGO_NODO_INICIO, nombre: MENSAJES_SHELL.inicio, ruta: rutaInicio, icono: ICONO_INICIO, hijos: [] }, ...arbol];
+}
 
 /**
  * Deja las opciones de la app: las que empiezan por `prefijo` y los agrupadores (`ruta` nula), que

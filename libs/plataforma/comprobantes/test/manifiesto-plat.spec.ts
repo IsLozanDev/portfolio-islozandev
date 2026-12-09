@@ -14,7 +14,7 @@ import { PLAZO_ENVIO_DIAS_POR_DEFECTO } from '../src/domain/reintento/plazo-envi
 
 const RUTA_MANIFIESTO = new URL('../../seguridad/manifiesto/plat.manifiesto.json', import.meta.url);
 
-describe('Manifiesto PLAT 1.46.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56, 55, 57, 58, 58b y 119)', () => {
+describe('Manifiesto PLAT 1.47.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56, 55, 57, 58, 58b y 119)', () => {
   interface Manifiesto {
     version: string;
     permisos: { codigo: string; descripcion: string; alcance_minimo: string; sensible: boolean }[];
@@ -32,8 +32,8 @@ describe('Manifiesto PLAT 1.46.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56,
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.46.0; sensibles plat.fe.configurar, plat.fe.nota_credito, plat.fe.baja, plat.fe.exportar y plat.fe.registro_ventas; los del monitor con alcance SUCURSAL', () => {
-    expect(manifiesto.version).toBe('1.46.0');
+  it('está en la versión 1.47.0; sensibles plat.fe.configurar, plat.fe.nota_credito, plat.fe.baja, plat.fe.exportar y plat.fe.registro_ventas; los del monitor con alcance SUCURSAL', () => {
+    expect(manifiesto.version).toBe('1.47.0');
     const deFe = manifiesto.permisos.filter((permiso) => esDeFe(permiso.codigo));
     expect(deFe.map((permiso) => [permiso.codigo, permiso.descripcion, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_FE.configurar, 'Configurar el emisor electrónico', 'TENANT', true],

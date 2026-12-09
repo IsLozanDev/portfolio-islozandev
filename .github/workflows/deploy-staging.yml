@@ -171,6 +171,31 @@ jobs:
         run: curl -fsS --retry 24 --retry-delay 5 --retry-all-errors "$URL_API/v1/salud"
       - name: rewrite /v1 de Vercel llega a la api
         run: curl -fsS --retry 6 --retry-delay 5 --retry-all-errors "$URL_ADMIN/v1/salud"
+      # El worker no tiene HTTP: se lee el log de su último deployment, hasta 3 min. Al arrancar siempre escribe
+      # «Antivirus listo» o «Antivirus no responde»; con una variable que falta, «Variables de entorno inválidas»
+      # (solo nombres, sin valores) y se reinicia en bucle.
+      - name: worker arranca
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          for intento in $(seq 1 36); do
+            log=$(npx -y "$RAILWAY_CLI" logs --service worker --deployment --latest --lines 500 --json 2>/dev/null || true)
+            if grep -q 'Variables de entorno inv' <<<"$log"; then
+              echo "::error::El worker no arranca: $(grep -m1 -o 'Variables de entorno inv[^"]*' <<<"$log")"
+              exit 1
+            fi
+            if grep -q 'Antivirus listo' <<<"$log"; then
+              echo "Worker arriba: Antivirus listo"
+              exit 0
+            fi
+            if grep -q 'Antivirus no responde' <<<"$log"; then
+              echo "::warning::El worker arrancó, pero el antivirus no responde: los análisis se reintentan."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::El worker no escribió su log de arranque en 3 minutos"
+          exit 1
       - name: frontends sirven HTML
         run: |
           for url in "$URL_ADMIN" "$URL_CONSOLA"; do

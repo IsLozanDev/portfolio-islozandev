@@ -15,7 +15,7 @@ import type { FilaImportada } from '../src/domain/importacion/fila-importada.js'
 import { Importacion, type DatosArchivoImportado } from '../src/domain/importacion/importacion.js';
 import { ERRORES_MAXIMOS_GUARDADOS, esTablaImportable, TABLAS_IMPORTABLES } from '../src/domain/importacion/tipos.js';
 import { ValidacionArchivo } from '../src/domain/importacion/validacion-archivo.js';
-import { validarFila } from '../src/domain/importacion/validar-fila.js';
+import { validarFila, type ResultadoFila } from '../src/domain/importacion/validar-fila.js';
 
 const mensajeDe = (accion: () => unknown): string => {
   try {
@@ -82,7 +82,7 @@ describe('cabecera', () => {
     ['TIPO_COMPROBANTE', ['codigo', 'descripcion'], ['codigo_externo', 'abreviatura', 'orden']],
     ['UNIDAD_MEDIDA', ['codigo', 'descripcion'], ['abreviatura', 'orden']],
     ['TIPO_DOC_IDENTIDAD', ['codigo', 'codigo_externo', 'descripcion'], ['abreviatura', 'orden']],
-    ['AFECTACION_IGV', ['codigo', 'descripcion'], ['orden']],
+    ['AFECTACION_IGV', ['codigo', 'descripcion', 'grupo', 'oneroso'], ['orden']],
     ['MONEDA', ['codigo', 'descripcion'], ['codigo_externo', 'abreviatura', 'orden']],
     ['TRIBUTO', ['codigo', 'descripcion', 'nombre_tributo', 'codigo_internacional'], ['orden']],
     ['TIPO_NOTA_CREDITO', ['codigo', 'descripcion'], ['orden']],
@@ -126,6 +126,8 @@ describe('fila', () => {
       codigo_externo: '1',
       nombre_tributo: 'IGV',
       codigo_internacional: 'VAT',
+      grupo: 'GRAVADO',
+      oneroso: 'true',
     };
     expect(validarFila(diseno, 2, { ...celdas, codigo: valido }).valida).toBe(true);
     const resultado = validarFila(diseno, 2, { ...celdas, codigo: invalido });
@@ -193,6 +195,35 @@ describe('fila', () => {
     expect(resultado.valida ? [] : resultado.errores.map((error) => error.columna)).toEqual(['orden', 'departamento']);
     const moneda = validarFila(DISENOS_TABLAS.MONEDA, 5, { codigo: 'PEN', descripcion: 'Sol', codigo_externo: '9'.repeat(41) });
     expect(moneda.valida ? [] : moneda.errores.map((error) => error.columna)).toEqual(['codigo_externo']);
+  });
+
+  describe('AFECTACION_IGV: grupo y oneroso', () => {
+    const afectacion = (grupo: string, oneroso: string): ResultadoFila =>
+      validarFila(DISENOS_TABLAS.AFECTACION_IGV, 2, { codigo: '10', descripcion: 'Gravado - Operación Onerosa', grupo, oneroso });
+
+    it('grupo queda como texto y oneroso como booleano, sin importar sus mayúsculas', () => {
+      expect(afectacion('GRAVADO', 'true')).toMatchObject({ valida: true, fila: { atributos: { grupo: 'GRAVADO', oneroso: true } } });
+      const exportacion = afectacion('EXPORTACION', 'FALSE');
+      expect(exportacion.valida && exportacion.fila.atributos).toEqual({ grupo: 'EXPORTACION', oneroso: false });
+    });
+
+    it('un grupo fuera de la lista o un oneroso que no es booleano invalidan la fila', () => {
+      expect(afectacion('gravado', 'si')).toEqual({
+        valida: false,
+        errores: [
+          { fila: 2, columna: 'grupo', valor: 'gravado', mensaje: 'El valor debe ser uno de: GRAVADO, EXONERADO, INAFECTO, EXPORTACION, IVAP' },
+          { fila: 2, columna: 'oneroso', valor: 'si', mensaje: 'El valor debe ser true o false' },
+        ],
+      });
+    });
+
+    it('vacíos dan solo «Valor obligatorio»', () => {
+      const resultado = afectacion('', ' ');
+      expect(resultado.valida ? [] : resultado.errores.map((error) => `${error.columna}:${error.mensaje}`)).toEqual([
+        'grupo:Valor obligatorio',
+        'oneroso:Valor obligatorio',
+      ]);
+    });
   });
 });
 
@@ -302,6 +333,32 @@ describe('diferencias', () => {
     const fila = filaUbigeo('150101', 2);
     const actual = itemDe(fila, { atributos: { departamento: 'LIMA', provincia: 'LIMA', longitud: 8 } });
     expect(calcularDiferencias([fila], [actual], FECHA)).toMatchObject({ cambios: [], sinCambios: 1 });
+  });
+
+  describe('AFECTACION_IGV: grupo y oneroso', () => {
+    const gravado: FilaImportada = {
+      numero: 2,
+      codigo: '10',
+      codigoExterno: null,
+      nombre: 'Gravado - Operación Onerosa',
+      abreviatura: null,
+      orden: 2,
+      atributos: { grupo: 'GRAVADO', oneroso: true },
+    };
+
+    it('con los atributos que ya dejó 01u_fe_comprobante no hay cambio', () => {
+      const actual = itemDe(gravado, { atributos: { grupo: 'GRAVADO', oneroso: true } });
+      expect(calcularDiferencias([gravado], [actual], FECHA)).toMatchObject({ cambios: [], sinCambios: 1 });
+    });
+
+    it.each([
+      ['sin atributos (01u corrió con el catálogo vacío)', {}],
+      ['con oneroso como texto', { grupo: 'GRAVADO', oneroso: 'true' }],
+      ['con otro grupo', { grupo: 'IVAP', oneroso: true }],
+    ])('un ítem %s es cambio', (_, atributos) => {
+      const actual = itemDe(gravado, { atributos });
+      expect(calcularDiferencias([gravado], [actual], FECHA).cambios).toEqual([{ antes: actual, despues: gravado }]);
+    });
   });
 });
 
