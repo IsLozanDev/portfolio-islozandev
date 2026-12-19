@@ -1,5 +1,6 @@
 import type { OnModuleInit } from '@nestjs/common';
 import type { DiscoveryService, MetadataScanner } from '@nestjs/core';
+import type { SuscripcionDeclarada } from '../application/ports/catalogo.js';
 import type { Manejador, RegistroSuscripciones } from '../application/ports/suscripciones.js';
 import { SuscripcionDuplicadaError } from '../domain/errores.js';
 import { NombreConsumidor } from '../domain/nombre-consumidor.js';
@@ -36,6 +37,10 @@ export class RegistroSuscripcionesNest implements RegistroSuscripciones, OnModul
 
   consumidores(): string[] {
     return [...this.manejadores.keys()];
+  }
+
+  suscripciones(): SuscripcionDeclarada[] {
+    return [...this.manejadores].flatMap(([consumidor, porTipo]) => [...porTipo.keys()].map((tipo) => ({ tipo, consumidor })));
   }
 
   private registrar({ eventType, consumidor }: Suscripcion, manejador: Manejador): void {

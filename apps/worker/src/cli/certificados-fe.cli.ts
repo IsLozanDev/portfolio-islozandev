@@ -1,7 +1,8 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
-import { AvisarCertificadosPorVencer, ENTIDADES_FE, registrarEsquemasFe, type ResultadoAvisos } from '@vitrina/plataforma/comprobantes';
+import { registrarEsquemasPlataforma } from '@vitrina/plataforma/eventos-arranque';
+import { AvisarCertificadosPorVencer, ENTIDADES_FE, type ResultadoAvisos } from '@vitrina/plataforma/comprobantes';
 import { CLOCK, InMemoryEventSchemaValidator, KernelInfraModule } from '@vitrina/plataforma/kernel-infra';
 import { fechaCalendarioDe, type FechaCalendario } from '@vitrina/plataforma/org';
 import { ENTIDADES_CFG } from '@vitrina/plataforma/parametros';
@@ -71,7 +72,7 @@ export async function ejecutarAvisosFeCli(
 class AvisosFeModule {
   static register(dataSource: DataSource, redisUrl: string): DynamicModule {
     const validator = new InMemoryEventSchemaValidator();
-    registrarEsquemasFe(validator);
+    registrarEsquemasPlataforma(validator);
     return {
       module: AvisosFeModule,
       imports: [

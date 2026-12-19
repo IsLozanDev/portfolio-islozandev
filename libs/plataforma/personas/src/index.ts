@@ -83,7 +83,7 @@ export {
   type PersonaResumen,
   type RegistrarPersonaComando,
 } from './application/ports/persona.port.js';
-export { ESQUEMAS_PER, registrarEsquemasPer } from './infrastructure/event-schemas.js';
+export { DECLARACIONES_PER, registrarEsquemasPer } from './infrastructure/event-schemas.js';
 export { ENTIDADES_PER } from './infrastructure/typeorm/entidades.js';
 export { VerificadorReferenciasPer } from './infrastructure/verificador-referencias.per.js';
 export { PersonasModule, type PersonasOpciones } from './personas.module.js';

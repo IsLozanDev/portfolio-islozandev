@@ -2,6 +2,7 @@ import { DataSource } from 'typeorm';
 import { AlsTenantContext, SystemClock, TypeOrmUnitOfWork, uuidV7 } from '@vitrina/plataforma/kernel-infra';
 import type { DependenciasEntrega } from '../../src/application/dependencias-entrega.js';
 import { EntregarEvento } from '../../src/application/entregar-evento.js';
+import type { SuscripcionDeclarada } from '../../src/application/ports/catalogo.js';
 import type { Manejador, RegistroSuscripciones } from '../../src/application/ports/suscripciones.js';
 import { RegistrarFallo } from '../../src/application/registrar-fallo.js';
 import type { EventoEntregado } from '../../src/domain/evento-entregado.js';
@@ -30,6 +31,10 @@ export class SuscripcionesEnMemoria implements RegistroSuscripciones {
 
   consumidores(): string[] {
     return [...this.manejadores.keys()];
+  }
+
+  suscripciones(): SuscripcionDeclarada[] {
+    return [...this.manejadores].flatMap(([consumidor, porTipo]) => [...porTipo.keys()].map((tipo) => ({ tipo, consumidor })));
   }
 }
 

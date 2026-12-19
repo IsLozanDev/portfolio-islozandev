@@ -21,6 +21,6 @@ describe('NombreConsumidor', () => {
 
 describe('PERMISOS_EVT', () => {
   test('usan el formato producto.recurso.accion', () => {
-    expect(Object.values(PERMISOS_EVT)).toEqual(['plat.evento.consultar', 'plat.evento.reprocesar']);
+    expect(Object.values(PERMISOS_EVT)).toEqual(['plat.evento.consultar', 'plat.evento.reprocesar', 'plat.evento.catalogo']);
   });
 });

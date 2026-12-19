@@ -1,3 +1,4 @@
+import { declararEventoPlataforma, registrarDeclaraciones, type DeclaracionEvento } from '@vitrina/plataforma/kernel';
 import type { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
 import { CODIGOS_CATEGORIA } from '../domain/categoria.js';
 import { EVENTOS_ARC, VERSION_ESQUEMA_ARC } from '../domain/eventos-arc.js';
@@ -35,15 +36,13 @@ const versionAnalizada = {
   mime_real: textoCorto,
 };
 
-export const ESQUEMAS_ARC: Readonly<Record<string, object>> = {
-  [EVENTOS_ARC.disponible]: objeto(versionAnalizada),
-  [EVENTOS_ARC.enCuarentena]: objeto({ ...referencia, version: enteroPositivo, firma: textoCorto }),
-  [EVENTOS_ARC.versionCreada]: objeto(versionAnalizada),
-  [EVENTOS_ARC.versionVigenteCambiada]: objeto({ ...referencia, version_anterior: enteroPositivo, version_vigente: enteroPositivo }),
-};
+export const DECLARACIONES_ARC: readonly DeclaracionEvento[] = [
+  declararEventoPlataforma(EVENTOS_ARC.disponible, VERSION_ESQUEMA_ARC, objeto(versionAnalizada)),
+  declararEventoPlataforma(EVENTOS_ARC.enCuarentena, VERSION_ESQUEMA_ARC, objeto({ ...referencia, version: enteroPositivo, firma: textoCorto })),
+  declararEventoPlataforma(EVENTOS_ARC.versionCreada, VERSION_ESQUEMA_ARC, objeto(versionAnalizada)),
+  declararEventoPlataforma(EVENTOS_ARC.versionVigenteCambiada, VERSION_ESQUEMA_ARC, objeto({ ...referencia, version_anterior: enteroPositivo, version_vigente: enteroPositivo })),
+];
 
 export function registrarEsquemasArc(validador: Pick<InMemoryEventSchemaValidator, 'register'>): void {
-  for (const [tipoEvento, esquema] of Object.entries(ESQUEMAS_ARC)) {
-    validador.register(tipoEvento, VERSION_ESQUEMA_ARC, esquema);
-  }
+  registrarDeclaraciones(validador, DECLARACIONES_ARC);
 }

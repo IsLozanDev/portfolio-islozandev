@@ -6,7 +6,7 @@ import { Sucursal } from '../src/domain/sucursal.js';
 import { Suscripcion } from '../src/domain/suscripcion.js';
 import { Tenant } from '../src/domain/tenant.js';
 import { UnidadOperativa } from '../src/domain/unidad-operativa.js';
-import { ESQUEMAS_ORG, registrarEsquemasOrg } from '../src/infrastructure/event-schemas.js';
+import { DECLARACIONES_ORG, registrarEsquemasOrg } from '../src/infrastructure/event-schemas.js';
 import { datosSucursal, empresa, sucursal } from './support/fabricas.js';
 
 const ID = '0190a8e0-0000-7000-8000-000000000001';
@@ -45,7 +45,7 @@ describe('Esquemas de eventos de org', () => {
   const eventos = eventosDelDominio();
 
   it('el dominio levanta todos los tipos registrados', () => {
-    expect(new Set(eventos.map((e) => e.eventType))).toEqual(new Set(Object.keys(ESQUEMAS_ORG)));
+    expect(new Set(eventos.map((e) => e.eventType))).toEqual(new Set(DECLARACIONES_ORG.map((declaracion) => declaracion.tipo)));
   });
 
   it.each(eventos.map((e) => [e.eventType, e] as const))('%s pasa su esquema', (_tipo, evento) => {

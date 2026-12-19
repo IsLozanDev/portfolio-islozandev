@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { DataSource } from 'typeorm';
-import { DomainError } from '@vitrina/plataforma/kernel';
+import { CatalogoEventosTypeOrm, ENTIDADES_EVT, RegistrarEsquemas, type ResultadoRegistroEsquemas } from '@vitrina/plataforma/eventos';
+import { DomainError, type DeclaracionEvento } from '@vitrina/plataforma/kernel';
 import { uuidV7 } from '@vitrina/plataforma/kernel-infra';
 import {
   DefinicionesRepositorioTypeOrm,
@@ -23,6 +24,7 @@ import { AplicarManifiesto, ManifiestoRepositorioTypeOrm, type RepositorioManifi
 
 const SIN_CAMBIOS_PARAMETROS: ResumenDefiniciones = { insertadas: 0, actualizadas: 0, obsoletas: 0, reactivadas: 0 };
 const SIN_CAMBIOS_REPORTES: ResumenReportes = { creados: 0, actualizados: 0, desactivados: 0, sinCambios: 0 };
+const SIN_CAMBIOS_EVENTOS: ResultadoRegistroEsquemas = { nuevas: [], sinCambio: 0, soloVerificado: false };
 
 export interface Salida {
   log(mensaje: string): void;
@@ -30,7 +32,7 @@ export interface Salida {
 }
 
 /**
- * `pnpm manifiesto:aplicar <archivo.json> [--remoto]` (TR-RF-008, TR-RF-030 y TR-RF-096). Devuelve el código de salida: 0 si
+ * `pnpm manifiesto:aplicar <archivo.json> [--remoto]` (TR-RF-008, TR-RF-030, TR-RF-096 y TR-RF-094). Devuelve el código de salida: 0 si
  * aplicó o no había cambios, 1 si el manifiesto es inválido o falla la base (el pipeline detiene el
  * despliegue). La conexión se abre recién después de validar: un manifiesto inválido no toca la base.
  */
@@ -62,7 +64,7 @@ export async function aplicarManifiestoCli(args: readonly string[], env: NodeJS.
     return 1;
   }
 
-  const dataSource = new DataSource({ type: 'postgres', url, entities: [...ENTIDADES_CFG, ...ENTIDADES_REP] });
+  const dataSource = new DataSource({ type: 'postgres', url, entities: [...ENTIDADES_CFG, ...ENTIDADES_REP, ...ENTIDADES_EVT] });
   const conectar = async (): Promise<DataSource> => (dataSource.isInitialized ? dataSource : dataSource.initialize());
   const repositorio: RepositorioManifiestos = {
     transaccion: async (trabajo) => new ManifiestoRepositorioTypeOrm(await conectar(), { next: uuidV7 }).transaccion(trabajo),
@@ -75,6 +77,7 @@ export async function aplicarManifiestoCli(args: readonly string[], env: NodeJS.
     { transaccion: async (trabajo) => new DefinicionesReporteRepositorioTypeOrm(await conectar()).transaccion(trabajo) },
     { estructuraDe: async (vista) => new InspectorVistasSql(await conectar()).estructuraDe(vista) },
   );
+  const registrarEventos = new RegistrarEsquemas({ transaccion: async (trabajo) => new CatalogoEventosTypeOrm(await conectar()).transaccion(trabajo) });
   const entrada = entradaParametros(json);
   const entradaDeReportes = entradaReportes(json);
   try {
@@ -86,7 +89,10 @@ export async function aplicarManifiestoCli(args: readonly string[], env: NodeJS.
     const parametros = entrada ? await registrar.ejecutar(entrada) : SIN_CAMBIOS_PARAMETROS;
     // Las vistas se revisan contra la base: si una falla no se registra ningún reporte y el CLI sale con 1 (TR-CA-236).
     const reportes = entradaDeReportes ? await registrarReportes.ejecutar(entradaDeReportes) : SIN_CAMBIOS_REPORTES;
-    salida.log(JSON.stringify({ ...resultado, parametros, reportes }));
+    // Spec 72: la forma ya la validó AplicarManifiesto. Una versión incompatible o cambiada no registra ningún evento y el CLI sale con 1.
+    const declaraciones = declaracionesDeEventos(json);
+    const eventos = declaraciones.length > 0 ? await registrarEventos.ejecutar({ declaraciones }) : SIN_CAMBIOS_EVENTOS;
+    salida.log(JSON.stringify({ ...resultado, parametros, reportes, eventos: { nuevas: eventos.nuevas, sin_cambio: eventos.sinCambio } }));
     return 0;
   } catch (error) {
     // Sin stack ni la URL: el mensaje de dominio ya nombra lo inválido (TR-CA-024).
@@ -102,6 +108,19 @@ function entradaParametros(json: unknown): EntradaDefiniciones | null {
   const raiz = json as Record<string, unknown> | null;
   if (typeof raiz?.producto_codigo !== 'string' || !Array.isArray(raiz.parametros)) return null;
   return { productoCodigo: raiz.producto_codigo, parametros: raiz.parametros };
+}
+
+interface EventoDeManifiesto {
+  tipo: string;
+  schema_version: number;
+  esquema: object;
+  publico?: boolean;
+}
+
+/** Sección opcional `eventos` de un producto externo: el productor es el producto del manifiesto. */
+function declaracionesDeEventos(json: unknown): DeclaracionEvento[] {
+  const { producto_codigo: productor, eventos = [] } = json as { producto_codigo: string; eventos?: EventoDeManifiesto[] };
+  return eventos.map(({ tipo, schema_version: version, esquema, publico = false }) => ({ tipo, version, esquema, productor, publico }));
 }
 
 /** Como entradaParametros; los permisos del mismo manifiesto son los que un reporte puede exigir. */

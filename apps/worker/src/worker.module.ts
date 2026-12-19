@@ -1,17 +1,11 @@
 import { Module, type DynamicModule, type OnApplicationShutdown } from '@nestjs/common';
 import type { DataSource } from 'typeorm';
-import { opcionesAntivirusDe, registrarEsquemasArc } from '@vitrina/plataforma/archivos';
-import { AuditoriaModule, registrarEsquemasAud } from '@vitrina/plataforma/auditoria';
-import { registrarEsquemasCat } from '@vitrina/plataforma/catalogos';
-import { registrarEsquemasCms } from '@vitrina/plataforma/cms';
-import { registrarEsquemasFe } from '@vitrina/plataforma/comprobantes';
+import { opcionesAntivirusDe } from '@vitrina/plataforma/archivos';
+import { AuditoriaModule } from '@vitrina/plataforma/auditoria';
 import { EventosModule } from '@vitrina/plataforma/eventos';
-import { registrarEsquemasIdn } from '@vitrina/plataforma/identidad';
-import { registrarEsquemasNot } from '@vitrina/plataforma/notificaciones';
+import { DECLARACIONES_PLATAFORMA, registrarEsquemasPlataforma } from '@vitrina/plataforma/eventos-arranque';
 import { InMemoryEventSchemaValidator, KernelInfraModule } from '@vitrina/plataforma/kernel-infra';
 import { ObservabilidadModule, salDocumento } from '@vitrina/plataforma/observabilidad';
-import { registrarEsquemasOrg } from '@vitrina/plataforma/org';
-import { registrarEsquemasSeg } from '@vitrina/plataforma/seguridad';
 import { clavesMaestrasDe, SecretosModule } from '@vitrina/plataforma/secretos';
 import { ArchivosWorkerModule } from './archivos/archivos.module.js';
 import { CertificadosFeModule } from './certificados-fe/certificados-fe.module.js';
@@ -40,17 +34,9 @@ class CierreBaseDeDatos implements OnApplicationShutdown {
 export class WorkerModule {
   /** El DataSource llega ya inicializado desde main.ts. */
   static register(dataSource: DataSource, config: Config): DynamicModule {
-    // La tarea de vencimientos publica eventos de org; cada componente que publique registra los suyos aquí.
+    // Spec 72: los mismos esquemas que la API, y el worker no arranca si sync.esquema_evento no los tiene iguales.
     const validator = new InMemoryEventSchemaValidator();
-    registrarEsquemasOrg(validator);
-    registrarEsquemasSeg(validator);
-    registrarEsquemasCat(validator);
-    registrarEsquemasAud(validator);
-    registrarEsquemasIdn(validator);
-    registrarEsquemasArc(validator);
-    registrarEsquemasNot(validator);
-    registrarEsquemasFe(validator);
-    registrarEsquemasCms(validator);
+    registrarEsquemasPlataforma(validator);
     // La misma referencia en WorkerModule y PruebasFeModule: una sola bóveda.
     const secretosModulo = SecretosModule.register({ claves: clavesMaestrasDe(config) });
     // La misma referencia en WorkerModule y EnviosFeModule: un solo Storage para el análisis y los CPE.
@@ -82,6 +68,7 @@ export class WorkerModule {
           },
           reintentos: { intentos: config.EVT_INTENTOS, esperaBaseMs: config.EVT_BACKOFF_MS, esperaMaximaMs: config.EVT_BACKOFF_MAX_MS },
           concurrencia: config.EVT_CONCURRENCIA,
+          esquemas: { declaraciones: DECLARACIONES_PLATAFORMA, modo: config.EVT_ESQUEMAS_ARRANQUE },
         }),
         AuditoriaModule.registrarWorker(),
         // Spec 41: la bóveda audita sus escrituras; la lee la prueba del emisor electrónico (spec 50).

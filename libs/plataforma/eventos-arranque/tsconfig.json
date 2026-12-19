@@ -1,0 +1,21 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": { "outDir": "dist", "rootDir": "src", "composite": true, "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo" },
+  "include": ["src/**/*.ts"],
+  "references": [
+    { "path": "../kernel" },
+    { "path": "../eventos" },
+    { "path": "../archivos" },
+    { "path": "../auditoria" },
+    { "path": "../catalogos" },
+    { "path": "../cms" },
+    { "path": "../comprobantes" },
+    { "path": "../correlativos" },
+    { "path": "../identidad" },
+    { "path": "../notificaciones" },
+    { "path": "../org" },
+    { "path": "../parametros" },
+    { "path": "../personas" },
+    { "path": "../seguridad" }
+  ]
+}

@@ -1,3 +1,4 @@
+import { declararEventoPlataforma, registrarDeclaraciones, type DeclaracionEvento } from '@vitrina/plataforma/kernel';
 import type { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
 import { EVENTOS_IDN } from '../domain/eventos-idn.js';
 
@@ -17,33 +18,33 @@ const objeto = (properties: Record<string, object>) => ({
 });
 
 /** Esquemas de los eventos de idn, en schema_version 1. */
-export const ESQUEMAS_IDN: Readonly<Record<string, object>> = {
-  [EVENTOS_IDN.cuotaUmbralAlcanzado]: objeto({
+export const DECLARACIONES_IDN: readonly DeclaracionEvento[] = [
+  declararEventoPlataforma(EVENTOS_IDN.cuotaUmbralAlcanzado, 1, objeto({
     tenant_id: uuid,
     periodo,
     incluidas: entero,
     consumidas: entero,
     porcentaje,
     umbral: porcentaje,
-  }),
-  [EVENTOS_IDN.cuotaAgotada]: objeto({ tenant_id: uuid, periodo, incluidas: entero, consumidas: entero }),
-  [EVENTOS_IDN.cuotaAjustada]: objeto({
+  })),
+  declararEventoPlataforma(EVENTOS_IDN.cuotaAgotada, 1, objeto({ tenant_id: uuid, periodo, incluidas: entero, consumidas: entero })),
+  declararEventoPlataforma(EVENTOS_IDN.cuotaAjustada, 1, objeto({
     tenant_id: uuid,
     periodo,
     incluidas_anteriores: entero,
     incluidas: entero,
     actor_id: uuid,
-  }),
-  [EVENTOS_IDN.proveedorActualizado]: objeto({
+  })),
+  declararEventoPlataforma(EVENTOS_IDN.proveedorActualizado, 1, objeto({
     codigo: texto,
     prioridad: entero,
     ttl_dias: entero,
     timeout_ms: entero,
     activo: booleano,
     actor_id: uuid,
-  }),
-};
+  })),
+];
 
 export function registrarEsquemasIdn(validador: Pick<InMemoryEventSchemaValidator, 'register'>): void {
-  for (const [tipoEvento, esquema] of Object.entries(ESQUEMAS_IDN)) validador.register(tipoEvento, 1, esquema);
+  registrarDeclaraciones(validador, DECLARACIONES_IDN);
 }

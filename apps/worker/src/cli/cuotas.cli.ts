@@ -6,10 +6,10 @@ import {
   ENTIDADES_IDN,
   esPeriodoValido,
   periodoDe,
-  registrarEsquemasIdn,
   type Periodo,
   type ResultadoAperturaCuotas,
 } from '@vitrina/plataforma/identidad';
+import { registrarEsquemasPlataforma } from '@vitrina/plataforma/eventos-arranque';
 import { CLOCK, InMemoryEventSchemaValidator, KernelInfraModule } from '@vitrina/plataforma/kernel-infra';
 import { ENTIDADES_ORG } from '@vitrina/plataforma/org';
 import { ENTIDADES_CFG } from '@vitrina/plataforma/parametros';
@@ -75,7 +75,7 @@ export async function ejecutarCuotasCli(
 class AperturaModule {
   static register(dataSource: DataSource, redisUrl: string): DynamicModule {
     const validator = new InMemoryEventSchemaValidator();
-    registrarEsquemasIdn(validator);
+    registrarEsquemasPlataforma(validator);
     return {
       module: AperturaModule,
       imports: [

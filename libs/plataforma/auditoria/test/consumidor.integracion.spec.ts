@@ -51,6 +51,7 @@ describeConDb('Consumidor auditoria con PostgreSQL 16 y Redis 7 (TR-RN-034, TR-R
           relay: { intervaloMs: PAUSA_MS, margenSeg: 0, lote: 500, rebarridoSeg: 60, ventanaSeg: 300 },
           reintentos: { intentos: 3, esperaBaseMs: 10, esperaMaximaMs: 40 },
           concurrencia: 2,
+          esquemas: { declaraciones: [], modo: 'aviso' },
         }),
         AuditoriaModule.registrarWorker(),
       ],

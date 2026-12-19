@@ -2,6 +2,7 @@ import { Module, type DynamicModule } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import { z } from 'zod';
+import { registrarEsquemasPlataforma } from '@vitrina/plataforma/eventos-arranque';
 import { AUDITORIA } from '@vitrina/plataforma/auditoria';
 import type { TenantContext } from '@vitrina/plataforma/kernel';
 import { InMemoryEventSchemaValidator, KernelInfraModule, TENANT_CONTEXT, TypeOrmUnitOfWork, uuidV7 } from '@vitrina/plataforma/kernel-infra';
@@ -10,7 +11,6 @@ import {
   ENTIDADES_NOT,
   NOTIFICACION_PORT,
   NotificacionesModule,
-  registrarEsquemasNot,
   type EntornoNotificaciones,
   type NotificacionPort,
 } from '@vitrina/plataforma/notificaciones';
@@ -130,7 +130,7 @@ class SinPersonasModule {}
 class ProbarNotificacionCliModule {
   static register(dataSource: DataSource, entorno: EntornoNotificaciones): DynamicModule {
     const validator = new InMemoryEventSchemaValidator();
-    registrarEsquemasNot(validator);
+    registrarEsquemasPlataforma(validator);
     return {
       module: ProbarNotificacionCliModule,
       imports: [KernelInfraModule.register({ dataSource, validator }), NotificacionesModule.register({ entorno, dataSource, imports: [SinPersonasModule] })],

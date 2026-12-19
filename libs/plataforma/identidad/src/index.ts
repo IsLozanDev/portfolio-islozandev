@@ -20,7 +20,7 @@ export type { HasherDocumento } from './application/ports/persistencia.js';
 export type { ConfiguracionCuota, PlanDelTenant, TenantsActivos, VerificadorOperador } from './application/ports/cuotas.js';
 export { AbrirPeriodoCuotas, type ResultadoAperturaCuotas } from './application/abrir-periodo-cuotas.js';
 export { esPeriodoValido, periodoDe, ZONA_CUOTA, type Periodo } from './domain/periodo.js';
-export { ESQUEMAS_IDN, registrarEsquemasIdn } from './infrastructure/event-schemas.js';
+export { DECLARACIONES_IDN, registrarEsquemasIdn } from './infrastructure/event-schemas.js';
 export { ENTIDADES_IDN } from './infrastructure/typeorm/entidades.js';
 export { camposEntornoIdentidad, exigirProveedorReal, type ProveedorElegido } from './interface/entorno-identidad.js';
 export {

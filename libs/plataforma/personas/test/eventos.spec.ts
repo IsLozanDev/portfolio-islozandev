@@ -6,7 +6,7 @@ import { AgregarDireccion } from '../src/application/agregar-direccion.js';
 import { AsignarRolPersona } from '../src/application/asignar-rol.js';
 import { RegistrarPersona } from '../src/application/registrar-persona.js';
 import { EVENTOS_PER } from '../src/domain/eventos-per.js';
-import { ESQUEMAS_PER, registrarEsquemasPer } from '../src/infrastructure/event-schemas.js';
+import { DECLARACIONES_PER, registrarEsquemasPer } from '../src/infrastructure/event-schemas.js';
 import { crearDobles, UBIGEO_CAYMA } from './support/dobles.js';
 
 const DATOS_PERSONALES = ['45781236', 'Juana', 'Quispe', 'Mamani', '987654321', 'juana@vitrina.pe'];
@@ -37,7 +37,7 @@ describe('eventos de personas', () => {
   }
 
   it('cada evento de EVENTOS_PER tiene esquema registrado', () => {
-    expect(Object.keys(ESQUEMAS_PER).sort()).toEqual(Object.values(EVENTOS_PER).sort());
+    expect(DECLARACIONES_PER.map((declaracion) => declaracion.tipo).sort()).toEqual(Object.values(EVENTOS_PER).sort());
   });
 
   it('los eventos que publican los casos de uso cumplen su esquema', async () => {

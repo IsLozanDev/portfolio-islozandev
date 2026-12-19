@@ -8,5 +8,5 @@ export type { RepositorioDefiniciones, ResumenDefiniciones } from './application
 export { DefinicionesRepositorioTypeOrm } from './infrastructure/typeorm/definiciones.repositorio.js';
 export { ENTIDADES_CFG } from './infrastructure/typeorm/entidades.js';
 export { ValidadorEsquemaAjv } from './infrastructure/ajv/validador-esquema.ajv.js';
-export { ESQUEMAS_CFG, registrarEsquemasCfg } from './infrastructure/event-schemas.js';
+export { DECLARACIONES_CFG, registrarEsquemasCfg } from './infrastructure/event-schemas.js';
 export { ParametrosModule, type ParametrosOpciones } from './parametros.module.js';

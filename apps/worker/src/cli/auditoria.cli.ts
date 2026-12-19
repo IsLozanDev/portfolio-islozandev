@@ -1,7 +1,8 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
-import { AuditoriaModule, ENTIDADES_AUDITORIA, registrarEsquemasAud, VerificarIntegridad, type Verificacion } from '@vitrina/plataforma/auditoria';
+import { registrarEsquemasPlataforma } from '@vitrina/plataforma/eventos-arranque';
+import { AuditoriaModule, ENTIDADES_AUDITORIA, VerificarIntegridad, type Verificacion } from '@vitrina/plataforma/auditoria';
 import { InMemoryEventSchemaValidator, KernelInfraModule } from '@vitrina/plataforma/kernel-infra';
 
 const USO = 'Uso: auditoria:verificar --tenant <uuid> [--completa] [--remoto]';
@@ -68,7 +69,7 @@ export async function ejecutarAuditoriaCli(
 class VerificacionCliModule {
   static register(dataSource: DataSource): DynamicModule {
     const validator = new InMemoryEventSchemaValidator();
-    registrarEsquemasAud(validator);
+    registrarEsquemasPlataforma(validator);
     return {
       module: VerificacionCliModule,
       imports: [KernelInfraModule.register({ dataSource, validator }), AuditoriaModule.registrarVerificacion(dataSource)],

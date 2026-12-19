@@ -8,3 +8,10 @@ export type { TenantContext, TenantScope } from './tenant-context.port.js';
 export type { UnitOfWork } from './unit-of-work.port.js';
 export type { EventPublisher } from './event-publisher.port.js';
 export type { EventSchemaValidator } from './event-schema-validator.port.js';
+export {
+  PRODUCTOR_PLATAFORMA,
+  declararEventoPlataforma,
+  registrarDeclaraciones,
+  type DeclaracionEvento,
+  type RegistroDeEsquemas,
+} from './declaracion-evento.js';

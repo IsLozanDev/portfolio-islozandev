@@ -12,6 +12,10 @@ const NOMBRES_DERECHO: Readonly<Record<DerechoArco, string>> = {
   OPOSICION: 'oposición',
 };
 
+export function nombreDeDerecho(derecho: DerechoArco): string {
+  return NOMBRES_DERECHO[derecho];
+}
+
 const FECHA_DE_CALENDARIO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** `YYYY-MM-DD` → `dd/mm/aaaa`. Una fecha de calendario no tiene zona: no se convierte. */
@@ -27,7 +31,7 @@ export function variablesConstanciaArco(solicitud: SolicitudArco): Record<string
   const datos = solicitud.datos;
   return {
     numero: datos.numero,
-    derecho: NOMBRES_DERECHO[datos.derecho],
+    derecho: nombreDeDerecho(datos.derecho),
     recibida_en: fechaDiaMesAnio(datos.recibidaEn),
     vence_en: fechaDiaMesAnio(datos.plazo.venceEn),
   };
