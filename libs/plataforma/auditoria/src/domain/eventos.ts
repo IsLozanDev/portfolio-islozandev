@@ -7,6 +7,9 @@ export const EVENTOS_AUD = {
   incidentePorVencer: 'aud.incidente.por_vencer',
   arcoSolicitado: 'arco.solicitado',
   arcoPorVencer: 'aud.arco.por_vencer',
+  arcoRespondida: 'arco.respondida',
+  arcoRectificacionAprobada: 'arco.rectificacion_aprobada',
+  arcoOposicionAprobada: 'arco.oposicion_aprobada',
 } as const;
 
 const TIPO_AGREGADO_VERIFICACION = 'verificacion_integridad';
@@ -77,4 +80,28 @@ export interface ArcoPorVencer {
   dias_restantes: number;
   /** Fecha de calendario `YYYY-MM-DD`. */
   vence_en: string;
+}
+
+/**
+ * Al responder al titular o declarar improcedente la solicitud (spec 65). Sin fundamento ni datos de los aportes
+ * (TR-RNF-026).
+ */
+export interface ArcoRespondida {
+  solicitud_id: string;
+  numero: string;
+  derecho: string;
+  decision: string;
+  /** Si la respuesta salió hasta el último día del plazo, con la prórroga si la hubo. */
+  en_plazo: boolean;
+}
+
+/**
+ * `arco.rectificacion_aprobada` y `arco.oposicion_aprobada` (spec 65): el responsable aprobó el pedido y cada sistema
+ * aplica el cambio. Solo ids: qué se rectifica o a qué se opone el titular se lee en la solicitud.
+ */
+export interface ArcoEjecucionAprobada {
+  solicitud_id: string;
+  numero: string;
+  /** La persona de PER enlazada al registrar, o null. */
+  persona_titular_id: string | null;
 }

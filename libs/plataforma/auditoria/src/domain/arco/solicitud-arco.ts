@@ -1,5 +1,15 @@
 import { AggregateRoot } from '@vitrina/plataforma/kernel';
-import { EVENTOS_AUD, type ArcoPorVencer, type ArcoSolicitado } from '../eventos.js';
+import { EVENTOS_AUD, type ArcoEjecucionAprobada, type ArcoPorVencer, type ArcoRespondida, type ArcoSolicitado } from '../eventos.js';
+import { enPlazo } from './cumplimiento-arco.js';
+import {
+  esFavorable,
+  LONGITUD_MAXIMA_FUNDAMENTO,
+  LONGITUD_MAXIMA_JUSTIFICACION_PRORROGA,
+  LONGITUD_MINIMA_FUNDAMENTO,
+  LONGITUD_MINIMA_JUSTIFICACION_PRORROGA,
+  pasaPorEjecucion,
+  type DecisionArco,
+} from './decision-arco.js';
 import {
   ESTADOS_ARCO_ABIERTOS,
   LONGITUD_MAXIMA_CORREO_TITULAR,
@@ -14,13 +24,40 @@ import {
   type TipoDocumentoTitular,
   type UmbralAlertaArco,
 } from './derechos-arco.js';
-import { CorreoTitularRequeridoError, DatoArcoInvalidoError, DocumentoIdentidadInvalidoError, RecepcionFuturaError } from './errores-arco.js';
+import {
+  CorreoTitularRequeridoError,
+  DatoArcoInvalidoError,
+  DocumentoIdentidadInvalidoError,
+  EjecucionPendienteError,
+  FundamentoInvalidoError,
+  JustificacionProrrogaInvalidaError,
+  ProrrogaYaUsadaError,
+  RecepcionFuturaError,
+  SolicitudVencidaError,
+  TransicionArcoInvalidaError,
+} from './errores-arco.js';
 import { fechaEnPeru } from './numero-arco.js';
 import { diasRestantesEnAlerta, fechaDeAlerta, type PlazoArco } from './plazo-arco.js';
 
 export const AGREGADO_SOLICITUD_ARCO = 'solicitud_arco';
 const VERSION_ESQUEMA = 1;
 const LONGITUD_MINIMA_TEXTO = 1;
+
+/** Cómo se nombra cada paso en el mensaje de una transición inválida. */
+const PASOS_ARCO = {
+  iniciarAtencion: 'iniciar la atención',
+  decidir: 'una decisión',
+  marcarEjecutada: 'marcar la ejecución',
+  prorrogar: 'una prórroga',
+  responder: 'la respuesta',
+} as const;
+type PasoArco = (typeof PASOS_ARCO)[keyof typeof PASOS_ARCO];
+
+/** Eventos que avisan a los sistemas que apliquen el cambio aprobado. La cancelación publica el suyo en el spec 68. */
+const EVENTOS_DE_EJECUCION: Readonly<Partial<Record<DerechoArco, string>>> = {
+  RECTIFICACION: EVENTOS_AUD.arcoRectificacionAprobada,
+  OPOSICION: EVENTOS_AUD.arcoOposicionAprobada,
+};
 
 export interface TitularArco {
   tipoDocumento: TipoDocumentoTitular;
@@ -34,6 +71,42 @@ export interface AlertaArcoEmitida {
   umbral: UmbralAlertaArco;
   emitidaEn: Date;
 }
+
+export interface DecisionTomada {
+  decision: DecisionArco;
+  fundamento: string;
+  decididaEn: Date;
+  /** Usuario del token; null si no hay actor. */
+  decididaPor: string | null;
+}
+
+export interface ProrrogaArco {
+  justificacion: string;
+  prorrogadaEn: Date;
+  /** El vencimiento antes de prorrogar, `YYYY-MM-DD`. */
+  venceOriginalEn: string;
+}
+
+/** Lo que el responsable de datos va dejando al atender la solicitud (spec 65). */
+export interface AtencionArco {
+  iniciadaEn: Date | null;
+  decision: DecisionTomada | null;
+  ejecutadaEn: Date | null;
+  prorroga: ProrrogaArco | null;
+  /** `YYYY-MM-DD` en hora de Perú: se compara directo con el vencimiento. */
+  respondidaEn: string | null;
+  /** El compilado de un ACCESO en ARC. */
+  compiladoArchivoId: string | null;
+}
+
+const ATENCION_SIN_INICIAR: Readonly<AtencionArco> = {
+  iniciadaEn: null,
+  decision: null,
+  ejecutadaEn: null,
+  prorroga: null,
+  respondidaEn: null,
+  compiladoArchivoId: null,
+};
 
 /** Lo que el responsable de datos ingresa. El id lo genera el cliente para subir antes el documento. */
 export interface PedidoArco {
@@ -68,6 +141,7 @@ export interface SolicitudArcoProps {
   creadoEn: Date;
   modificadoEn: Date | null;
   alertas: AlertaArcoEmitida[];
+  atencion: AtencionArco;
 }
 
 export interface DatosRegistroArco {
@@ -81,8 +155,8 @@ export interface DatosRegistroArco {
 }
 
 /**
- * Solicitud de derechos ARCO (TR-RF-088) que registra el responsable de datos del tenant. El plazo en días hábiles se
- * copia al registrar: un cambio posterior del parámetro no la mueve.
+ * Solicitud de derechos ARCO (TR-RF-088, TR-RF-089) que registra y atiende el responsable de datos del tenant. El plazo
+ * en días hábiles se copia al registrar: un cambio posterior del parámetro no la mueve.
  */
 export class SolicitudArco extends AggregateRoot {
   private constructor(
@@ -124,13 +198,20 @@ export class SolicitudArco extends AggregateRoot {
       creadoEn: ahora,
       modificadoEn: null,
       alertas: [],
+      atencion: { ...ATENCION_SIN_INICIAR },
     });
     solicitud.publicarSolicitada();
     return solicitud;
   }
 
   static reconstituir(id: string, version: number, props: SolicitudArcoProps): SolicitudArco {
-    return new SolicitudArco(id, version, { ...props, titular: { ...props.titular }, plazo: { ...props.plazo }, alertas: [...props.alertas] });
+    return new SolicitudArco(id, version, {
+      ...props,
+      titular: { ...props.titular },
+      plazo: { ...props.plazo },
+      alertas: [...props.alertas],
+      atencion: { ...props.atencion },
+    });
   }
 
   /** El mismo id con el mismo pedido ya validado: el reintento devuelve la solicitud existente (idempotencia). */
@@ -180,6 +261,66 @@ export class SolicitudArco extends AggregateRoot {
     return true;
   }
 
+  /** REGISTRADA → EN_ATENCION. Repetirlo EN_ATENCION no cambia el estado: sirve para recolectar de nuevo los aportes. */
+  iniciarAtencion(ahora: Date): void {
+    if (this.props.estado !== 'REGISTRADA' && this.props.estado !== 'EN_ATENCION') throw this.transicionInvalida(PASOS_ARCO.iniciarAtencion);
+    this.props.estado = 'EN_ATENCION';
+    this.props.atencion.iniciadaEn ??= ahora;
+    this.marcarCambio(ahora);
+  }
+
+  /**
+   * Solo EN_ATENCION. IMPROCEDENTE responde en el mismo paso; una decisión favorable deja el ACCESO listo para responder
+   * y manda los demás derechos a EN_EJECUCION. Un ACCESO se puede volver a decidir mientras no se responda.
+   */
+  decidir(decision: DecisionArco, fundamento: string, actorId: string | null, ahora: Date): DecisionTomada {
+    if (this.props.estado !== 'EN_ATENCION') throw this.transicionInvalida(PASOS_ARCO.decidir);
+    const tomada: DecisionTomada = { decision, fundamento: fundamentoValido(fundamento), decididaEn: ahora, decididaPor: actorId };
+    this.props.atencion.decision = tomada;
+    this.aplicarDecision(decision, ahora);
+    return tomada;
+  }
+
+  /** El responsable confirma que el cambio aprobado ya se hizo en los sistemas. */
+  marcarEjecutada(ahora: Date): void {
+    if (this.props.estado !== 'EN_EJECUCION' || this.props.atencion.ejecutadaEn) throw this.transicionInvalida(PASOS_ARCO.marcarEjecutada);
+    this.props.atencion.ejecutadaEn = ahora;
+    this.marcarCambio(ahora);
+  }
+
+  /**
+   * TR-RN-029: una sola vez, en una solicitud abierta y no vencida. `nuevoPlazo` trae el vencimiento y las fechas de
+   * alerta del tramo de prórroga; las alertas ya emitidas se olvidan para que vuelvan a salir sobre ese tramo.
+   */
+  prorrogar(justificacion: string, nuevoPlazo: PlazoArco, ahora: Date): void {
+    if (!this.estaAbierta) throw this.transicionInvalida(PASOS_ARCO.prorrogar);
+    if (this.props.atencion.prorroga) throw new ProrrogaYaUsadaError();
+    if (this.vencidaAl(fechaEnPeru(ahora))) throw new SolicitudVencidaError();
+    this.props.atencion.prorroga = { justificacion: justificacionValida(justificacion), prorrogadaEn: ahora, venceOriginalEn: this.props.plazo.venceEn };
+    this.props.plazo = { ...nuevoPlazo };
+    this.props.alertas = [];
+    this.marcarCambio(ahora);
+  }
+
+  /**
+   * La decisión con que se responde. Un ACCESO se responde EN_ATENCION ya decidido; los demás derechos, EN_EJECUCION y
+   * con la ejecución marcada.
+   */
+  exigirRespondible(): DecisionTomada {
+    const { estado, atencion } = this.props;
+    const respondible = estado === 'EN_ATENCION' || estado === 'EN_EJECUCION';
+    if (!respondible || !atencion.decision) throw this.transicionInvalida(PASOS_ARCO.responder);
+    if (estado === 'EN_EJECUCION' && !atencion.ejecutadaEn) throw new EjecucionPendienteError();
+    return atencion.decision;
+  }
+
+  /** Queda RESPONDIDA y publica `arco.respondida`. `compiladoArchivoId` solo en un ACCESO. */
+  responder(compiladoArchivoId: string | null, ahora: Date): void {
+    const { decision } = this.exigirRespondible();
+    this.props.atencion.compiladoArchivoId = compiladoArchivoId;
+    this.cerrarConRespuesta('RESPONDIDA', decision, ahora);
+  }
+
   get datos(): Readonly<SolicitudArcoProps> {
     return this.props;
   }
@@ -187,6 +328,47 @@ export class SolicitudArco extends AggregateRoot {
   private publicarSolicitada(): void {
     const payload: ArcoSolicitado = { solicitud_id: this.id, numero: this.props.numero, derecho: this.props.derecho, vence_en: this.props.plazo.venceEn };
     this.raise({ eventType: EVENTOS_AUD.arcoSolicitado, aggregateType: AGREGADO_SOLICITUD_ARCO, schemaVersion: VERSION_ESQUEMA, payload });
+  }
+
+  /** Estado final con la fecha de respuesta en hora de Perú y `arco.respondida`, sin fundamento ni aportes (TR-RNF-026). */
+  private cerrarConRespuesta(estado: 'RESPONDIDA' | 'IMPROCEDENTE', decision: DecisionArco, ahora: Date): void {
+    const respondidaEn = fechaEnPeru(ahora);
+    this.props.estado = estado;
+    this.props.atencion.respondidaEn = respondidaEn;
+    this.props.modificadoEn = ahora;
+    const payload: ArcoRespondida = {
+      solicitud_id: this.id,
+      numero: this.props.numero,
+      derecho: this.props.derecho,
+      decision,
+      en_plazo: enPlazo(respondidaEn, this.props.plazo.venceEn),
+    };
+    this.raise({ eventType: EVENTOS_AUD.arcoRespondida, aggregateType: AGREGADO_SOLICITUD_ARCO, schemaVersion: VERSION_ESQUEMA, payload });
+  }
+
+  private aplicarDecision(decision: DecisionArco, ahora: Date): void {
+    if (!esFavorable(decision)) return this.cerrarConRespuesta('IMPROCEDENTE', decision, ahora);
+    if (pasaPorEjecucion(this.props.derecho)) return this.pasarAEjecucion(ahora);
+    this.marcarCambio(ahora);
+  }
+
+  private pasarAEjecucion(ahora: Date): void {
+    this.props.estado = 'EN_EJECUCION';
+    const eventType = EVENTOS_DE_EJECUCION[this.props.derecho];
+    if (!eventType) return this.marcarCambio(ahora);
+    this.props.modificadoEn = ahora;
+    const payload: ArcoEjecucionAprobada = { solicitud_id: this.id, numero: this.props.numero, persona_titular_id: this.props.personaTitularId };
+    this.raise({ eventType, aggregateType: AGREGADO_SOLICITUD_ARCO, schemaVersion: VERSION_ESQUEMA, payload });
+  }
+
+  /** Un cambio sin evento también debe ganar el bloqueo optimista. */
+  private marcarCambio(ahora: Date): void {
+    this.props.modificadoEn = ahora;
+    this.bumpVersion();
+  }
+
+  private transicionInvalida(paso: PasoArco): TransicionArcoInvalidaError {
+    return new TransicionArcoInvalidaError(this.props.estado, paso);
   }
 }
 
@@ -199,6 +381,22 @@ function titularValido(titular: TitularArco, canal: CanalArco): TitularArco {
     nombre: textoValido('titular.nombre', titular.nombre, LONGITUD_MINIMA_TEXTO, LONGITUD_MAXIMA_NOMBRE_TITULAR),
     correo: correo === null ? null : textoValido('titular.correo', correo, LONGITUD_MINIMA_TEXTO, LONGITUD_MAXIMA_CORREO_TITULAR),
   };
+}
+
+function fundamentoValido(fundamento: string): string {
+  const limpio = fundamento.trim();
+  if (limpio.length < LONGITUD_MINIMA_FUNDAMENTO || limpio.length > LONGITUD_MAXIMA_FUNDAMENTO) {
+    throw new FundamentoInvalidoError(LONGITUD_MINIMA_FUNDAMENTO, LONGITUD_MAXIMA_FUNDAMENTO);
+  }
+  return limpio;
+}
+
+function justificacionValida(justificacion: string): string {
+  const limpia = justificacion.trim();
+  if (limpia.length < LONGITUD_MINIMA_JUSTIFICACION_PRORROGA || limpia.length > LONGITUD_MAXIMA_JUSTIFICACION_PRORROGA) {
+    throw new JustificacionProrrogaInvalidaError(LONGITUD_MINIMA_JUSTIFICACION_PRORROGA, LONGITUD_MAXIMA_JUSTIFICACION_PRORROGA);
+  }
+  return limpia;
 }
 
 function textoValido(campo: string, valor: string, minimo: number, maximo: number): string {

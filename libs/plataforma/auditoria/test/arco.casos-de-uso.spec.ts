@@ -8,7 +8,15 @@ import { DocumentoIdentidadInvalidoError, SolicitudArcoDistintaError, SolicitudA
 import { PARAMETROS_PLAZO_ARCO } from '../src/domain/arco/plazo-arco.js';
 import type { PedidoArco } from '../src/domain/arco/solicitud-arco.js';
 import { AuditoriaMemoria, ContadorMemoria, PublicadorMemoria } from './support/incidentes-memoria.js';
-import { CalendarioMemoria, CorreoTitularMemoria, DocumentosMemoria, PlazosMemoria, RepositorioSolicitudesArcoMemoria, TitularesMemoria } from './support/arco-memoria.js';
+import {
+  CalendarioMemoria,
+  CorreoTitularMemoria,
+  DocumentosMemoria,
+  PlazosMemoria,
+  RepositorioAportesMemoria,
+  RepositorioSolicitudesArcoMemoria,
+  TitularesMemoria,
+} from './support/arco-memoria.js';
 
 const TENANT = '0193f3a0-0000-7000-8000-000000000001';
 const ANA = '0193f3a0-0000-7000-8000-000000000901';
@@ -84,7 +92,7 @@ describe('solicitudes ARCO: casos de uso (spec 64)', () => {
       ]);
       const [entrada] = auditoria.entradas;
       expect(entrada).toMatchObject({ accion: 'aud.arco.registrar', entidadTipo: 'solicitud_arco', entidadId: SOLICITUD });
-      expect(entrada.enmascarar).toEqual(['descripcion', 'titular_numero_documento', 'titular_nombre', 'titular_correo']);
+      expect(entrada.enmascarar).toEqual(['descripcion', 'titular_numero_documento', 'titular_nombre', 'titular_correo', 'fundamento', 'prorroga_justificacion']);
     });
 
     it('el vencimiento salta domingos, sábados si no son hábiles y feriados', async () => {
@@ -164,7 +172,7 @@ describe('solicitudes ARCO: casos de uso (spec 64)', () => {
       ]);
 
       repositorio.cambiarEstado(SOLICITUD, 'CERRADA');
-      expect(await new ConsultarSolicitudArco({ ...dependencias(), calendario }).ejecutar(SOLICITUD)).toMatchObject({ diasHabilesRestantes: null, vencida: false });
+      expect(await new ConsultarSolicitudArco({ ...dependencias(), calendario, aportes: new RepositorioAportesMemoria() }).ejecutar(SOLICITUD)).toMatchObject({ diasHabilesRestantes: null, vencida: false });
     });
 
     it('cada fecha se consulta una vez al calendario aunque varias solicitudes la compartan', async () => {
@@ -179,7 +187,7 @@ describe('solicitudes ARCO: casos de uso (spec 64)', () => {
     });
 
     it('una solicitud que no está en el tenant responde 404', async () => {
-      await expect(new ConsultarSolicitudArco({ ...dependencias(), calendario }).ejecutar(SOLICITUD)).rejects.toBeInstanceOf(SolicitudArcoNoEncontradaError);
+      await expect(new ConsultarSolicitudArco({ ...dependencias(), calendario, aportes: new RepositorioAportesMemoria() }).ejecutar(SOLICITUD)).rejects.toBeInstanceOf(SolicitudArcoNoEncontradaError);
     });
   });
 

@@ -205,7 +205,12 @@ describeConDb('Solicitudes ARCO con PostgreSQL 16 (spec 64)', () => {
     expect(await ids({ vencidas: false, pagina: 1, tamano: 20 })).toEqual(['ACCESO']);
     expect(await ids({ derecho: 'ACCESO', pagina: 1, tamano: 20 })).toEqual(['ACCESO']);
     expect((await ids({ pagina: 1, tamano: 20 })).sort()).toEqual(['ACCESO', 'RECTIFICACION']);
-    await consultar(`UPDATE aud.solicitud_arco SET estado = 'RESPONDIDA', version = version + 1 WHERE id = $1`, [rectificacion.id]);
+    await consultar(
+      `UPDATE aud.solicitud_arco
+          SET estado = 'RESPONDIDA', decision = 'PROCEDE', fundamento = 'Se corrigió el dato en los sistemas.', respondida_en = '2026-10-26', version = version + 1
+        WHERE id = $1`,
+      [rectificacion.id],
+    );
     expect(await ids({ vencidas: true, pagina: 1, tamano: 20 })).toEqual([]);
     expect(await ids({ estado: 'RESPONDIDA', pagina: 1, tamano: 20 })).toEqual(['RECTIFICACION']);
   });

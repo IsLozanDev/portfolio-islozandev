@@ -33,11 +33,11 @@ import {
   VALIDADOR_LOGO_PORT,
 } from '@vitrina/plataforma/org';
 import { DefinicionesRepositorioTypeOrm, PARAMETRO_PORT, ParametrosModule, type ParametroPort } from '@vitrina/plataforma/parametros';
-import { PERSONA_PORT, PersonasModule, VerificadorReferenciasPer, type PersonaPort } from '@vitrina/plataforma/personas';
-import { ARCHIVO_PORT, ArchivosModule, type ArchivoPort } from '@vitrina/plataforma/archivos';
+import { CONSENTIMIENTO_PORT, PERSONA_PORT, PersonasModule, VerificadorReferenciasPer, type ConsentimientoPort, type PersonaPort } from '@vitrina/plataforma/personas';
+import { ARCHIVO_PORT, ARCHIVO_SISTEMA_PORT, ArchivosModule, type ArchivoPort, type ArchivoSistemaPort } from '@vitrina/plataforma/archivos';
 import { InvitarPropietario, ResolverPermisos, SeguridadModule, type SeguridadOpciones } from '@vitrina/plataforma/seguridad';
 import { SecretosModule, type ClavesMaestras } from '@vitrina/plataforma/secretos';
-import { NotificacionesModule, type EntornoNotificaciones } from '@vitrina/plataforma/notificaciones';
+import { NOTIFICACION_PORT, NotificacionesModule, type EntornoNotificaciones, type NotificacionPort } from '@vitrina/plataforma/notificaciones';
 import { ReportesModule } from '@vitrina/plataforma/reportes';
 import { ParametrosCalendarioCfg } from './catalogos/parametros-calendario.js';
 import { VerificadorOperadorOrg } from './catalogos/verificador-operador.js';
@@ -56,7 +56,10 @@ import { ConsolaTenants } from './org/consulta-tenants.js';
 import { ConsultaTenantsTypeOrm } from './org/consulta-tenants.typeorm.js';
 import { EmpresasController } from './org/empresas.controller.js';
 import { ExigirOperador } from './org/operador.js';
+import { AlmacenCompiladoArchivos } from './auditoria/almacen-compilado.archivos.js';
+import { AportantePersonas } from './auditoria/aportante-personas.personas.js';
 import { CalendarioArcoCatalogos } from './auditoria/calendario-arco.catalogos.js';
+import { CorreoTitularNotificaciones } from './auditoria/correo-titular.notificaciones.js';
 import { DatosTenantsAfectadosOrg } from './auditoria/datos-tenants-afectados.org.js';
 import { DocumentoIdentidadArchivos } from './auditoria/documento-identidad.archivos.js';
 import { PlazosArcoParametros } from './auditoria/plazos-arco.parametros.js';
@@ -212,8 +215,9 @@ export class AppModule {
           datosTenantsAfectados: { useFactory: () => new DatosTenantsAfectadosOrg(new ConsultaTenantsTypeOrm(dataSource)) },
         }),
         // Spec 64: /v1/aud/arco. Documento en ARC, titular en PER, plazos en CFG y días hábiles en CAT.
+        // Spec 65: aporte de PER, compilado en ARC y correos al titular por NOT.
         AuditoriaModule.registrarArcoApi({
-          imports: [archivosModulo, personasModulo, parametros, catalogosModulo],
+          imports: [archivosModulo, personasModulo, parametros, catalogosModulo, notificacionesModulo],
           documentoIdentidad: { useFactory: (archivos: ArchivoPort) => new DocumentoIdentidadArchivos(archivos), inject: [ARCHIVO_PORT] },
           titularPersona: { useFactory: (personas: PersonaPort) => new TitularPersonaPersonas(personas), inject: [PERSONA_PORT] },
           plazos: { useFactory: (parametroPort: ParametroPort) => new PlazosArcoParametros(parametroPort), inject: [PARAMETRO_PORT] },
@@ -222,6 +226,12 @@ export class AppModule {
               new CalendarioArcoCatalogos(calendario, unidadDeTrabajo, contexto),
             inject: [CALENDARIO_PORT, TypeOrmUnitOfWork, TENANT_CONTEXT],
           },
+          aportantes: {
+            useFactory: (personas: PersonaPort, consentimientos: ConsentimientoPort) => [new AportantePersonas(personas, consentimientos)],
+            inject: [PERSONA_PORT, CONSENTIMIENTO_PORT],
+          },
+          almacenCompilado: { useFactory: (archivos: ArchivoSistemaPort) => new AlmacenCompiladoArchivos(archivos), inject: [ARCHIVO_SISTEMA_PORT] },
+          correoTitular: { useFactory: (notificacionPort: NotificacionPort) => new CorreoTitularNotificaciones(notificacionPort), inject: [NOTIFICACION_PORT] },
         }),
         identidadModulo,
         personasModulo,

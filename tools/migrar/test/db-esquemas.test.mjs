@@ -138,6 +138,7 @@ const CASOS = [
   { migracion: '02p_fe_monitor.sql', esquema: 'fe', prueba: 'tests/02p_fe_monitor.test.sql' },
   { migracion: '02q_aud_arco.sql', esquema: 'aud', prueba: 'tests/02q_aud_arco.test.sql' },
   { migracion: '02r_fe_tipo_cambio.sql', esquema: 'fe', prueba: 'tests/02r_fe_tipo_cambio.test.sql' },
+  { migracion: '02s_aud_arco_atencion.sql', esquema: 'aud', prueba: 'tests/02s_aud_arco_atencion.test.sql' },
   { migracion: '02t_sync_esquemas.sql', esquema: 'sync', prueba: 'tests/02t_sync_esquemas.test.sql' },
 ];
 
@@ -172,6 +173,44 @@ const objetosArco = async () =>
     .map((r) => r.o)
     .sort();
 
+// Columnas, tabla de aportes, política de borrado, plantillas base y categoría de ARC de 02s_aud_arco_atencion (spec 65).
+const OBJETOS_ATENCION_ARCO = [
+  'ARCO_IMPROCEDENTE',
+  'ARCO_PRORROGA',
+  'ARCO_RESPUESTA',
+  'COMPILADO_ARCO',
+  'alerta_arco_delete',
+  'aporte_arco',
+  'atencion_iniciada_en',
+  'compilado_archivo_id',
+  'decidida_en',
+  'decidida_por',
+  'decision',
+  'ejecutada_en',
+  'fundamento',
+  'prorroga_justificacion',
+  'prorrogada',
+  'prorrogada_en',
+  'respondida_en',
+  'vence_original_en',
+];
+const objetosAtencionArco = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT column_name::text AS o FROM information_schema.columns
+        WHERE table_schema = 'aud' AND table_name = 'solicitud_arco'
+          AND column_name IN ('atencion_iniciada_en', 'decision', 'fundamento', 'decidida_en', 'decidida_por', 'ejecutada_en', 'prorrogada',
+                              'prorroga_justificacion', 'prorrogada_en', 'vence_original_en', 'respondida_en', 'compilado_archivo_id')
+       UNION ALL SELECT tablename::text FROM pg_tables WHERE schemaname = 'aud' AND tablename = 'aporte_arco'
+       UNION ALL SELECT policyname::text FROM pg_policies WHERE schemaname = 'aud' AND tablename = 'alerta_arco' AND policyname = 'alerta_arco_delete'
+       UNION ALL SELECT codigo::text FROM ntf.plantilla WHERE tenant_id IS NULL AND codigo IN ('ARCO_RESPUESTA', 'ARCO_IMPROCEDENTE', 'ARCO_PRORROGA')
+       UNION ALL SELECT codigo::text FROM arc.categoria WHERE codigo = 'COMPILADO_ARCO'`,
+    )
+  ).rows
+    .map((r) => r.o)
+    .sort();
+
 // Columna y CHECK que agrega 02r_fe_tipo_cambio (spec 119).
 const OBJETOS_TIPO_CAMBIO = ['ck_comprobante_tipo_cambio_moneda', 'ck_comprobante_tipo_cambio_positivo', 'tipo_cambio'];
 const objetosTipoCambio = async () =>
@@ -185,8 +224,9 @@ const objetosTipoCambio = async () =>
     .map((r) => r.o)
     .sort();
 
-// Con una solicitud registrada el inverso de 02q_aud_arco se niega; la transacción se revierte.
-async function inversoArcoConSolicitud() {
+// Con una solicitud registrada el inverso de 02q_aud_arco se niega; con una decidida, el de 02s_aud_arco_atencion.
+// La transacción se revierte.
+async function inversoArcoConSolicitud({ inverso = 'rollback/02q_aud_arco.sql', decidida = false } = {}) {
   const c = new pg.Client({ connectionString: urlDb });
   await c.connect();
   try {
@@ -199,7 +239,12 @@ async function inversoArcoConSolicitud() {
        VALUES (gen_random_uuid(), '${tenantId}', 'ARCO-2026-00001', 'ACCESO', 'Solicitud de prueba', 'PRESENCIAL', 'DNI', '45678912',
                'Juana Quispe', gen_random_uuid(), 'REGISTRADA', '2026-10-12', 20, '2026-11-07', '2026-10-24', '2026-11-02')`,
     );
-    return await c.query(await readFile(rutaDb('rollback/02q_aud_arco.sql'), 'utf8')).then(
+    if (decidida) {
+      await c.query(
+        `UPDATE aud.solicitud_arco SET estado = 'EN_ATENCION', decision = 'PROCEDE', fundamento = 'Se verificó la identidad del titular.' WHERE tenant_id = '${tenantId}'`,
+      );
+    }
+    return await c.query(await readFile(rutaDb(inverso), 'utf8')).then(
       () => null,
       (error) => error.code,
     );
@@ -1878,8 +1923,19 @@ describeConDb('db/ y supabase/migrations', () => {
     await ejecutar(urlDb, await readFile(rutaDb('02t_sync_esquemas.sql'), 'utf8'));
     expect(await objetosEsquemasEvento()).toEqual(OBJETOS_ESQUEMAS_EVENTO);
 
+    // El inverso de 02s_aud_arco_atencion se niega con solicitudes decididas; sin ellas quita las columnas, la tabla de
+    // aportes, la política de borrado, las plantillas base y la categoría de ARC, y se puede reaplicar. Va
+    // después del de 02t. Queda revertida hasta reaplicar 02q más abajo: amplía sus tablas.
+    expect(await objetosAtencionArco()).toEqual(OBJETOS_ATENCION_ARCO);
+    expect(await inversoArcoConSolicitud({ inverso: 'rollback/02s_aud_arco_atencion.sql', decidida: true })).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02s_aud_arco_atencion.sql'), 'utf8'));
+    expect(await objetosAtencionArco()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02s_aud_arco_atencion.sql'), 'utf8'));
+    expect(await objetosAtencionArco()).toEqual(OBJETOS_ATENCION_ARCO);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02s_aud_arco_atencion.sql'), 'utf8'));
+
     // El inverso de 02r_fe_tipo_cambio se niega con comprobantes que tienen tipo de cambio; sin ellos borra la columna
-    // y sus CHECK, y se puede reaplicar. Va después del de 02t.
+    // y sus CHECK, y se puede reaplicar. Va después del de 02s.
     expect(await objetosTipoCambio()).toEqual(OBJETOS_TIPO_CAMBIO);
     expect(await inversoTipoCambioConComprobante()).toBe('55006');
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02r_fe_tipo_cambio.sql'), 'utf8'));
@@ -2343,8 +2399,10 @@ describeConDb('db/ y supabase/migrations', () => {
     // (con 02b) y arc ya reaplicados, para que el inverso completo de db/ los encuentre.
     await ejecutar(urlDb, await readFile(rutaDb('02o_aud_incidentes.sql'), 'utf8'));
     await ejecutar(urlDb, await readFile(rutaDb('02q_aud_arco.sql'), 'utf8'));
+    await ejecutar(urlDb, await readFile(rutaDb('02s_aud_arco_atencion.sql'), 'utf8'));
     expect(await objetosIncidentes()).toEqual(OBJETOS_INCIDENTES);
     expect(await objetosArco()).toEqual(OBJETOS_ARCO);
+    expect(await objetosAtencionArco()).toEqual(OBJETOS_ATENCION_ARCO);
 
     // El inverso de 01f_cat_tablas_fe borra las definiciones vacías, deja la que tiene ítems y se puede reaplicar.
     // Va antes que el de 01f_cat_importacion: consulta cat.importacion.

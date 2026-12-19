@@ -23,7 +23,8 @@
             "CPE_PDF",
             "CMS_LOGO",
             "CMS_FAVICON",
-            "DOCUMENTO_IDENTIDAD"
+            "DOCUMENTO_IDENTIDAD",
+            "COMPILADO_ARCO"
           ]
         },
         "entidad_tipo": {
@@ -90,7 +91,8 @@
             "CPE_PDF",
             "CMS_LOGO",
             "CMS_FAVICON",
-            "DOCUMENTO_IDENTIDAD"
+            "DOCUMENTO_IDENTIDAD",
+            "COMPILADO_ARCO"
           ]
         },
         "entidad_tipo": {
@@ -147,7 +149,8 @@
             "CPE_PDF",
             "CMS_LOGO",
             "CMS_FAVICON",
-            "DOCUMENTO_IDENTIDAD"
+            "DOCUMENTO_IDENTIDAD",
+            "COMPILADO_ARCO"
           ]
         },
         "entidad_tipo": {
@@ -214,7 +217,8 @@
             "CPE_PDF",
             "CMS_LOGO",
             "CMS_FAVICON",
-            "DOCUMENTO_IDENTIDAD"
+            "DOCUMENTO_IDENTIDAD",
+            "COMPILADO_ARCO"
           ]
         },
         "entidad_tipo": {
@@ -242,6 +246,123 @@
         "entidad_id",
         "version_anterior",
         "version_vigente"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "arco.oposicion_aprobada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "solicitud_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "numero": {
+          "type": "string",
+          "pattern": "^ARCO-\\d{4}-\\d{5}$"
+        },
+        "persona_titular_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "solicitud_id",
+        "numero",
+        "persona_titular_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "arco.rectificacion_aprobada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "solicitud_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "numero": {
+          "type": "string",
+          "pattern": "^ARCO-\\d{4}-\\d{5}$"
+        },
+        "persona_titular_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "solicitud_id",
+        "numero",
+        "persona_titular_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "arco.respondida",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "solicitud_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "numero": {
+          "type": "string",
+          "pattern": "^ARCO-\\d{4}-\\d{5}$"
+        },
+        "derecho": {
+          "enum": [
+            "ACCESO",
+            "RECTIFICACION",
+            "CANCELACION",
+            "OPOSICION"
+          ]
+        },
+        "decision": {
+          "enum": [
+            "PROCEDE",
+            "PROCEDE_PARCIAL",
+            "IMPROCEDENTE"
+          ]
+        },
+        "en_plazo": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "solicitud_id",
+        "numero",
+        "derecho",
+        "decision",
+        "en_plazo"
       ],
       "additionalProperties": false
     }

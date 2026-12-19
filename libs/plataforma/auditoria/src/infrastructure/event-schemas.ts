@@ -1,5 +1,6 @@
 import { declararEventoPlataforma, registrarDeclaraciones, type DeclaracionEvento } from '@vitrina/plataforma/kernel';
 import type { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
+import { DECISIONES_ARCO } from '../domain/arco/decision-arco.js';
 import { DERECHOS_ARCO, UMBRALES_ALERTA_ARCO } from '../domain/arco/derechos-arco.js';
 import { EVENTOS_AUD } from '../domain/eventos.js';
 import { ESTADOS_INCIDENTE, UMBRALES_ALERTA_HORAS } from '../domain/incidente/estados-incidente.js';
@@ -15,6 +16,14 @@ const estadoIncidente = { enum: [...ESTADOS_INCIDENTE] };
 const numeroArco = { type: 'string', pattern: '^ARCO-\\d{4}-\\d{5}$' };
 /** Fecha de calendario `YYYY-MM-DD`. */
 const fecha = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' };
+const uuidONulo = { anyOf: [uuid, { type: 'null' }] };
+/** Spec 65: solo ids, para que cada sistema aplique la rectificación o la oposición aprobada. */
+const arcoEjecucionAprobada = {
+  type: 'object',
+  properties: { solicitud_id: uuid, numero: numeroArco, persona_titular_id: uuidONulo },
+  required: ['solicitud_id', 'numero', 'persona_titular_id'],
+  additionalProperties: false,
+};
 
 /** Esquemas de los eventos de aud, todos en schema_version 1. */
 export const DECLARACIONES_AUD: readonly DeclaracionEvento[] = [
@@ -67,6 +76,21 @@ export const DECLARACIONES_AUD: readonly DeclaracionEvento[] = [
     required: ['solicitud_id', 'numero', 'umbral', 'dias_restantes', 'vence_en'],
     additionalProperties: false,
   }),
+  // Spec 65: sin fundamento ni datos de los aportes (TR-RNF-026).
+  declararEventoPlataforma(EVENTOS_AUD.arcoRespondida, 1, {
+    type: 'object',
+    properties: {
+      solicitud_id: uuid,
+      numero: numeroArco,
+      derecho: { enum: [...DERECHOS_ARCO] },
+      decision: { enum: [...DECISIONES_ARCO] },
+      en_plazo: { type: 'boolean' },
+    },
+    required: ['solicitud_id', 'numero', 'derecho', 'decision', 'en_plazo'],
+    additionalProperties: false,
+  }),
+  declararEventoPlataforma(EVENTOS_AUD.arcoRectificacionAprobada, 1, arcoEjecucionAprobada),
+  declararEventoPlataforma(EVENTOS_AUD.arcoOposicionAprobada, 1, arcoEjecucionAprobada),
 ];
 
 export function registrarEsquemasAud(validator: Pick<InMemoryEventSchemaValidator, 'register'>): void {

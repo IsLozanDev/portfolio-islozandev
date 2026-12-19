@@ -1,7 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { z } from 'zod';
+import type { DetalleSolicitudArco } from '../application/arco/consultar-solicitud-arco.js';
 import type { ListadoSolicitudesArcoConPlazo } from '../application/arco/listar-solicitudes-arco.js';
 import type { SolicitudArcoConPlazo } from '../application/arco/plazo-restante.js';
+import { ESTADOS_APORTE, type AporteArco } from '../domain/arco/aporte-arco.js';
+import type { CumplimientoMensualArco } from '../domain/arco/cumplimiento-arco.js';
+import {
+  DECISIONES_ARCO,
+  LONGITUD_MAXIMA_FUNDAMENTO,
+  LONGITUD_MAXIMA_JUSTIFICACION_PRORROGA,
+  LONGITUD_MINIMA_FUNDAMENTO,
+  LONGITUD_MINIMA_JUSTIFICACION_PRORROGA,
+} from '../domain/arco/decision-arco.js';
 import {
   CANALES_ARCO,
   DERECHOS_ARCO,
@@ -14,11 +24,15 @@ import {
   TIPOS_DOCUMENTO_TITULAR,
   UMBRALES_ALERTA_ARCO,
 } from '../domain/arco/derechos-arco.js';
-import type { PedidoArco, SolicitudArco } from '../domain/arco/solicitud-arco.js';
+import type { AtencionArco, PedidoArco, SolicitudArco } from '../domain/arco/solicitud-arco.js';
 
 const TAMANO_PAGINA_DEFECTO = 20;
 const TAMANO_PAGINA_MAXIMO = 100;
 const BOOLEANOS_DE_CONSULTA = { true: true, false: false } as const;
+const VERSION_MINIMA = 1;
+/** Los mismos límites que el CHECK de aud.contador_arco.anio. */
+const ANIO_MINIMO = 2000;
+const ANIO_MAXIMO = 9999;
 
 export const EsquemaListarSolicitudesArco = z.object({
   estado: z.enum(ESTADOS_ARCO).optional(),
@@ -32,6 +46,26 @@ export const EsquemaListarSolicitudesArco = z.object({
 });
 
 export const EsquemaIdSolicitudArco = z.object({ id: z.uuid() });
+
+/** La versión que el responsable tenía a la vista: si otro cambió la solicitud, 409 CONFLICTO_VERSION. */
+const versionLeida = z.number().int().min(VERSION_MINIMA);
+
+export const EsquemaPasoArco = z.object({ version: versionLeida });
+
+/** Sin `confirmado` el dominio responde 422 CONFIRMACION_REQUERIDA; el largo mínimo del fundamento también es suyo. */
+export const EsquemaDecidirArco = z.object({
+  decision: z.enum(DECISIONES_ARCO),
+  fundamento: z.string().max(LONGITUD_MAXIMA_FUNDAMENTO),
+  confirmado: z.boolean().default(false),
+  version: versionLeida,
+});
+
+export const EsquemaProrrogarArco = z.object({
+  justificacion: z.string().max(LONGITUD_MAXIMA_JUSTIFICACION_PRORROGA),
+  version: versionLeida,
+});
+
+export const EsquemaCumplimientoArco = z.object({ anio: z.coerce.number().int().min(ANIO_MINIMO).max(ANIO_MAXIMO).optional() });
 
 /** Los largos mínimos y el correo según el canal los valida el dominio (422); aquí, forma y topes (400). */
 export const EsquemaRegistrarSolicitudArco = z.object({
@@ -158,6 +192,42 @@ export class SolicitudArcoListadaDto extends SolicitudArcoRegistradaDto {
   vencida!: boolean;
 }
 
+export class PasoArcoDto {
+  @ApiProperty({ minimum: VERSION_MINIMA, description: 'La `version` del detalle que se tenía a la vista (bloqueo optimista)' })
+  version!: number;
+}
+
+export class DecidirArcoDto extends PasoArcoDto {
+  @ApiProperty({ enum: DECISIONES_ARCO })
+  decision!: string;
+
+  @ApiProperty({ minLength: LONGITUD_MINIMA_FUNDAMENTO, maxLength: LONGITUD_MAXIMA_FUNDAMENTO })
+  fundamento!: string;
+
+  @ApiProperty({ description: 'Confirmación explícita del responsable (TR-RNF-021): debe llegar en true' })
+  confirmado!: boolean;
+}
+
+export class ProrrogarArcoDto extends PasoArcoDto {
+  @ApiProperty({ minLength: LONGITUD_MINIMA_JUSTIFICACION_PRORROGA, maxLength: LONGITUD_MAXIMA_JUSTIFICACION_PRORROGA })
+  justificacion!: string;
+}
+
+/** Sin los datos aportados: el titular los recibe en el compilado, que se descarga por ARC con auditoría. */
+export class AporteArcoDto {
+  @ApiProperty({ example: 'PER', description: 'Código del componente o producto que aporta' })
+  aportante!: string;
+
+  @ApiProperty({ enum: ESTADOS_APORTE })
+  estado!: string;
+
+  @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true, description: 'null mientras está PENDIENTE o en ERROR' })
+  aportado_en!: string | null;
+
+  @ApiProperty()
+  intentos!: number;
+}
+
 export class SolicitudArcoDetalleDto extends SolicitudArcoListadaDto {
   @ApiProperty()
   descripcion!: string;
@@ -177,8 +247,75 @@ export class SolicitudArcoDetalleDto extends SolicitudArcoListadaDto {
   @ApiProperty({ type: [AlertaArcoDto] })
   alertas!: AlertaArcoDto[];
 
+  @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
+  atencion_iniciada_en!: string | null;
+
+  @ApiPropertyOptional({ type: String, enum: DECISIONES_ARCO, nullable: true })
+  decision!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  fundamento!: string | null;
+
+  @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
+  decidida_en!: string | null;
+
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
+  decidida_por!: string | null;
+
+  @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true, description: 'Cuándo se marcó que el cambio se hizo en los sistemas' })
+  ejecutada_en!: string | null;
+
+  @ApiProperty()
+  prorrogada!: boolean;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  prorroga_justificacion!: string | null;
+
+  @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
+  prorrogada_en!: string | null;
+
+  @ApiPropertyOptional({ type: String, format: 'date', nullable: true, description: 'El vencimiento antes de la prórroga' })
+  vence_original_en!: string | null;
+
+  @ApiPropertyOptional({ type: String, format: 'date', nullable: true, description: 'Fecha de la respuesta en hora de Perú' })
+  respondida_en!: string | null;
+
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true, description: 'El compilado de un ACCESO: se descarga por /v1/arc con plat.arco.atender; ARC audita la descarga' })
+  compilado_archivo_id!: string | null;
+
+  @ApiProperty({ type: [AporteArcoDto] })
+  aportes!: AporteArcoDto[];
+
   @ApiProperty()
   version!: number;
+}
+
+export class CumplimientoMensualArcoDto {
+  @ApiProperty({ minimum: 1, maximum: 12, description: 'Mes de recepción' })
+  mes!: number;
+
+  @ApiProperty()
+  total!: number;
+
+  @ApiProperty({ description: 'Respondidas hasta el último día del plazo' })
+  en_plazo!: number;
+
+  @ApiProperty({ description: 'Respondidas después del vencimiento, más las abiertas con el plazo ya pasado' })
+  fuera_de_plazo!: number;
+
+  @ApiProperty({ description: 'Abiertas con el plazo todavía corriendo' })
+  en_curso!: number;
+
+  @ApiPropertyOptional({ type: Number, nullable: true, description: 'En plazo sobre en plazo más fuera de plazo; null si ninguna tiene resultado' })
+  porcentaje_en_plazo!: number | null;
+}
+
+export class CumplimientoArcoDto {
+  @ApiProperty()
+  anio!: number;
+
+  @ApiProperty({ type: [CumplimientoMensualArcoDto], description: 'Los doce meses, de enero a diciembre' })
+  meses!: CumplimientoMensualArcoDto[];
 }
 
 export class ListadoSolicitudesArcoDto {
@@ -210,11 +347,50 @@ function solicitudArcoListadaDto({ solicitud, diasHabilesRestantes, vencida }: S
   return { ...solicitudArcoRegistradaDto(solicitud), dias_habiles_restantes: diasHabilesRestantes, vencida };
 }
 
-export function solicitudArcoDetalleDto(conPlazo: SolicitudArcoConPlazo): SolicitudArcoDetalleDto {
-  const { solicitud } = conPlazo;
+type AtencionArcoDto = Pick<
+  SolicitudArcoDetalleDto,
+  | 'atencion_iniciada_en'
+  | 'decision'
+  | 'fundamento'
+  | 'decidida_en'
+  | 'decidida_por'
+  | 'ejecutada_en'
+  | 'prorrogada'
+  | 'prorroga_justificacion'
+  | 'prorrogada_en'
+  | 'vence_original_en'
+  | 'respondida_en'
+  | 'compilado_archivo_id'
+>;
+
+const instanteIso = (instante: Date | null | undefined): string | null => instante?.toISOString() ?? null;
+
+function atencionArcoDto({ iniciadaEn, decision, ejecutadaEn, prorroga, respondidaEn, compiladoArchivoId }: AtencionArco): AtencionArcoDto {
+  return {
+    atencion_iniciada_en: instanteIso(iniciadaEn),
+    decision: decision?.decision ?? null,
+    fundamento: decision?.fundamento ?? null,
+    decidida_en: instanteIso(decision?.decididaEn),
+    decidida_por: decision?.decididaPor ?? null,
+    ejecutada_en: instanteIso(ejecutadaEn),
+    prorrogada: prorroga !== null,
+    prorroga_justificacion: prorroga?.justificacion ?? null,
+    prorrogada_en: instanteIso(prorroga?.prorrogadaEn),
+    vence_original_en: prorroga?.venceOriginalEn ?? null,
+    respondida_en: respondidaEn,
+    compilado_archivo_id: compiladoArchivoId,
+  };
+}
+
+function aporteArcoDto({ aportante, estado, aportadoEn, intentos }: AporteArco): AporteArcoDto {
+  return { aportante, estado, aportado_en: instanteIso(aportadoEn), intentos };
+}
+
+export function solicitudArcoDetalleDto(detalle: DetalleSolicitudArco): SolicitudArcoDetalleDto {
+  const { solicitud, aportes, ...plazo } = detalle;
   const datos = solicitud.datos;
   return {
-    ...solicitudArcoListadaDto(conPlazo),
+    ...solicitudArcoListadaDto({ solicitud, ...plazo }),
     descripcion: datos.descripcion,
     titular: {
       tipo_documento: datos.titular.tipoDocumento,
@@ -226,7 +402,23 @@ export function solicitudArcoDetalleDto(conPlazo: SolicitudArcoConPlazo): Solici
     documento_archivo_id: datos.documentoArchivoId,
     registrada_por: datos.registradaPor,
     alertas: datos.alertas.map((alerta) => ({ umbral: alerta.umbral, emitida_en: alerta.emitidaEn.toISOString() })),
+    ...atencionArcoDto(datos.atencion),
+    aportes: aportes.map(aporteArcoDto),
     version: solicitud.version,
+  };
+}
+
+export function cumplimientoArcoDto(anio: number, meses: readonly CumplimientoMensualArco[]): CumplimientoArcoDto {
+  return {
+    anio,
+    meses: meses.map((mes) => ({
+      mes: mes.mes,
+      total: mes.total,
+      en_plazo: mes.enPlazo,
+      fuera_de_plazo: mes.fueraDePlazo,
+      en_curso: mes.enCurso,
+      porcentaje_en_plazo: mes.porcentajeEnPlazo,
+    })),
   };
 }
 

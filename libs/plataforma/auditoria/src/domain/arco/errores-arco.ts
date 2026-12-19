@@ -73,3 +73,84 @@ export class SolicitudArcoNoEncontradaError extends NotFoundError {
     super('La solicitud ARCO no existe');
   }
 }
+
+/** HTTP 409. El paso pedido no corresponde al estado de la solicitud (spec 65). */
+export class TransicionArcoInvalidaError extends ConflictError {
+  override readonly code = 'TRANSICION_ARCO_INVALIDA';
+
+  constructor(estado: string, paso: string) {
+    super(`Una solicitud ARCO en estado ${estado} no admite ${paso}`);
+  }
+}
+
+/** HTTP 409. TR-RN-029: el plazo se prorroga una sola vez. */
+export class ProrrogaYaUsadaError extends ConflictError {
+  override readonly code = 'PRORROGA_YA_USADA';
+
+  constructor() {
+    super('La solicitud ARCO ya se prorrogó una vez');
+  }
+}
+
+/** HTTP 409. No se prorroga una solicitud con el plazo ya pasado. */
+export class SolicitudVencidaError extends ConflictError {
+  override readonly code = 'SOLICITUD_ARCO_VENCIDA';
+
+  constructor() {
+    super('La solicitud ARCO ya venció: no admite prórroga');
+  }
+}
+
+/** HTTP 409. Una solicitud EN_EJECUCION se responde después de marcar que el cambio se hizo en los sistemas. */
+export class EjecucionPendienteError extends ConflictError {
+  override readonly code = 'EJECUCION_PENDIENTE';
+
+  constructor() {
+    super('La solicitud ARCO todavía no se marcó como ejecutada');
+  }
+}
+
+/** HTTP 409. Un ACCESO no se responde mientras un aportante no haya contestado. */
+export class AportesPendientesError extends ConflictError {
+  override readonly code = 'APORTES_PENDIENTES';
+
+  constructor() {
+    super('Hay aportes de datos pendientes: inicie de nuevo la atención para recolectarlos');
+  }
+}
+
+/** HTTP 409. Con un aporte fallido el compilado queda incompleto: solo se responde con PROCEDE_PARCIAL. */
+export class AportesConErrorError extends ConflictError {
+  override readonly code = 'APORTES_CON_ERROR';
+
+  constructor() {
+    super('Hay aportes de datos con error: reintente la atención o decida PROCEDE_PARCIAL');
+  }
+}
+
+/** HTTP 422. TR-RF-089: el fundamento de la decisión va de 20 a 2000 caracteres. */
+export class FundamentoInvalidoError extends ValidationError {
+  override readonly code = 'FUNDAMENTO_INVALIDO';
+
+  constructor(minimo: number, maximo: number) {
+    super(`El fundamento de la decisión exige de ${minimo} a ${maximo} caracteres`);
+  }
+}
+
+/** HTTP 422. TR-RN-029: la prórroga exige una justificación de 20 a 2000 caracteres. */
+export class JustificacionProrrogaInvalidaError extends ValidationError {
+  override readonly code = 'JUSTIFICACION_PRORROGA_INVALIDA';
+
+  constructor(minimo: number, maximo: number) {
+    super(`La justificación de la prórroga exige de ${minimo} a ${maximo} caracteres`);
+  }
+}
+
+/** HTTP 422. TR-RNF-021: la decisión exige confirmación explícita. */
+export class ConfirmacionRequeridaError extends ValidationError {
+  override readonly code = 'CONFIRMACION_REQUERIDA';
+
+  constructor() {
+    super('La decisión de una solicitud ARCO exige confirmación explícita');
+  }
+}
