@@ -86,6 +86,18 @@ describe('@SuscribirEvento y RegistroSuscripcionesNest', () => {
     expect(registro.manejador('prueba-b', 'cita.cancelada')).toBeNull();
   });
 
+  test('suscripciones() da cada par tipo y consumidor, para sync.suscripcion_evento (spec 72)', async () => {
+    const registro = await registroDe(ConsumidorPruebaA, ConsumidorPruebaB);
+    const porTipoYConsumidor = (a: { tipo: string; consumidor: string }, b: { tipo: string; consumidor: string }) =>
+      a.tipo.localeCompare(b.tipo) || a.consumidor.localeCompare(b.consumidor);
+
+    expect(registro.suscripciones().sort(porTipoYConsumidor)).toEqual([
+      { tipo: 'cita.cancelada', consumidor: 'prueba-a' },
+      { tipo: 'cita.creada', consumidor: 'prueba-a' },
+      { tipo: 'cita.creada', consumidor: 'prueba-b' },
+    ]);
+  });
+
   test('el manejador corre sobre la instancia que creó Nest', async () => {
     const modulo = await iniciarCon(ConsumidorPruebaA);
 

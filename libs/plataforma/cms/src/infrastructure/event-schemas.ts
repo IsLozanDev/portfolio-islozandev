@@ -1,3 +1,4 @@
+import { declararEventoPlataforma, registrarDeclaraciones, type DeclaracionEvento } from '@vitrina/plataforma/kernel';
 import type { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
 import { TIPOS_DOMINIO } from '../domain/dominio.js';
 import { EVENTOS_CMS, VERSION_ESQUEMA_CMS } from '../domain/eventos-cms.js';
@@ -24,17 +25,15 @@ const dominioCambiado = objeto({
 });
 
 /** Esquemas de los eventos del CMS: solo ids, producto y host, sin datos personales. */
-export const ESQUEMAS_CMS: Readonly<Record<string, object>> = {
-  [EVENTOS_CMS.sitioCreado]: objeto({ sitio_id: uuid, producto_codigo: productoCodigo, subdominio, host }),
-  [EVENTOS_CMS.marcaActualizada]: objeto({ sitio_id: uuid, producto_codigo: productoCodigo }),
-  [EVENTOS_CMS.dominioRegistrado]: dominioCambiado,
-  [EVENTOS_CMS.dominioActivado]: dominioCambiado,
-  [EVENTOS_CMS.dominioFallido]: dominioCambiado,
-  [EVENTOS_CMS.dominioRetirado]: dominioCambiado,
-};
+export const DECLARACIONES_CMS: readonly DeclaracionEvento[] = [
+  declararEventoPlataforma(EVENTOS_CMS.sitioCreado, VERSION_ESQUEMA_CMS, objeto({ sitio_id: uuid, producto_codigo: productoCodigo, subdominio, host })),
+  declararEventoPlataforma(EVENTOS_CMS.marcaActualizada, VERSION_ESQUEMA_CMS, objeto({ sitio_id: uuid, producto_codigo: productoCodigo })),
+  declararEventoPlataforma(EVENTOS_CMS.dominioRegistrado, VERSION_ESQUEMA_CMS, dominioCambiado),
+  declararEventoPlataforma(EVENTOS_CMS.dominioActivado, VERSION_ESQUEMA_CMS, dominioCambiado),
+  declararEventoPlataforma(EVENTOS_CMS.dominioFallido, VERSION_ESQUEMA_CMS, dominioCambiado),
+  declararEventoPlataforma(EVENTOS_CMS.dominioRetirado, VERSION_ESQUEMA_CMS, dominioCambiado),
+];
 
 export function registrarEsquemasCms(validador: Pick<InMemoryEventSchemaValidator, 'register'>): void {
-  for (const [tipoEvento, esquema] of Object.entries(ESQUEMAS_CMS)) {
-    validador.register(tipoEvento, VERSION_ESQUEMA_CMS, esquema);
-  }
+  registrarDeclaraciones(validador, DECLARACIONES_CMS);
 }

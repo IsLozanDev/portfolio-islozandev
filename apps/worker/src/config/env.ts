@@ -1,5 +1,6 @@
 import { camposEntornoAntivirus, exigirAntivirusReal } from '@vitrina/plataforma/archivos';
 import { camposEntornoFe } from '@vitrina/plataforma/comprobantes';
+import { camposEntornoEventos } from '@vitrina/plataforma/eventos';
 import { camposEntornoNotificaciones, exigirProveedorCorreoEnProduccion } from '@vitrina/plataforma/notificaciones';
 import { camposEntornoObservabilidad, exigirSalFueraDeLocal } from '@vitrina/plataforma/observabilidad';
 import { camposEntornoSecretos, exigirClaveMaestraEnProduccion } from '@vitrina/plataforma/secretos';
@@ -34,6 +35,8 @@ const esquema = z.object({
   EVT_BACKOFF_MS: entero(5000),
   EVT_BACKOFF_MAX_MS: entero(600_000),
   EVT_CONCURRENCIA: entero(5),
+  // Spec 72: EVT_ESQUEMAS_ARRANQUE (estricto por defecto; aviso solo registra el error).
+  ...camposEntornoEventos,
   // Spec 18: cada cuánto se vencen los accesos de soporte (el corte real es membresia.hasta, al instante).
   SOPORTE_VENCIMIENTO_CADA_MS: entero(60_000),
   // Spec 83: cada cuánto se verifican por DNS los dominios propios pendientes (10 min).

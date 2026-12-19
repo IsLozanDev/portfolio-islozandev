@@ -1,3 +1,4 @@
+import { declararEventoPlataforma, registrarDeclaraciones, type DeclaracionEvento } from '@vitrina/plataforma/kernel';
 import type { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
 
 // Ajv en modo estricto: sin `format` (no carga ajv-formats) ni uniones de tipos en `type`.
@@ -35,12 +36,12 @@ const sucursal = objeto({
 const unidad = objeto({ empresa_id: uuid, sucursal_id: uuidNulo, tipo: texto, codigo: texto });
 
 /** Esquemas de los eventos de org, todos en schema_version 1. */
-export const ESQUEMAS_ORG: Readonly<Record<string, object>> = {
-  'tenant.creado': objeto({ codigo: texto, nombre: texto, estado: estadoTenant }),
-  'tenant.suspendido': cambioEstado,
-  'tenant.reactivado': cambioEstado,
-  'tenant.dado_de_baja': cambioEstado,
-  'suscripcion.cambiada': objeto({
+export const DECLARACIONES_ORG: readonly DeclaracionEvento[] = [
+  declararEventoPlataforma('tenant.creado', 1, objeto({ codigo: texto, nombre: texto, estado: estadoTenant })),
+  declararEventoPlataforma('tenant.suspendido', 1, cambioEstado),
+  declararEventoPlataforma('tenant.reactivado', 1, cambioEstado),
+  declararEventoPlataforma('tenant.dado_de_baja', 1, cambioEstado),
+  declararEventoPlataforma('suscripcion.cambiada', 1, objeto({
     producto_codigo: productoCodigo,
     plan: { enum: ['BASICO', 'PRO', 'EMPRESA'] },
     estado: { enum: ['PRUEBA', 'ACTIVA', 'VENCIDA', 'CANCELADA'] },
@@ -48,23 +49,23 @@ export const ESQUEMAS_ORG: Readonly<Record<string, object>> = {
     limite_usuarios: enteroNulo,
     vigente_hasta: textoNulo,
     nueva: { type: 'boolean' },
-  }),
-  'suscripcion.por_vencer': objeto({ producto_codigo: productoCodigo, vigente_hasta: fecha, dias_antes: { enum: [7, 3, 1] } }),
-  'suscripcion.vencida': objeto({
+  })),
+  declararEventoPlataforma('suscripcion.por_vencer', 1, objeto({ producto_codigo: productoCodigo, vigente_hasta: fecha, dias_antes: { enum: [7, 3, 1] } })),
+  declararEventoPlataforma('suscripcion.vencida', 1, objeto({
     producto_codigo: productoCodigo,
     vigente_hasta: fecha,
     estado_anterior: { enum: ['PRUEBA', 'ACTIVA'] },
-  }),
-  'empresa.creada': empresa,
-  'empresa.actualizada': empresa,
-  'sucursal.creada': sucursal,
-  'sucursal.actualizada': sucursal,
-  'sucursal.inactivada': sucursal,
-  'unidad.creada': unidad,
-  'unidad.actualizada': unidad,
-  'unidad.inactivada': unidad,
-};
+  })),
+  declararEventoPlataforma('empresa.creada', 1, empresa),
+  declararEventoPlataforma('empresa.actualizada', 1, empresa),
+  declararEventoPlataforma('sucursal.creada', 1, sucursal),
+  declararEventoPlataforma('sucursal.actualizada', 1, sucursal),
+  declararEventoPlataforma('sucursal.inactivada', 1, sucursal),
+  declararEventoPlataforma('unidad.creada', 1, unidad),
+  declararEventoPlataforma('unidad.actualizada', 1, unidad),
+  declararEventoPlataforma('unidad.inactivada', 1, unidad),
+];
 
 export function registrarEsquemasOrg(validator: Pick<InMemoryEventSchemaValidator, 'register'>): void {
-  for (const [eventType, schema] of Object.entries(ESQUEMAS_ORG)) validator.register(eventType, 1, schema);
+  registrarDeclaraciones(validator, DECLARACIONES_ORG);
 }

@@ -6,7 +6,7 @@ import { CmsModule, crearAutorizadorSitio } from '@vitrina/plataforma/cms';
 import { ComprobantesModule, type EntornoFe } from '@vitrina/plataforma/comprobantes';
 import type { Clock, IdGenerator, TenantContext } from '@vitrina/plataforma/kernel';
 import { CorrelativosModule, SembrarSeriesIniciales } from '@vitrina/plataforma/correlativos';
-import { EventosModule, type PoliticaReintentos } from '@vitrina/plataforma/eventos';
+import { EventosModule, type OpcionesEsquemas, type PoliticaReintentos } from '@vitrina/plataforma/eventos';
 import {
   CLOCK,
   HttpExceptionFilter,
@@ -41,6 +41,7 @@ import { NotificacionesModule, type EntornoNotificaciones } from '@vitrina/plata
 import { ReportesModule } from '@vitrina/plataforma/reportes';
 import { ParametrosCalendarioCfg } from './catalogos/parametros-calendario.js';
 import { VerificadorOperadorOrg } from './catalogos/verificador-operador.js';
+import { CatalogoController } from './eventos/catalogo.controller.js';
 import { FallidosController } from './eventos/fallidos.controller.js';
 import { ConfiguracionCuotaParametros } from './identidad/configuracion-cuota.parametros.js';
 import { HasherDocumentoObservabilidad } from './identidad/hasher-documento.js';
@@ -72,6 +73,8 @@ const CONTEXTO_LOG_CUOTA = 'CuotaIdentidad';
 export type AppOpciones = KernelInfraOptions &
   Omit<SeguridadOpciones, 'dataSource'> & {
     reintentosEventos: PoliticaReintentos;
+    /** Spec 72: declaraciones que la API comprueba contra `sync.esquema_evento` al arrancar. */
+    esquemasDeEventos: OpcionesEsquemas;
     /** Código del tenant operador: el único que da de alta tenants (spec 12). */
     tenantOperador: string;
     /** Logs JSON (spec 21). Las pruebas lo omiten y siguen con el logger de Nest. */
@@ -93,7 +96,7 @@ const FACTURACION_SIN_PERMISOS: EntornoFe = { FE_PRODUCCION_PERMITIDA: 'false', 
 @Module({})
 export class AppModule {
   /** El DataSource llega ya inicializado desde main.ts; en pruebas puede no estarlo. */
-  static register({ dataSource, validator, reintentosEventos, tenantOperador, observabilidad, identidad, archivos, clavesMaestras, notificaciones = {}, facturacion = FACTURACION_SIN_PERMISOS, ...seguridad }: AppOpciones): DynamicModule {
+  static register({ dataSource, validator, reintentosEventos, esquemasDeEventos, tenantOperador, observabilidad, identidad, archivos, clavesMaestras, notificaciones = {}, facturacion = FACTURACION_SIN_PERMISOS, ...seguridad }: AppOpciones): DynamicModule {
     // La misma referencia en AppModule y CatalogosModule: Nest crea una sola instancia (un solo Redis de cfg).
     const parametros = ParametrosModule.register({ redisUrl: seguridad.redisUrl });
     const registroCuota = new Logger(CONTEXTO_LOG_CUOTA);
@@ -194,7 +197,7 @@ export class AppModule {
         parametros,
         correlativosModulo,
         catalogosModulo,
-        EventosModule.registrarApi({ redisUrl: seguridad.redisUrl, reintentos: reintentosEventos }),
+        EventosModule.registrarApi({ dataSource, redisUrl: seguridad.redisUrl, reintentos: reintentosEventos, esquemas: esquemasDeEventos }),
         AuditoriaModule.registrarApi(),
         // Spec 63: /v1/aud/incidentes, solo para el tenant operador; razón social y RUC de los afectados desde org.
         AuditoriaModule.registrarIncidentesApi({
@@ -239,11 +242,12 @@ export class AppModule {
         // Spec 83: /v1/cms. Marca sobre ARC y dominios base en CFG; la verificación DNS periódica corre en el worker.
         CmsModule.registrarApi({ dataSource, imports: [parametros, archivosModulo] }),
       ],
-      // Fallidos y org viven aquí y no en sus libs: cruzan componentes que PL-10 no deja importar
+      // Fallidos, el catálogo de eventos y org viven aquí y no en sus libs: cruzan componentes que PL-10 no deja importar
       // (org no puede usar @Permiso de seguridad).
       controllers: [
         SaludController,
         FallidosController,
+        CatalogoController,
         AltaTenantController,
         ConsolaTenantsController,
         EmpresasController,

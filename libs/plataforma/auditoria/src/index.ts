@@ -42,7 +42,7 @@ export {
   type IncidenteRegistrado,
   type IntegridadRota,
 } from './domain/eventos.js';
-export { ESQUEMAS_AUD, registrarEsquemasAud } from './infrastructure/event-schemas.js';
+export { DECLARACIONES_AUD, registrarEsquemasAud } from './infrastructure/event-schemas.js';
 export { VerificarIntegridad } from './application/verificar-integridad.js';
 export { VerificarTodosLosTenants, type ResultadoVerificacionDiaria } from './application/verificar-todos-los-tenants.js';
 

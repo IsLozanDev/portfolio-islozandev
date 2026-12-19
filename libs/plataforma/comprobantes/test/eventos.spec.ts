@@ -1,6 +1,6 @@
 import { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
 import { EVENTOS_FE, VERSION_ESQUEMA_FE } from '../src/domain/eventos-fe.js';
-import { ESQUEMAS_FE, registrarEsquemasFe } from '../src/infrastructure/event-schemas.js';
+import { DECLARACIONES_FE, registrarEsquemasFe } from '../src/infrastructure/event-schemas.js';
 
 const EMISOR = '0193f3a0-0000-7000-8000-000000000001';
 const EMPRESA = '0193f3a0-0000-7000-8000-000000000002';
@@ -21,7 +21,7 @@ describe('Esquemas de los eventos de FE', () => {
   const valida = (tipo: string, payload: unknown) => () => validador.validate(evento(tipo, payload));
 
   it('registra un esquema por cada evento de FE', () => {
-    expect(Object.keys(ESQUEMAS_FE).sort()).toEqual(Object.values(EVENTOS_FE).sort());
+    expect(DECLARACIONES_FE.map((declaracion) => declaracion.tipo).sort()).toEqual(Object.values(EVENTOS_FE).sort());
   });
 
   it('fe.emisor.verificado y fe.emisor.produccion_habilitada rechazan token, usuario o URL; fe.prueba.solicitada exige un número', () => {

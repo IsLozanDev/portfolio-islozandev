@@ -1,3 +1,4 @@
+import { declararEventoPlataforma, registrarDeclaraciones, type DeclaracionEvento } from '@vitrina/plataforma/kernel';
 import type { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
 import { DERECHOS_ARCO, UMBRALES_ALERTA_ARCO } from '../domain/arco/derechos-arco.js';
 import { EVENTOS_AUD } from '../domain/eventos.js';
@@ -16,14 +17,14 @@ const numeroArco = { type: 'string', pattern: '^ARCO-\\d{4}-\\d{5}$' };
 const fecha = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' };
 
 /** Esquemas de los eventos de aud, todos en schema_version 1. */
-export const ESQUEMAS_AUD: Readonly<Record<string, object>> = {
-  [EVENTOS_AUD.integridadRota]: {
+export const DECLARACIONES_AUD: readonly DeclaracionEvento[] = [
+  declararEventoPlataforma(EVENTOS_AUD.integridadRota, 1, {
     type: 'object',
     properties: { numero_roto: numeroDeCadena, motivo: { enum: [...MOTIVOS_ROTURA] }, modo: { enum: [...MODOS_VERIFICACION] }, desde_numero: numeroDeCadena },
     required: ['numero_roto', 'motivo', 'modo', 'desde_numero'],
     additionalProperties: false,
-  },
-  [EVENTOS_AUD.incidenteRegistrado]: {
+  }),
+  declararEventoPlataforma(EVENTOS_AUD.incidenteRegistrado, 1, {
     type: 'object',
     properties: {
       incidente_id: uuid,
@@ -34,8 +35,8 @@ export const ESQUEMAS_AUD: Readonly<Record<string, object>> = {
     },
     required: ['incidente_id', 'codigo', 'estado', 'tenants_afectados', 'vence_en'],
     additionalProperties: false,
-  },
-  [EVENTOS_AUD.incidentePorVencer]: {
+  }),
+  declararEventoPlataforma(EVENTOS_AUD.incidentePorVencer, 1, {
     type: 'object',
     properties: {
       incidente_id: uuid,
@@ -46,15 +47,15 @@ export const ESQUEMAS_AUD: Readonly<Record<string, object>> = {
     },
     required: ['incidente_id', 'codigo', 'estado', 'umbral_horas', 'vence_en'],
     additionalProperties: false,
-  },
+  }),
   // Spec 64: sin documento, nombre, correo ni descripción del titular (TR-RNF-026).
-  [EVENTOS_AUD.arcoSolicitado]: {
+  declararEventoPlataforma(EVENTOS_AUD.arcoSolicitado, 1, {
     type: 'object',
     properties: { solicitud_id: uuid, numero: numeroArco, derecho: { enum: [...DERECHOS_ARCO] }, vence_en: fecha },
     required: ['solicitud_id', 'numero', 'derecho', 'vence_en'],
     additionalProperties: false,
-  },
-  [EVENTOS_AUD.arcoPorVencer]: {
+  }),
+  declararEventoPlataforma(EVENTOS_AUD.arcoPorVencer, 1, {
     type: 'object',
     properties: {
       solicitud_id: uuid,
@@ -65,9 +66,9 @@ export const ESQUEMAS_AUD: Readonly<Record<string, object>> = {
     },
     required: ['solicitud_id', 'numero', 'umbral', 'dias_restantes', 'vence_en'],
     additionalProperties: false,
-  },
-};
+  }),
+];
 
 export function registrarEsquemasAud(validator: Pick<InMemoryEventSchemaValidator, 'register'>): void {
-  for (const [eventType, schema] of Object.entries(ESQUEMAS_AUD)) validator.register(eventType, 1, schema);
+  registrarDeclaraciones(validator, DECLARACIONES_AUD);
 }

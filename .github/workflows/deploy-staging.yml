@@ -100,6 +100,9 @@ jobs:
         run: pnpm db:up:remoto
       - name: Migraciones de Supabase
         run: pnpm db:up:supabase:remoto
+      # Spec 72: api y worker no arrancan si sync.esquema_evento no tiene los esquemas que declara el código.
+      - name: Esquemas de evento
+        run: pnpm eventos:registrar:remoto
       # Idempotentes: no cambian nada si ya están aplicados.
       - name: Manifiesto PLAT
         run: pnpm manifiesto:aplicar:remoto libs/plataforma/seguridad/manifiesto/plat.manifiesto.json

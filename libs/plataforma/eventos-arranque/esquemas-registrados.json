@@ -1,0 +1,3905 @@
+[
+  {
+    "tipo": "archivo.disponible",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "archivo_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "categoria": {
+          "type": "string",
+          "enum": [
+            "IMAGEN",
+            "DOCUMENTO",
+            "CPE_XML",
+            "EVIDENCIA",
+            "ADJUNTO_SOPORTE",
+            "LOGO",
+            "CPE_PDF",
+            "CMS_LOGO",
+            "CMS_FAVICON",
+            "DOCUMENTO_IDENTIDAD"
+          ]
+        },
+        "entidad_tipo": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+        },
+        "entidad_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hash_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mime_real": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "archivo_id",
+        "categoria",
+        "entidad_tipo",
+        "entidad_id",
+        "version",
+        "hash_sha256",
+        "bytes",
+        "mime_real"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "archivo.en_cuarentena",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "archivo_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "categoria": {
+          "type": "string",
+          "enum": [
+            "IMAGEN",
+            "DOCUMENTO",
+            "CPE_XML",
+            "EVIDENCIA",
+            "ADJUNTO_SOPORTE",
+            "LOGO",
+            "CPE_PDF",
+            "CMS_LOGO",
+            "CMS_FAVICON",
+            "DOCUMENTO_IDENTIDAD"
+          ]
+        },
+        "entidad_tipo": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+        },
+        "entidad_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "firma": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "archivo_id",
+        "categoria",
+        "entidad_tipo",
+        "entidad_id",
+        "version",
+        "firma"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "archivo.version_creada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "archivo_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "categoria": {
+          "type": "string",
+          "enum": [
+            "IMAGEN",
+            "DOCUMENTO",
+            "CPE_XML",
+            "EVIDENCIA",
+            "ADJUNTO_SOPORTE",
+            "LOGO",
+            "CPE_PDF",
+            "CMS_LOGO",
+            "CMS_FAVICON",
+            "DOCUMENTO_IDENTIDAD"
+          ]
+        },
+        "entidad_tipo": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+        },
+        "entidad_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hash_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mime_real": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "archivo_id",
+        "categoria",
+        "entidad_tipo",
+        "entidad_id",
+        "version",
+        "hash_sha256",
+        "bytes",
+        "mime_real"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "archivo.version_vigente_cambiada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "archivo_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "categoria": {
+          "type": "string",
+          "enum": [
+            "IMAGEN",
+            "DOCUMENTO",
+            "CPE_XML",
+            "EVIDENCIA",
+            "ADJUNTO_SOPORTE",
+            "LOGO",
+            "CPE_PDF",
+            "CMS_LOGO",
+            "CMS_FAVICON",
+            "DOCUMENTO_IDENTIDAD"
+          ]
+        },
+        "entidad_tipo": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+        },
+        "entidad_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "version_anterior": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "version_vigente": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "archivo_id",
+        "categoria",
+        "entidad_tipo",
+        "entidad_id",
+        "version_anterior",
+        "version_vigente"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "arco.solicitado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "solicitud_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "numero": {
+          "type": "string",
+          "pattern": "^ARCO-\\d{4}-\\d{5}$"
+        },
+        "derecho": {
+          "enum": [
+            "ACCESO",
+            "RECTIFICACION",
+            "CANCELACION",
+            "OPOSICION"
+          ]
+        },
+        "vence_en": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "solicitud_id",
+        "numero",
+        "derecho",
+        "vence_en"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "asignacion.otorgada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "membresia_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "rol_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "perfil_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "alcance": {
+          "enum": [
+            "TENANT",
+            "EMPRESA",
+            "SUCURSAL",
+            "UNIDAD"
+          ]
+        },
+        "empresa_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sucursal_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unidad_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vigente_desde": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "vigente_hasta": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "otorgado_por": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "membresia_id",
+        "rol_id",
+        "perfil_id",
+        "alcance",
+        "empresa_id",
+        "sucursal_id",
+        "unidad_id",
+        "vigente_desde",
+        "vigente_hasta",
+        "otorgado_por"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "asignacion.revocada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "membresia_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "motivo": {
+          "type": "string"
+        },
+        "por": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "membresia_id",
+        "motivo",
+        "por"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "aud.arco.por_vencer",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "solicitud_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "numero": {
+          "type": "string",
+          "pattern": "^ARCO-\\d{4}-\\d{5}$"
+        },
+        "umbral": {
+          "enum": [
+            50,
+            80
+          ]
+        },
+        "dias_restantes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "vence_en": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "solicitud_id",
+        "numero",
+        "umbral",
+        "dias_restantes",
+        "vence_en"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "aud.incidente.por_vencer",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "incidente_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "codigo": {
+          "type": "string",
+          "pattern": "^INC-\\d{4}-\\d{4}$"
+        },
+        "estado": {
+          "enum": [
+            "BORRADOR",
+            "ABIERTO",
+            "DESCARTADO",
+            "NOTIFICADO",
+            "NOTIFICADO_FUERA_DE_PLAZO",
+            "CERRADO"
+          ]
+        },
+        "umbral_horas": {
+          "enum": [
+            24,
+            40,
+            48
+          ]
+        },
+        "vence_en": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+        }
+      },
+      "required": [
+        "incidente_id",
+        "codigo",
+        "estado",
+        "umbral_horas",
+        "vence_en"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "aud.incidente.registrado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "incidente_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "codigo": {
+          "type": "string",
+          "pattern": "^INC-\\d{4}-\\d{4}$"
+        },
+        "estado": {
+          "enum": [
+            "BORRADOR",
+            "ABIERTO",
+            "DESCARTADO",
+            "NOTIFICADO",
+            "NOTIFICADO_FUERA_DE_PLAZO",
+            "CERRADO"
+          ]
+        },
+        "tenants_afectados": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "vence_en": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+        }
+      },
+      "required": [
+        "incidente_id",
+        "codigo",
+        "estado",
+        "tenants_afectados",
+        "vence_en"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "aud.integridad.rota",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "numero_roto": {
+          "type": "string",
+          "pattern": "^\\d{1,19}$"
+        },
+        "motivo": {
+          "enum": [
+            "HASH",
+            "ENLACE",
+            "HUECO",
+            "TRUNCADA"
+          ]
+        },
+        "modo": {
+          "enum": [
+            "INCREMENTAL",
+            "COMPLETA"
+          ]
+        },
+        "desde_numero": {
+          "type": "string",
+          "pattern": "^\\d{1,19}$"
+        }
+      },
+      "required": [
+        "numero_roto",
+        "motivo",
+        "modo",
+        "desde_numero"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "catalogo.actualizado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "catalogo_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "codigo": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{2,59}$"
+        },
+        "version_global": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "version_tenant": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tenant_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cambio": {
+          "enum": [
+            "CATALOGO",
+            "ITEM",
+            "AJUSTE",
+            "IMPORTACION"
+          ]
+        },
+        "item_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "por": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "catalogo_id",
+        "codigo",
+        "version_global",
+        "version_tenant",
+        "tenant_id",
+        "cambio",
+        "item_id",
+        "por"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "catalogo.importacion_aplicada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "importacion_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "catalogo_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "codigo": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{2,59}$"
+        },
+        "version_oficial": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "fecha_vigencia": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "archivo_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "altas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cambios": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bajas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "version_global": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "por": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "importacion_id",
+        "catalogo_id",
+        "codigo",
+        "version_oficial",
+        "fecha_vigencia",
+        "archivo_sha256",
+        "altas",
+        "cambios",
+        "bajas",
+        "version_global",
+        "por"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cms.dominio.activado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "dominio_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "sitio_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "producto_codigo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "SUBDOMINIO",
+            "PROPIO"
+          ]
+        }
+      },
+      "required": [
+        "dominio_id",
+        "sitio_id",
+        "producto_codigo",
+        "host",
+        "tipo"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cms.dominio.fallido",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "dominio_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "sitio_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "producto_codigo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "SUBDOMINIO",
+            "PROPIO"
+          ]
+        }
+      },
+      "required": [
+        "dominio_id",
+        "sitio_id",
+        "producto_codigo",
+        "host",
+        "tipo"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cms.dominio.registrado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "dominio_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "sitio_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "producto_codigo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "SUBDOMINIO",
+            "PROPIO"
+          ]
+        }
+      },
+      "required": [
+        "dominio_id",
+        "sitio_id",
+        "producto_codigo",
+        "host",
+        "tipo"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cms.dominio.retirado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "dominio_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "sitio_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "producto_codigo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "SUBDOMINIO",
+            "PROPIO"
+          ]
+        }
+      },
+      "required": [
+        "dominio_id",
+        "sitio_id",
+        "producto_codigo",
+        "host",
+        "tipo"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cms.marca.actualizada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "sitio_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "producto_codigo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        }
+      },
+      "required": [
+        "sitio_id",
+        "producto_codigo"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cms.sitio.creado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "sitio_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "producto_codigo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "subdominio": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253
+        }
+      },
+      "required": [
+        "sitio_id",
+        "producto_codigo",
+        "subdominio",
+        "host"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "consentimiento.revocado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "persona_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "finalidad": {
+          "type": "string",
+          "enum": [
+            "PRESTACION",
+            "PROMOCIONES",
+            "COMPARTIR_PRODUCTOS",
+            "DATOS_SALUD",
+            "IDENTIDAD_PORTABLE"
+          ]
+        },
+        "version_texto": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,20}$"
+        },
+        "canal": {
+          "type": "string",
+          "enum": [
+            "PRESENCIAL",
+            "WEB",
+            "WHATSAPP",
+            "KIOSCO"
+          ]
+        },
+        "revocado_en": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+        }
+      },
+      "required": [
+        "persona_id",
+        "finalidad",
+        "version_texto",
+        "canal",
+        "revocado_en"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cpe.aceptado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "comprobante_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "01",
+            "03",
+            "07",
+            "08"
+          ]
+        },
+        "serie": {
+          "type": "string",
+          "pattern": "^[FB][A-Z0-9]{3}$"
+        },
+        "numero": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99999999
+        },
+        "total": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]{2}$"
+        },
+        "moneda": {
+          "type": "string",
+          "enum": [
+            "PEN",
+            "USD"
+          ]
+        },
+        "estado": {
+          "type": "string",
+          "enum": [
+            "ACEPTADO",
+            "ACEPTADO_CON_OBSERVACIONES"
+          ]
+        },
+        "origen_producto": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origen_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "codigo_respuesta": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 10
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observaciones": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "xml_archivo_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cdr_archivo_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "comprobante_id",
+        "tipo",
+        "serie",
+        "numero",
+        "total",
+        "moneda",
+        "estado",
+        "origen_producto",
+        "origen_id",
+        "codigo_respuesta",
+        "observaciones",
+        "xml_archivo_id",
+        "cdr_archivo_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cpe.anulado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "comprobante_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "01",
+            "03",
+            "07",
+            "08"
+          ]
+        },
+        "serie": {
+          "type": "string",
+          "pattern": "^[FB][A-Z0-9]{3}$"
+        },
+        "numero": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99999999
+        },
+        "total": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]{2}$"
+        },
+        "moneda": {
+          "type": "string",
+          "enum": [
+            "PEN",
+            "USD"
+          ]
+        },
+        "estado": {
+          "type": "string",
+          "enum": [
+            "ANULADO"
+          ]
+        },
+        "origen_producto": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origen_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "comprobante_id",
+        "tipo",
+        "serie",
+        "numero",
+        "total",
+        "moneda",
+        "estado",
+        "origen_producto",
+        "origen_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cpe.emitido",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "comprobante_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "01",
+            "03",
+            "07",
+            "08"
+          ]
+        },
+        "serie": {
+          "type": "string",
+          "pattern": "^[FB][A-Z0-9]{3}$"
+        },
+        "numero": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99999999
+        },
+        "total": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]{2}$"
+        },
+        "moneda": {
+          "type": "string",
+          "enum": [
+            "PEN",
+            "USD"
+          ]
+        },
+        "estado": {
+          "type": "string",
+          "enum": [
+            "PENDIENTE_ENVIO",
+            "ENVIADO",
+            "ACEPTADO",
+            "ACEPTADO_CON_OBSERVACIONES",
+            "RECHAZADO",
+            "ANULADO"
+          ]
+        },
+        "origen_producto": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origen_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "comprobante_id",
+        "tipo",
+        "serie",
+        "numero",
+        "total",
+        "moneda",
+        "estado",
+        "origen_producto",
+        "origen_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cpe.envio_por_vencer",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "comprobante_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "01",
+            "03",
+            "07",
+            "08"
+          ]
+        },
+        "serie": {
+          "type": "string",
+          "pattern": "^[FB][A-Z0-9]{3}$"
+        },
+        "numero": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99999999
+        },
+        "fecha_emision": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "vence_envio_en": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3})?Z$"
+        },
+        "intentos": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ultimo_resultado": {
+          "type": "string",
+          "enum": [
+            "ERROR_TECNICO",
+            "CREDENCIAL_INVALIDA",
+            "NO_ENVIADO",
+            "YA_REGISTRADO"
+          ]
+        }
+      },
+      "required": [
+        "comprobante_id",
+        "tipo",
+        "serie",
+        "numero",
+        "fecha_emision",
+        "vence_envio_en",
+        "intentos",
+        "ultimo_resultado"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cpe.nota_emitida",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "comprobante_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "07",
+            "08"
+          ]
+        },
+        "serie": {
+          "type": "string",
+          "pattern": "^[FB][A-Z0-9]{3}$"
+        },
+        "numero": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99999999
+        },
+        "total": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]{2}$"
+        },
+        "moneda": {
+          "type": "string",
+          "enum": [
+            "PEN",
+            "USD"
+          ]
+        },
+        "tipo_nota": {
+          "type": "string",
+          "pattern": "^[0-9]{2}$"
+        },
+        "comprobante_origen_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "serie_origen": {
+          "type": "string",
+          "pattern": "^[FB][A-Z0-9]{3}$"
+        },
+        "numero_origen": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99999999
+        },
+        "origen_producto": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origen_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "comprobante_id",
+        "tipo",
+        "serie",
+        "numero",
+        "total",
+        "moneda",
+        "tipo_nota",
+        "comprobante_origen_id",
+        "serie_origen",
+        "numero_origen",
+        "origen_producto",
+        "origen_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cpe.rechazado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "comprobante_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "01",
+            "03",
+            "07",
+            "08"
+          ]
+        },
+        "serie": {
+          "type": "string",
+          "pattern": "^[FB][A-Z0-9]{3}$"
+        },
+        "numero": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99999999
+        },
+        "total": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]{2}$"
+        },
+        "moneda": {
+          "type": "string",
+          "enum": [
+            "PEN",
+            "USD"
+          ]
+        },
+        "estado": {
+          "type": "string",
+          "enum": [
+            "RECHAZADO"
+          ]
+        },
+        "origen_producto": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origen_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "codigo_respuesta": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 10
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "descripcion_respuesta": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "xml_archivo_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "comprobante_id",
+        "tipo",
+        "serie",
+        "numero",
+        "total",
+        "moneda",
+        "estado",
+        "origen_producto",
+        "origen_id",
+        "codigo_respuesta",
+        "descripcion_respuesta",
+        "xml_archivo_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cuota.agotada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "periodo": {
+          "type": "string",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        "incluidas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "consumidas": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "tenant_id",
+        "periodo",
+        "incluidas",
+        "consumidas"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cuota.ajustada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "periodo": {
+          "type": "string",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        "incluidas_anteriores": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incluidas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "actor_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "tenant_id",
+        "periodo",
+        "incluidas_anteriores",
+        "incluidas",
+        "actor_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cuota.umbral_alcanzado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "periodo": {
+          "type": "string",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        "incluidas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "consumidas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "porcentaje": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "umbral": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "tenant_id",
+        "periodo",
+        "incluidas",
+        "consumidas",
+        "porcentaje",
+        "umbral"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "empresa.actualizada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "ruc": {
+          "type": "string",
+          "pattern": "^\\d{11}$"
+        },
+        "razon_social": {
+          "type": "string"
+        },
+        "nombre_comercial": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "logo_archivo_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "ruc",
+        "razon_social",
+        "nombre_comercial",
+        "logo_archivo_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "empresa.creada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "ruc": {
+          "type": "string",
+          "pattern": "^\\d{11}$"
+        },
+        "razon_social": {
+          "type": "string"
+        },
+        "nombre_comercial": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "logo_archivo_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "ruc",
+        "razon_social",
+        "nombre_comercial",
+        "logo_archivo_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "fe.baja.rechazada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "solicitud_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "comprobante_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "01",
+            "03",
+            "07",
+            "08"
+          ]
+        },
+        "serie": {
+          "type": "string",
+          "pattern": "^[FB][A-Z0-9]{3}$"
+        },
+        "numero": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99999999
+        },
+        "via": {
+          "type": "string",
+          "enum": [
+            "BAJA",
+            "RESUMEN"
+          ]
+        },
+        "identificador": {
+          "type": "string",
+          "pattern": "^R[AC]-[0-9]{8}-[0-9]{1,5}$"
+        },
+        "codigo_respuesta": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 10
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "descripcion_respuesta": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "solicitud_id",
+        "comprobante_id",
+        "tipo",
+        "serie",
+        "numero",
+        "via",
+        "identificador",
+        "codigo_respuesta",
+        "descripcion_respuesta"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "fe.baja.solicitada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "solicitud_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "comprobante_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "via": {
+          "type": "string",
+          "enum": [
+            "BAJA",
+            "RESUMEN"
+          ]
+        },
+        "comunicacion_baja_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "solicitud_id",
+        "comprobante_id",
+        "via",
+        "comunicacion_baja_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "fe.certificado.por_vencer",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "emisor_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "empresa_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "ruc": {
+          "type": "string",
+          "pattern": "^(10|15|17|20)[0-9]{9}$"
+        },
+        "vence_en": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3})?Z$"
+        },
+        "dias_restantes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "emisor_id",
+        "empresa_id",
+        "ruc",
+        "vence_en",
+        "dias_restantes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "fe.emisor.configurado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "emisor_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "empresa_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "proveedor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "ambiente": {
+          "type": "string",
+          "enum": [
+            "BETA",
+            "PRODUCCION"
+          ]
+        }
+      },
+      "required": [
+        "emisor_id",
+        "empresa_id",
+        "proveedor",
+        "ambiente"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "fe.emisor.produccion_habilitada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "emisor_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "empresa_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "proveedor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "emisor_id",
+        "empresa_id",
+        "proveedor"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "fe.emisor.verificado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "emisor_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "empresa_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "proveedor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "emisor_id",
+        "empresa_id",
+        "proveedor"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "fe.prueba.solicitada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "emisor_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "numero_prueba": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "emisor_id",
+        "numero_prueba"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "fe.resumen.aceptado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "resumen_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "emisor_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "empresa_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "identificador": {
+          "type": "string",
+          "pattern": "^RC-[0-9]{8}-[0-9]{1,5}$"
+        },
+        "fecha_emision": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "comprobantes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "codigo_respuesta": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 10
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "descripcion_respuesta": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cdr_archivo_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "resumen_id",
+        "emisor_id",
+        "empresa_id",
+        "identificador",
+        "fecha_emision",
+        "comprobantes",
+        "codigo_respuesta",
+        "descripcion_respuesta",
+        "cdr_archivo_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "fe.resumen.rechazado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "resumen_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "emisor_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "empresa_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "identificador": {
+          "type": "string",
+          "pattern": "^RC-[0-9]{8}-[0-9]{1,5}$"
+        },
+        "fecha_emision": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "comprobantes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "codigo_respuesta": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 10
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "descripcion_respuesta": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cdr_archivo_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "resumen_id",
+        "emisor_id",
+        "empresa_id",
+        "identificador",
+        "fecha_emision",
+        "comprobantes",
+        "codigo_respuesta",
+        "descripcion_respuesta",
+        "cdr_archivo_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "feriado.actualizado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "feriado_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "accion": {
+          "enum": [
+            "CREADO",
+            "MODIFICADO",
+            "ELIMINADO"
+          ]
+        },
+        "alcance": {
+          "enum": [
+            "GLOBAL",
+            "TENANT",
+            "SUCURSAL"
+          ]
+        },
+        "tenant_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sucursal_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fecha": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "nombre": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "recurrente_anual": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "por": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "feriado_id",
+        "accion",
+        "alcance",
+        "tenant_id",
+        "sucursal_id",
+        "fecha",
+        "nombre",
+        "recurrente_anual",
+        "version",
+        "por"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "membresia.aceptada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "usuario_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "usuario_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "membresia.finalizada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "usuario_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "motivo": {
+          "type": "string"
+        },
+        "por": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "asignaciones_revocadas": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        }
+      },
+      "required": [
+        "usuario_id",
+        "motivo",
+        "por",
+        "asignaciones_revocadas"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "membresia.invitada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "usuario_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "invitado_por": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "reinvitacion": {
+          "type": "boolean"
+        },
+        "expira_en": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "usuario_id",
+        "invitado_por",
+        "reinvitacion",
+        "expira_en"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "membresia.reactivada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "usuario_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "motivo": {
+          "type": "string"
+        },
+        "por": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "usuario_id",
+        "motivo",
+        "por"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "membresia.soporte_abierta",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "usuario_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "hasta": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "usuario_id",
+        "hasta"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "membresia.suspendida",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "usuario_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "motivo": {
+          "type": "string"
+        },
+        "por": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "usuario_id",
+        "motivo",
+        "por"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "not.mensaje.solicitado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "mensaje_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "programado_para": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+        }
+      },
+      "required": [
+        "mensaje_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "not.programacion.registrada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "programacion_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "enviar_en": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+        }
+      },
+      "required": [
+        "programacion_id",
+        "version",
+        "enviar_en"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "parametro.cambiado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "codigo": {
+          "type": "string"
+        },
+        "alcance": {
+          "enum": [
+            "TENANT",
+            "EMPRESA",
+            "SUCURSAL"
+          ]
+        },
+        "empresa_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sucursal_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "valor_anterior": {},
+        "valor": {},
+        "restablecido": {
+          "type": "boolean"
+        },
+        "por": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "codigo",
+        "alcance",
+        "empresa_id",
+        "sucursal_id",
+        "valor_anterior",
+        "valor",
+        "restablecido",
+        "por"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "perfil.creado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "codigo": {
+          "type": "string"
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "copiado_de": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        }
+      },
+      "required": [
+        "codigo",
+        "nombre",
+        "copiado_de",
+        "roles"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "perfil.roles_cambiados",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "agregados": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "quitados": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        }
+      },
+      "required": [
+        "agregados",
+        "quitados"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "persona.actualizada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "persona_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "cambio": {
+          "type": "string",
+          "enum": [
+            "DATOS_BASICOS",
+            "CONTACTO",
+            "DIRECCION"
+          ]
+        }
+      },
+      "required": [
+        "persona_id",
+        "cambio"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "persona.fusionada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "persona_conservada_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "persona_absorbida_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "fusion_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "persona_conservada_id",
+        "persona_absorbida_id",
+        "fusion_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "persona.registrada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "persona_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tipo_persona": {
+          "type": "string",
+          "enum": [
+            "NATURAL",
+            "JURIDICA"
+          ]
+        },
+        "tipo_documento": {
+          "type": "string",
+          "enum": [
+            "DNI",
+            "CE",
+            "RUC",
+            "PASAPORTE"
+          ]
+        }
+      },
+      "required": [
+        "persona_id",
+        "tipo_persona",
+        "tipo_documento"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "persona.rol_asignado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "persona_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "producto_codigo": {
+          "type": "string",
+          "enum": [
+            "REST",
+            "PSI",
+            "COL",
+            "LIB",
+            "GYM",
+            "CLI",
+            "DOC",
+            "ECO",
+            "LEX"
+          ]
+        },
+        "rol": {
+          "type": "string",
+          "enum": [
+            "CLIENTE",
+            "PACIENTE",
+            "SOCIO",
+            "ADMINISTRADO",
+            "CONTRAPARTE",
+            "PROVEEDOR"
+          ]
+        },
+        "desde": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "persona_id",
+        "producto_codigo",
+        "rol",
+        "desde"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "proveedor_identidad.actualizado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "codigo": {
+          "type": "string"
+        },
+        "prioridad": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ttl_dias": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "activo": {
+          "type": "boolean"
+        },
+        "actor_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "codigo",
+        "prioridad",
+        "ttl_dias",
+        "timeout_ms",
+        "activo",
+        "actor_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "rol.creado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "producto_codigo": {
+          "type": "string"
+        },
+        "codigo": {
+          "type": "string"
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "copiado_de": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "permisos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "producto_codigo",
+        "codigo",
+        "nombre",
+        "copiado_de",
+        "permisos"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "rol.inactivado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "afectados": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "afectados"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "rol.permisos_cambiados",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "agregados": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "quitados": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "agregados",
+        "quitados"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "serie.creada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "serie_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "empresa_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "sucursal_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unidad_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tipo": {
+          "enum": [
+            "BOLETA",
+            "FACTURA",
+            "NOTA_CREDITO",
+            "NOTA_DEBITO",
+            "TICKET",
+            "KARDEX",
+            "EXPEDIENTE",
+            "HC",
+            "ESCRITURA"
+          ]
+        },
+        "serie": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]{1,10}$"
+        },
+        "digitos": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "reinicio": {
+          "enum": [
+            "NUNCA",
+            "ANUAL",
+            "DIARIO"
+          ]
+        },
+        "ultimo_numero": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "por": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "serie_id",
+        "empresa_id",
+        "sucursal_id",
+        "unidad_id",
+        "tipo",
+        "serie",
+        "digitos",
+        "reinicio",
+        "ultimo_numero",
+        "por"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "serie.estado_cambiado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "serie_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tipo": {
+          "enum": [
+            "BOLETA",
+            "FACTURA",
+            "NOTA_CREDITO",
+            "NOTA_DEBITO",
+            "TICKET",
+            "KARDEX",
+            "EXPEDIENTE",
+            "HC",
+            "ESCRITURA"
+          ]
+        },
+        "serie": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]{1,10}$"
+        },
+        "activa": {
+          "type": "boolean"
+        },
+        "por": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "serie_id",
+        "tipo",
+        "serie",
+        "activa",
+        "por"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "soporte.aprobado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "acceso_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "agente_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "aprobado_por": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "desde": {
+          "type": "string"
+        },
+        "hasta": {
+          "type": "string"
+        },
+        "modo": {
+          "enum": [
+            "LECTURA",
+            "ESCRITURA"
+          ]
+        }
+      },
+      "required": [
+        "acceso_id",
+        "tenant_id",
+        "agente_id",
+        "aprobado_por",
+        "desde",
+        "hasta",
+        "modo"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "soporte.expirado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "acceso_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "estado_anterior": {
+          "enum": [
+            "PENDIENTE",
+            "APROBADO"
+          ]
+        }
+      },
+      "required": [
+        "acceso_id",
+        "tenant_id",
+        "estado_anterior"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "soporte.rechazado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "acceso_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "cerrado_por": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "causa": {
+          "enum": [
+            "RECHAZO",
+            "TICKET_CERRADO"
+          ]
+        }
+      },
+      "required": [
+        "acceso_id",
+        "tenant_id",
+        "cerrado_por",
+        "causa"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "soporte.revocado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "acceso_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "cerrado_por": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "causa": {
+          "enum": [
+            "ADMINISTRADOR",
+            "TICKET_CERRADO"
+          ]
+        }
+      },
+      "required": [
+        "acceso_id",
+        "tenant_id",
+        "cerrado_por",
+        "causa"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "soporte.solicitado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "acceso_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "agente_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "ticket": {
+          "type": "string",
+          "pattern": "^SOP-\\d{6}$"
+        },
+        "modo": {
+          "enum": [
+            "LECTURA",
+            "ESCRITURA"
+          ]
+        },
+        "horas_solicitadas": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        }
+      },
+      "required": [
+        "acceso_id",
+        "tenant_id",
+        "agente_id",
+        "ticket",
+        "modo",
+        "horas_solicitadas"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "sucursal.actualizada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "empresa_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "codigo": {
+          "type": "string"
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "es_principal": {
+          "type": "boolean"
+        },
+        "codigo_establecimiento_sunat": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "empresa_id",
+        "codigo",
+        "nombre",
+        "es_principal",
+        "codigo_establecimiento_sunat"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "sucursal.creada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "empresa_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "codigo": {
+          "type": "string"
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "es_principal": {
+          "type": "boolean"
+        },
+        "codigo_establecimiento_sunat": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "empresa_id",
+        "codigo",
+        "nombre",
+        "es_principal",
+        "codigo_establecimiento_sunat"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "sucursal.inactivada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "empresa_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "codigo": {
+          "type": "string"
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "es_principal": {
+          "type": "boolean"
+        },
+        "codigo_establecimiento_sunat": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "empresa_id",
+        "codigo",
+        "nombre",
+        "es_principal",
+        "codigo_establecimiento_sunat"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "suscripcion.cambiada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "producto_codigo": {
+          "enum": [
+            "REST",
+            "PSI",
+            "COL",
+            "LIB",
+            "GYM",
+            "CLI",
+            "DOC",
+            "ECO",
+            "LEX"
+          ]
+        },
+        "plan": {
+          "enum": [
+            "BASICO",
+            "PRO",
+            "EMPRESA"
+          ]
+        },
+        "estado": {
+          "enum": [
+            "PRUEBA",
+            "ACTIVA",
+            "VENCIDA",
+            "CANCELADA"
+          ]
+        },
+        "limite_sucursales": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limite_usuarios": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vigente_hasta": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nueva": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "producto_codigo",
+        "plan",
+        "estado",
+        "limite_sucursales",
+        "limite_usuarios",
+        "vigente_hasta",
+        "nueva"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "suscripcion.por_vencer",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "producto_codigo": {
+          "enum": [
+            "REST",
+            "PSI",
+            "COL",
+            "LIB",
+            "GYM",
+            "CLI",
+            "DOC",
+            "ECO",
+            "LEX"
+          ]
+        },
+        "vigente_hasta": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dias_antes": {
+          "enum": [
+            7,
+            3,
+            1
+          ]
+        }
+      },
+      "required": [
+        "producto_codigo",
+        "vigente_hasta",
+        "dias_antes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "suscripcion.vencida",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "producto_codigo": {
+          "enum": [
+            "REST",
+            "PSI",
+            "COL",
+            "LIB",
+            "GYM",
+            "CLI",
+            "DOC",
+            "ECO",
+            "LEX"
+          ]
+        },
+        "vigente_hasta": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "estado_anterior": {
+          "enum": [
+            "PRUEBA",
+            "ACTIVA"
+          ]
+        }
+      },
+      "required": [
+        "producto_codigo",
+        "vigente_hasta",
+        "estado_anterior"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "tenant.creado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "codigo": {
+          "type": "string"
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "estado": {
+          "enum": [
+            "PRUEBA",
+            "ACTIVO",
+            "SUSPENDIDO",
+            "BAJA"
+          ]
+        }
+      },
+      "required": [
+        "codigo",
+        "nombre",
+        "estado"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "tenant.dado_de_baja",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "estado_anterior": {
+          "enum": [
+            "PRUEBA",
+            "ACTIVO",
+            "SUSPENDIDO",
+            "BAJA"
+          ]
+        },
+        "motivo": {
+          "type": "string"
+        },
+        "fecha_efectiva": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "estado_anterior",
+        "motivo",
+        "fecha_efectiva"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "tenant.reactivado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "estado_anterior": {
+          "enum": [
+            "PRUEBA",
+            "ACTIVO",
+            "SUSPENDIDO",
+            "BAJA"
+          ]
+        },
+        "motivo": {
+          "type": "string"
+        },
+        "fecha_efectiva": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "estado_anterior",
+        "motivo",
+        "fecha_efectiva"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "tenant.suspendido",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "estado_anterior": {
+          "enum": [
+            "PRUEBA",
+            "ACTIVO",
+            "SUSPENDIDO",
+            "BAJA"
+          ]
+        },
+        "motivo": {
+          "type": "string"
+        },
+        "fecha_efectiva": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "estado_anterior",
+        "motivo",
+        "fecha_efectiva"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "unidad.actualizada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "empresa_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "sucursal_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tipo": {
+          "type": "string"
+        },
+        "codigo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "empresa_id",
+        "sucursal_id",
+        "tipo",
+        "codigo"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "unidad.creada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "empresa_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "sucursal_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tipo": {
+          "type": "string"
+        },
+        "codigo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "empresa_id",
+        "sucursal_id",
+        "tipo",
+        "codigo"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "unidad.inactivada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "empresa_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "sucursal_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tipo": {
+          "type": "string"
+        },
+        "codigo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "empresa_id",
+        "sucursal_id",
+        "tipo",
+        "codigo"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

@@ -22,7 +22,7 @@ import {
   TotalNoCoincideError,
 } from '../src/domain/errores.js';
 import { EVENTOS_FE } from '../src/domain/eventos-fe.js';
-import { ESQUEMAS_FE } from '../src/infrastructure/event-schemas.js';
+import { DECLARACIONES_FE } from '../src/infrastructure/event-schemas.js';
 import { EMPRESA, EMPRESA_DE_B, TENANT_A, TENANT_B, USUARIO } from './support/dobles.js';
 import {
   crearDoblesEmision,
@@ -104,7 +104,7 @@ describe('EmitirComprobante (TR-RF-053 y 054)', () => {
     expect(dobles.publicador.enTransaccion).toEqual([true]);
     const carga = dobles.publicador.eventos[0].payload as Record<string, unknown>;
     expect(carga).toMatchObject({ comprobante_id: emitido.comprobanteId, tipo: '01', numero: 100, total: '118.00' });
-    expect(Object.keys(carga).sort()).toEqual(Object.keys((ESQUEMAS_FE[EVENTOS_FE.comprobanteEmitido] as { properties: object }).properties).sort());
+    expect(Object.keys(carga).sort()).toEqual(Object.keys((DECLARACIONES_FE.find((declaracion) => declaracion.tipo === EVENTOS_FE.comprobanteEmitido)?.esquema as { properties: object }).properties).sort());
     expect(JSON.stringify(carga)).not.toContain(RUC_CLIENTE);
   });
 

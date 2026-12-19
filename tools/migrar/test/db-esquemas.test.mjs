@@ -138,7 +138,23 @@ const CASOS = [
   { migracion: '02p_fe_monitor.sql', esquema: 'fe', prueba: 'tests/02p_fe_monitor.test.sql' },
   { migracion: '02q_aud_arco.sql', esquema: 'aud', prueba: 'tests/02q_aud_arco.test.sql' },
   { migracion: '02r_fe_tipo_cambio.sql', esquema: 'fe', prueba: 'tests/02r_fe_tipo_cambio.test.sql' },
+  { migracion: '02t_sync_esquemas.sql', esquema: 'sync', prueba: 'tests/02t_sync_esquemas.test.sql' },
 ];
+
+// Tablas, función y trigger de 02t_sync_esquemas (spec 72).
+const OBJETOS_ESQUEMAS_EVENTO = ['esquema_evento', 'esquema_evento_inmutable', 'proteger_esquema_evento', 'suscripcion_evento'];
+const objetosEsquemasEvento = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT tablename::text AS o FROM pg_tables WHERE schemaname = 'sync' AND tablename IN ('esquema_evento', 'suscripcion_evento')
+       UNION ALL SELECT p.proname::text FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'sync' AND p.proname = 'proteger_esquema_evento'
+       UNION ALL SELECT tgname::text FROM pg_trigger WHERE tgname = 'esquema_evento_inmutable'`,
+    )
+  ).rows
+    .map((r) => r.o)
+    .sort();
 
 // Tablas, función, plantillas base y categoría de ARC de 02q_aud_arco (spec 64).
 const OBJETOS_ARCO = ['ARCO_CONSTANCIA', 'ARCO_POR_VENCER', 'DOCUMENTO_IDENTIDAD', 'alerta_arco', 'arco_por_alertar', 'contador_arco', 'solicitud_arco'];
@@ -1853,8 +1869,17 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
+    // El inverso de 02t_sync_esquemas borra el registro de esquemas, las suscripciones, la función y el trigger, con
+    // sus filas, y se puede reaplicar. Va primero: es la última.
+    expect(await objetosEsquemasEvento()).toEqual(OBJETOS_ESQUEMAS_EVENTO);
+    await ejecutar(urlDb, `INSERT INTO sync.esquema_evento (event_type, schema_version, esquema, productor) VALUES ('inverso72.creado', 1, '{}', 'PLAT')`);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02t_sync_esquemas.sql'), 'utf8'));
+    expect(await objetosEsquemasEvento()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02t_sync_esquemas.sql'), 'utf8'));
+    expect(await objetosEsquemasEvento()).toEqual(OBJETOS_ESQUEMAS_EVENTO);
+
     // El inverso de 02r_fe_tipo_cambio se niega con comprobantes que tienen tipo de cambio; sin ellos borra la columna
-    // y sus CHECK, y se puede reaplicar. Va primero: es la última.
+    // y sus CHECK, y se puede reaplicar. Va después del de 02t.
     expect(await objetosTipoCambio()).toEqual(OBJETOS_TIPO_CAMBIO);
     expect(await inversoTipoCambioConComprobante()).toBe('55006');
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02r_fe_tipo_cambio.sql'), 'utf8'));

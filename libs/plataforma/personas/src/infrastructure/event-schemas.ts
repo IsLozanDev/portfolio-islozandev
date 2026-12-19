@@ -1,3 +1,4 @@
+import { declararEventoPlataforma, registrarDeclaraciones, type DeclaracionEvento } from '@vitrina/plataforma/kernel';
 import type { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
 import { PRODUCTOS } from '@vitrina/plataforma/org';
 import { CANALES, FINALIDADES } from '../domain/consentimiento.js';
@@ -22,38 +23,36 @@ const objeto = (properties: Record<string, object>) => ({
 });
 
 /** Esquemas de los eventos de personas. `additionalProperties: false` impide que entren datos personales. */
-export const ESQUEMAS_PER: Readonly<Record<string, object>> = {
-  [EVENTOS_PER.registrada]: objeto({
+export const DECLARACIONES_PER: readonly DeclaracionEvento[] = [
+  declararEventoPlataforma(EVENTOS_PER.registrada, VERSION_ESQUEMA_PER, objeto({
     persona_id: uuid,
     tipo_persona: unoDe(TIPOS_PERSONA),
     tipo_documento: unoDe(TIPOS_DOCUMENTO_PERSONA),
-  }),
-  [EVENTOS_PER.rolAsignado]: objeto({
+  })),
+  declararEventoPlataforma(EVENTOS_PER.rolAsignado, VERSION_ESQUEMA_PER, objeto({
     persona_id: uuid,
     producto_codigo: unoDe(PRODUCTOS),
     rol: unoDe(ROLES_PERSONA),
     desde: fecha,
-  }),
-  [EVENTOS_PER.actualizada]: objeto({
+  })),
+  declararEventoPlataforma(EVENTOS_PER.actualizada, VERSION_ESQUEMA_PER, objeto({
     persona_id: uuid,
     cambio: unoDe(CAMBIOS_PERSONA),
-  }),
-  [EVENTOS_PER.consentimientoRevocado]: objeto({
+  })),
+  declararEventoPlataforma(EVENTOS_PER.consentimientoRevocado, VERSION_ESQUEMA_PER, objeto({
     persona_id: uuid,
     finalidad: unoDe(FINALIDADES),
     version_texto: versionTexto,
     canal: unoDe(CANALES),
     revocado_en: instante,
-  }),
-  [EVENTOS_PER.fusionada]: objeto({
+  })),
+  declararEventoPlataforma(EVENTOS_PER.fusionada, VERSION_ESQUEMA_PER, objeto({
     persona_conservada_id: uuid,
     persona_absorbida_id: uuid,
     fusion_id: uuid,
-  }),
-};
+  })),
+];
 
 export function registrarEsquemasPer(validador: Pick<InMemoryEventSchemaValidator, 'register'>): void {
-  for (const [tipoEvento, esquema] of Object.entries(ESQUEMAS_PER)) {
-    validador.register(tipoEvento, VERSION_ESQUEMA_PER, esquema);
-  }
+  registrarDeclaraciones(validador, DECLARACIONES_PER);
 }

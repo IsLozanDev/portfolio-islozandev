@@ -86,7 +86,7 @@ export {
 export { SucursalNoAsignadaError } from './domain/errores.js';
 export { ObtenerMiContexto, type MiContexto, type MiContextoConsulta } from './application/obtener-mi-contexto.js';
 export type { PreferenciaSucursal } from './application/ports/repositorios.js';
-export { ESQUEMAS_SEG, registrarEsquemasSeg } from './infrastructure/event-schemas.js';
+export { DECLARACIONES_SEG, registrarEsquemasSeg } from './infrastructure/event-schemas.js';
 
 // Membresías (spec 08).
 export {

@@ -72,6 +72,7 @@ describeConDb('SembrarPlataforma contra PostgreSQL 16 (spec 12)', () => {
           redisUrl: 'redis://127.0.0.1:6379',
           invitaciones: { supabaseSecretKey: 'sb_secret_prueba', url: 'https://app.vitrina.pe/auth/invitacion' },
           reintentosEventos: { intentos: 8, esperaBaseMs: 5000, esperaMaximaMs: 600_000 },
+          esquemasDeEventos: { declaraciones: [], modo: 'aviso' as const },
           tenantOperador: 'plataforma',
           identidad: { proveedor: 'falso', salDocumento: 'sal-de-prueba' },
           archivos: { bucket: 'archivos' },

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ESQUEMAS_NOT, registrarEsquemasNot } from '../src/infrastructure/event-schemas.js';
+import { DECLARACIONES_NOT, registrarEsquemasNot } from '../src/infrastructure/event-schemas.js';
 import { camposEntornoNotificaciones, exigirProveedorCorreoEnProduccion } from '../src/interface/entorno-notificaciones.js';
 import { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
 
@@ -65,7 +65,7 @@ describe('esquema de not.mensaje.solicitado', () => {
   });
 
   it('acepta el id y la fecha programada opcional, y rechaza el destino', () => {
-    expect(Object.keys(ESQUEMAS_NOT)).toEqual(['not.mensaje.solicitado', 'not.programacion.registrada']);
+    expect(DECLARACIONES_NOT.map((declaracion) => declaracion.tipo)).toEqual(['not.mensaje.solicitado', 'not.programacion.registrada']);
     expect(() => validador.validate(evento({ mensaje_id: '42000000-0000-7000-8000-0000000000a1' }))).not.toThrow();
     expect(() => validador.validate(evento({ mensaje_id: '42000000-0000-7000-8000-0000000000a1', programado_para: '2026-11-21T13:00:00.000Z' }))).not.toThrow();
     expect(() => validador.validate(evento({ mensaje_id: '42000000-0000-7000-8000-0000000000a1', destino: 'ana@ejemplo.pe' }))).toThrow();

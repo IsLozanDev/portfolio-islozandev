@@ -102,6 +102,23 @@ describe('CLI manifiesto:aplicar', () => {
     expect(s.logs).toEqual([]);
   });
 
+  it('spec 72: un evento mal formado sale con 1, lo nombra y no se conecta a la base', async () => {
+    const manifiesto = {
+      producto_codigo: 'REST',
+      nombre: 'Restaurantes',
+      version: '1.5.0',
+      modulos: [],
+      opciones: [],
+      permisos: [],
+      roles_predefinidos: [],
+      eventos: [{ tipo: 'pedido.creado', schema_version: 0, esquema: { type: 'object' } }],
+    };
+    const s = salida();
+    expect(await aplicarManifiestoCli([await archivo('evento-malo.json', JSON.stringify(manifiesto))], ENV, s)).toBe(1);
+    expect(s.errores).toEqual(['MANIFIESTO_INVALIDO: Manifiesto inválido: eventos[0].schema_version: entero de 1 a 32767']);
+    expect(s.logs).toEqual([]);
+  });
+
   it('spec 80: un reporte con un permiso no declarado sale con 1 antes de aplicar seg y no se conecta a la base', async () => {
     const manifiesto = {
       producto_codigo: 'PLAT',

@@ -63,7 +63,7 @@ export type {
   RepositorioTenants,
   RepositorioUnidades,
 } from './application/ports/repositorios.js';
-export { ESQUEMAS_ORG, registrarEsquemasOrg } from './infrastructure/event-schemas.js';
+export { DECLARACIONES_ORG, registrarEsquemasOrg } from './infrastructure/event-schemas.js';
 export { CrearTenant, type CrearTenantComando } from './application/crear-tenant.js';
 export {
   EditarEmpresa,
