@@ -36,7 +36,9 @@ export type { FiltroAuditoria, Paginacion, TipoEventoAuditoria } from './domain/
 export type { ModoVerificacion, MotivoRotura, Verificacion } from './domain/verificacion.js';
 export {
   EVENTOS_AUD,
+  type ArcoEjecucionAprobada,
   type ArcoPorVencer,
+  type ArcoRespondida,
   type ArcoSolicitado,
   type IncidentePorVencer,
   type IncidenteRegistrado,
@@ -66,3 +68,10 @@ export { crearAutorizadorSolicitudArco } from './infrastructure/arc/autorizador-
 export { CONSUMIDOR_CONSTANCIA_ARCO } from './interface/arco-solicitado.consumidor.js';
 export { CATEGORIA_DOCUMENTO_IDENTIDAD, ENTIDAD_SOLICITUD_ARCO } from './domain/arco/documento-identidad.js';
 export { PLANTILLA_CONSTANCIA_ARCO } from './domain/arco/constancia-arco.js';
+
+// Atención de solicitudes ARCO (spec 65).
+export type { AportanteArco, TitularAporte } from './application/ports/aportes-arco.port.js';
+export type { AlmacenCompiladoArco, CompiladoPorGuardar } from './application/ports/almacen-compilado-arco.port.js';
+export type { AdjuntoCorreoTitular } from './application/ports/correo-titular-arco.port.js';
+export { APORTE_SIN_DATOS, type DatosAporte, type ResultadoAporte } from './domain/arco/aporte-arco.js';
+export { CATEGORIA_COMPILADO_ARCO, MIME_COMPILADO_ARCO } from './domain/arco/compilado-arco.js';

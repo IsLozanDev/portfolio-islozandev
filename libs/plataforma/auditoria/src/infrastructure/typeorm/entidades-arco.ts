@@ -1,6 +1,7 @@
 import { EntitySchema } from 'typeorm';
 
-// Mapeo ORM de las tablas de solicitudes ARCO (db/02q_aud_arco.sql, spec 64). Sin synchronize.
+// Mapeo ORM de las tablas de solicitudes ARCO (db/02q_aud_arco.sql, spec 64; db/02s_aud_arco_atencion.sql, spec 65).
+// Sin synchronize.
 
 export interface FilaSolicitudArco {
   id: string;
@@ -26,6 +27,19 @@ export interface FilaSolicitudArco {
   creadoEn: Date;
   modificadoEn: Date | null;
   version: number;
+  atencionIniciadaEn: Date | null;
+  decision: string | null;
+  fundamento: string | null;
+  decididaEn: Date | null;
+  decididaPor: string | null;
+  ejecutadaEn: Date | null;
+  prorrogada: boolean;
+  prorrogaJustificacion: string | null;
+  prorrogadaEn: Date | null;
+  /** Fechas de calendario `YYYY-MM-DD`. */
+  venceOriginalEn: string | null;
+  respondidaEn: string | null;
+  compiladoArchivoId: string | null;
 }
 
 export const SolicitudArcoEntidad = new EntitySchema<FilaSolicitudArco>({
@@ -55,6 +69,18 @@ export const SolicitudArcoEntidad = new EntitySchema<FilaSolicitudArco>({
     creadoEn: { name: 'creado_en', type: 'timestamptz' },
     modificadoEn: { name: 'modificado_en', type: 'timestamptz', nullable: true },
     version: { type: 'integer' },
+    atencionIniciadaEn: { name: 'atencion_iniciada_en', type: 'timestamptz', nullable: true },
+    decision: { type: 'varchar', length: 16, nullable: true },
+    fundamento: { type: 'varchar', length: 2000, nullable: true },
+    decididaEn: { name: 'decidida_en', type: 'timestamptz', nullable: true },
+    decididaPor: { name: 'decidida_por', type: 'uuid', nullable: true },
+    ejecutadaEn: { name: 'ejecutada_en', type: 'timestamptz', nullable: true },
+    prorrogada: { type: 'boolean' },
+    prorrogaJustificacion: { name: 'prorroga_justificacion', type: 'varchar', length: 2000, nullable: true },
+    prorrogadaEn: { name: 'prorrogada_en', type: 'timestamptz', nullable: true },
+    venceOriginalEn: { name: 'vence_original_en', type: 'date', nullable: true },
+    respondidaEn: { name: 'respondida_en', type: 'date', nullable: true },
+    compiladoArchivoId: { name: 'compilado_archivo_id', type: 'uuid', nullable: true },
   },
 });
 
@@ -94,4 +120,29 @@ export const ContadorArcoEntidad = new EntitySchema<FilaContadorArco>({
   },
 });
 
-export const ENTIDADES_ARCO = [SolicitudArcoEntidad, AlertaArcoEntidad, ContadorArcoEntidad];
+export interface FilaAporteArco {
+  solicitudId: string;
+  aportante: string;
+  tenantId: string;
+  estado: string;
+  datos: Record<string, unknown> | null;
+  aportadoEn: Date | null;
+  intentos: number;
+}
+
+export const AporteArcoEntidad = new EntitySchema<FilaAporteArco>({
+  name: 'AporteArco',
+  schema: 'aud',
+  tableName: 'aporte_arco',
+  columns: {
+    solicitudId: { name: 'solicitud_id', type: 'uuid', primary: true },
+    aportante: { type: 'varchar', length: 40, primary: true },
+    tenantId: { name: 'tenant_id', type: 'uuid' },
+    estado: { type: 'varchar', length: 10 },
+    datos: { type: 'jsonb', nullable: true },
+    aportadoEn: { name: 'aportado_en', type: 'timestamptz', nullable: true },
+    intentos: { type: 'smallint' },
+  },
+});
+
+export const ENTIDADES_ARCO = [SolicitudArcoEntidad, AlertaArcoEntidad, ContadorArcoEntidad, AporteArcoEntidad];

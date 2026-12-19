@@ -13,3 +13,10 @@ export function fechasPosterioresHasta(desde: string, hasta: string): string[] {
   for (let fecha = diaSiguiente(desde); fecha <= hasta; fecha = diaSiguiente(fecha)) fechas.push(fecha);
   return fechas;
 }
+
+/** La misma fecha `YYYY-MM-DD` tantos meses atrás, en calendario. */
+export function mesesAntes(fecha: string, meses: number): string {
+  const dia = new Date(`${fecha}T00:00:00Z`);
+  dia.setUTCMonth(dia.getUTCMonth() - meses);
+  return dia.toISOString().slice(0, LARGO_FECHA);
+}

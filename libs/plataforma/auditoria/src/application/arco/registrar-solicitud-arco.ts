@@ -1,13 +1,14 @@
 import { exigirDocumentoIdentidad } from '../../domain/arco/documento-identidad.js';
 import { SolicitudArcoDistintaError } from '../../domain/arco/errores-arco.js';
 import { numeroArco } from '../../domain/arco/numero-arco.js';
-import { diaHabilDeAlerta, parametroDePlazo, type PlazoArco } from '../../domain/arco/plazo-arco.js';
+import { parametroDePlazo, type PlazoArco } from '../../domain/arco/plazo-arco.js';
 import { SolicitudArco, type PedidoArco, type PedidoArcoValido } from '../../domain/arco/solicitud-arco.js';
 import { anioEnPeru } from '../../domain/incidente/codigo-incidente.js';
 import type { CalendarioArco, DocumentoIdentidadArco, PlazosArco, TitularPersona } from '../ports/dependencias-externas-arco.port.js';
 import type { ContadorArco } from '../ports/solicitudes-arco.port.js';
 import { ACCIONES_ARCO, auditarSolicitudArco } from './auditoria-arco.js';
 import { publicarEventos, type DependenciasArco } from './dependencias-arco.js';
+import { plazoEnDiasHabiles } from './plazo-en-dias-habiles.js';
 
 export interface DependenciasRegistroArco extends DependenciasArco {
   contador: ContadorArco;
@@ -64,12 +65,6 @@ export class RegistrarSolicitudArco {
   private async calcularPlazo(pedido: PedidoArcoValido): Promise<PlazoArco> {
     const { plazos, calendario } = this.dependencias;
     const diasHabiles = await plazos.diasHabiles(parametroDePlazo(pedido.derecho));
-    const fechaTrasDiasHabiles = (dias: number) => calendario.sumarDiasHabiles(pedido.recibidaEn, dias);
-    return {
-      diasHabiles,
-      venceEn: await fechaTrasDiasHabiles(diasHabiles),
-      alerta50En: await fechaTrasDiasHabiles(diaHabilDeAlerta(diasHabiles, 50)),
-      alerta80En: await fechaTrasDiasHabiles(diaHabilDeAlerta(diasHabiles, 80)),
-    };
+    return plazoEnDiasHabiles(calendario, pedido.recibidaEn, diasHabiles);
   }
 }
