@@ -14,5 +14,5 @@ export { SERIES_ACTIVAS_PORT, type SeriesActivasPort } from './application/ports
 export { CrearSerie, type CrearSerieComando } from './application/crear-serie.js';
 export { SembrarSeriesIniciales, type SembrarSeriesInicialesComando } from './application/sembrar-series-iniciales.js';
 export { ENTIDADES_SEQ } from './infrastructure/typeorm/entidades.js';
-export { ESQUEMAS_SEQ, registrarEsquemasSeq } from './infrastructure/event-schemas.js';
+export { DECLARACIONES_SEQ, registrarEsquemasSeq } from './infrastructure/event-schemas.js';
 export { CorrelativosModule } from './correlativos.module.js';

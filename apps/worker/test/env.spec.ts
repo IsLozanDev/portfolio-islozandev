@@ -24,6 +24,13 @@ describe('configuración del worker', () => {
     });
   });
 
+  test('spec 72: EVT_ESQUEMAS_ARRANQUE es estricto por defecto y solo admite estricto o aviso', () => {
+    expect(cargarConfig(ENV_MINIMO).EVT_ESQUEMAS_ARRANQUE).toBe('estricto');
+    expect(cargarConfig({ ...ENV_MINIMO, EVT_ESQUEMAS_ARRANQUE: '' }).EVT_ESQUEMAS_ARRANQUE).toBe('estricto');
+    expect(cargarConfig({ ...ENV_MINIMO, EVT_ESQUEMAS_ARRANQUE: 'aviso' }).EVT_ESQUEMAS_ARRANQUE).toBe('aviso');
+    expect(() => cargarConfig({ ...ENV_MINIMO, EVT_ESQUEMAS_ARRANQUE: 'apagado' })).toThrow('EVT_ESQUEMAS_ARRANQUE');
+  });
+
   test('exige SUPABASE_URL y SUPABASE_SECRET_KEY: el worker lee y borra objetos de TR-ARC (regla 9, spec 33)', () => {
     const sinClave = { ...ENV_MINIMO, SUPABASE_SECRET_KEY: undefined };
     const sinUrl = { ...ENV_MINIMO, SUPABASE_URL: undefined };

@@ -1,3 +1,4 @@
+import type { ConteoMensualArco } from '../../domain/arco/cumplimiento-arco.js';
 import type { DerechoArco, EstadoArco } from '../../domain/arco/derechos-arco.js';
 import type { SolicitudArco } from '../../domain/arco/solicitud-arco.js';
 
@@ -22,8 +23,13 @@ export interface RepositorioSolicitudesArco {
   listar(filtro: FiltroSolicitudesArco, hoy: string): Promise<ListadoSolicitudesArco>;
   /** Si el id ya existe (otro registro a la vez, u otro tenant), lanza SolicitudArcoDistintaError. */
   agregar(solicitud: SolicitudArco): Promise<void>;
-  /** Bloqueo optimista: si otro la cambió desde `versionLeida`, lanza ConflictoVersionArcoError. Inserta las alertas nuevas. */
+  /**
+   * Bloqueo optimista: si otro la cambió desde `versionLeida`, lanza ConflictoVersionArcoError. Deja las marcas de
+   * alerta como las tiene la solicitud: inserta las nuevas y borra las que la prórroga olvidó.
+   */
   actualizar(solicitud: SolicitudArco, versionLeida: number): Promise<void>;
+  /** Solo los meses con solicitudes recibidas en `anio`. `hoy` (`YYYY-MM-DD` en Perú) decide cuáles abiertas ya vencieron. */
+  cumplimientoPorMes(anio: number, hoy: string): Promise<ConteoMensualArco[]>;
 }
 
 /** Correlativo de ARCO-AAAA-NNNNN por tenant y año, bloqueado hasta el fin de la transacción. */

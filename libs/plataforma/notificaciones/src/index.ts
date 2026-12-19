@@ -55,7 +55,7 @@ export { EjecutarProgramacion, type ResultadoEjecucion } from './application/pro
 export { BarrerProgramacionesAtrasadas, type ResultadoBarrido } from './application/programaciones/barrer-programaciones-atrasadas.js';
 export { NOMBRE_COLA_PROGRAMACIONES, NOMBRE_TRABAJO_EJECUCION } from './infrastructure/bullmq/cola-programaciones.js';
 export { INTENTOS_ENVIO, LIMITE_ENVIOS, NOMBRE_COLA_ENVIOS } from './infrastructure/bullmq/cola-envios.js';
-export { ESQUEMAS_NOT, registrarEsquemasNot } from './infrastructure/event-schemas.js';
+export { DECLARACIONES_NOT, registrarEsquemasNot } from './infrastructure/event-schemas.js';
 export { ENTIDADES_NOT } from './infrastructure/typeorm/entidades.js';
 export {
   camposEntornoNotificaciones,

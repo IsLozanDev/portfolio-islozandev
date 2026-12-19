@@ -1,8 +1,9 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
+import { registrarEsquemasPlataforma } from '@vitrina/plataforma/eventos-arranque';
 import { InMemoryEventSchemaValidator, KernelInfraModule } from '@vitrina/plataforma/kernel-infra';
-import { ENTIDADES_SEG_LECTURA, ENTIDADES_SEG_SOPORTE, registrarEsquemasSeg, VencerAccesosSoporte, type ResultadoVencimientoSoporte } from '@vitrina/plataforma/seguridad';
+import { ENTIDADES_SEG_LECTURA, ENTIDADES_SEG_SOPORTE, VencerAccesosSoporte, type ResultadoVencimientoSoporte } from '@vitrina/plataforma/seguridad';
 import { SoporteModule } from '../soporte/soporte.module.js';
 import type { Salida } from './vencimientos.cli.js';
 
@@ -53,7 +54,7 @@ export async function ejecutarVencimientoSoporteCli(
 class VencimientoSoporteCliModule {
   static register(dataSource: DataSource): DynamicModule {
     const validator = new InMemoryEventSchemaValidator();
-    registrarEsquemasSeg(validator);
+    registrarEsquemasPlataforma(validator);
     return {
       module: VencimientoSoporteCliModule,
       imports: [

@@ -13,17 +13,21 @@ export interface PiezasWorker {
   cola: ColaEventosBullMQ;
   conexiones: Redis[];
   informar: Avisar;
+  /** Esquemas y suscripciones contra `sync` (spec 72). Si falla, el proceso no empieza a leer el outbox. */
+  comprobarCatalogo: () => Promise<void>;
 }
 
 /**
- * Arranca los `Worker` y el ciclo cuando ya se descubrieron las suscripciones (`onModuleInit`).
+ * Arranca los `Worker` y el ciclo cuando ya se descubrieron las suscripciones (`onModuleInit`) y el catálogo de
+ * eventos coincide con el código.
  * Al cerrar: deja de leer el outbox, espera los trabajos en curso y suelta Redis. La app cierra la base después.
  */
 export class ProcesoWorker implements OnApplicationBootstrap, BeforeApplicationShutdown {
   constructor(private readonly piezas: PiezasWorker) {}
 
-  onApplicationBootstrap(): void {
-    const { suscripciones, trabajadores, ciclo, informar } = this.piezas;
+  async onApplicationBootstrap(): Promise<void> {
+    const { suscripciones, trabajadores, ciclo, informar, comprobarCatalogo } = this.piezas;
+    await comprobarCatalogo();
     trabajadores.iniciar();
     ciclo.iniciar();
     informar('Worker de eventos iniciado', { consumidores: suscripciones.consumidores() });

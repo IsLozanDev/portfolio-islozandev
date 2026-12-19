@@ -1,20 +1,27 @@
-import { Logger, Module, type DynamicModule, type OnModuleDestroy } from '@nestjs/common';
+import { Logger, Module, type DynamicModule, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { DiscoveryModule, DiscoveryService, MetadataScanner } from '@nestjs/core';
 import type { Redis } from 'ioredis';
 import type { DataSource } from 'typeorm';
-import type { Clock, IdGenerator, TenantContext } from '@vitrina/plataforma/kernel';
+import type { Clock, DeclaracionEvento, IdGenerator, TenantContext } from '@vitrina/plataforma/kernel';
 import { CLOCK, ID_GENERATOR, REPORTADOR_ERRORES, TENANT_CONTEXT, TypeOrmUnitOfWork, type ReportadorErrores } from '@vitrina/plataforma/kernel-infra';
 import { CicloRelay } from './application/ciclo-relay.js';
+import { ComprobarEsquemasAlArrancar } from './application/comprobar-esquemas-al-arrancar.js';
+import { ConsultarCatalogoEventos } from './application/consultar-catalogo-eventos.js';
 import type { DependenciasEntrega } from './application/dependencias-entrega.js';
+import type { ProcesoSuscriptor } from './application/ports/catalogo.js';
+import type { RegistroSuscripciones } from './application/ports/suscripciones.js';
 import { DespacharLote } from './application/despachar-lote.js';
 import { EntregarEvento } from './application/entregar-evento.js';
 import { ListarFallidos } from './application/listar-fallidos.js';
+import type { ModoArranqueEsquemas, PoliticaArranque } from './application/modo-arranque.js';
 import { RegistrarFallo } from './application/registrar-fallo.js';
 import { ReprocesarFallidos } from './application/reprocesar-fallidos.js';
+import { SincronizarSuscripciones } from './application/sincronizar-suscripciones.js';
 import { ColaEventosBullMQ } from './infrastructure/bullmq/cola-eventos.bullmq.js';
 import { crearConexionColas, crearConexionProductor } from './infrastructure/bullmq/conexion-redis.js';
 import type { PoliticaReintentos } from './infrastructure/bullmq/politica-reintentos.js';
 import { TrabajadoresEventos } from './infrastructure/bullmq/trabajadores-eventos.js';
+import { CatalogoEventosTypeOrm } from './infrastructure/typeorm/catalogo-eventos.typeorm.js';
 import { CursorRelayTypeOrm } from './infrastructure/typeorm/cursor-relay.typeorm.js';
 import { FallidosRepositorioTypeOrm } from './infrastructure/typeorm/fallidos.repositorio.js';
 import { LecturaOutboxTypeOrm } from './infrastructure/typeorm/lectura-outbox.typeorm.js';
@@ -25,6 +32,7 @@ import { RegistroSuscripcionesNest } from './interface/registro-suscripciones.ne
 const MILISEGUNDOS_POR_SEGUNDO = 1000;
 const EVENTO_ERROR_REDIS = 'evt.redis.error';
 const CONTEXTO_LOG = 'Eventos';
+const PROCESO_WORKER: ProcesoSuscriptor = 'worker';
 
 export interface OpcionesRelay {
   intervaloMs: number;
@@ -32,6 +40,12 @@ export interface OpcionesRelay {
   lote: number;
   rebarridoSeg: number;
   ventanaSeg: number;
+}
+
+/** Declaraciones del código y qué hacer si `sync.esquema_evento` no las tiene iguales (`EVT_ESQUEMAS_ARRANQUE`). */
+export interface OpcionesEsquemas {
+  declaraciones: readonly DeclaracionEvento[];
+  modo: ModoArranqueEsquemas;
 }
 
 export interface EventosWorkerOpciones {
@@ -42,12 +56,16 @@ export interface EventosWorkerOpciones {
   reintentos: PoliticaReintentos;
   /** Trabajos simultáneos por consumidor. */
   concurrencia: number;
+  esquemas: OpcionesEsquemas;
 }
 
 export interface EventosApiOpciones {
+  /** Sin tenant: el catálogo de eventos es global. */
+  dataSource: DataSource;
   redisUrl: string;
   /** La misma que el worker: los reprocesos se encolan con sus intentos y su backoff. */
   reintentos: PoliticaReintentos;
+  esquemas: OpcionesEsquemas;
 }
 
 const COLA_REPROCESOS = Symbol('COLA_REPROCESOS');
@@ -65,18 +83,34 @@ class CierreColaReprocesos implements OnModuleDestroy {
   }
 }
 
+/** La API no arranca si sus declaraciones no coinciden con `sync.esquema_evento` (spec 72). */
+class ComprobacionEsquemasApi implements OnApplicationBootstrap {
+  constructor(
+    private readonly comprobar: ComprobarEsquemasAlArrancar,
+    private readonly declaraciones: readonly DeclaracionEvento[],
+  ) {}
+
+  onApplicationBootstrap(): Promise<void> {
+    return this.comprobar.ejecutar(this.declaraciones);
+  }
+}
+
 // Usa los tokens de KernelInfraModule (global), que la app debe importar.
 @Module({})
 export class EventosModule {
-  /** Lecturas y reproceso de fallidos para el controlador de apps/api. Solo encola: no procesa. */
+  /** Fallidos (lectura y reproceso) y catálogo de eventos para los controladores de apps/api. Solo encola: no procesa. */
   static registrarApi(opciones: EventosApiOpciones): DynamicModule {
     const logger = new Logger(CONTEXTO_LOG);
     const alFallarRedis = avisarErrorRedis(logger);
     const conexion = crearConexionProductor(opciones.redisUrl, alFallarRedis);
     const cola = new ColaEventosBullMQ(conexion, opciones.reintentos, alFallarRedis);
+    const catalogo = new CatalogoEventosTypeOrm(opciones.dataSource);
+    const comprobar = new ComprobarEsquemasAlArrancar(catalogo, politicaDeArranque(opciones.esquemas, logger));
     return {
       module: EventosModule,
       providers: [
+        { provide: ComprobacionEsquemasApi, useValue: new ComprobacionEsquemasApi(comprobar, opciones.esquemas.declaraciones) },
+        { provide: ConsultarCatalogoEventos, useValue: new ConsultarCatalogoEventos(catalogo) },
         { provide: COLA_REPROCESOS, useValue: cola },
         { provide: CierreColaReprocesos, useValue: new CierreColaReprocesos(cola, conexion) },
         {
@@ -99,7 +133,7 @@ export class EventosModule {
           inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CLOCK, COLA_REPROCESOS],
         },
       ],
-      exports: [ListarFallidos, ReprocesarFallidos],
+      exports: [ListarFallidos, ReprocesarFallidos, ConsultarCatalogoEventos],
     };
   }
 
@@ -136,6 +170,23 @@ function avisarErrorRedis(logger: Logger): (error: Error) => void {
   return (error) => logger.warn({ evento: EVENTO_ERROR_REDIS, error: error.name });
 }
 
+function politicaDeArranque({ modo }: OpcionesEsquemas, logger: Logger): PoliticaArranque {
+  return { modo, avisar: (mensaje, datos) => logger.error({ mensaje, ...datos }) };
+}
+
+/** Esquemas primero: si el catálogo no coincide con el código en modo estricto, no se tocan las suscripciones. */
+function crearComprobacionDeCatalogo(opciones: EventosWorkerOpciones, suscripciones: RegistroSuscripciones, logger: Logger): () => Promise<void> {
+  const { declaraciones } = opciones.esquemas;
+  const catalogo = new CatalogoEventosTypeOrm(opciones.dataSource);
+  const politica = politicaDeArranque(opciones.esquemas, logger);
+  const comprobar = new ComprobarEsquemasAlArrancar(catalogo, politica);
+  const sincronizar = new SincronizarSuscripciones(catalogo, politica);
+  return async () => {
+    await comprobar.ejecutar(declaraciones);
+    await sincronizar.ejecutar({ proceso: PROCESO_WORKER, suscripciones: suscripciones.suscripciones(), declaraciones });
+  };
+}
+
 /** Los repositorios ORM necesitan la UoW de TypeORM, no el puerto. */
 type PiezasDelKernel = Omit<DependenciasEntrega, 'unidadDeTrabajo' | 'procesados' | 'fallidos' | 'avisar'> & { unidadDeTrabajo: TypeOrmUnitOfWork };
 
@@ -152,6 +203,7 @@ function crearProcesoWorker(opciones: EventosWorkerOpciones, kernel: PiezasDelKe
     cola,
     conexiones: [conexionColas, conexionProductor],
     informar: (mensaje, datos) => logger.log({ mensaje, ...datos }),
+    comprobarCatalogo: crearComprobacionDeCatalogo(opciones, kernel.suscripciones, logger),
   });
 }
 

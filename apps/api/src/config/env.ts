@@ -1,4 +1,5 @@
 import { camposEntornoFe } from '@vitrina/plataforma/comprobantes';
+import { camposEntornoEventos } from '@vitrina/plataforma/eventos';
 import { camposEntornoIdentidad, exigirProveedorReal } from '@vitrina/plataforma/identidad';
 import { camposEntornoNotificaciones, exigirProveedorCorreoEnProduccion } from '@vitrina/plataforma/notificaciones';
 import { camposEntornoObservabilidad, exigirSalFueraDeLocal } from '@vitrina/plataforma/observabilidad';
@@ -25,6 +26,8 @@ const esquema = z.object({
   EVT_INTENTOS: z.coerce.number().int().positive().default(8),
   EVT_BACKOFF_MS: z.coerce.number().int().positive().default(5000),
   EVT_BACKOFF_MAX_MS: z.coerce.number().int().positive().default(600_000),
+  // Spec 72: EVT_ESQUEMAS_ARRANQUE (estricto por defecto; aviso solo registra el error).
+  ...camposEntornoEventos,
   // Código del tenant operador: el único que da de alta tenants (spec 12).
   ORG_TENANT_OPERADOR: z.string().min(3).max(30).default('plataforma'),
   // Bucket privado de Supabase Storage para TR-ARC (spec 33); lo crea supabase/migrations.

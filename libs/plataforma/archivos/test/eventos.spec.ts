@@ -7,7 +7,7 @@ import { MarcarVersionVigente } from '../src/application/marcar-version-vigente.
 import { SolicitarCarga } from '../src/application/solicitar-carga.js';
 import { SolicitarVersion } from '../src/application/solicitar-version.js';
 import { EVENTOS_ARC } from '../src/domain/eventos-arc.js';
-import { ESQUEMAS_ARC, registrarEsquemasArc } from '../src/infrastructure/event-schemas.js';
+import { DECLARACIONES_ARC, registrarEsquemasArc } from '../src/infrastructure/event-schemas.js';
 import { pdf, texto } from './support/contenidos.js';
 import { crearDobles } from './support/dobles.js';
 
@@ -43,7 +43,7 @@ describe('eventos de archivos', () => {
   }
 
   it('cada evento de EVENTOS_ARC tiene esquema registrado', () => {
-    expect(Object.keys(ESQUEMAS_ARC).sort()).toEqual(Object.values(EVENTOS_ARC).sort());
+    expect(DECLARACIONES_ARC.map((declaracion) => declaracion.tipo).sort()).toEqual(Object.values(EVENTOS_ARC).sort());
   });
 
   it('los eventos que publica el análisis cumplen su esquema', async () => {

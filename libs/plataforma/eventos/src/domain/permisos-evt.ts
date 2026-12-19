@@ -2,4 +2,5 @@
 export const PERMISOS_EVT = {
   eventoConsultar: 'plat.evento.consultar',
   eventoReprocesar: 'plat.evento.reprocesar',
+  eventoCatalogo: 'plat.evento.catalogo',
 } as const;

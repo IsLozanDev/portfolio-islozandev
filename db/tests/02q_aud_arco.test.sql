@@ -169,7 +169,11 @@ INSERT INTO aud.alerta_arco (solicitud_id, umbral, emitida_en, tenant_id) VALUES
   ('64000000-0000-0000-0000-0000000000e1', 50, now(), '64000000-0000-0000-0000-00000000000a'),
   ('64000000-0000-0000-0000-0000000000e2', 80, now(), '64000000-0000-0000-0000-00000000000a');
 SELECT set_config('app.tenant_id', '64000000-0000-0000-0000-00000000000b', false);
-UPDATE aud.solicitud_arco SET estado = 'RESPONDIDA', version = version + 1 WHERE id = '64000000-0000-0000-0000-0000000000e9';
+-- Desde 02s_aud_arco_atencion (spec 65) una RESPONDIDA lleva su decisión y su fecha de respuesta.
+UPDATE aud.solicitud_arco
+   SET estado = 'RESPONDIDA', decision = 'PROCEDE', fundamento = 'Se dejó de enviar publicidad al titular', respondida_en = '2026-10-26',
+       version = version + 1
+ WHERE id = '64000000-0000-0000-0000-0000000000e9';
 SELECT set_config('app.tenant_id', '', false);
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM aud.arco_por_alertar('2026-10-26', 500)) THEN

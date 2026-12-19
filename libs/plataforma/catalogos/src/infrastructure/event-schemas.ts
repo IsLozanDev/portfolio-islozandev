@@ -1,3 +1,4 @@
+import { declararEventoPlataforma, registrarDeclaraciones, type DeclaracionEvento } from '@vitrina/plataforma/kernel';
 import type { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
 import { EVENTOS_CAT } from '../domain/eventos.js';
 
@@ -16,8 +17,8 @@ const objeto = (properties: Record<string, object>) => ({
 });
 
 /** Esquemas de los eventos de cat, en schema_version 1. */
-export const ESQUEMAS_CAT: Readonly<Record<string, object>> = {
-  [EVENTOS_CAT.catalogoActualizado]: objeto({
+export const DECLARACIONES_CAT: readonly DeclaracionEvento[] = [
+  declararEventoPlataforma(EVENTOS_CAT.catalogoActualizado, 1, objeto({
     catalogo_id: uuid,
     codigo: { type: 'string', pattern: '^[A-Z][A-Z0-9_]{2,59}$' },
     version_global: version,
@@ -27,8 +28,8 @@ export const ESQUEMAS_CAT: Readonly<Record<string, object>> = {
     cambio: { enum: ['CATALOGO', 'ITEM', 'AJUSTE', 'IMPORTACION'] },
     item_id: uuidNulo,
     por: uuid,
-  }),
-  [EVENTOS_CAT.importacionAplicada]: objeto({
+  })),
+  declararEventoPlataforma(EVENTOS_CAT.importacionAplicada, 1, objeto({
     importacion_id: uuid,
     catalogo_id: uuid,
     codigo: { type: 'string', pattern: '^[A-Z][A-Z0-9_]{2,59}$' },
@@ -40,8 +41,8 @@ export const ESQUEMAS_CAT: Readonly<Record<string, object>> = {
     bajas: cantidad,
     version_global: version,
     por: uuid,
-  }),
-  [EVENTOS_CAT.feriadoActualizado]: objeto({
+  })),
+  declararEventoPlataforma(EVENTOS_CAT.feriadoActualizado, 1, objeto({
     feriado_id: uuid,
     accion: { enum: ['CREADO', 'MODIFICADO', 'ELIMINADO'] },
     alcance: { enum: ['GLOBAL', 'TENANT', 'SUCURSAL'] },
@@ -52,9 +53,9 @@ export const ESQUEMAS_CAT: Readonly<Record<string, object>> = {
     recurrente_anual: { type: 'boolean' },
     version,
     por: uuid,
-  }),
-};
+  })),
+];
 
 export function registrarEsquemasCat(validador: Pick<InMemoryEventSchemaValidator, 'register'>): void {
-  for (const [tipoEvento, esquema] of Object.entries(ESQUEMAS_CAT)) validador.register(tipoEvento, 1, esquema);
+  registrarDeclaraciones(validador, DECLARACIONES_CAT);
 }

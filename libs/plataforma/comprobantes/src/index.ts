@@ -53,7 +53,7 @@ export { INTENTOS_ENVIO_FE, NOMBRE_COLA_ENVIOS_FE } from './infrastructure/bullm
 export { camposEntornoFe, type EntornoFe } from './interface/entorno-fe.js';
 export { BYTES_MAXIMOS_CERTIFICADO } from './application/cargar-certificado.js';
 export { ENTIDADES_FE } from './infrastructure/typeorm/entidades.js';
-export { ESQUEMAS_FE, registrarEsquemasFe } from './infrastructure/event-schemas.js';
+export { DECLARACIONES_FE, registrarEsquemasFe } from './infrastructure/event-schemas.js';
 export {
   EVENTOS_FE,
   type CambioEstadoEmisor,

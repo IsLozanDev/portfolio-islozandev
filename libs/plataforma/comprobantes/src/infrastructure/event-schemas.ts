@@ -1,3 +1,4 @@
+import { declararEventoPlataforma, registrarDeclaraciones, type DeclaracionEvento } from '@vitrina/plataforma/kernel';
 import type { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
 import { CODIGO_SUNAT_POR_TIPO, ESTADOS_COMPROBANTE, MONEDAS } from '../domain/comprobante/tipo-comprobante.js';
 import { AMBIENTES_EMISOR } from '../domain/estado-emisor.js';
@@ -112,57 +113,55 @@ const objeto = (properties: Record<string, object>) => ({
 });
 
 /** `additionalProperties: false` impide que entre el usuario, la clave, el token o la URL del proveedor, o algo del certificado. */
-export const ESQUEMAS_FE: Readonly<Record<string, object>> = {
-  [EVENTOS_FE.emisorConfigurado]: objeto({
+export const DECLARACIONES_FE: readonly DeclaracionEvento[] = [
+  declararEventoPlataforma(EVENTOS_FE.emisorConfigurado, VERSION_ESQUEMA_FE, objeto({
     emisor_id: uuid,
     empresa_id: uuid,
     proveedor: codigoProveedor,
     ambiente: { type: 'string', enum: [...AMBIENTES_EMISOR] },
-  }),
-  [EVENTOS_FE.certificadoPorVencer]: objeto({
+  })),
+  declararEventoPlataforma(EVENTOS_FE.certificadoPorVencer, VERSION_ESQUEMA_FE, objeto({
     emisor_id: uuid,
     empresa_id: uuid,
     ruc,
     vence_en: instante,
     dias_restantes: { type: 'integer' },
-  }),
-  [EVENTOS_FE.emisorVerificado]: cambioEstado(),
-  [EVENTOS_FE.produccionHabilitada]: cambioEstado(),
-  [EVENTOS_FE.pruebaSolicitada]: objeto({ emisor_id: uuid, numero_prueba: { type: 'integer', minimum: 1 } }),
+  })),
+  declararEventoPlataforma(EVENTOS_FE.emisorVerificado, VERSION_ESQUEMA_FE, cambioEstado()),
+  declararEventoPlataforma(EVENTOS_FE.produccionHabilitada, VERSION_ESQUEMA_FE, cambioEstado()),
+  declararEventoPlataforma(EVENTOS_FE.pruebaSolicitada, VERSION_ESQUEMA_FE, objeto({ emisor_id: uuid, numero_prueba: { type: 'integer', minimum: 1 } })),
   // Sin campos del adquirente (TR-RNF-026): additionalProperties: false los rechaza.
-  [EVENTOS_FE.comprobanteEmitido]: objeto(cargaComprobante()),
-  [EVENTOS_FE.comprobanteAceptado]: objeto({
+  declararEventoPlataforma(EVENTOS_FE.comprobanteEmitido, VERSION_ESQUEMA_FE, objeto(cargaComprobante())),
+  declararEventoPlataforma(EVENTOS_FE.comprobanteAceptado, VERSION_ESQUEMA_FE, objeto({
     ...cargaComprobante(['ACEPTADO', 'ACEPTADO_CON_OBSERVACIONES']),
     codigo_respuesta: textoONulo(LARGO_MAXIMO_CODIGO_RESPUESTA),
     observaciones: { type: 'array', items: { type: 'string' } },
     xml_archivo_id: uuidONulo,
     cdr_archivo_id: uuidONulo,
-  }),
-  [EVENTOS_FE.comprobanteRechazado]: objeto({
+  })),
+  declararEventoPlataforma(EVENTOS_FE.comprobanteRechazado, VERSION_ESQUEMA_FE, objeto({
     ...cargaComprobante(['RECHAZADO']),
     codigo_respuesta: textoONulo(LARGO_MAXIMO_CODIGO_RESPUESTA),
     descripcion_respuesta: textoONulo(LARGO_MAXIMO_DESCRIPCION_RESPUESTA),
     xml_archivo_id: uuidONulo,
-  }),
+  })),
   // Spec 54: sin campos del adquirente; `tipo` es el de la nota y `tipo_nota`, su código del cat. 09 o 10.
-  [EVENTOS_FE.notaEmitida]: objeto(cargaNota()),
+  declararEventoPlataforma(EVENTOS_FE.notaEmitida, VERSION_ESQUEMA_FE, objeto(cargaNota())),
   // Spec 56: sin campos del adquirente; NOT arma el correo solo con esto.
-  [EVENTOS_FE.envioPorVencer]: objeto(cargaEnvioPorVencer()),
+  declararEventoPlataforma(EVENTOS_FE.envioPorVencer, VERSION_ESQUEMA_FE, objeto(cargaEnvioPorVencer())),
   // Spec 55: sin campos del adquirente.
-  [EVENTOS_FE.comprobanteAnulado]: objeto(cargaComprobante(['ANULADO'])),
-  [EVENTOS_FE.resumenAceptado]: objeto(cargaResumenRespondido()),
-  [EVENTOS_FE.resumenRechazado]: objeto(cargaResumenRespondido()),
-  [EVENTOS_FE.bajaRechazada]: objeto(cargaBajaRechazada()),
-  [EVENTOS_FE.bajaSolicitada]: objeto({
+  declararEventoPlataforma(EVENTOS_FE.comprobanteAnulado, VERSION_ESQUEMA_FE, objeto(cargaComprobante(['ANULADO']))),
+  declararEventoPlataforma(EVENTOS_FE.resumenAceptado, VERSION_ESQUEMA_FE, objeto(cargaResumenRespondido())),
+  declararEventoPlataforma(EVENTOS_FE.resumenRechazado, VERSION_ESQUEMA_FE, objeto(cargaResumenRespondido())),
+  declararEventoPlataforma(EVENTOS_FE.bajaRechazada, VERSION_ESQUEMA_FE, objeto(cargaBajaRechazada())),
+  declararEventoPlataforma(EVENTOS_FE.bajaSolicitada, VERSION_ESQUEMA_FE, objeto({
     solicitud_id: uuid,
     comprobante_id: uuid,
     via: { type: 'string', enum: [...VIAS_BAJA] },
     comunicacion_baja_id: uuidONulo,
-  }),
-};
+  })),
+];
 
 export function registrarEsquemasFe(validador: Pick<InMemoryEventSchemaValidator, 'register'>): void {
-  for (const [tipoEvento, esquema] of Object.entries(ESQUEMAS_FE)) {
-    validador.register(tipoEvento, VERSION_ESQUEMA_FE, esquema);
-  }
+  registrarDeclaraciones(validador, DECLARACIONES_FE);
 }

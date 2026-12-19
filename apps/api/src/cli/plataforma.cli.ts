@@ -1,10 +1,11 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
+import { registrarEsquemasPlataforma } from '@vitrina/plataforma/eventos-arranque';
 import { DomainError } from '@vitrina/plataforma/kernel';
 import { ID_GENERATOR, InMemoryEventSchemaValidator, KernelInfraModule, TENANT_CONTEXT, TypeOrmUnitOfWork } from '@vitrina/plataforma/kernel-infra';
-import { CrearTenant, OrgModule, RegistrarEmpresa, registrarEsquemasOrg } from '@vitrina/plataforma/org';
-import { InvitarPropietario, registrarEsquemasSeg, SeguridadModule } from '@vitrina/plataforma/seguridad';
+import { CrearTenant, OrgModule, RegistrarEmpresa } from '@vitrina/plataforma/org';
+import { InvitarPropietario, SeguridadModule } from '@vitrina/plataforma/seguridad';
 import { validarRuc } from '@vitrina/shared/util';
 import { z } from 'zod';
 import { SembrarPlataforma, type ResultadoSiembra, type SembrarPlataformaComando } from '../org/sembrar-plataforma.js';
@@ -102,8 +103,7 @@ function resumen(resultado: ResultadoSiembra): Record<string, unknown> {
 class SiembraModule {
   static register(entorno: EntornoSiembra, dataSource: DataSource): DynamicModule {
     const validator = new InMemoryEventSchemaValidator();
-    registrarEsquemasOrg(validator);
-    registrarEsquemasSeg(validator);
+    registrarEsquemasPlataforma(validator);
     return {
       module: SiembraModule,
       imports: [

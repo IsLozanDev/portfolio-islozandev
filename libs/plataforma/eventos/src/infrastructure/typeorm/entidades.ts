@@ -1,6 +1,7 @@
 import { EntitySchema } from 'typeorm';
 import type { OrigenEvento } from '../../domain/evento-entregado.js';
 import type { EstadoFallido } from '../../domain/evento-fallido.js';
+import type { ProcesoSuscriptor } from '../../application/ports/catalogo.js';
 
 // Mapeo ORM de las tablas del relay en sync. El esquema lo definen las migraciones de db/ (sin synchronize).
 
@@ -126,5 +127,50 @@ export const OutboxEntidad = new EntitySchema<FilaOutbox>({
   },
 });
 
-/** Se registran en el DataSource de quien use la lib (apps/api y apps/worker). */
-export const ENTIDADES_EVT = [EventoProcesadoEntidad, EventoFallidoEntidad, RelayCursorEntidad, OutboxEntidad];
+export interface FilaEsquemaEvento {
+  eventType: string;
+  schemaVersion: number;
+  esquema: object;
+  productor: string;
+  publico: boolean;
+  /** Lo fija la base. */
+  registradoEn?: Date;
+}
+
+/** Solo inserción: un trigger rechaza UPDATE y DELETE (spec 72). */
+export const EsquemaEventoEntidad = new EntitySchema<FilaEsquemaEvento>({
+  name: 'EsquemaEvento',
+  schema: 'sync',
+  tableName: 'esquema_evento',
+  columns: {
+    eventType: { name: 'event_type', type: 'varchar', length: 120, primary: true },
+    schemaVersion: { name: 'schema_version', type: 'smallint', primary: true },
+    esquema: { type: 'jsonb' },
+    productor: { type: 'varchar', length: 40 },
+    publico: { type: 'boolean' },
+    registradoEn: { name: 'registrado_en', type: 'timestamptz', insert: false, update: false },
+  },
+});
+
+export interface FilaSuscripcionEvento {
+  eventType: string;
+  consumidor: string;
+  proceso: ProcesoSuscriptor;
+  /** Lo fija la base. */
+  registradoEn?: Date;
+}
+
+export const SuscripcionEventoEntidad = new EntitySchema<FilaSuscripcionEvento>({
+  name: 'SuscripcionEvento',
+  schema: 'sync',
+  tableName: 'suscripcion_evento',
+  columns: {
+    eventType: { name: 'event_type', type: 'varchar', length: 120, primary: true },
+    consumidor: { type: 'varchar', length: 40, primary: true },
+    proceso: { type: 'varchar', length: 20 },
+    registradoEn: { name: 'registrado_en', type: 'timestamptz', insert: false, update: false },
+  },
+});
+
+/** Se registran en el DataSource de quien use la lib (apps/api, apps/worker y sus CLI). */
+export const ENTIDADES_EVT = [EventoProcesadoEntidad, EventoFallidoEntidad, RelayCursorEntidad, OutboxEntidad, EsquemaEventoEntidad, SuscripcionEventoEntidad];

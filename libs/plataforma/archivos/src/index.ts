@@ -58,7 +58,7 @@ export {
   type GuardarArchivoComando,
 } from './application/ports/archivo-sistema.port.js';
 export { AUTORIZADORES_ENTIDAD, type AutorizadorEntidad } from './application/ports/autorizador-entidad.js';
-export { ESQUEMAS_ARC, registrarEsquemasArc } from './infrastructure/event-schemas.js';
+export { DECLARACIONES_ARC, registrarEsquemasArc } from './infrastructure/event-schemas.js';
 export { AnalizarArchivo } from './application/analizar-archivo.js';
 export type { SaludAntivirus } from './application/ports/analizador-antivirus.js';
 export { ReencolarAnalisisAtascados, type ResultadoReencolado } from './application/reencolar-analisis-atascados.js';

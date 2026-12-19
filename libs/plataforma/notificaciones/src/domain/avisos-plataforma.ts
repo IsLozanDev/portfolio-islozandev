@@ -2,7 +2,8 @@ import type { ValoresVariables } from './renderizador-plantilla.js';
 
 /**
  * Plantillas base de los avisos de plataforma (db/01s_not_avisos_plataforma.sql; las de FE, 02g y 02k; las de incidentes,
- * 02o; las de ARCO, 02q). ARCO_CONSTANCIA la manda aud al titular; NOT solo la declara.
+ * 02o; las de ARCO, 02q y 02s). ARCO_CONSTANCIA, ARCO_RESPUESTA, ARCO_IMPROCEDENTE y ARCO_PRORROGA las manda aud al
+ * titular; NOT solo las declara.
  */
 export const CODIGOS_AVISO = {
   suscripcionPorVencer: 'SUSCRIPCION_POR_VENCER',
@@ -16,6 +17,9 @@ export const CODIGOS_AVISO = {
   incidentePorVencer: 'INCIDENTE_POR_VENCER',
   arcoConstancia: 'ARCO_CONSTANCIA',
   arcoPorVencer: 'ARCO_POR_VENCER',
+  arcoRespuesta: 'ARCO_RESPUESTA',
+  arcoImprocedente: 'ARCO_IMPROCEDENTE',
+  arcoProrroga: 'ARCO_PRORROGA',
 } as const;
 
 export type CodigoAviso = (typeof CODIGOS_AVISO)[keyof typeof CODIGOS_AVISO];

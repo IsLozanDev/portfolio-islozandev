@@ -1,3 +1,4 @@
+import { declararEventoPlataforma, registrarDeclaraciones, type DeclaracionEvento } from '@vitrina/plataforma/kernel';
 import type { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
 import { EVENTOS_CFG } from '../domain/eventos.js';
 import { ALCANCES_PARAMETRO } from '../domain/tipos.js';
@@ -18,8 +19,8 @@ const objeto = (properties: Record<string, object>) => ({
 });
 
 /** Esquemas de los eventos de cfg, en schema_version 1. */
-export const ESQUEMAS_CFG: Readonly<Record<string, object>> = {
-  [EVENTOS_CFG.parametroCambiado]: objeto({
+export const DECLARACIONES_CFG: readonly DeclaracionEvento[] = [
+  declararEventoPlataforma(EVENTOS_CFG.parametroCambiado, 1, objeto({
     codigo: texto,
     alcance: { enum: [...ALCANCES_PARAMETRO] },
     empresa_id: uuidNulo,
@@ -28,9 +29,9 @@ export const ESQUEMAS_CFG: Readonly<Record<string, object>> = {
     valor: cualquierJson,
     restablecido: { type: 'boolean' },
     por: uuid,
-  }),
-};
+  })),
+];
 
 export function registrarEsquemasCfg(validador: Pick<InMemoryEventSchemaValidator, 'register'>): void {
-  for (const [tipoEvento, esquema] of Object.entries(ESQUEMAS_CFG)) validador.register(tipoEvento, 1, esquema);
+  registrarDeclaraciones(validador, DECLARACIONES_CFG);
 }

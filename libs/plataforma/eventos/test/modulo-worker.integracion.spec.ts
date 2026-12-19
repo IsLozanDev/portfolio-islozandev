@@ -45,6 +45,8 @@ describeConDb('EventosModule.registrarWorker con PostgreSQL 16 y Redis 7', () =>
           relay: { intervaloMs: 50, margenSeg: 0, lote: 500, rebarridoSeg: 60, ventanaSeg: 300 },
           reintentos: { intentos: 8, esperaBaseMs: 10, esperaMaximaMs: 40 },
           concurrencia: 2,
+          // El tipo de prueba no está declarado: en modo aviso la suscripción se registra igual.
+          esquemas: { declaraciones: [], modo: 'aviso' },
         }),
       ],
       providers: [ConsumidorDeModulo],

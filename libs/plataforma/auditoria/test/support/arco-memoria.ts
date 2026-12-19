@@ -1,3 +1,5 @@
+import type { AlmacenCompiladoArco, CompiladoPorGuardar } from '../../src/application/ports/almacen-compilado-arco.port.js';
+import type { AportanteArco, PuntoDeRetorno, RepositorioAportesArco, TitularAporte } from '../../src/application/ports/aportes-arco.port.js';
 import type { CorreoTitularArco, CorreoTitularComando } from '../../src/application/ports/correo-titular-arco.port.js';
 import type { CalendarioArco, DocumentoIdentidadArco, PlazosArco, TitularPersona } from '../../src/application/ports/dependencias-externas-arco.port.js';
 import type {
@@ -7,6 +9,8 @@ import type {
   UmbralArcoPendiente,
   UmbralesArcoPendientes,
 } from '../../src/application/ports/solicitudes-arco.port.js';
+import type { AporteArco, ResultadoAporte } from '../../src/domain/arco/aporte-arco.js';
+import { enPlazo, type ConteoMensualArco } from '../../src/domain/arco/cumplimiento-arco.js';
 import type { EstadoArco } from '../../src/domain/arco/derechos-arco.js';
 import { CATEGORIA_DOCUMENTO_IDENTIDAD, ENTIDAD_SOLICITUD_ARCO, type DocumentoArco } from '../../src/domain/arco/documento-identidad.js';
 import { ConflictoVersionArcoError, SolicitudArcoDistintaError } from '../../src/domain/arco/errores-arco.js';
@@ -45,7 +49,27 @@ export class RepositorioSolicitudesArcoMemoria implements RepositorioSolicitudes
     this.guardadas.set(solicitud.id, copia(solicitud));
   }
 
-  /** Lo que hará el spec 65 al atenderla: aquí solo cambia el estado guardado. */
+  async cumplimientoPorMes(anio: number, hoy: string): Promise<ConteoMensualArco[]> {
+    const conteos = new Map<number, ConteoMensualArco>();
+    for (const solicitud of this.guardadas.values()) {
+      const { recibidaEn, plazo, atencion } = solicitud.datos;
+      if (!recibidaEn.startsWith(`${anio}-`)) continue;
+      const mes = Number(recibidaEn.slice(LARGO_ANIO_Y_GUION, LARGO_ANIO_Y_GUION + LARGO_MES));
+      const conteo = conteos.get(mes) ?? { mes, total: 0, enPlazo: 0, fueraDePlazo: 0, enCurso: 0 };
+      const respondidaEnPlazo = atencion.respondidaEn !== null && enPlazo(atencion.respondidaEn, plazo.venceEn);
+      const fueraDePlazo = (atencion.respondidaEn !== null && !respondidaEnPlazo) || solicitud.vencidaAl(hoy);
+      conteos.set(mes, {
+        mes,
+        total: conteo.total + 1,
+        enPlazo: conteo.enPlazo + Number(respondidaEnPlazo),
+        fueraDePlazo: conteo.fueraDePlazo + Number(fueraDePlazo),
+        enCurso: conteo.enCurso + Number(solicitud.estaAbierta && !solicitud.vencidaAl(hoy)),
+      });
+    }
+    return [...conteos.values()].sort((uno, otro) => uno.mes - otro.mes);
+  }
+
+  /** Un estado que ningún paso de estas pruebas produce: aquí solo cambia el estado guardado. */
   cambiarEstado(id: string, estado: EstadoArco): void {
     const guardada = this.guardadas.get(id);
     if (guardada) this.guardadas.set(id, SolicitudArco.reconstituir(id, guardada.version + 1, { ...guardada.datos, estado }));
@@ -62,6 +86,8 @@ export class RepositorioSolicitudesArcoMemoria implements RepositorioSolicitudes
   }
 }
 
+const LARGO_ANIO_Y_GUION = 5;
+const LARGO_MES = 2;
 const DOMINGO = 0;
 const SABADO = 6;
 
@@ -127,5 +153,54 @@ export class CorreoTitularMemoria implements CorreoTitularArco {
 
   async enviar(comando: CorreoTitularComando): Promise<void> {
     if (!this.enviados.has(comando.claveIdempotencia)) this.enviados.set(comando.claveIdempotencia, comando);
+  }
+}
+
+export class RepositorioAportesMemoria implements RepositorioAportesArco {
+  readonly guardados = new Map<string, AporteArco>();
+
+  async deSolicitud(solicitudId: string): Promise<AporteArco[]> {
+    return [...this.guardados.values()]
+      .filter((aporte) => aporte.solicitudId === solicitudId)
+      .sort((uno, otro) => uno.aportante.localeCompare(otro.aportante))
+      .map((aporte) => structuredClone(aporte));
+  }
+
+  async guardar(aporte: AporteArco): Promise<void> {
+    this.guardados.set(`${aporte.solicitudId}:${aporte.aportante}`, structuredClone(aporte));
+  }
+}
+
+/** Responde `resultado`, o lanza `fallo` mientras esté puesto. Guarda por quién le preguntaron. */
+export class AportanteMemoria implements AportanteArco {
+  readonly consultas: TitularAporte[] = [];
+  fallo: Error | null = null;
+
+  constructor(
+    readonly codigo: string,
+    public resultado: ResultadoAporte,
+  ) {}
+
+  async aportar(titular: TitularAporte): Promise<ResultadoAporte> {
+    this.consultas.push(titular);
+    if (this.fallo) throw this.fallo;
+    return this.resultado;
+  }
+}
+
+/** Sin base no hay nada que revertir: corre el trabajo tal cual. */
+export const PUNTO_DE_RETORNO_DIRECTO: PuntoDeRetorno = { intentar: (trabajo) => trabajo() };
+
+/** ARC en memoria: el id del archivo sale de `ids`, en orden. */
+export class AlmacenCompiladoMemoria implements AlmacenCompiladoArco {
+  readonly guardados: (CompiladoPorGuardar & { archivoId: string })[] = [];
+
+  constructor(private readonly ids: readonly string[]) {}
+
+  async guardar(compilado: CompiladoPorGuardar): Promise<string> {
+    const archivoId = this.ids[this.guardados.length];
+    if (!archivoId) throw new Error('AlmacenCompiladoMemoria sin ids');
+    this.guardados.push({ ...compilado, archivoId });
+    return archivoId;
   }
 }

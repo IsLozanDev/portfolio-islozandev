@@ -6,7 +6,7 @@ import { EVENTOS_SEG } from '../src/domain/eventos.js';
 import { Membresia } from '../src/domain/membresia.js';
 import { Perfil } from '../src/domain/perfil.js';
 import { Rol } from '../src/domain/rol.js';
-import { ESQUEMAS_SEG, registrarEsquemasSeg } from '../src/infrastructure/event-schemas.js';
+import { DECLARACIONES_SEG, registrarEsquemasSeg } from '../src/infrastructure/event-schemas.js';
 
 const ID = '0193f3a0-0000-7000-8000-000000000001';
 const OTRO = '0193f3a0-0000-7000-8000-000000000002';
@@ -64,7 +64,7 @@ describe('Esquemas de eventos de seg', () => {
   registrarEsquemasSeg(validator);
 
   it('hay un esquema por cada evento de EVENTOS_SEG', () => {
-    expect(Object.keys(ESQUEMAS_SEG).sort()).toEqual(Object.values(EVENTOS_SEG).sort());
+    expect(DECLARACIONES_SEG.map((declaracion) => declaracion.tipo).sort()).toEqual(Object.values(EVENTOS_SEG).sort());
   });
 
   it('cada evento que emite el dominio pasa su esquema', () => {

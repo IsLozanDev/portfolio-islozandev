@@ -1,8 +1,9 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
+import { registrarEsquemasPlataforma } from '@vitrina/plataforma/eventos-arranque';
 import { CLOCK, InMemoryEventSchemaValidator, KernelInfraModule } from '@vitrina/plataforma/kernel-infra';
-import { ENTIDADES_ORG, fechaCalendarioDe, registrarEsquemasOrg, RevisarVencimientos, type FechaCalendario, type ResultadoVencimientos } from '@vitrina/plataforma/org';
+import { ENTIDADES_ORG, fechaCalendarioDe, RevisarVencimientos, type FechaCalendario, type ResultadoVencimientos } from '@vitrina/plataforma/org';
 import { ENTIDADES_CFG } from '@vitrina/plataforma/parametros';
 import { VencimientosModule } from '../vencimientos/vencimientos.module.js';
 
@@ -67,7 +68,7 @@ export async function ejecutarVencimientosCli(
 class RevisionModule {
   static register(dataSource: DataSource, redisUrl: string): DynamicModule {
     const validator = new InMemoryEventSchemaValidator();
-    registrarEsquemasOrg(validator);
+    registrarEsquemasPlataforma(validator);
     return {
       module: RevisionModule,
       imports: [

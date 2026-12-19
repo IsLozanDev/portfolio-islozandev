@@ -1,3 +1,4 @@
+import { declararEventoPlataforma, registrarDeclaraciones, type DeclaracionEvento } from '@vitrina/plataforma/kernel';
 import type { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
 import { EVENTOS_SEG } from '../domain/eventos.js';
 
@@ -21,13 +22,13 @@ const objeto = (properties: Record<string, object>) => ({
 });
 
 /** Esquemas de los eventos de seg, todos en schema_version 1. */
-export const ESQUEMAS_SEG: Readonly<Record<string, object>> = {
-  [EVENTOS_SEG.rolCreado]: objeto({ producto_codigo: texto, codigo: texto, nombre: texto, copiado_de: uuidNulo, permisos: textos }),
-  [EVENTOS_SEG.rolPermisosCambiados]: objeto({ agregados: textos, quitados: textos }),
-  [EVENTOS_SEG.rolInactivado]: objeto({ afectados: { type: 'integer', minimum: 0 } }),
-  [EVENTOS_SEG.perfilCreado]: objeto({ codigo: texto, nombre: texto, copiado_de: uuidNulo, roles: uuids }),
-  [EVENTOS_SEG.perfilRolesCambiados]: objeto({ agregados: uuids, quitados: uuids }),
-  [EVENTOS_SEG.asignacionOtorgada]: objeto({
+export const DECLARACIONES_SEG: readonly DeclaracionEvento[] = [
+  declararEventoPlataforma(EVENTOS_SEG.rolCreado, 1, objeto({ producto_codigo: texto, codigo: texto, nombre: texto, copiado_de: uuidNulo, permisos: textos })),
+  declararEventoPlataforma(EVENTOS_SEG.rolPermisosCambiados, 1, objeto({ agregados: textos, quitados: textos })),
+  declararEventoPlataforma(EVENTOS_SEG.rolInactivado, 1, objeto({ afectados: { type: 'integer', minimum: 0 } })),
+  declararEventoPlataforma(EVENTOS_SEG.perfilCreado, 1, objeto({ codigo: texto, nombre: texto, copiado_de: uuidNulo, roles: uuids })),
+  declararEventoPlataforma(EVENTOS_SEG.perfilRolesCambiados, 1, objeto({ agregados: uuids, quitados: uuids })),
+  declararEventoPlataforma(EVENTOS_SEG.asignacionOtorgada, 1, objeto({
     membresia_id: uuid,
     rol_id: uuidNulo,
     perfil_id: uuidNulo,
@@ -38,23 +39,23 @@ export const ESQUEMAS_SEG: Readonly<Record<string, object>> = {
     vigente_desde: fecha,
     vigente_hasta: { anyOf: [fecha, nulo] },
     otorgado_por: uuidNulo,
-  }),
-  [EVENTOS_SEG.asignacionRevocada]: objeto({ membresia_id: uuid, motivo: texto, por: uuidNulo }),
-  [EVENTOS_SEG.membresiaInvitada]: objeto({ usuario_id: uuid, invitado_por: uuid, reinvitacion: { type: 'boolean' }, expira_en: texto }),
-  [EVENTOS_SEG.membresiaAceptada]: objeto({ usuario_id: uuid }),
-  [EVENTOS_SEG.membresiaSuspendida]: objeto({ usuario_id: uuid, motivo: texto, por: uuid }),
-  [EVENTOS_SEG.membresiaReactivada]: objeto({ usuario_id: uuid, motivo: texto, por: uuid }),
-  [EVENTOS_SEG.membresiaFinalizada]: objeto({ usuario_id: uuid, motivo: texto, por: uuidNulo, asignaciones_revocadas: uuids }),
-  [EVENTOS_SEG.membresiaSoporteAbierta]: objeto({ usuario_id: uuid, hasta: texto }),
-  [EVENTOS_SEG.soporteSolicitado]: objeto({
+  })),
+  declararEventoPlataforma(EVENTOS_SEG.asignacionRevocada, 1, objeto({ membresia_id: uuid, motivo: texto, por: uuidNulo })),
+  declararEventoPlataforma(EVENTOS_SEG.membresiaInvitada, 1, objeto({ usuario_id: uuid, invitado_por: uuid, reinvitacion: { type: 'boolean' }, expira_en: texto })),
+  declararEventoPlataforma(EVENTOS_SEG.membresiaAceptada, 1, objeto({ usuario_id: uuid })),
+  declararEventoPlataforma(EVENTOS_SEG.membresiaSuspendida, 1, objeto({ usuario_id: uuid, motivo: texto, por: uuid })),
+  declararEventoPlataforma(EVENTOS_SEG.membresiaReactivada, 1, objeto({ usuario_id: uuid, motivo: texto, por: uuid })),
+  declararEventoPlataforma(EVENTOS_SEG.membresiaFinalizada, 1, objeto({ usuario_id: uuid, motivo: texto, por: uuidNulo, asignaciones_revocadas: uuids })),
+  declararEventoPlataforma(EVENTOS_SEG.membresiaSoporteAbierta, 1, objeto({ usuario_id: uuid, hasta: texto })),
+  declararEventoPlataforma(EVENTOS_SEG.soporteSolicitado, 1, objeto({
     acceso_id: uuid,
     tenant_id: uuid,
     agente_id: uuid,
     ticket: ticket,
     modo: modoSoporte,
     horas_solicitadas: horasSoporte,
-  }),
-  [EVENTOS_SEG.soporteAprobado]: objeto({
+  })),
+  declararEventoPlataforma(EVENTOS_SEG.soporteAprobado, 1, objeto({
     acceso_id: uuid,
     tenant_id: uuid,
     agente_id: uuid,
@@ -62,12 +63,12 @@ export const ESQUEMAS_SEG: Readonly<Record<string, object>> = {
     desde: texto,
     hasta: texto,
     modo: modoSoporte,
-  }),
-  [EVENTOS_SEG.soporteRechazado]: objeto({ acceso_id: uuid, tenant_id: uuid, cerrado_por: uuidNulo, causa: { enum: ['RECHAZO', 'TICKET_CERRADO'] } }),
-  [EVENTOS_SEG.soporteRevocado]: objeto({ acceso_id: uuid, tenant_id: uuid, cerrado_por: uuidNulo, causa: { enum: ['ADMINISTRADOR', 'TICKET_CERRADO'] } }),
-  [EVENTOS_SEG.soporteExpirado]: objeto({ acceso_id: uuid, tenant_id: uuid, estado_anterior: { enum: ['PENDIENTE', 'APROBADO'] } }),
-};
+  })),
+  declararEventoPlataforma(EVENTOS_SEG.soporteRechazado, 1, objeto({ acceso_id: uuid, tenant_id: uuid, cerrado_por: uuidNulo, causa: { enum: ['RECHAZO', 'TICKET_CERRADO'] } })),
+  declararEventoPlataforma(EVENTOS_SEG.soporteRevocado, 1, objeto({ acceso_id: uuid, tenant_id: uuid, cerrado_por: uuidNulo, causa: { enum: ['ADMINISTRADOR', 'TICKET_CERRADO'] } })),
+  declararEventoPlataforma(EVENTOS_SEG.soporteExpirado, 1, objeto({ acceso_id: uuid, tenant_id: uuid, estado_anterior: { enum: ['PENDIENTE', 'APROBADO'] } })),
+];
 
 export function registrarEsquemasSeg(validator: Pick<InMemoryEventSchemaValidator, 'register'>): void {
-  for (const [eventType, schema] of Object.entries(ESQUEMAS_SEG)) validator.register(eventType, 1, schema);
+  registrarDeclaraciones(validator, DECLARACIONES_SEG);
 }

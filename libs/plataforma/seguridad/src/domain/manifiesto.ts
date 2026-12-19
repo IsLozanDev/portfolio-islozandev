@@ -65,10 +65,13 @@ export interface PlanManifiesto {
   cambios: CambiosManifiesto;
 }
 
-const CLAVES_RAIZ = ['producto_codigo', 'nombre', 'version', 'modulos', 'opciones', 'permisos', 'roles_predefinidos', 'parametros', 'indicadores', 'reportes'];
+const CLAVES_RAIZ = ['producto_codigo', 'nombre', 'version', 'modulos', 'opciones', 'permisos', 'roles_predefinidos', 'parametros', 'indicadores', 'reportes', 'eventos'];
+/** `sync.esquema_evento`: `event_type varchar(120)` y `schema_version smallint`. */
+const LARGO_MAXIMO_TIPO_EVENTO = 120;
+const VERSION_MAXIMA_ESQUEMA = 32767;
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
-/** Manifiesto funcional de un producto (TR-RF-008), ya validado. Parámetros, indicadores y reportes solo se validan. */
+/** Manifiesto funcional de un producto (TR-RF-008), ya validado. Parámetros, indicadores, reportes y eventos solo se validan. */
 export class Manifiesto {
   private constructor(
     readonly productoCodigo: string,
@@ -143,6 +146,7 @@ export class Manifiesto {
     for (const clave of ['parametros', 'indicadores', 'reportes']) {
       v.lista(raiz[clave], clave, (x, ruta) => v.texto(x.codigo, `${ruta}.codigo`, 1, 80), true);
     }
+    v.lista(raiz.eventos, 'eventos', (evento, ruta) => validarEvento(v, evento, ruta), true);
 
     if (v.errores.length > 0 || producto === null || nombre === null || version === null) throw new ManifiestoInvalidoError(v.errores);
     return new Manifiesto(producto, nombre, version, modulos, opciones, permisos, roles);
@@ -230,6 +234,17 @@ function iguales<T extends object>(nuevo: T, actual: T): boolean {
 
 type Objeto = Record<string, unknown>;
 
+/** Forma de un evento de producto (spec 72). El esquema y su compatibilidad los revisa TR-EVT al registrarlo. */
+function validarEvento(v: Validador, evento: Objeto, ruta: string): void {
+  v.texto(evento.tipo, `${ruta}.tipo`, 1, LARGO_MAXIMO_TIPO_EVENTO);
+  const version = evento.schema_version;
+  if (!Number.isInteger(version) || (version as number) < 1 || (version as number) > VERSION_MAXIMA_ESQUEMA) {
+    v.error(`${ruta}.schema_version`, `entero de 1 a ${VERSION_MAXIMA_ESQUEMA}`);
+  }
+  v.objeto(evento.esquema, `${ruta}.esquema`);
+  if (evento.publico !== undefined && typeof evento.publico !== 'boolean') v.error(`${ruta}.publico`, 'debe ser booleano');
+}
+
 /** Acumula errores con su ruta en vez de cortar en el primero. */
 class Validador {
   readonly errores: string[] = [];
@@ -271,7 +286,7 @@ class Validador {
     return valor as number;
   }
 
-  /** `opcional`: la clave puede faltar (parámetros, indicadores, reportes). */
+  /** `opcional`: la clave puede faltar (parámetros, indicadores, reportes, eventos). */
   lista<T>(valor: unknown, ruta: string, leer: (x: Objeto, ruta: string) => T, opcional = false): T[] {
     if (valor === undefined && opcional) return [];
     if (!Array.isArray(valor)) {

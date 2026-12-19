@@ -1,4 +1,4 @@
-// Empaqueta la salida de tsc (dist/tsc) en dist/main.js y los CLI (manifiesto, plataforma) en dist/cli/. Node no conoce los alias @vitrina/* de
+// Empaqueta la salida de tsc (dist/tsc) en dist/main.js y los CLI (manifiesto, eventos, plataforma) en dist/cli/. Node no conoce los alias @vitrina/* de
 // tsconfig.base.json: aquí se resuelven contra el dist/ de cada lib, que tsc -b ya compiló.
 // Se empaqueta el JS de tsc y no el TS: esbuild no emite emitDecoratorMetadata, que NestJS usa.
 import { readFile } from 'node:fs/promises';
@@ -18,6 +18,7 @@ await build({
     'registrar-hooks': 'apps/api/dist/tsc/registrar-hooks.js',
     instrumentacion: 'apps/api/dist/tsc/instrumentacion.js',
     'cli/aplicar-manifiesto': 'apps/api/dist/tsc/cli/aplicar-manifiesto.js',
+    'cli/registrar-eventos': 'apps/api/dist/tsc/cli/registrar-eventos.js',
     'cli/sembrar-plataforma': 'apps/api/dist/tsc/cli/sembrar-plataforma.js',
   },
   outdir: 'apps/api/dist',

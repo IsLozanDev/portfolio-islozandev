@@ -7,7 +7,7 @@ const FINALIDAD_TRANSACCIONAL: FinalidadNotificacion = 'TRANSACCIONAL';
 export class CorreoTitularNotificaciones implements CorreoTitularArco {
   constructor(private readonly notificaciones: Pick<NotificacionPort, 'enviar'>) {}
 
-  async enviar({ plantilla, correo, variables, claveIdempotencia }: CorreoTitularComando): Promise<void> {
-    await this.notificaciones.enviar({ plantilla, destinatario: { correo }, variables, finalidad: FINALIDAD_TRANSACCIONAL, claveIdempotencia });
+  async enviar({ plantilla, correo, variables, claveIdempotencia, adjuntos }: CorreoTitularComando): Promise<void> {
+    await this.notificaciones.enviar({ plantilla, destinatario: { correo }, variables, finalidad: FINALIDAD_TRANSACCIONAL, claveIdempotencia, adjuntos });
   }
 }

@@ -1,3 +1,4 @@
+import { declararEventoPlataforma, registrarDeclaraciones, type DeclaracionEvento } from '@vitrina/plataforma/kernel';
 import type { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
 import { EVENTOS_SEQ } from '../domain/eventos.js';
 import { DIGITOS_MAXIMOS, DIGITOS_MINIMOS, REINICIOS, TIPOS_DOCUMENTO } from '../domain/tipos.js';
@@ -17,8 +18,8 @@ const objeto = (properties: Record<string, object>) => ({
 });
 
 /** Esquemas de los eventos de seq, en schema_version 1. */
-export const ESQUEMAS_SEQ: Readonly<Record<string, object>> = {
-  [EVENTOS_SEQ.serieCreada]: objeto({
+export const DECLARACIONES_SEQ: readonly DeclaracionEvento[] = [
+  declararEventoPlataforma(EVENTOS_SEQ.serieCreada, 1, objeto({
     serie_id: uuid,
     empresa_id: uuid,
     sucursal_id: uuidNulo,
@@ -29,16 +30,16 @@ export const ESQUEMAS_SEQ: Readonly<Record<string, object>> = {
     reinicio: { enum: [...REINICIOS] },
     ultimo_numero: { type: 'integer', minimum: 0 },
     por: uuid,
-  }),
-  [EVENTOS_SEQ.serieEstadoCambiado]: objeto({
+  })),
+  declararEventoPlataforma(EVENTOS_SEQ.serieEstadoCambiado, 1, objeto({
     serie_id: uuid,
     tipo,
     serie,
     activa: { type: 'boolean' },
     por: uuid,
-  }),
-};
+  })),
+];
 
 export function registrarEsquemasSeq(validador: Pick<InMemoryEventSchemaValidator, 'register'>): void {
-  for (const [tipoEvento, esquema] of Object.entries(ESQUEMAS_SEQ)) validador.register(tipoEvento, 1, esquema);
+  registrarDeclaraciones(validador, DECLARACIONES_SEQ);
 }

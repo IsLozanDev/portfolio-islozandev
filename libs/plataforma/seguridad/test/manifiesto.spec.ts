@@ -70,6 +70,31 @@ describe('Manifiesto.leer', () => {
     expect(() => Manifiesto.leer(m)).not.toThrow();
   });
 
+  it('spec 72: la sección eventos es opcional y admite publico', () => {
+    const m = REST_140();
+    m.eventos = [
+      { tipo: 'pedido.creado', schema_version: 1, esquema: { type: 'object' } },
+      { tipo: 'pedido.anulado', schema_version: 2, esquema: { type: 'object' }, publico: true },
+    ];
+    expect(() => Manifiesto.leer(m)).not.toThrow();
+  });
+
+  it('spec 72: un evento mal formado rechaza el manifiesto y nombra cada campo', () => {
+    const m = REST_140();
+    m.eventos = [{ tipo: '', schema_version: 0, esquema: 'texto', publico: 'si' }, { tipo: 'pedido.creado', schema_version: 1.5, esquema: {} }, 'no es objeto'];
+
+    expect(errores(m)).toEqual([
+      'eventos[0].tipo: texto de 1 a 120 caracteres',
+      'eventos[0].schema_version: entero de 1 a 32767',
+      'eventos[0].esquema: debe ser un objeto',
+      'eventos[0].publico: debe ser booleano',
+      'eventos[1].schema_version: entero de 1 a 32767',
+      'eventos[2]: debe ser un objeto',
+    ]);
+    m.eventos = {};
+    expect(errores(m)).toEqual(['eventos: debe ser un arreglo']);
+  });
+
   it('TR-CA-024: un permiso mal formado rechaza el manifiesto completo y nombra el permiso', () => {
     const m = REST_150();
     (m.permisos as Json[]).push({ codigo: 'rest-caja-cerrar', descripcion: 'Mal', alcance_minimo: 'SUCURSAL' });

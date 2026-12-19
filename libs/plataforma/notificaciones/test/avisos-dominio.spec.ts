@@ -180,6 +180,10 @@ describe('semilla 01s_not_avisos_plataforma', () => {
       // La arma aud (variablesConstanciaArco): NOT solo declara la plantilla.
       [CODIGOS_AVISO.arcoConstancia]: { numero: 'ARCO-2026-00012', derecho: 'acceso', recibida_en: '12/10/2026', vence_en: '09/11/2026' },
       [CODIGOS_AVISO.arcoPorVencer]: variablesArcoPorVencer({ solicitud_id: EVENTO, numero: 'ARCO-2026-00012', umbral: 80, dias_restantes: 2, vence_en: '2026-10-24' }),
+      // Las arma aud (respuesta-arco.ts, spec 65).
+      [CODIGOS_AVISO.arcoRespuesta]: { numero: 'ARCO-2026-00012', derecho: 'acceso', resultado: 'procede', fundamento: 'Se verificó tu identidad.', detalle: 'Adjuntamos el compilado.' },
+      [CODIGOS_AVISO.arcoImprocedente]: { numero: 'ARCO-2026-00012', derecho: 'cancelación', fundamento: 'Los datos se conservan por obligación tributaria.' },
+      [CODIGOS_AVISO.arcoProrroga]: { numero: 'ARCO-2026-00012', derecho: 'acceso', vence_original_en: '09/11/2026', vence_en: '07/12/2026' },
     };
     for (const plantilla of plantillas) {
       expect(saneador.sanear(plantilla.cuerpo)).toBe(plantilla.cuerpo);
