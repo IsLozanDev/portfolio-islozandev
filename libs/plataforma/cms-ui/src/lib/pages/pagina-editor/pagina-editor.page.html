@@ -116,19 +116,46 @@
       </div>
     </form>
 
-    <div class="flex flex-col gap-6 min-[1024px]:flex-row min-[1024px]:items-start">
+    @if (conPestanas()) {
+      <div class="flex border-b border-borde" role="tablist" [attr.aria-label]="mensajesVista.pestanas">
+        <button type="button" role="tab" class="pestana" [attr.aria-selected]="pestana() === 'contenido'" (click)="pestana.set('contenido')" data-pestana="contenido">
+          {{ mensajesVista.contenido }}
+        </button>
+        <button type="button" role="tab" class="pestana" [attr.aria-selected]="pestana() === 'vista'" (click)="pestana.set('vista')" data-pestana="vista">
+          {{ mensajesVista.titulo }}
+        </button>
+      </div>
+      <ng-container [ngTemplateOutlet]="pestana() === 'contenido' ? columnaBloques : columnaVista" />
+    } @else {
+      <div class="flex items-start gap-6">
+        <div class="w-[392px] shrink-0"><ng-container [ngTemplateOutlet]="columnaBloques" /></div>
+        <div class="min-w-0 flex-1"><ng-container [ngTemplateOutlet]="columnaVista" /></div>
+      </div>
+    }
+
+    <ng-template #columnaBloques>
       <vit-lista-bloques
-        class="min-[1024px]:w-[392px] min-[1024px]:shrink-0"
         [bloques]="borrador.bloques()"
         [maximo]="bloquesMaximos"
         [nombresDinamicos]="nombresDinamicos()"
         [errorDeBloque]="borrador.errorDeBloque()"
+        [seleccionadoId]="bloqueSeleccionado()"
         [editable]="editable"
         (mover)="moverBloque($event)"
         (agregar)="agregarBloque()"
         (editar)="editarBloque($event)"
         (quitar)="quitarBloque($event)"
       />
-    </div>
+    </ng-template>
+
+    <ng-template #columnaVista>
+      <vit-vista-previa-pagina
+        [bloques]="borrador.bloques()"
+        [marca]="marca()"
+        [imagenes]="imagenes.urls()"
+        [tiposDinamicos]="nombresDinamicos()"
+        (bloqueElegido)="seleccionarBloque($event)"
+      />
+    </ng-template>
   }
 </section>

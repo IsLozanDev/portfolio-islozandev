@@ -11,6 +11,9 @@
         }
       </span>
       <span class="min-w-0 flex-1 text-sm text-sobre-superficie-variante">{{ mensajes.sinUrl }}</span>
+      @if (!cambiando()) {
+        <button mat-stroked-button type="button" (click)="cambiando.set(true)" data-accion="cambiar-imagen">{{ mensajes.cambiarImagen }}</button>
+      }
       @if (conQuitar()) {
         <button mat-icon-button type="button" class="vit-destructivo" (click)="quitar()" [attr.aria-label]="mensajes.quitarImagen" data-accion="quitar-imagen">
           <mat-icon aria-hidden="true">delete</mat-icon>
@@ -19,8 +22,10 @@
     </div>
   }
 
-  @for (reinicio of [reinicioZona()]; track reinicio) {
-    <vit-archivo-carga [categoria]="categoria" [entidadTipo]="entidadTipo" [entidadId]="paginaId()" (disponible)="alQuedarDisponible($event)" />
+  @if (conZona()) {
+    @for (reinicio of [reinicioZona()]; track reinicio) {
+      <vit-archivo-carga [categoria]="categoria" [entidadTipo]="entidadTipo" [entidadId]="paginaId()" (disponible)="alQuedarDisponible($event)" />
+    }
   }
 
   @if (elegido()) {

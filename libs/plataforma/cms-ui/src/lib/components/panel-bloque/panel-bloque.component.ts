@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { esTipoEstatico, type TipoEstatico } from '@vitrina/plataforma/cms-render';
 import { AccionesFormularioComponent, PanelLateralComponent } from '@vitrina/shared/ui';
-import { CATALOGO_BLOQUES, presentacionDe } from '../../models/catalogo-bloques';
+import { CATALOGO_BLOQUES, nombresDeTipos, presentacionDe } from '../../models/catalogo-bloques';
 import { MENSAJES_PANEL_BLOQUE } from '../../models/mensajes-pagina';
 import type { TipoBloque } from '../../models/pagina';
 import { ImagenesPaginaService } from '../../services/imagenes-pagina.service';
@@ -78,7 +78,7 @@ export class PanelBloqueComponent {
   protected readonly grupo = computed(() => this.grupoDe(this.formulario()));
   protected readonly titulo = computed(() => {
     const tipo = this.tipo();
-    return tipo === null ? this.mensajes.agregarTitulo : presentacionDe(tipo, this.nombresDinamicos()).nombre;
+    return tipo === null ? this.mensajes.agregarTitulo : presentacionDe(tipo, nombresDeTipos(this.tiposDinamicos)).nombre;
   });
   /** La validez de un formulario no es un signal: se sigue con `statusChanges` para «Aceptar». */
   protected readonly valido = signal(false);
@@ -100,8 +100,9 @@ export class PanelBloqueComponent {
     const tipo = this.tipo();
     const formulario = this.formulario();
     if (tipo === null || formulario === null) return;
-    this.grupo().markAllAsTouched();
-    if (this.grupo().invalid) return;
+    const grupo = this.grupo();
+    grupo.markAllAsTouched();
+    if (grupo.invalid) return;
     this.referencia.close({ tipo, contenido: this.contenidoDe(formulario) });
   }
 
@@ -116,10 +117,6 @@ export class PanelBloqueComponent {
 
   protected formularioDinamico(formulario: FormularioDelPanel): FormularioEsquema | null {
     return formulario.clase === 'dinamico' ? formulario.formulario : null;
-  }
-
-  private nombresDinamicos(): Readonly<Record<string, string>> {
-    return Object.fromEntries(this.tiposDinamicos.map((tipo) => [tipo.codigo, tipo.nombre]));
   }
 
   private crearFormulario(tipo: string, contenido: Contenido | undefined): FormularioDelPanel {

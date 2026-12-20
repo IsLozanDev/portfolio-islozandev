@@ -39,6 +39,9 @@ export class CampoImagenComponent {
   private readonly elegidoId = signal<string>('');
   protected readonly url = computed(() => this.imagenes.urls()[this.elegidoId()] ?? null);
   protected readonly elegido = computed(() => this.elegidoId() !== '');
+  /** Con imagen, la zona de carga se abre con «Cambiar»; sin imagen está siempre. */
+  protected readonly cambiando = signal(false);
+  protected readonly conZona = computed(() => !this.elegido() || this.cambiando());
 
   constructor() {
     effect((alLimpiar) => {
@@ -51,6 +54,7 @@ export class CampoImagenComponent {
 
   protected async alQuedarDisponible(archivo: ArchivoDisponible): Promise<void> {
     this.elegir(archivo.archivoId);
+    this.cambiando.set(false);
     this.reinicioZona.update((reinicio) => reinicio + 1);
     await this.imagenes.registrar(archivo.archivoId);
   }

@@ -1,4 +1,5 @@
 import type { HttpTestingController } from '@angular/common/http/testing';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
@@ -7,7 +8,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import type { BloquePagina } from '@vitrina/plataforma/cms-render';
 import { SesionService } from '@vitrina/shared/auth';
 import { AvisosService, PanelLateralService } from '@vitrina/shared/ui';
-import { of } from 'rxjs';
+import { BehaviorSubject, map, of } from 'rxjs';
 import { vi } from 'vitest';
 import { DobleSesion } from '../../../testing/doble-sesion';
 import { API_URL, prepararHttpDePrueba } from '../../../testing/http-de-prueba';
@@ -38,6 +39,7 @@ describe('PaginaEditorPage (spec 84b)', () => {
   let harness: RouterTestingHarness;
   let http: HttpTestingController;
   let sesion: DobleSesion;
+  let pantallaAngosta: BehaviorSubject<boolean>;
   let panel: { abrir: ReturnType<typeof vi.fn> };
   let avisos: { toast: ReturnType<typeof vi.fn>; confirmar: ReturnType<typeof vi.fn>; confirmarDestructiva: ReturnType<typeof vi.fn> };
 
@@ -46,7 +48,7 @@ describe('PaginaEditorPage (spec 84b)', () => {
   const todos = (selector: string) => [...elemento().querySelectorAll(selector)] as HTMLElement[];
   const texto = (selector: string) => buscar(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
   const boton = (selector: string) => buscar(selector) as HTMLButtonElement;
-  const nombresDeBloques = () => todos('[data-bloque-id] [data-nombre]').map((nombre) => nombre.firstChild?.textContent?.trim());
+  const nombresDeBloques = () => todos('vit-lista-bloques [data-nombre]').map((nombre) => nombre.firstChild?.textContent?.trim());
   const editor = () => harness.routeDebugElement?.componentInstance as PaginaEditorPage;
 
   async function estable(): Promise<void> {
@@ -64,6 +66,7 @@ describe('PaginaEditorPage (spec 84b)', () => {
         { provide: SesionService, useValue: sesion },
         { provide: AvisosService, useValue: avisos },
         { provide: PanelLateralService, useValue: panel },
+        { provide: BreakpointObserver, useValue: { observe: () => pantallaAngosta.pipe(map((matches) => ({ matches, breakpoints: {} }))) } },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
     });
@@ -90,6 +93,7 @@ describe('PaginaEditorPage (spec 84b)', () => {
 
   beforeEach(() => {
     sesion = new DobleSesion().conPermisos(PERMISOS_CMS_UI.consultarPaginas, PERMISOS_CMS_UI.editarPaginas);
+    pantallaAngosta = new BehaviorSubject(false);
     panel = { abrir: vi.fn() };
     avisos = { toast: vi.fn(), confirmar: vi.fn(async () => true), confirmarDestructiva: vi.fn(async () => ({ confirmado: true })) };
   });
@@ -103,14 +107,14 @@ describe('PaginaEditorPage (spec 84b)', () => {
     expect(texto('[data-chip="estado"]')).toBe('Borrador');
     expect((buscar('[data-campo="slug"]') as HTMLInputElement).value).toBe('especialistas');
     expect(nombresDeBloques()).toEqual(['Texto', 'Mapa', 'Sucursales']);
-    expect(todos('[data-bloque-id] [data-detalle]')[0].textContent).toContain('Nuestra historia');
+    expect(todos('vit-lista-bloques [data-detalle]')[0].textContent).toContain('Nuestra historia');
     expect(buscar('[data-chip="del-producto"]')?.textContent).toContain('Del producto');
     expect(texto('[data-cuenta]')).toBe('3 de 30 bloques');
   });
 
   it('el primero no tiene «Subir» ni el último «Bajar»; «Bajar» cambia el orden y marca cambios', async () => {
     await abrir(respuestaDetallePagina({ borrador: { numero: 1, titulo: 'X', bloques: [bloqueTextoDePrueba(), MAPA] } }));
-    const filas = todos('[data-bloque-id]');
+    const filas = todos('vit-lista-bloques [data-bloque-id]');
     expect(filas[0].querySelector('[data-accion="subir"]')).toBeNull();
     expect(filas[1].querySelector('[data-accion="bajar"]')).toBeNull();
 
@@ -124,7 +128,7 @@ describe('PaginaEditorPage (spec 84b)', () => {
 
   it('«Quitar» cambia la lista sin llamar a la API; «Descartar cambios» la restaura', async () => {
     await abrir(respuestaDetallePagina({ borrador: { numero: 1, titulo: 'X', bloques: [bloqueTextoDePrueba(), MAPA] } }));
-    (todos('[data-bloque-id]')[1].querySelector('[data-accion="quitar"]') as HTMLButtonElement).click();
+    (todos('vit-lista-bloques [data-bloque-id]')[1].querySelector('[data-accion="quitar"]') as HTMLButtonElement).click();
     await estable();
     expect(nombresDeBloques()).toEqual(['Texto']);
 
@@ -151,7 +155,7 @@ describe('PaginaEditorPage (spec 84b)', () => {
     await abrir();
     await clic('[data-accion="editar"]');
     expect(panel.abrir.mock.calls[0][1].datos.bloque).toEqual({ tipo: 'texto', contenido: bloqueTextoDePrueba().contenido });
-    expect(todos('[data-bloque-id] [data-detalle]')[0].textContent).toContain('Quiénes somos');
+    expect(todos('vit-lista-bloques [data-detalle]')[0].textContent).toContain('Quiénes somos');
   });
 
   it('cancelar el panel no cambia nada', async () => {
@@ -287,6 +291,46 @@ describe('PaginaEditorPage (spec 84b)', () => {
     expect(texto('[data-ayuda="slug"]')).toBe('El slug no cambia después de publicar. Por ser la portada, también se ve en donlucho.sazonpos.pe.');
   });
 
+  it('la vista previa pinta el borrador local con la marca del sitio y sigue los cambios sin guardar', async () => {
+    await abrir(respuestaDetallePagina({ borrador: { numero: 1, titulo: 'X', bloques: [bloqueTextoDePrueba(), MAPA, SUCURSALES] } }));
+    const vista = () => [...elemento().querySelectorAll('[data-vista-previa] section[data-bloque-id]')].map((bloque) => bloque.getAttribute('data-tipo'));
+    expect(vista()).toEqual(['texto', 'mapa', 'plat.sucursales']);
+    expect((buscar('[data-vista-previa] .cms-pagina') as HTMLElement).getAttribute('style')).toContain('--sitio-color-primario: #a63a12');
+    expect(texto('[data-vista-previa] [data-marcador]')).toContain('Sucursales');
+
+    (todos('vit-lista-bloques [data-bloque-id]')[0].querySelector('[data-accion="bajar"]') as HTMLButtonElement).click();
+    await estable();
+    expect(vista()).toEqual(['mapa', 'texto', 'plat.sucursales']);
+  });
+
+  it('un clic en un bloque de la vista previa lo resalta en la lista', async () => {
+    await abrir(respuestaDetallePagina({ borrador: { numero: 1, titulo: 'X', bloques: [bloqueTextoDePrueba(), MAPA] } }));
+    (buscar('[data-vista-previa] section[data-bloque-id="mapa-1"]') as HTMLElement).click();
+    await estable();
+    expect(buscar('vit-lista-bloques [aria-current="true"]')?.getAttribute('data-bloque-id')).toBe('mapa-1');
+  });
+
+  it('bajo 1024 px muestra las pestañas «Contenido» y «Vista previa»', async () => {
+    pantallaAngosta.next(true);
+    await abrir();
+    expect(texto('[data-pestana="contenido"]')).toBe('Contenido');
+    expect(buscar('vit-lista-bloques')).not.toBeNull();
+    expect(buscar('vit-vista-previa-pagina')).toBeNull();
+
+    await clic('[data-pestana="vista"]');
+    expect(buscar('vit-lista-bloques')).toBeNull();
+    (buscar('[data-vista-previa] section[data-bloque-id]') as HTMLElement).click();
+    await estable();
+    expect(buscar('vit-lista-bloques [aria-current="true"]')).not.toBeNull();
+  });
+
+  it('en pantalla ancha no hay pestañas: las dos columnas a la vez', async () => {
+    await abrir();
+    expect(buscar('[role="tablist"]')).toBeNull();
+    expect(buscar('vit-lista-bloques')).not.toBeNull();
+    expect(buscar('vit-vista-previa-pagina')).not.toBeNull();
+  });
+
   it('sin plat.pagina.editar es de solo lectura: sin acciones ni botones de fila', async () => {
     sesion.conPermisos(PERMISOS_CMS_UI.consultarPaginas);
     await abrir();
@@ -297,5 +341,6 @@ describe('PaginaEditorPage (spec 84b)', () => {
     expect(buscar('[data-accion="arrastrar"]')).toBeNull();
     expect(buscar('[data-accion="agregar-bloque"]')).toBeNull();
     expect((buscar('[data-campo="titulo"]') as HTMLInputElement).disabled).toBe(true);
+    expect(buscar('[data-vista-previa] section[data-bloque-id]')).not.toBeNull();
   });
 });

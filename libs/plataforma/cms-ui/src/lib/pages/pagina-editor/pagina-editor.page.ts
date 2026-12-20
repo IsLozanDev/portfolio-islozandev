@@ -1,5 +1,7 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -7,6 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MARCA_RENDER_POR_DEFECTO } from '@vitrina/plataforma/cms-render';
 import { SesionService } from '@vitrina/shared/auth';
 import {
   AccionesFormularioComponent,
@@ -17,11 +20,12 @@ import {
   PanelLateralService,
   type ConCambiosSinGuardar,
 } from '@vitrina/shared/ui';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { LONGITUD_MAXIMA_TITULO, LONGITUD_MINIMA_TITULO } from '../../components/panel-crear-pagina/panel-crear-pagina.component';
 import { ListaBloquesComponent, type MovimientoBloque } from '../../components/lista-bloques/lista-bloques.component';
+import { VistaPreviaPaginaComponent } from '../../components/vista-previa-pagina/vista-previa-pagina.component';
 import { PanelBloqueComponent, type BloqueDelPanel, type DatosPanelBloque } from '../../components/panel-bloque/panel-bloque.component';
-import { presentacionDe } from '../../models/catalogo-bloques';
+import { nombresDeTipos, presentacionDe } from '../../models/catalogo-bloques';
 import { aErrorCms, type ErrorCms } from '../../models/error-cms';
 import { ETIQUETA_CAMBIOS_SIN_PUBLICAR, ETIQUETA_PORTADA, ETIQUETAS_ESTADO_PAGINA, TONO_CAMBIOS_SIN_PUBLICAR, TONOS_ESTADO_PAGINA } from '../../models/estado-pagina';
 import {
@@ -30,6 +34,7 @@ import {
   MENSAJES_CONFIRMAR_PAGINA,
   MENSAJES_EDITOR_PAGINA,
   MENSAJES_SLUG,
+  MENSAJES_VISTA_PREVIA,
   textoBloqueInvalido,
   textoSlugDePortada,
 } from '../../models/mensajes-pagina';
@@ -37,13 +42,19 @@ import type { PaginaDetalle, SitioDePaginas, TipoBloque } from '../../models/pag
 import { PERMISOS_CMS_UI } from '../../models/permisos-cms';
 import { CONSULTA_SITIO, PARAMETRO_PAGINA_ID } from '../../models/rutas-pagina';
 import { BLOQUES_MAXIMOS, BorradorPaginaService } from '../../services/borrador-pagina.service';
+import { FuentesGoogleService } from '../../services/fuentes-google.service';
 import { ImagenesPaginaService } from '../../services/imagenes-pagina.service';
 import { PaginasCliente } from '../../services/paginas.cliente';
 import { accionesDe, slugEditable, tieneCambiosSinPublicar } from '../../utils/acciones-pagina';
 import { esConflictoDeVersion, mensajeErrorPagina } from '../../utils/error-pagina';
 import { LONGITUD_MAXIMA_SLUG, validadorSlug } from '../../utils/slug';
 
-/** Editor de una página: datos, bloques y acciones de publicación (spec 84b, UI de TR-RF-120). */
+/** Bajo este ancho las dos columnas no caben lado a lado y pasan a pestañas. */
+const CONSULTA_PESTANAS = '(max-width: 1023.98px)';
+
+export type PestanaEditor = 'contenido' | 'vista';
+
+/** Editor de una página: datos, bloques, vista previa y acciones de publicación (spec 84b, UI de TR-RF-120). */
 @Component({
   selector: 'vit-pagina-editor',
   imports: [
@@ -59,20 +70,32 @@ import { LONGITUD_MAXIMA_SLUG, validadorSlug } from '../../utils/slug';
     ChipEstadoComponent,
     MensajeValidacionPipe,
     ListaBloquesComponent,
+    NgTemplateOutlet,
+    VistaPreviaPaginaComponent,
   ],
   providers: [BorradorPaginaService, ImagenesPaginaService],
   templateUrl: './pagina-editor.page.html',
+  styleUrl: './pagina-editor.page.css',
 })
 export class PaginaEditorPage implements ConCambiosSinGuardar {
   private readonly paginasCliente = inject(PaginasCliente);
   private readonly avisos = inject(AvisosService);
   private readonly panel = inject(PanelLateralService);
-  private readonly imagenes = inject(ImagenesPaginaService);
+  protected readonly imagenes = inject(ImagenesPaginaService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly paginaId = this.ruta.snapshot.paramMap.get(PARAMETRO_PAGINA_ID) ?? '';
   protected readonly borrador = inject(BorradorPaginaService);
 
   protected readonly mensajes = MENSAJES_EDITOR_PAGINA;
+  protected readonly mensajesVista = MENSAJES_VISTA_PREVIA;
+  protected readonly conPestanas = toSignal(
+    inject(BreakpointObserver)
+      .observe(CONSULTA_PESTANAS)
+      .pipe(map((estado) => estado.matches)),
+    { initialValue: false },
+  );
+  protected readonly pestana = signal<PestanaEditor>('contenido');
+  protected readonly bloqueSeleccionado = signal<string | null>(null);
   protected readonly etiquetaPortada = ETIQUETA_PORTADA;
   protected readonly etiquetaCambiosSinPublicar = ETIQUETA_CAMBIOS_SIN_PUBLICAR;
   protected readonly tonoCambios = TONO_CAMBIOS_SIN_PUBLICAR;
@@ -87,7 +110,7 @@ export class PaginaEditorPage implements ConCambiosSinGuardar {
 
   protected readonly sitio = signal<SitioDePaginas | null>(null);
   private readonly tiposDinamicos = signal<readonly TipoBloque[]>([]);
-  protected readonly nombresDinamicos = computed(() => Object.fromEntries(this.tiposDinamicos().map((tipo) => [tipo.codigo, tipo.nombre])));
+  protected readonly nombresDinamicos = computed(() => nombresDeTipos(this.tiposDinamicos()));
   protected readonly cargando = signal(true);
   protected readonly procesando = signal(false);
   protected readonly errorCarga = signal<string | null>(null);
@@ -95,6 +118,7 @@ export class PaginaEditorPage implements ConCambiosSinGuardar {
   protected readonly versionObsoleta = signal(false);
 
   protected readonly pagina = this.borrador.pagina;
+  protected readonly marca = computed(() => this.sitio()?.marca ?? MARCA_RENDER_POR_DEFECTO);
   protected readonly estado = computed(() => {
     const pagina = this.pagina();
     return pagina ? { texto: ETIQUETAS_ESTADO_PAGINA[pagina.estado], tono: TONOS_ESTADO_PAGINA[pagina.estado] } : null;
@@ -127,6 +151,7 @@ export class PaginaEditorPage implements ConCambiosSinGuardar {
       this.borrador.cambiarDatos(titulo, slug);
     });
     effect(() => this.ajustarCampos(this.slugFijo()));
+    inject(FuentesGoogleService).cargar();
     void this.iniciar();
   }
 
@@ -137,6 +162,12 @@ export class PaginaEditorPage implements ConCambiosSinGuardar {
   protected mensajeSlug(): string {
     const errores = this.datos.controls.slug.errors;
     return errores ? (MENSAJES_SLUG[errores['slug'] as string] ?? '') : '';
+  }
+
+  /** Clic en la vista previa: con pestañas, vuelve a «Contenido» para ver la fila resaltada. */
+  protected seleccionarBloque(bloqueId: string): void {
+    this.bloqueSeleccionado.set(bloqueId);
+    if (this.conPestanas()) this.pestana.set('contenido');
   }
 
   protected moverBloque(movimiento: MovimientoBloque): void {

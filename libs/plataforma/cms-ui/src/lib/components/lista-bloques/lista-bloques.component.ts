@@ -1,5 +1,5 @@
 import { CdkDrag, CdkDragHandle, CdkDropList, type CdkDragDrop } from '@angular/cdk/drag-drop';
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import type { BloquePagina } from '@vitrina/plataforma/cms-render';
@@ -8,6 +8,8 @@ import { presentacionDe, type PresentacionBloque } from '../../models/catalogo-b
 import { MENSAJES_LISTA_BLOQUES, textoCuentaBloques } from '../../models/mensajes-pagina';
 import type { ErrorDeBloque } from '../../services/borrador-pagina.service';
 import { resumirBloque } from '../../utils/resumen-bloque';
+
+const ATRIBUTO_BLOQUE = 'data-bloque-id';
 
 export interface MovimientoBloque {
   desde: number;
@@ -35,6 +37,8 @@ export class ListaBloquesComponent {
   readonly nombresDinamicos = input<Readonly<Record<string, string>>>({});
   readonly errorDeBloque = input<ErrorDeBloque | null>(null);
   readonly editable = input(false);
+  /** El bloque elegido en la vista previa: se resalta y se lleva a la vista. */
+  readonly seleccionadoId = input<string | null>(null);
 
   readonly mover = output<MovimientoBloque>();
   readonly editar = output<number>();
@@ -45,6 +49,14 @@ export class ListaBloquesComponent {
   protected readonly filas = computed(() => this.bloques().map((bloque) => this.filaDe(bloque)));
   protected readonly cuenta = computed(() => textoCuentaBloques(this.bloques().length, this.maximo()));
   protected readonly completo = computed(() => this.bloques().length >= this.maximo());
+
+  constructor() {
+    const elemento = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    effect(() => {
+      const bloqueId = this.seleccionadoId();
+      if (bloqueId) elemento.querySelector(`[${ATRIBUTO_BLOQUE}="${bloqueId}"]`)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    });
+  }
 
   protected soltar(evento: CdkDragDrop<unknown>): void {
     if (evento.previousIndex !== evento.currentIndex) this.mover.emit({ desde: evento.previousIndex, hasta: evento.currentIndex });

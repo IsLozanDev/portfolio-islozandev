@@ -168,6 +168,7 @@ export const MENSAJES_FORMULARIO_BLOQUE = {
   textoAlternativo: 'Texto alternativo',
   ayudaTextoAlternativo: 'Describe la imagen para quien no puede verla. Obligatorio.',
   quitarImagen: 'Quitar la imagen',
+  cambiarImagen: 'Cambiar',
   sinUrl: 'Imagen subida',
   boton: 'Botón',
   botonOpcional: 'Botón (opcional)',
@@ -211,3 +212,13 @@ export const MENSAJES_VALIDACION_BLOQUE: Readonly<Record<string, string>> = {
 export function textoCuentaLista(titulo: string, cantidad: number, maximo: number): string {
   return `${titulo} · ${cantidad} de ${maximo}`;
 }
+
+export const MENSAJES_VISTA_PREVIA = {
+  titulo: 'Vista previa',
+  ancho: 'Ancho de la vista previa',
+  escritorio: 'Escritorio',
+  movil: 'Móvil',
+  nota: 'Vista previa del contenido; los mapas y los bloques del producto se completan en el sitio publicado.',
+  pestanas: 'Partes del editor',
+  contenido: 'Contenido',
+} as const;

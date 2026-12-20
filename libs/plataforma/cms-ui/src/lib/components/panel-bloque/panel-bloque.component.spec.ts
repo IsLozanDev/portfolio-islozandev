@@ -155,6 +155,10 @@ describe('PanelBloqueComponent (spec 84b)', () => {
     await estable();
 
     expect(buscar('[data-miniatura]')?.getAttribute('src')).toBe('https://archivos.test/nueva.webp');
+    expect(fixture.debugElement.query(By.directive(ArchivoCargaDoble))).toBeNull();
+    (buscar('[data-accion="cambiar-imagen"]') as HTMLButtonElement).click();
+    await estable();
+    expect(fixture.debugElement.query(By.directive(ArchivoCargaDoble))).not.toBeNull();
     expect(aceptar().disabled).toBe(true);
     await escribir('alt', 'Fachada');
     aceptar().click();

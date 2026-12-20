@@ -13,6 +13,8 @@
           cdkDrag
           class="fila-bloque flex min-h-16 items-center gap-1 border-t border-borde px-1 py-2 first:border-t-0"
           [class.bg-contenedor-error]="fila.conError"
+          [class.bg-superficie-contenedor]="!fila.conError && fila.id === seleccionadoId()"
+          [attr.aria-current]="fila.id === seleccionadoId() ? 'true' : null"
           [attr.data-bloque-id]="fila.id"
           [attr.data-error]="fila.conError ? 'bloque' : null"
         >
@@ -28,7 +30,7 @@
             <b class="flex items-center gap-1.5 text-sm font-medium" data-nombre>
               {{ fila.nombre }}
               @if (fila.dinamico) {
-                <span class="rounded-lg border border-borde px-1.5 text-[11px] font-medium text-sobre-superficie-variante" data-chip="del-producto">{{ mensajes.delProducto }}</span>
+                <span class="rounded-lg border border-borde px-1.5 text-[11px] whitespace-nowrap font-medium text-sobre-superficie-variante" data-chip="del-producto">{{ mensajes.delProducto }}</span>
               }
             </b>
             <span

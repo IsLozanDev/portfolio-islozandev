@@ -1,4 +1,5 @@
 import { esTipoEstatico, type TipoEstatico } from '@vitrina/plataforma/cms-render';
+import type { TipoBloque } from './pagina';
 
 /** Zoom de calle, el más usado para un local. */
 const ZOOM_INICIAL_MAPA = 16;
@@ -65,6 +66,11 @@ export interface PresentacionBloque {
   nombre: string;
   icono: string;
   dinamico: boolean;
+}
+
+/** Código → nombre de los tipos del producto, para `presentacionDe` y la vista previa. */
+export function nombresDeTipos(tipos: readonly TipoBloque[]): Readonly<Record<string, string>> {
+  return Object.fromEntries(tipos.map((tipo) => [tipo.codigo, tipo.nombre]));
 }
 
 /** Un tipo que no es estático ni está en `nombresDinamicos` se muestra con su código. */
