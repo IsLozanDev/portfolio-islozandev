@@ -1,5 +1,6 @@
 import { Catch, HttpStatus, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
 import { ConflictError, DomainError, ForbiddenError, NotFoundError, ValidationError } from '@vitrina/plataforma/kernel';
+import { BloqueInvalidoError } from '../domain/errores.js';
 
 interface Respuesta {
   status(codigo: number): { json(cuerpo: unknown): unknown };
@@ -12,11 +13,19 @@ const ESTADOS: ReadonlyArray<readonly [abstract new (...argumentos: never[]) => 
   [ForbiddenError, HttpStatus.FORBIDDEN],
 ];
 
-/** Errores de dominio de /v1/cms como `{ codigo, mensaje }`, igual que rep, cat, per y fe. */
+/**
+ * Errores de dominio de /v1/cms como `{ codigo, mensaje }`, igual que rep, cat, per y fe. `BLOQUE_INVALIDO` suma
+ * `indice` y `campo` para que el editor (84b) marque el bloque.
+ */
 @Catch(DomainError)
 export class CmsFiltro implements ExceptionFilter {
   catch(error: DomainError, host: ArgumentsHost): void {
     const estado = ESTADOS.find(([tipo]) => error instanceof tipo)?.[1] ?? HttpStatus.INTERNAL_SERVER_ERROR;
-    host.switchToHttp().getResponse<Respuesta>().status(estado).json({ codigo: error.code, mensaje: error.message });
+    host.switchToHttp().getResponse<Respuesta>().status(estado).json(cuerpoDe(error));
   }
+}
+
+function cuerpoDe(error: DomainError): Record<string, unknown> {
+  const cuerpo = { codigo: error.code, mensaje: error.message };
+  return error instanceof BloqueInvalidoError ? { ...cuerpo, indice: error.indice, campo: error.campo } : cuerpo;
 }

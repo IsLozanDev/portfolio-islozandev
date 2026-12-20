@@ -6,7 +6,7 @@ import { ConfirmarVersion } from '../src/application/confirmar-version.js';
 import { MarcarVersionVigente } from '../src/application/marcar-version-vigente.js';
 import { SolicitarCarga } from '../src/application/solicitar-carga.js';
 import { SolicitarVersion } from '../src/application/solicitar-version.js';
-import { EVENTOS_ARC } from '../src/domain/eventos-arc.js';
+import { EVENTOS_ARC, VERSION_ESQUEMA_ARC } from '../src/domain/eventos-arc.js';
 import { DECLARACIONES_ARC, registrarEsquemasArc } from '../src/infrastructure/event-schemas.js';
 import { pdf, texto } from './support/contenidos.js';
 import { crearDobles } from './support/dobles.js';
@@ -42,8 +42,35 @@ describe('eventos de archivos', () => {
     return dobles.publicador.eventos;
   }
 
-  it('cada evento de EVENTOS_ARC tiene esquema registrado', () => {
-    expect(DECLARACIONES_ARC.map((declaracion) => declaracion.tipo).sort()).toEqual(Object.values(EVENTOS_ARC).sort());
+  it('cada evento de EVENTOS_ARC tiene esquema en la versión inicial y en la vigente', () => {
+    const claves = DECLARACIONES_ARC.map((declaracion) => `${declaracion.tipo}@${declaracion.version}`).sort();
+    const esperadas = Object.values(EVENTOS_ARC).flatMap((tipo) => [`${tipo}@1`, `${tipo}@${VERSION_ESQUEMA_ARC}`]);
+
+    expect(claves).toEqual(esperadas.sort());
+  });
+
+  it('la versión vigente admite CMS_IMAGEN y la inicial, publicada sin ella, no (spec 84)', () => {
+    const disponible = (schemaVersion: number): DomainEvent => ({
+      eventType: EVENTOS_ARC.disponible,
+      aggregateType: 'archivo',
+      aggregateId: '0193f3a0-0000-7000-8000-000000000001',
+      aggregateVersion: 1,
+      schemaVersion,
+      payload: {
+        archivo_id: '0193f3a0-0000-7000-8000-000000000001',
+        categoria: 'CMS_IMAGEN',
+        entidad_tipo: 'CMS_PAGINA',
+        entidad_id: '0193f3a0-0000-7000-8000-000000000002',
+        version: 1,
+        hash_sha256: 'a'.repeat(64),
+        bytes: 1024,
+        mime_real: 'image/webp',
+      },
+      occurredAt: new Date(),
+    });
+
+    expect(() => validador.validate(disponible(VERSION_ESQUEMA_ARC))).not.toThrow();
+    expect(() => validador.validate(disponible(1))).toThrow(EventSchemaValidationError);
   });
 
   it('los eventos que publica el análisis cumplen su esquema', async () => {

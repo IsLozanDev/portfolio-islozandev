@@ -1,8 +1,12 @@
 export const AGREGADO_ARCHIVO = 'archivo';
-export const VERSION_ESQUEMA_ARC = 1;
+/**
+ * La versión en que ARC publica sus eventos. La 2 amplía el `enum` de `categoria` con `CMS_IMAGEN` (spec 84): una
+ * versión publicada no se edita (spec 72), así que cada categoría nueva declara la siguiente.
+ */
+export const VERSION_ESQUEMA_ARC = 2;
 
 /**
- * Eventos de archivos en el outbox, en schema_version 1. `archivo.en_cuarentena`, `archivo.version_creada` y
+ * Eventos de archivos en el outbox. `archivo.en_cuarentena`, `archivo.version_creada` y
  * `archivo.version_vigente_cambiada` son añadidos al SRS. `archivo.disponible` es solo la primera disponibilidad.
  */
 export const EVENTOS_ARC = {
