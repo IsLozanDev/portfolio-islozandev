@@ -26,7 +26,7 @@ describe('Manifiesto PLAT 1.27.0: parte de org (specs 12 y 17a)', () => {
   });
 
   it('declara los permisos de org con su alcance; crear y cambiar estado de tenants son sensibles', () => {
-    expect(manifiesto.version).toBe('1.50.0');
+    expect(manifiesto.version).toBe('1.51.0');
     const declarados = [...PERMISOS_TENANTS, ...PERMISOS_ORGANIZACION].map((codigo) => [codigo, permiso(codigo)?.alcance_minimo, permiso(codigo)?.sensible]);
     expect(declarados).toEqual([
       ['plat.tenant.crear', 'TENANT', true],
@@ -133,6 +133,8 @@ describe('Manifiesto PLAT 1.27.0: parte de org (specs 12 y 17a)', () => {
       // De identidad (spec 30): cada pantalla con su permiso.
       ['plat.consola.identidad_cuotas', 'plat.consola', '/consola/identidad/cuotas', ['plat.identidad.cuota_gestionar']],
       ['plat.consola.identidad_proveedores', 'plat.consola', '/consola/identidad/proveedores', ['plat.identidad.proveedor']],
+      // De auditoría (spec 66): incidentes de datos, solo para el operador.
+      ['plat.consola.incidentes', 'plat.consola', '/consola/incidentes', ['plat.incidente.gestionar']],
     ]);
   });
 

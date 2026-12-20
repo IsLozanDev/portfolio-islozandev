@@ -43,6 +43,7 @@ import {
   EsquemaMedidasIncidente,
   EsquemaNotificacionAnpd,
   EsquemaRegistrarIncidente,
+  incidenteConsultadoDto,
   IncidenteDetalleDto,
   incidenteDetalleDto,
   IncidentesFiltro,
@@ -108,11 +109,12 @@ export class IncidentesController {
   @Get(':id')
   @Permiso(PERMISOS_AUD.gestionarIncidentes)
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiOkResponse({ type: IncidenteDetalleDto, description: 'Con tenants afectados y alertas emitidas' })
+  @ApiOkResponse({ type: IncidenteDetalleDto, description: 'Con tenants afectados (razón social y RUC) y alertas emitidas' })
   @ApiNotFoundResponse({ description: 'INCIDENTE_NO_ENCONTRADO' })
   async consultar(@Param() parametros: unknown): Promise<IncidenteDetalleDto> {
     const { id } = validar(EsquemaIdIncidente, parametros);
-    return this.detalle(await this.consultarIncidente.ejecutar(id));
+    const { incidente, tenants } = await this.consultarIncidente.ejecutar(id);
+    return incidenteConsultadoDto(incidente, tenants, this.reloj.now());
   }
 
   @Post()

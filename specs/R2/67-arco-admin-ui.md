@@ -1,6 +1,6 @@
 # SPEC 67 — Auditoría: bandeja de solicitudes ARCO en admin-cliente, con registro, plazo en días hábiles, aportes legibles y pasos de atención
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 64, SPEC 65, SPEC 36, SPEC 17c, SPEC 20c, SPEC 15, SPEC 15b, SPEC 15c, SPEC 15d, SPEC 15e
 > **Date:** 2026-12-20
 > **Objective:** Dar al responsable de datos del tenant, en la lib nueva `arco-ui` de `admin-cliente`, la bandeja de solicitudes ARCO con su plazo en días hábiles, el registro con documento de identidad y un detalle desde el que inicia la atención, revisa los aportes de cada sistema, decide, prorroga, marca la ejecución, responde y descarga el compilado, sobre la API de los specs 64 y 65 (UI de TR-RF-088 y TR-RF-089).

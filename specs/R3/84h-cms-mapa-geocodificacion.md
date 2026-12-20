@@ -1,6 +1,6 @@
 # SPEC 84h — CMS: ubicar en el mapa la dirección del bloque «Mapa»
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 84, SPEC 84g
 > **Date:** 2026-12-20
 > **Objective:** Agregar «Ubicar en el mapa» al panel del bloque «Mapa»: busca la dirección escrita en Nominatim, a través de la API y con caché, y pone el marcador en el resultado elegido.

@@ -116,7 +116,7 @@ describe('HTTP /v1/aud/incidentes (spec 63)', () => {
       providers: [
         { provide: CLOCK, useValue: reloj },
         { provide: ListarIncidentes, useValue: conDependencias((d) => new ListarIncidentes(d)) },
-        { provide: ConsultarIncidente, useValue: conDependencias((d) => new ConsultarIncidente(d)) },
+        { provide: ConsultarIncidente, useValue: conDependencias((d) => new ConsultarIncidente({ ...d, tenantsAfectados })) },
         { provide: RegistrarIncidente, useValue: conDependencias((d) => new RegistrarIncidente({ ...d, contador, tenantsAfectados })) },
         { provide: ConfirmarIncidente, useValue: conDependencias((d) => new ConfirmarIncidente(d)) },
         { provide: DescartarIncidente, useValue: conDependencias((d) => new DescartarIncidente(d)) },
@@ -310,6 +310,37 @@ describe('HTTP /v1/aud/incidentes (spec 63)', () => {
     expect(abiertos.body.items[0].descripcion).toBeUndefined();
     expect([inexistente.status, inexistente.body.codigo]).toEqual([404, 'INCIDENTE_NO_ENCONTRADO']);
     expect(malFormado.status).toBe(400);
+  });
+
+  it('spec 66: el detalle trae razón social y RUC de cada tenant afectado; las acciones no los traen', async () => {
+    const { body } = await registrar({});
+
+    const detalle = await conSede(http().get(`/v1/aud/incidentes/${body.id}`));
+
+    expect(detalle.body.tenants).toEqual([
+      { id: SABORES, razon_social: 'Sabores del Perú S.A.C.', ruc: '20123456789' },
+      { id: ANDINA, razon_social: null, ruc: null },
+    ]);
+    expect(body.tenants).toBeUndefined();
+  });
+
+  it('spec 66: un tenant afectado que ya no existe en ORG sale con razón social y RUC nulos', async () => {
+    const tenantBorrado = '0193f3a0-0000-7000-8000-000000000999';
+    const borrador = Incidente.crearBorradorPorIntegridad({
+      id: '0193f3a0-0000-7000-8000-0000000b0002',
+      tenantId: OPERADOR,
+      codigo: 'INC-2026-0010',
+      eventoOrigenId: EVENTO_ROTURA,
+      tenantAfectadoId: tenantBorrado,
+      descripcion: 'Rotura de la cadena de auditoría',
+      ahora: new Date('2026-10-10T08:00:00Z'),
+    });
+    await repositorio.agregar(borrador);
+
+    const detalle = await conSede(http().get(`/v1/aud/incidentes/${borrador.id}`));
+
+    expect([detalle.status, detalle.body.tenants]).toEqual([200, [{ id: tenantBorrado, razon_social: null, ruc: null }]]);
+    expect(detalle.body.tenants_afectados_ids).toEqual([tenantBorrado]);
   });
 
   it('el informe XLSX trae los campos de TR-RF-091 y los tenants con razón social y RUC, y queda auditado', async () => {

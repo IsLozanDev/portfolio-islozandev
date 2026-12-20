@@ -1,0 +1,156 @@
+<section class="flex max-w-[960px] flex-col gap-5">
+  <a mat-button class="self-start" data-accion="volver" routerLink="..">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>{{ mensajes.volver }}
+  </a>
+
+  @if (errorCarga(); as mensajeError) {
+    <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="carga">{{ mensajeError }}</p>
+  }
+
+  @if (cargando() && !vista()) {
+    <vit-cargando />
+  } @else if (vista(); as vista) {
+    <header class="flex flex-wrap items-start gap-4">
+      <div class="flex min-w-0 flex-[1_1_280px] flex-col gap-1.5">
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="m-0 font-mono text-2xl font-medium">{{ vista.codigo }}</h1>
+          <vit-chip-estado data-chip="estado" [texto]="vista.estado" [tono]="vista.tonoEstado" />
+          <vit-chip-plazo-incidente data-chip="plazo" [estado]="vista.estadoIncidente" [venceEn]="vista.venceEn" />
+        </div>
+        <p class="m-0 text-sm text-sobre-superficie-variante">{{ vista.origen }}</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2" data-barra="acciones">
+        @if (vista.acciones.confirmar) {
+          <button mat-flat-button type="button" data-accion="confirmar">
+            <mat-icon aria-hidden="true">check_circle</mat-icon>{{ mensajes.confirmar }}
+          </button>
+        }
+        @if (vista.acciones.descartar) {
+          <button mat-stroked-button type="button" class="vit-destructivo" data-accion="descartar">
+            <mat-icon aria-hidden="true">block</mat-icon>{{ mensajes.descartar }}
+          </button>
+        }
+        @if (vista.acciones.notificarAnpd) {
+          <button mat-flat-button type="button" data-accion="notificar">
+            <mat-icon aria-hidden="true">send</mat-icon>{{ mensajes.notificarAnpd }}
+          </button>
+        }
+        @if (vista.acciones.actualizarMedidas) {
+          <button mat-stroked-button type="button" data-accion="medidas">
+            <mat-icon aria-hidden="true">edit_note</mat-icon>{{ mensajes.actualizarMedidas }}
+          </button>
+        }
+        @if (vista.acciones.cerrar) {
+          <button mat-flat-button type="button" data-accion="cerrar">
+            <mat-icon aria-hidden="true">task_alt</mat-icon>{{ mensajes.cerrar }}
+          </button>
+        }
+        @if (vista.acciones.descargarInforme) {
+          <button mat-button type="button" data-accion="informe">
+            <mat-icon aria-hidden="true">download</mat-icon>{{ mensajes.descargarInforme }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (vista.avisoIntegridad) {
+      <div role="status" class="flex items-start gap-3 rounded-tarjeta bg-contenedor-secundario p-3 text-sm" data-franja="integridad">
+        <mat-icon class="shrink-0" aria-hidden="true">gpp_maybe</mat-icon>
+        <span>{{ mensajes.avisoIntegridad }}</span>
+      </div>
+    }
+
+    <vit-grupo-plegable>
+      <vit-seccion-plegable
+        data-seccion="datos"
+        [titulo]="mensajes.seccionDatos"
+        [resumen]="vista.resumenes.datos"
+        [expandida]="expandidas().datos"
+        (expandidaChange)="alternar('datos', $event)"
+      >
+        <dl class="m-0 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm max-[600px]:grid-cols-1">
+          <dt class="text-sobre-superficie-variante">{{ mensajes.fechaConocimiento }}</dt>
+          <dd class="m-0 tabular-nums">{{ vista.datos.fechaConocimiento }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.venceEn }}</dt>
+          <dd class="m-0 tabular-nums">{{ vista.datos.venceEn }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.descripcion }}</dt>
+          <dd class="m-0 whitespace-pre-line">{{ vista.datos.descripcion }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.categorias }}</dt>
+          <dd class="m-0">{{ vista.datos.categorias }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.titulares }}</dt>
+          <dd class="m-0 tabular-nums">{{ vista.datos.titulares }}</dd>
+          @if (vista.datos.motivoDescarte; as motivo) {
+            <dt class="text-sobre-superficie-variante">{{ mensajes.motivoDescarte }}</dt>
+            <dd class="m-0 whitespace-pre-line">{{ motivo }}</dd>
+          }
+        </dl>
+      </vit-seccion-plegable>
+
+      <vit-seccion-plegable
+        data-seccion="tenants"
+        [titulo]="mensajes.seccionTenants"
+        [resumen]="vista.resumenes.tenants"
+        [expandida]="expandidas().tenants"
+        (expandidaChange)="alternar('tenants', $event)"
+      >
+        <ul class="m-0 flex list-none flex-col gap-2 p-0 text-sm">
+          @for (tenant of vista.tenants; track tenant.id) {
+            <li class="flex flex-wrap items-baseline justify-between gap-x-4" data-tenant>
+              <span class="font-medium">{{ tenant.razonSocial }}</span>
+              <span class="tabular-nums text-sobre-superficie-variante">{{ mensajes.ruc }} {{ tenant.ruc }}</span>
+            </li>
+          }
+        </ul>
+      </vit-seccion-plegable>
+
+      <vit-seccion-plegable
+        data-seccion="medidas"
+        [titulo]="mensajes.seccionMedidas"
+        [resumen]="vista.resumenes.medidas"
+        [expandida]="expandidas().medidas"
+        (expandidaChange)="alternar('medidas', $event)"
+      >
+        <p class="m-0 text-sm whitespace-pre-line">{{ vista.medidas }}</p>
+      </vit-seccion-plegable>
+
+      <vit-seccion-plegable
+        data-seccion="notificacion"
+        [titulo]="mensajes.seccionNotificacion"
+        [resumen]="vista.resumenes.notificacion"
+        [expandida]="expandidas().notificacion"
+        (expandidaChange)="alternar('notificacion', $event)"
+      >
+        <dl class="m-0 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm max-[600px]:grid-cols-1">
+          <dt class="text-sobre-superficie-variante">{{ mensajes.notificadoEn }}</dt>
+          <dd class="m-0 tabular-nums">{{ vista.notificacion.notificadoEn }}</dd>
+          @if (vista.notificacion.justificacionTardia; as justificacion) {
+            <dt class="text-sobre-superficie-variante">{{ mensajes.justificacionTardia }}</dt>
+            <dd class="m-0 whitespace-pre-line">{{ justificacion }}</dd>
+          }
+        </dl>
+      </vit-seccion-plegable>
+
+      <vit-seccion-plegable
+        data-seccion="alertas"
+        [titulo]="mensajes.seccionAlertas"
+        [resumen]="vista.resumenes.alertas"
+        [expandida]="expandidas().alertas"
+        (expandidaChange)="alternar('alertas', $event)"
+      >
+        @if (vista.alertas.length) {
+          <dl class="m-0 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
+            <dt class="font-medium">{{ mensajes.umbral }}</dt>
+            <dd class="m-0 font-medium">{{ mensajes.emitidaEn }}</dd>
+            @for (alerta of vista.alertas; track alerta.umbral) {
+              <dt class="tabular-nums">{{ alerta.umbral }}</dt>
+              <dd class="m-0 tabular-nums">{{ alerta.emitidaEn }}</dd>
+            }
+          </dl>
+        } @else {
+          <p class="m-0 text-sm text-sobre-superficie-variante">{{ mensajes.sinAlertas }}</p>
+        }
+      </vit-seccion-plegable>
+    </vit-grupo-plegable>
+  }
+</section>

@@ -1,0 +1,31 @@
+<section class="flex flex-col gap-4">
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-medium">{{ mensajes.titulo }}</h1>
+  </header>
+
+  <vit-filtros [definiciones]="filtros" [conBusqueda]="false" [valorInicial]="valorInicialFiltros" (cambio)="filtrar($event)" />
+
+  @if (error(); as mensajeError) {
+    <p role="alert" class="rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error">{{ mensajeError }}</p>
+  }
+
+  <vit-tabla
+    [columnas]="columnas"
+    [filas]="filasVisibles()"
+    [total]="total()"
+    [cargando]="cargando()"
+    [indicePagina]="filtro().pagina - 1"
+    [tamanoPagina]="filtro().tamano"
+    [textoVacio]="mensajes.sinIncidentes"
+    (pagina)="paginar($event)"
+  >
+    <ng-template vitCeldaTabla="plazo" let-incidente>
+      <vit-chip-plazo-incidente [estado]="incidente.estadoIncidente" [venceEn]="incidente.venceEn" />
+    </ng-template>
+    <ng-template vitAccionesFila let-incidente>
+      <a mat-icon-button [routerLink]="incidente.id" [attr.aria-label]="mensajes.verDetalle + ': ' + incidente.codigo">
+        <mat-icon aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    </ng-template>
+  </vit-tabla>
+</section>

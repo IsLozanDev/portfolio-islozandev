@@ -13,6 +13,7 @@ import {
   UMBRALES_ALERTA_HORAS,
 } from '../domain/incidente/estados-incidente.js';
 import type { Incidente } from '../domain/incidente/incidente.js';
+import type { TenantDelIncidente } from '../application/incidentes/consultar-incidente.js';
 import type { ListadoIncidentes } from '../application/ports/repositorio-incidentes.port.js';
 
 interface Respuesta {
@@ -152,6 +153,17 @@ export class AlertaIncidenteDto {
   emitida_en!: string;
 }
 
+export class TenantAfectadoDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'null si el tenant ya no existe' })
+  razon_social!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  ruc!: string | null;
+}
+
 export class IncidenteListadoDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -187,6 +199,9 @@ export class IncidenteDetalleDto extends IncidenteListadoDto {
 
   @ApiProperty({ type: [String], format: 'uuid' })
   tenants_afectados_ids!: string[];
+
+  @ApiPropertyOptional({ type: [TenantAfectadoDto], description: 'Solo en GET /:id; las acciones no lo traen' })
+  tenants?: TenantAfectadoDto[];
 
   @ApiProperty({ type: [String] })
   categorias_datos!: string[];
@@ -258,6 +273,13 @@ export function incidenteDetalleDto(incidente: Incidente, ahora: Date): Incident
     motivo_descarte: datos.motivoDescarte,
     alertas: datos.alertas.map((alerta) => ({ umbral_horas: alerta.umbralHoras, emitida_en: alerta.emitidaEn.toISOString() })),
     version: incidente.version,
+  };
+}
+
+export function incidenteConsultadoDto(incidente: Incidente, tenants: readonly TenantDelIncidente[], ahora: Date): IncidenteDetalleDto {
+  return {
+    ...incidenteDetalleDto(incidente, ahora),
+    tenants: tenants.map((tenant) => ({ id: tenant.id, razon_social: tenant.razonSocial, ruc: tenant.ruc })),
   };
 }
 
