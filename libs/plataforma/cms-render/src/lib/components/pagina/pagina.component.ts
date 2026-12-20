@@ -1,12 +1,15 @@
 import { Component, computed, input, ViewEncapsulation } from '@angular/core';
-import type { BloquePagina, ImagenesPagina } from '../../models/bloque';
+import { claseDeAnimacion } from '../../models/animacion';
+import { DISPOSICION_LATERAL, type BloquePagina, type ImagenesPagina } from '../../models/bloque';
 import { MARCA_RENDER_POR_DEFECTO, type MarcaRender } from '../../models/marca-sitio';
 import { variablesMarca } from '../../utils/variables-marca';
+import { BloqueCintaComponent } from '../bloque-cinta/bloque-cinta.component';
 import { BloqueGaleriaComponent } from '../bloque-galeria/bloque-galeria.component';
 import { BloqueHeroComponent } from '../bloque-hero/bloque-hero.component';
 import { BloqueLlamadaAccionComponent } from '../bloque-llamada-accion/bloque-llamada-accion.component';
 import { BloqueMapaComponent } from '../bloque-mapa/bloque-mapa.component';
 import { BloqueMarcadorComponent } from '../bloque-marcador/bloque-marcador.component';
+import { BloqueSecuenciaComponent } from '../bloque-secuencia/bloque-secuencia.component';
 import { BloqueServiciosComponent } from '../bloque-servicios/bloque-servicios.component';
 import { BloqueTestimoniosComponent } from '../bloque-testimonios/bloque-testimonios.component';
 import { BloqueTextoComponent } from '../bloque-texto/bloque-texto.component';
@@ -17,22 +20,25 @@ const TEXTO_LOGO = 'Logo del sitio';
  * Pinta los bloques en orden con la marca del sitio. Solo recibe datos: la vista previa del administrador
  * y el SSR del sitio público (85) cambian de dónde salen, no este componente.
  * Cada bloque lleva `data-bloque-id` para que quien lo use sepa en cuál se hizo clic.
- * Sin encapsulación: el `.css` reúne lo común a todos los bloques bajo `.cms-pagina`.
+ * Sin encapsulación: el `.css` reúne lo común a todos los bloques bajo `.cms-pagina`, y `movimiento.css` las
+ * animaciones por desplazamiento (84c), que se apagan con `movimiento` en `false`.
  */
 @Component({
   selector: 'cms-pagina',
   imports: [
+    BloqueCintaComponent,
     BloqueGaleriaComponent,
     BloqueHeroComponent,
     BloqueLlamadaAccionComponent,
     BloqueMapaComponent,
     BloqueMarcadorComponent,
+    BloqueSecuenciaComponent,
     BloqueServiciosComponent,
     BloqueTestimoniosComponent,
     BloqueTextoComponent,
   ],
   templateUrl: './pagina.component.html',
-  styleUrl: './pagina.component.css',
+  styleUrls: ['./pagina.component.css', '../../estilos/movimiento.css'],
   encapsulation: ViewEncapsulation.None,
 })
 export class PaginaComponent {
@@ -41,9 +47,16 @@ export class PaginaComponent {
   readonly imagenes = input<ImagenesPagina>({});
   /** Código → nombre de los tipos del producto, que aquí se pintan como marcador. */
   readonly tiposDinamicos = input<Readonly<Record<string, string>>>({});
+  readonly movimiento = input(true);
 
   protected readonly variables = computed(() => variablesMarca(this.marca()));
   protected readonly textoLogo = TEXTO_LOGO;
+
+  /** La galería lateral ya se mueve por su cuenta: su `animacion` solo aplica en rejilla. */
+  protected claseDeAnimacion(bloque: BloquePagina): string {
+    if (!this.movimiento() || bloque.contenido['disposicion'] === DISPOSICION_LATERAL) return '';
+    return claseDeAnimacion(bloque.tipo, bloque.contenido['animacion']);
+  }
 
   protected nombreDelTipo(tipo: string): string {
     return this.tiposDinamicos()[tipo] ?? tipo;

@@ -23,6 +23,12 @@
         @case ('llamada_accion') {
           <vit-formulario-llamada-accion [grupo]="grupoEstatico(actual)" />
         }
+        @case ('secuencia') {
+          <vit-formulario-secuencia [grupo]="grupoEstatico(actual)" [paginaId]="paginaId" />
+        }
+        @case ('cinta') {
+          <vit-formulario-cinta [grupo]="grupoEstatico(actual)" />
+        }
         @default {
           @if (formularioDinamico(actual); as dinamico) {
             <vit-formulario-esquema [formulario]="dinamico" />

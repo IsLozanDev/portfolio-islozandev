@@ -195,4 +195,93 @@ describe('PanelBloqueComponent (spec 84b)', () => {
     (buscar('[data-accion="cancelar"]') as HTMLButtonElement).click();
     expect(cerrar).toHaveBeenCalledWith();
   });
+
+  describe('movimiento (spec 84c)', () => {
+    const capa = (alt: string) => ({ imagen: { archivo_id: IMAGEN_ID, alt }, titulo: 'El pollo' });
+    const secuencia = (capas: unknown[]) => ({ titulo: 'Así se arma', base: { archivo_id: IMAGEN_ID, alt: 'Plato vacío' }, capas });
+
+    async function opcionesDeAnimacion(): Promise<string[]> {
+      (buscar('[data-campo="animacion"] .mat-mdc-select-trigger') as HTMLElement).click();
+      await estable();
+      const opciones = Array.from(document.querySelectorAll('mat-option')).map((opcion) => opcion.textContent?.trim() ?? '');
+      (document.querySelector('.cdk-overlay-backdrop') as HTMLElement | null)?.click();
+      await estable();
+      return opciones;
+    }
+
+    it('el encabezado destacado ofrece «Ninguna» y «Parallax»', async () => {
+      await abrir({ tipo: 'hero', contenido: { titulo: 'Pollo a la brasa' } });
+      expect(await opcionesDeAnimacion()).toEqual(['Ninguna', 'Parallax']);
+    });
+
+    it.each([
+      ['texto', { cuerpo: 'Hola' }],
+      ['servicios', { items: [{ nombre: 'Delivery' }] }],
+      ['testimonios', { items: [{ autor: 'Ana', cita: 'Rico' }] }],
+      ['mapa', { direccion: 'Av. La Mar 1234', latitud: -12, longitud: -77, zoom: 16 }],
+      ['llamada_accion', { titulo: 'Pida ya', accion: { texto: 'Pedir', enlace: '/carta' } }],
+      ['galeria', { imagenes: [{ archivo_id: IMAGEN_ID, alt: 'Salón' }] }],
+    ])('%s ofrece «Ninguna» y «Aparecer»', async (tipo, contenido) => {
+      await abrir({ tipo, contenido });
+      expect(await opcionesDeAnimacion()).toEqual(['Ninguna', 'Aparecer']);
+    });
+
+    it('la animación elegida viaja en el contenido; «Ninguna» no se guarda', async () => {
+      await abrir({ tipo: 'hero', contenido: { titulo: 'Pollo', animacion: 'parallax' } });
+      aceptar().click();
+      await estable();
+      expect(cerrar).toHaveBeenCalledWith({ tipo: 'hero', contenido: { titulo: 'Pollo', animacion: 'parallax' } });
+    });
+
+    it('la galería lateral oculta «Animación» y pide al menos 3 imágenes', async () => {
+      await abrir({ tipo: 'galeria', contenido: { imagenes: [{ archivo_id: IMAGEN_ID, alt: 'Salón' }], disposicion: 'lateral' } });
+      expect(buscar('[data-campo="animacion"]')).toBeNull();
+      expect(texto('[data-error="imagenes-lateral"]')).toBe('Con disposición lateral use al menos 3 imágenes.');
+      expect(aceptar().disabled).toBe(true);
+    });
+
+    it('el selector de tipo ofrece «Secuencia por pasos» y «Cinta de frases»', async () => {
+      await abrir();
+      expect(texto('[data-tipo="secuencia"]')).toContain('Secuencia por pasos');
+      expect(texto('[data-tipo="cinta"]')).toContain('Cinta de frases');
+    });
+
+    it('secuencia: explica las imágenes y abre con «Aceptar» deshabilitado', async () => {
+      await abrir();
+      await elegirTipo('secuencia');
+      expect(texto('[data-ayuda="secuencia"]')).toContain('Recomendado: 1000 × 1000 px.');
+      expect(aceptar().disabled).toBe(true);
+    });
+
+    it('secuencia: «Aceptar» se deshabilita con menos de 2 capas', async () => {
+      await abrir({ tipo: 'secuencia', contenido: secuencia([capa('Papas'), capa('Pollo')]) });
+      expect(aceptar().disabled).toBe(false);
+
+      (buscar('[data-item] [data-accion="quitar-item"]') as HTMLButtonElement).click();
+      await estable();
+      expect(texto('[data-error="capas"]')).toBe('Use al menos 2 capas.');
+      expect(aceptar().disabled).toBe(true);
+    });
+
+    it('secuencia: una capa sin texto alternativo no deja aceptar', async () => {
+      await abrir({ tipo: 'secuencia', contenido: secuencia([capa('Papas'), capa('')]) });
+      expect(aceptar().disabled).toBe(true);
+    });
+
+    it('cinta: abre con dos frases vacías y acepta cuando se escriben', async () => {
+      await abrir();
+      await elegirTipo('cinta');
+      expect(elemento().querySelectorAll('[data-campo="frase"]')).toHaveLength(2);
+      expect(aceptar().disabled).toBe(true);
+      const [primera, segunda] = Array.from(elemento().querySelectorAll('[data-campo="frase"]')) as HTMLInputElement[];
+      for (const [entrada, valor] of [[primera, 'Leña de algarrobo'], [segunda, 'Desde 1998']] as const) {
+        entrada.value = valor;
+        entrada.dispatchEvent(new Event('input'));
+      }
+      await estable();
+      aceptar().click();
+      await estable();
+      expect(cerrar).toHaveBeenCalledWith({ tipo: 'cinta', contenido: { frases: ['Leña de algarrobo', 'Desde 1998'] } });
+    });
+  });
 });

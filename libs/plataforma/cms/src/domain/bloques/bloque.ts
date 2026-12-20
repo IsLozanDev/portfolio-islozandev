@@ -1,5 +1,7 @@
 import { BloqueInvalidoError, PaginaDemasiadoGrandeError } from '../errores.js';
 import type { RegistroTiposBloque, TipoBloque } from './tipo-bloque.js';
+import { TIPO_BLOQUE_SECUENCIA } from './tipo-secuencia.js';
+import { DISPOSICION_LATERAL, TIPO_BLOQUE_GALERIA } from './tipos-estaticos.js';
 import type { ValidadorContenido } from './validador-contenido.js';
 
 /** Un bloque de una versión de página, en el orden en que se muestra. `id` lo genera quien edita. */
@@ -11,6 +13,10 @@ export interface Bloque {
 
 export const BLOQUES_MAXIMOS = 30;
 export const TAMANO_MAXIMO_VERSION_BYTES = 256 * 1024;
+/** Cada secuencia carga hasta 7 imágenes y ocupa varios altos de pantalla (84c). */
+export const SECUENCIAS_MAXIMAS_POR_PAGINA = 2;
+/** La galería lateral avanza de lado mientras la sección queda fija: con menos imágenes no hay recorrido. */
+export const IMAGENES_MINIMAS_GALERIA_LATERAL = 3;
 const FORMATO_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -21,7 +27,10 @@ export function validarBloques(bloques: unknown, registro: RegistroTiposBloque, 
   if (!Array.isArray(bloques)) throw new BloqueInvalidoError(0, 'bloques', 'debe ser una lista');
   exigirTamano(bloques);
   const idsVistos = new Set<string>();
-  return bloques.map((bloque, indice) => validarBloque(bloque, indice, idsVistos, registro, validador));
+  const validados = bloques.map((bloque, indice) => validarBloque(bloque, indice, idsVistos, registro, validador));
+  exigirTopeDeSecuencias(validados);
+  exigirImagenesDeGaleriasLaterales(validados);
+  return validados;
 }
 
 /** Ids de ARC de las imágenes de bloques ya validados. */
@@ -34,6 +43,26 @@ function exigirTamano(bloques: unknown[]): void {
   const bytes = new TextEncoder().encode(JSON.stringify(bloques)).length;
   if (bytes > TAMANO_MAXIMO_VERSION_BYTES) {
     throw new PaginaDemasiadoGrandeError(`admite como máximo ${TAMANO_MAXIMO_VERSION_BYTES / 1024} KB de contenido`);
+  }
+}
+
+function exigirTopeDeSecuencias(bloques: readonly Bloque[]): void {
+  const indicesDeSecuencias = bloques.flatMap((bloque, indice) => (bloque.tipo === TIPO_BLOQUE_SECUENCIA.codigo ? [indice] : []));
+  const indiceExcedente = indicesDeSecuencias[SECUENCIAS_MAXIMAS_POR_PAGINA];
+  if (indiceExcedente === undefined) return;
+  throw new BloqueInvalidoError(indiceExcedente, 'tipo', `admite como máximo ${SECUENCIAS_MAXIMAS_POR_PAGINA} secuencias por página`);
+}
+
+function exigirImagenesDeGaleriasLaterales(bloques: readonly Bloque[]): void {
+  for (const [indice, bloque] of bloques.entries()) {
+    if (bloque.tipo !== TIPO_BLOQUE_GALERIA.codigo) continue;
+    const { disposicion, imagenes } = bloque.contenido as { disposicion?: string; imagenes: unknown[] };
+    if (disposicion !== DISPOSICION_LATERAL || imagenes.length >= IMAGENES_MINIMAS_GALERIA_LATERAL) continue;
+    throw new BloqueInvalidoError(
+      indice,
+      'contenido/imagenes',
+      `con disposición lateral debe tener al menos ${IMAGENES_MINIMAS_GALERIA_LATERAL} imágenes`,
+    );
   }
 }
 

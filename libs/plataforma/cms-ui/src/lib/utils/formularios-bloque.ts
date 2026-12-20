@@ -1,5 +1,5 @@
 import { FormArray, FormControl, FormGroup, Validators, type AbstractControl, type ValidationErrors, type ValidatorFn } from '@angular/forms';
-import type { TipoEstatico } from '@vitrina/plataforma/cms-render';
+import { DISPOSICION_LATERAL, type Animacion, type DisposicionGaleria, type TipoEstatico } from '@vitrina/plataforma/cms-render';
 import { LONGITUD_MAXIMA_ENLACE, validadorEnlace } from './validar-enlace';
 
 /** Los mismos límites que los esquemas de `tipos-estaticos.ts` del 84. */
@@ -25,7 +25,21 @@ export const LIMITES_BLOQUE = {
   longitud: 180,
   zoomMinimo: 1,
   zoomMaximo: 20,
+  frase: 60,
+  frasesMinimas: 2,
+  frasesMaximas: 8,
+  antetitulo: 60,
+  tituloCapa: 60,
+  textoCapa: 240,
+  capasMinimas: 2,
+  capasMaximas: 6,
+  imagenesMinimasLateral: 3,
 } as const;
+
+/** Valores que equivalen a no tener el campo (84c): no se guardan, así un bloque sin tocar queda igual. */
+export const ANIMACION_NINGUNA: Animacion = 'ninguna';
+export const DISPOSICION_REJILLA: DisposicionGaleria = 'rejilla';
+const VALORES_QUE_NO_SE_GUARDAN: Readonly<Record<string, string>> = { animacion: ANIMACION_NINGUNA, disposicion: DISPOSICION_REJILLA };
 
 /** Como el `FORMATO_SIN_HTML` del 84: `<` seguido de letra, `/` o `!` abriría una etiqueta. `2 < 3` pasa. */
 const INICIO_ETIQUETA_HTML = /<[A-Za-z/!]/;
@@ -65,11 +79,19 @@ const texto = (valor: unknown, maximo: number, ...validadores: ValidatorFn[]) =>
   new FormControl(textoDe(valor), { nonNullable: true, validators: [Validators.maxLength(maximo), ...validadores] });
 const textoRequerido = (valor: unknown, maximo: number, ...validadores: ValidatorFn[]) => texto(valor, maximo, Validators.required, ...validadores);
 
+/** La galería lateral necesita imágenes para recorrer: la misma regla que `validarBloques` del 84c. */
+export const validadorGaleriaLateral: ValidatorFn = (grupo: AbstractControl): ValidationErrors | null => {
+  const disposicion = grupo.get('disposicion')?.value;
+  const cantidad = (grupo.get('imagenes') as FormArray | null)?.length ?? 0;
+  return disposicion === DISPOSICION_LATERAL && cantidad < LIMITES_BLOQUE.imagenesMinimasLateral ? { imagenesLateral: true } : null;
+};
+
 export type GrupoImagen = FormGroup<{ archivo_id: FormControl<string>; alt: FormControl<string> }>;
 export type GrupoImagenGaleria = FormGroup<{ archivo_id: FormControl<string>; alt: FormControl<string>; leyenda: FormControl<string> }>;
 export type GrupoAccion = FormGroup<{ texto: FormControl<string>; enlace: FormControl<string> }>;
 export type GrupoServicio = FormGroup<{ nombre: FormControl<string>; descripcion: FormControl<string>; precio: FormControl<string> }>;
 export type GrupoTestimonio = FormGroup<{ autor: FormControl<string>; cargo: FormControl<string>; cita: FormControl<string>; foto: GrupoImagen }>;
+export type GrupoCapa = FormGroup<{ imagen: GrupoImagen; titulo: FormControl<string>; texto: FormControl<string> }>;
 
 /** Con `requerida`, la imagen no puede faltar (galería); si no, el texto alternativo solo se pide con imagen. */
 export function grupoImagen(imagen: unknown = {}, requerida = false): GrupoImagen {
@@ -118,10 +140,29 @@ export function grupoTestimonio(testimonio: unknown = {}): GrupoTestimonio {
   });
 }
 
+export function controlFrase(frase: unknown = ''): FormControl<string> {
+  return textoRequerido(frase, LIMITES_BLOQUE.frase);
+}
+
+export function grupoCapa(capa: unknown = {}): GrupoCapa {
+  const datos = objetoDe(capa);
+  return new FormGroup({
+    imagen: grupoImagen(datos['imagen'], true),
+    titulo: textoRequerido(datos['titulo'], LIMITES_BLOQUE.tituloCapa),
+    texto: texto(datos['texto'], LIMITES_BLOQUE.textoCapa),
+  });
+}
+
+const animacion = (contenido: Contenido) =>
+  new FormControl<Animacion>((contenido['animacion'] as Animacion | undefined) ?? ANIMACION_NINGUNA, { nonNullable: true });
+const disposicion = (contenido: Contenido) =>
+  new FormControl<DisposicionGaleria>((contenido['disposicion'] as DisposicionGaleria | undefined) ?? DISPOSICION_REJILLA, { nonNullable: true });
+const listaEntre = <Grupo extends AbstractControl>(grupos: Grupo[], minimo: number, maximo: number) =>
+  new FormArray(grupos, [Validators.required, Validators.minLength(minimo), Validators.maxLength(maximo)]);
+
 const tituloOpcional = (contenido: Contenido) => texto(contenido['titulo'], LIMITES_BLOQUE.titulo);
 const tituloRequerido = (contenido: Contenido) => textoRequerido(contenido['titulo'], LIMITES_BLOQUE.titulo);
-const listaRequerida = <Grupo extends AbstractControl>(grupos: Grupo[], maximo: number) =>
-  new FormArray(grupos, [Validators.required, Validators.minLength(1), Validators.maxLength(maximo)]);
+const listaRequerida = <Grupo extends AbstractControl>(grupos: Grupo[], maximo: number) => listaEntre(grupos, 1, maximo);
 const coordenada = (valor: unknown, limite: number) =>
   new FormControl<number | null>(numeroDe(valor), [Validators.required, Validators.min(-limite), Validators.max(limite)]);
 
@@ -131,24 +172,32 @@ export function formularioHero(contenido: Contenido) {
     subtitulo: texto(contenido['subtitulo'], LIMITES_BLOQUE.subtitulo),
     imagen: grupoImagen(contenido['imagen']),
     accion: grupoAccion(contenido['accion']),
+    animacion: animacion(contenido),
   });
 }
 
 export function formularioTexto(contenido: Contenido) {
-  return new FormGroup({ titulo: tituloOpcional(contenido), cuerpo: textoRequerido(contenido['cuerpo'], LIMITES_BLOQUE.cuerpo, validadorSinHtml) });
+  return new FormGroup({
+    titulo: tituloOpcional(contenido),
+    cuerpo: textoRequerido(contenido['cuerpo'], LIMITES_BLOQUE.cuerpo, validadorSinHtml),
+    animacion: animacion(contenido),
+  });
 }
 
 export function formularioGaleria(contenido: Contenido) {
   return new FormGroup({
     titulo: tituloOpcional(contenido),
     imagenes: listaRequerida(listaDe(contenido['imagenes']).map((imagen) => grupoImagenGaleria(imagen)), LIMITES_BLOQUE.imagenesGaleria),
-  });
+    disposicion: disposicion(contenido),
+    animacion: animacion(contenido),
+  }, { validators: validadorGaleriaLateral });
 }
 
 export function formularioServicios(contenido: Contenido) {
   return new FormGroup({
     titulo: tituloOpcional(contenido),
     items: listaRequerida(listaDe(contenido['items']).map((servicio) => grupoServicio(servicio)), LIMITES_BLOQUE.itemsMaximos),
+    animacion: animacion(contenido),
   });
 }
 
@@ -156,6 +205,7 @@ export function formularioTestimonios(contenido: Contenido) {
   return new FormGroup({
     titulo: tituloOpcional(contenido),
     items: listaRequerida(listaDe(contenido['items']).map((testimonio) => grupoTestimonio(testimonio)), LIMITES_BLOQUE.itemsMaximos),
+    animacion: animacion(contenido),
   });
 }
 
@@ -171,6 +221,7 @@ export function formularioMapa(contenido: Contenido) {
       Validators.max(LIMITES_BLOQUE.zoomMaximo),
       validadorEntero,
     ]),
+    animacion: animacion(contenido),
   });
 }
 
@@ -179,6 +230,22 @@ export function formularioLlamadaAccion(contenido: Contenido) {
     titulo: tituloRequerido(contenido),
     texto: texto(contenido['texto'], LIMITES_BLOQUE.textoLlamada),
     accion: grupoAccion(contenido['accion'], true),
+    animacion: animacion(contenido),
+  });
+}
+
+export function formularioCinta(contenido: Contenido) {
+  return new FormGroup({
+    frases: listaEntre(listaDe(contenido['frases']).map((frase) => controlFrase(frase)), LIMITES_BLOQUE.frasesMinimas, LIMITES_BLOQUE.frasesMaximas),
+  });
+}
+
+export function formularioSecuencia(contenido: Contenido) {
+  return new FormGroup({
+    antetitulo: texto(contenido['antetitulo'], LIMITES_BLOQUE.antetitulo),
+    titulo: tituloRequerido(contenido),
+    base: grupoImagen(contenido['base'], true),
+    capas: listaEntre(listaDe(contenido['capas']).map((capa) => grupoCapa(capa)), LIMITES_BLOQUE.capasMinimas, LIMITES_BLOQUE.capasMaximas),
   });
 }
 
@@ -189,6 +256,8 @@ export type FormularioServicios = ReturnType<typeof formularioServicios>;
 export type FormularioTestimonios = ReturnType<typeof formularioTestimonios>;
 export type FormularioMapa = ReturnType<typeof formularioMapa>;
 export type FormularioLlamadaAccion = ReturnType<typeof formularioLlamadaAccion>;
+export type FormularioCinta = ReturnType<typeof formularioCinta>;
+export type FormularioSecuencia = ReturnType<typeof formularioSecuencia>;
 
 const FORMULARIOS: Readonly<Record<TipoEstatico, (contenido: Contenido) => FormGroup>> = {
   hero: formularioHero,
@@ -198,6 +267,8 @@ const FORMULARIOS: Readonly<Record<TipoEstatico, (contenido: Contenido) => FormG
   testimonios: formularioTestimonios,
   mapa: formularioMapa,
   llamada_accion: formularioLlamadaAccion,
+  secuencia: formularioSecuencia,
+  cinta: formularioCinta,
 };
 
 export function crearFormularioBloque(tipo: TipoEstatico, contenido: Contenido): FormGroup {
@@ -207,6 +278,7 @@ export function crearFormularioBloque(tipo: TipoEstatico, contenido: Contenido):
 /**
  * El contenido del bloque desde su formulario: textos recortados, sin opcionales vacíos y sin imágenes sin archivo,
  * como lo espera el esquema del 84 (`additionalProperties: false`, sin cadenas vacías en opcionales).
+ * Sin `animacion: ninguna` ni `disposicion: rejilla`, que equivalen a no tenerlos.
  */
 export function contenidoDeFormulario(grupo: FormGroup): Contenido {
   return limpiarObjeto(grupo.getRawValue() as Contenido);
@@ -223,6 +295,7 @@ export function moverEnLista(lista: FormArray, desde: number, hasta: number): vo
 function limpiarObjeto(objeto: Contenido): Contenido {
   const limpio: Contenido = {};
   for (const [clave, valor] of Object.entries(objeto)) {
+    if (VALORES_QUE_NO_SE_GUARDAN[clave] === valor) continue;
     const valorLimpio = limpiarValor(valor);
     if (valorLimpio !== undefined) limpio[clave] = valorLimpio;
   }

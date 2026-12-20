@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { BLOQUES_MAXIMOS, archivosDeBloques, validarBloques } from '../src/domain/bloques/bloque.js';
+import {
+  BLOQUES_MAXIMOS,
+  IMAGENES_MINIMAS_GALERIA_LATERAL,
+  SECUENCIAS_MAXIMAS_POR_PAGINA,
+  archivosDeBloques,
+  validarBloques,
+} from '../src/domain/bloques/bloque.js';
 import { RegistroTiposBloque, TipoBloqueMalDeclaradoError, type TipoBloque } from '../src/domain/bloques/tipo-bloque.js';
 import { TIPO_BLOQUE_SUCURSALES } from '../src/domain/bloques/tipo-sucursales.js';
 import { TIPOS_BLOQUE_ESTATICOS } from '../src/domain/bloques/tipos-estaticos.js';
@@ -11,6 +17,18 @@ const validador = new ValidadorContenidoAjv();
 const ARCHIVO_ID = '0b9c1f8e-3a52-4c1e-9d0a-7f3e2b1c4d5e';
 const OTRO_ARCHIVO_ID = '6e2d4c8a-1b3f-4a5e-8c7d-9e0f1a2b3c4d';
 const imagen = (archivoId = ARCHIVO_ID) => ({ archivo_id: archivoId, alt: 'Fachada del local' });
+const CAPA_ARCHIVO_ID = '1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a5b';
+const capa = (titulo: string, archivoId = CAPA_ARCHIVO_ID) => ({ imagen: imagen(archivoId), titulo, texto: 'Recién salido del horno' });
+const secuencia = (capas: unknown[] = [capa('Las papas'), capa('El pollo')]) => ({
+  antetitulo: 'Paso a paso',
+  titulo: 'Así se arma un cuarto de pollo',
+  base: imagen(),
+  capas,
+});
+const galeria = (cantidad: number, disposicion?: string) => ({
+  imagenes: Array.from({ length: cantidad }, () => imagen()),
+  ...(disposicion ? { disposicion } : {}),
+});
 
 const bloque = (tipo: string, contenido: unknown) => ({ id: randomUUID(), tipo, contenido });
 const validar = (...bloques: unknown[]) => validarBloques(bloques, registro, validador);
@@ -64,6 +82,8 @@ const CASOS: Array<[string, Record<string, unknown>, Record<string, unknown>, st
     { titulo: 'Reserva tu cita', accion: { texto: 'Escríbenos' } },
     'contenido/accion/enlace',
   ],
+  ['secuencia', secuencia(), { titulo: 'Sin base', capas: [capa('Uno'), capa('Dos')] }, 'contenido/base'],
+  ['cinta', { frases: ['Leña de algarrobo', 'Desde 1998'] }, { frases: ['Sola'] }, 'contenido/frases'],
 ];
 
 describe('validarBloques', () => {
@@ -150,7 +170,79 @@ describe('validarBloques', () => {
   });
 });
 
+describe('movimiento en los bloques (84c)', () => {
+  it.each([
+    ['hero', { titulo: 'Hola', animacion: 'parallax' }],
+    ['texto', { cuerpo: 'Hola', animacion: 'aparecer' }],
+    ['servicios', { items: [{ nombre: 'Delivery' }], animacion: 'aparecer' }],
+    ['testimonios', { items: [{ autor: 'Ana', cita: 'Muy rico' }], animacion: 'ninguna' }],
+    ['mapa', { direccion: 'Av. La Mar 123', latitud: -12.1, longitud: -77.0, zoom: 15, animacion: 'aparecer' }],
+    ['llamada_accion', { titulo: 'Pide ya', accion: { texto: 'Pedir', enlace: '/carta' }, animacion: 'aparecer' }],
+    ['galeria', { ...galeria(1), animacion: 'aparecer' }],
+  ])('acepta la animación de su tipo en %s', (tipo, contenido) => {
+    expect(validar(bloque(tipo, contenido))).toHaveLength(1);
+  });
+
+  it.each([
+    ['texto', { cuerpo: 'Hola', animacion: 'parallax' }],
+    ['hero', { titulo: 'Hola', animacion: 'aparecer' }],
+    ['galeria', { ...galeria(1), animacion: 'girar' }],
+  ])('rechaza en %s una animación fuera de las de su tipo', (tipo, contenido) => {
+    const error = errorDe(() => validar(bloque(tipo, contenido)));
+
+    expect(error.code).toBe('BLOQUE_INVALIDO');
+    expect(error.campo).toBe('contenido/animacion');
+  });
+
+  it.each([1, 9])('rechaza una cinta con %i frases', (cantidad) => {
+    const frases = Array.from({ length: cantidad }, (_, indice) => `Frase ${indice + 1}`);
+
+    expect(errorDe(() => validar(bloque('cinta', { frases }))).campo).toBe('contenido/frases');
+  });
+
+  it.each([1, 7])('rechaza una secuencia con %i capas', (cantidad) => {
+    const capas = Array.from({ length: cantidad }, (_, indice) => capa(`Capa ${indice + 1}`));
+
+    expect(errorDe(() => validar(bloque('secuencia', secuencia(capas)))).campo).toBe('contenido/capas');
+  });
+
+  it('rechaza una secuencia con una capa o la base sin alt', () => {
+    const capaSinAlt = { ...capa('El pollo'), imagen: { archivo_id: CAPA_ARCHIVO_ID } };
+    const sinBaseAlt = { ...secuencia(), base: { archivo_id: ARCHIVO_ID, alt: '' } };
+
+    expect(errorDe(() => validar(bloque('secuencia', secuencia([capa('Las papas'), capaSinAlt])))).campo).toBe(
+      'contenido/capas/1/imagen/alt',
+    );
+    expect(errorDe(() => validar(bloque('secuencia', sinBaseAlt))).campo).toBe('contenido/base/alt');
+  });
+
+  it(`rechaza la secuencia número ${SECUENCIAS_MAXIMAS_POR_PAGINA + 1} de la página`, () => {
+    const dos = [bloque('secuencia', secuencia()), bloque('texto', { cuerpo: 'Entre medio' }), bloque('secuencia', secuencia())];
+
+    expect(validar(...dos)).toHaveLength(3);
+    const error = errorDe(() => validar(...dos, bloque('secuencia', secuencia())));
+    expect(error.indice).toBe(3);
+    expect(error.campo).toBe('tipo');
+  });
+
+  it(`rechaza una galería lateral con menos de ${IMAGENES_MINIMAS_GALERIA_LATERAL} imágenes y acepta la rejilla`, () => {
+    const error = errorDe(() => validar(bloque('galeria', galeria(IMAGENES_MINIMAS_GALERIA_LATERAL - 1, 'lateral'))));
+
+    expect(error.campo).toBe('contenido/imagenes');
+    expect(validar(bloque('galeria', galeria(IMAGENES_MINIMAS_GALERIA_LATERAL, 'lateral')))).toHaveLength(1);
+    expect(validar(bloque('galeria', galeria(2, 'rejilla')))).toHaveLength(1);
+    expect(errorDe(() => validar(bloque('galeria', galeria(3, 'carrusel')))).campo).toBe('contenido/disposicion');
+  });
+});
+
 describe('archivosDeBloques', () => {
+  it('devuelve la base y las capas de una secuencia', () => {
+    const bloques = validar(bloque('secuencia', secuencia([capa('Las papas'), capa('El pollo', OTRO_ARCHIVO_ID)])));
+
+    expect(archivosDeBloques(bloques, registro)).toEqual([ARCHIVO_ID, CAPA_ARCHIVO_ID, OTRO_ARCHIVO_ID]);
+  });
+
+
   it('junta las imágenes de hero, galería y testimonios', () => {
     const bloques = validar(
       bloque('hero', { titulo: 'Hola', imagen: imagen() }),
@@ -194,7 +286,7 @@ describe('RegistroTiposBloque', () => {
     ).toThrow(TipoBloqueMalDeclaradoError);
   });
 
-  it('lista los siete estáticos y plat.sucursales como dinámico', () => {
+  it('lista los nueve estáticos y plat.sucursales como dinámico', () => {
     expect(registro.todos().map((tipo) => [tipo.codigo, tipo.dinamico])).toEqual([
       ['hero', false],
       ['texto', false],
@@ -203,6 +295,8 @@ describe('RegistroTiposBloque', () => {
       ['testimonios', false],
       ['mapa', false],
       ['llamada_accion', false],
+      ['secuencia', false],
+      ['cinta', false],
       ['plat.sucursales', true],
     ]);
   });

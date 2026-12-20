@@ -1,0 +1,28 @@
+<fieldset class="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
+  <legend class="mb-2 text-sm font-medium" data-cuenta-lista>{{ cuenta() }}</legend>
+  @for (frase of lista.controles(); track frase; let indice = $index, primero = $first, ultimo = $last) {
+    <div class="flex items-start gap-1" data-item>
+      <mat-form-field appearance="outline" class="min-w-0 flex-1">
+        <mat-label>{{ mensajes.frase }} {{ indice + 1 }}</mat-label>
+        <input matInput [formControl]="frase" autocomplete="off" [maxlength]="limites.frase" data-campo="frase" required />
+        <mat-hint align="end">{{ frase.value.length }} de {{ limites.frase }}</mat-hint>
+        <mat-error>{{ frase.errors | mensajeBloque }}</mat-error>
+      </mat-form-field>
+      <vit-botones-item
+        [descripcion]="mensajes.frase + ' ' + (indice + 1)"
+        [primero]="primero"
+        [ultimo]="ultimo"
+        (subir)="lista.mover(indice, indice - 1)"
+        (bajar)="lista.mover(indice, indice + 1)"
+        (quitar)="lista.quitar(indice)"
+      />
+    </div>
+  }
+  @if (faltanFrases()) {
+    <p class="m-0 text-sm text-error" role="alert" data-error="frases">{{ mensajes.minimoFrases }}</p>
+  }
+  <button mat-stroked-button type="button" class="self-start" [disabled]="lista.completa()" (click)="lista.agregar()" data-accion="agregar-item">
+    <mat-icon aria-hidden="true">add</mat-icon>
+    {{ mensajes.agregarFrase }}
+  </button>
+</fieldset>

@@ -4,7 +4,7 @@
   }
   <ul class="rejilla">
     @for (servicio of contenido().items; track $index) {
-      <li>
+      <li data-tarjeta>
         <h3>{{ servicio.nombre }}</h3>
         @if (servicio.descripcion; as descripcion) {
           <p>{{ descripcion }}</p>

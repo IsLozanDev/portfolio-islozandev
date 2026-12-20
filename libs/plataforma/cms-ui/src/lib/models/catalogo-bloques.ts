@@ -1,4 +1,4 @@
-import { esTipoEstatico, type TipoEstatico } from '@vitrina/plataforma/cms-render';
+import { esTipoEstatico, type Animacion, type DisposicionGaleria, type TipoEstatico } from '@vitrina/plataforma/cms-render';
 import type { TipoBloque } from './pagina';
 
 /** Zoom de calle, el más usado para un local. */
@@ -56,6 +56,41 @@ export const CATALOGO_BLOQUES: Readonly<Record<TipoEstatico, EntradaCatalogoBloq
     descripcion: 'Una frase y un botón que invita a actuar.',
     contenidoInicial: () => ({ titulo: '', accion: { texto: '', enlace: '' } }),
   },
+  secuencia: {
+    nombre: 'Secuencia por pasos',
+    icono: 'layers',
+    descripcion: 'Se arma capa por capa al desplazarse.',
+    contenidoInicial: () => ({ titulo: '', base: {}, capas: [{}, {}] }),
+  },
+  cinta: {
+    nombre: 'Cinta de frases',
+    icono: 'text_rotation_none',
+    descripcion: 'Franja de frases que avanza al desplazarse.',
+    contenidoInicial: () => ({ frases: ['', ''] }),
+  },
+};
+
+/** Opciones del campo «Animación» (84c); cada tipo ofrece las suyas según `ANIMACIONES_POR_TIPO`. */
+export const ETIQUETAS_ANIMACION: Readonly<Record<Animacion, string>> = {
+  ninguna: 'Ninguna',
+  parallax: 'Parallax',
+  aparecer: 'Aparecer',
+};
+
+export const AYUDAS_ANIMACION: Readonly<Record<Animacion, string>> = {
+  ninguna: 'El bloque se muestra quieto.',
+  parallax: 'Al desplazarse, la imagen y el texto se mueven a distinta velocidad.',
+  aparecer: 'El bloque sube y se hace visible al entrar en pantalla.',
+};
+
+export const ETIQUETAS_DISPOSICION: Readonly<Record<DisposicionGaleria, string>> = {
+  rejilla: 'Rejilla',
+  lateral: 'De lado, al desplazarse',
+};
+
+export const AYUDAS_DISPOSICION: Readonly<Record<DisposicionGaleria, string>> = {
+  rejilla: 'Todas las imágenes a la vista, en filas.',
+  lateral: 'La sección queda fija y las imágenes avanzan de lado. Use de 3 a 24 imágenes.',
 };
 
 /** Para los tipos del producto, que traen su propio nombre. */

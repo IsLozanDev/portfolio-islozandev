@@ -32,6 +32,9 @@
               @if (fila.dinamico) {
                 <span class="rounded-lg border border-borde px-1.5 text-[11px] whitespace-nowrap font-medium text-sobre-superficie-variante" data-chip="del-producto">{{ mensajes.delProducto }}</span>
               }
+              @if (fila.conMovimiento) {
+                <mat-icon class="icono-movimiento" role="img" [attr.aria-label]="mensajes.conAnimacion" data-con-movimiento>animation</mat-icon>
+              }
             </b>
             <span
               class="text-[13px]"

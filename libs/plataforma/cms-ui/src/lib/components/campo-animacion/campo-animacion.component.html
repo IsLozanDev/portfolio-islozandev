@@ -1,0 +1,9 @@
+<mat-form-field appearance="outline">
+  <mat-label>{{ etiqueta }}</mat-label>
+  <mat-select [formControl]="control()" data-campo="animacion">
+    @for (opcion of opciones(); track opcion.valor) {
+      <mat-option [value]="opcion.valor">{{ opcion.etiqueta }}</mat-option>
+    }
+  </mat-select>
+  <mat-hint>{{ ayudas[control().value] }}</mat-hint>
+</mat-form-field>

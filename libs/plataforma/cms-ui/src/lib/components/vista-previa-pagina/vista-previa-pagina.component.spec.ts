@@ -1,6 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { bloqueTextoDePrueba, IMAGEN_ID, URL_IMAGEN } from '../../../testing/pagina-de-prueba';
-import { ANCHO_ESCRITORIO_PX, ANCHO_MOVIL_PX, VistaPreviaPaginaComponent } from './vista-previa-pagina.component';
+import { ALTO_MARCO_PX, ANCHO_ESCRITORIO_PX, ANCHO_MOVIL_PX, VistaPreviaPaginaComponent } from './vista-previa-pagina.component';
 
 describe('VistaPreviaPaginaComponent (spec 84b)', () => {
   let fixture: ComponentFixture<VistaPreviaPaginaComponent>;
@@ -48,5 +49,39 @@ describe('VistaPreviaPaginaComponent (spec 84b)', () => {
 
   it('muestra la nota de lo que se completa en el sitio publicado', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('los mapas y los bloques del producto se completan en el sitio publicado');
+  });
+
+  describe('movimiento (spec 84c)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('el marco tiene alto fijo y da a la página su alto de visor', () => {
+      expect((buscar('[data-marco]') as HTMLElement).style.height).toBe(`${ALTO_MARCO_PX}px`);
+      expect(contenido().style.getPropertyValue('--cms-alto-visor')).toMatch(/px$/);
+    });
+
+    it('el interruptor «Movimiento» empieza encendido y al apagarlo la página queda quieta', async () => {
+      expect(buscar('.cms-pagina')?.classList).toContain('cms-con-movimiento');
+
+      (buscar('[data-interruptor="movimiento"] button') as HTMLButtonElement).click();
+      await fixture.whenStable();
+
+      expect(buscar('.cms-pagina')?.classList).not.toContain('cms-con-movimiento');
+    });
+
+    it('sin soporte de animation-timeline muestra la nota; con soporte no', async () => {
+      vi.stubGlobal('CSS', { supports: () => false });
+      const sinSoporte = TestBed.createComponent(VistaPreviaPaginaComponent);
+      sinSoporte.componentRef.setInput('bloques', []);
+      await sinSoporte.whenStable();
+      expect((sinSoporte.nativeElement as HTMLElement).querySelector('[data-nota="sin-soporte-movimiento"]')?.textContent?.trim()).toBe(
+        'Este navegador no muestra el movimiento; sus visitantes con navegador compatible sí lo verán.',
+      );
+
+      vi.stubGlobal('CSS', { supports: () => true });
+      const conSoporte = TestBed.createComponent(VistaPreviaPaginaComponent);
+      conSoporte.componentRef.setInput('bloques', []);
+      await conSoporte.whenStable();
+      expect((conSoporte.nativeElement as HTMLElement).querySelector('[data-nota="sin-soporte-movimiento"]')).toBeNull();
+    });
   });
 });

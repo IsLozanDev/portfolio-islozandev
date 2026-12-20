@@ -27,4 +27,5 @@
     <input matInput type="number" step="1" [min]="limites.zoomMinimo" [max]="limites.zoomMaximo" formControlName="zoom" data-campo="zoom" required />
     <mat-error>{{ grupo().controls.zoom.errors | mensajeBloque }}</mat-error>
   </mat-form-field>
+  <vit-campo-animacion [control]="grupo().controls.animacion" tipo="mapa" />
 </div>

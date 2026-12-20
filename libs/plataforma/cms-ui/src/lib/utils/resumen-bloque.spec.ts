@@ -1,5 +1,5 @@
 import type { BloquePagina } from '@vitrina/plataforma/cms-render';
-import { resumirBloque } from './resumen-bloque';
+import { resumirBloque, tieneMovimiento } from './resumen-bloque';
 
 const bloque = (tipo: string, contenido: Record<string, unknown>): BloquePagina => ({ id: 'b-1', tipo, contenido });
 
@@ -26,5 +26,26 @@ describe('resumirBloque', () => {
   it('un tipo dinámico usa su título o queda vacío', () => {
     expect(resumirBloque(bloque('plat.sucursales', { titulo: 'Nuestros locales' }))).toBe('Nuestros locales');
     expect(resumirBloque(bloque('plat.sucursales', { mostrar_mapa: true }))).toBe('');
+  });
+
+  it('secuencia y cinta suman cuántas capas o frases tienen (spec 84c)', () => {
+    expect(resumirBloque(bloque('secuencia', { titulo: 'Así se arma un cuarto de pollo', capas: [{}, {}, {}, {}] }))).toBe(
+      'Así se arma un cuarto de pollo · 4 capas',
+    );
+    expect(resumirBloque(bloque('cinta', { frases: ['a', 'b', 'c', 'd', 'e'] }))).toBe('5 frases');
+  });
+});
+
+describe('tieneMovimiento (spec 84c)', () => {
+  it.each([
+    ['hero', { titulo: 'X', animacion: 'parallax' }, true],
+    ['texto', { cuerpo: 'X', animacion: 'aparecer' }, true],
+    ['texto', { cuerpo: 'X', animacion: 'ninguna' }, false],
+    ['texto', { cuerpo: 'X' }, false],
+    ['galeria', { imagenes: [], disposicion: 'lateral' }, true],
+    ['secuencia', { titulo: 'X', capas: [] }, true],
+    ['cinta', { frases: [] }, true],
+  ])('%s %j → %s', (tipo, contenido, esperado) => {
+    expect(tieneMovimiento(bloque(tipo, contenido))).toBe(esperado);
   });
 });

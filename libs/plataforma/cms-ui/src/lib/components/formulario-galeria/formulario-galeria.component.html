@@ -4,6 +4,18 @@
     <input matInput formControlName="titulo" autocomplete="off" [maxlength]="limites.titulo" data-campo="titulo" />
     <mat-error>{{ grupo().controls.titulo.errors | mensajeBloque }}</mat-error>
   </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>{{ mensajes.disposicion }}</mat-label>
+    <mat-select formControlName="disposicion" data-campo="disposicion">
+      @for (opcion of disposiciones; track opcion.valor) {
+        <mat-option [value]="opcion.valor">{{ opcion.etiqueta }}</mat-option>
+      }
+    </mat-select>
+    <mat-hint>{{ ayudasDisposicion[grupo().controls.disposicion.value] }}</mat-hint>
+  </mat-form-field>
+  @if (grupo().controls.disposicion.value !== lateral) {
+    <vit-campo-animacion [control]="grupo().controls.animacion" tipo="galeria" />
+  }
 
   <fieldset class="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
     <legend class="mb-2 text-sm font-medium" data-cuenta-lista>{{ cuenta() }}</legend>
@@ -37,5 +49,8 @@
       <mat-icon aria-hidden="true">add_photo_alternate</mat-icon>
       {{ mensajes.agregarImagen }}
     </button>
+    @if (grupo().hasError('imagenesLateral')) {
+      <p class="m-0 text-sm text-error" role="alert" data-error="imagenes-lateral">{{ errorLateral }}</p>
+    }
   </fieldset>
 </div>

@@ -1,15 +1,20 @@
 export {
   esTipoEstatico,
   TIPOS_ESTATICOS,
+  DISPOSICION_LATERAL,
   type AccionBloque,
   type BloquePagina,
+  type CapaSecuencia,
+  type ContenidoCinta,
   type ContenidoGaleria,
   type ContenidoHero,
   type ContenidoLlamadaAccion,
   type ContenidoMapa,
+  type ContenidoSecuencia,
   type ContenidoServicios,
   type ContenidoTestimonios,
   type ContenidoTexto,
+  type DisposicionGaleria,
   type ImagenBloque,
   type ImagenesPagina,
   type ImagenGaleria,
@@ -17,6 +22,7 @@ export {
   type TestimonioBloque,
   type TipoEstatico,
 } from './lib/models/bloque';
+export { ANIMACIONES_POR_TIPO, type Animacion } from './lib/models/animacion';
 export { MARCA_RENDER_POR_DEFECTO, type MarcaRender } from './lib/models/marca-sitio';
 export {
   CONTRASTE_MINIMO_AA,

@@ -1,0 +1,214 @@
+/* El plano girado en 3D asoma por los costados en pantallas angostas; clip no rompe el sticky, hidden sí. */
+:host {
+  display: block;
+  overflow-x: clip;
+}
+
+/* Sin movimiento: la lista de pasos junto al plato armado, con todas las capas apiladas. */
+.fija {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 56px;
+  align-content: center;
+  align-items: center;
+}
+
+.antetitulo {
+  margin: 0 0 8px;
+  color: var(--sitio-color-primario);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pasos {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paso {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.paso b {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.paso span {
+  color: var(--sitio-texto-suave);
+  font-size: 17px;
+}
+
+.barra {
+  display: none;
+}
+
+.escena {
+  width: 100%;
+  max-width: 560px;
+  justify-self: center;
+  perspective: 1400px;
+}
+
+.plano {
+  display: grid;
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+}
+
+.capa {
+  grid-area: 1 / 1;
+  width: 100%;
+}
+
+@keyframes girar-plano {
+  from {
+    transform: rotateX(58deg) rotateZ(-28deg);
+  }
+
+  to {
+    transform: rotateX(32deg) rotateZ(-6deg);
+  }
+}
+
+@keyframes caer-capa {
+  from {
+    opacity: 0;
+    transform: translateZ(calc((var(--cms-indice) + 1) * 14px + 360px));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateZ(calc((var(--cms-indice) + 1) * 14px));
+  }
+}
+
+@keyframes mostrar-paso {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  15%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mostrar-ultimo-paso {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  15% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes llenar-barra {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/*
+ * Con movimiento, el recorrido mide un alto de visor más un tramo por capa. La parte fija se queda arriba;
+ * el tramo `--cms-indice` de la línea de tiempo deja caer su capa y muestra su paso.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    :host-context(.cms-con-movimiento) .secuencia {
+      height: calc(var(--cms-alto-visor, 100svh) * (1 + var(--cms-capas) * 0.6));
+      padding-block: 0;
+      view-timeline-name: --cms-secuencia;
+    }
+
+    :host-context(.cms-con-movimiento) .fija {
+      position: sticky;
+      top: 0;
+      height: var(--cms-alto-visor, 100svh);
+    }
+
+    :host-context(.cms-con-movimiento) .pasos {
+      grid-template-areas: 'paso';
+    }
+
+    :host-context(.cms-con-movimiento) .paso,
+    :host-context(.cms-con-movimiento) .capa[data-capa] {
+      animation: linear both;
+      animation-timeline: --cms-secuencia;
+      animation-range:
+        contain calc(var(--cms-indice) / var(--cms-capas) * 100%)
+        contain calc((var(--cms-indice) + 1) / var(--cms-capas) * 100%);
+    }
+
+    :host-context(.cms-con-movimiento) .paso {
+      grid-area: paso;
+      animation-name: mostrar-paso;
+    }
+
+    :host-context(.cms-con-movimiento) .paso:last-child {
+      animation-name: mostrar-ultimo-paso;
+    }
+
+    :host-context(.cms-con-movimiento) .capa[data-capa] {
+      animation-name: caer-capa;
+    }
+
+    :host-context(.cms-con-movimiento) .plano {
+      animation: girar-plano linear both;
+      animation-timeline: --cms-secuencia;
+      animation-range: contain 0% contain 100%;
+    }
+
+    :host-context(.cms-con-movimiento) .barra {
+      display: block;
+      height: 4px;
+      margin-top: 32px;
+      overflow: clip;
+      border-radius: 2px;
+      background: var(--sitio-borde);
+    }
+
+    :host-context(.cms-con-movimiento) .barra i {
+      display: block;
+      height: 100%;
+      background: var(--sitio-color-primario);
+      transform-origin: left;
+      animation: llenar-barra linear both;
+      animation-timeline: --cms-secuencia;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+}
+
+/* Móvil: el relato arriba y la escena abajo, achicada para que los dos quepan en el alto fijo. */
+@container (max-width: 640px) {
+  .fija {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .paso b {
+    font-size: 18px;
+  }
+
+  .paso span {
+    font-size: 16px;
+  }
+
+  .escena {
+    max-width: min(100%, calc(var(--cms-alto-visor, 100svh) * 0.45));
+  }
+}

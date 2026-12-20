@@ -18,13 +18,14 @@ describe('PaginaComponent (spec 84b)', () => {
 
   async function mostrar(
     bloques: BloquePagina[],
-    opciones: { imagenes?: ImagenesPagina; marca?: MarcaRender; tiposDinamicos?: Record<string, string> } = {},
+    opciones: { imagenes?: ImagenesPagina; marca?: MarcaRender; tiposDinamicos?: Record<string, string>; movimiento?: boolean } = {},
   ): Promise<void> {
     fixture = TestBed.createComponent(PaginaComponent);
     fixture.componentRef.setInput('bloques', bloques);
     if (opciones.imagenes) fixture.componentRef.setInput('imagenes', opciones.imagenes);
     if (opciones.marca) fixture.componentRef.setInput('marca', opciones.marca);
     if (opciones.tiposDinamicos) fixture.componentRef.setInput('tiposDinamicos', opciones.tiposDinamicos);
+    if (opciones.movimiento !== undefined) fixture.componentRef.setInput('movimiento', opciones.movimiento);
     await fixture.whenStable();
   }
 
@@ -130,6 +131,79 @@ describe('PaginaComponent (spec 84b)', () => {
     expect(contenedor.style.getPropertyValue('--sitio-color-primario')).toBe('#a63a12');
     expect(contenedor.style.getPropertyValue('--sitio-tipografia')).toBe("'Roboto', sans-serif");
     expect(buscar('[data-cabecera] img')?.getAttribute('src')).toBe('https://archivos.ejemplo.pe/logo.png');
+  });
+
+  describe('movimiento (spec 84c)', () => {
+    const animados = [
+      bloque('hero', { titulo: 'Hola', animacion: 'parallax' }),
+      bloque('texto', { cuerpo: 'Historia', animacion: 'aparecer' }),
+      bloque('servicios', { items: [{ nombre: 'Delivery' }], animacion: 'aparecer' }),
+      bloque('mapa', { direccion: 'Av. La Mar 1234', latitud: -12.1, longitud: -77, zoom: 16 }),
+    ];
+    const clasesDe = (tipo: string) => buscar(`section[data-tipo="${tipo}"]`)?.className ?? '';
+
+    it('cada bloque lleva la clase de su animación y la página la de movimiento', async () => {
+      await mostrar(animados);
+      expect(buscar('.cms-pagina')?.classList).toContain('cms-con-movimiento');
+      expect(clasesDe('hero')).toBe('cms-parallax');
+      expect(clasesDe('texto')).toBe('cms-aparecer');
+      expect(clasesDe('servicios')).toBe('cms-aparecer cms-inclinar');
+      expect(clasesDe('mapa')).toBe('');
+      expect(buscar('cms-bloque-servicios li')?.hasAttribute('data-tarjeta')).toBe(true);
+      expect(buscar('cms-bloque-hero [data-parallax="imagen"], cms-bloque-hero [data-parallax="texto"]')).not.toBeNull();
+    });
+
+    it('cinta: las frases en orden una vez para el lector; las copias de relleno ocultas', async () => {
+      await mostrar([bloque('cinta', { frases: ['Leña de algarrobo', 'Desde 1998'] })]);
+      const listas = elemento().querySelectorAll('cms-bloque-cinta ul');
+      expect(listas.length).toBeGreaterThan(1);
+      expect(listas[0].getAttribute('aria-hidden')).toBeNull();
+      expect(Array.from(listas[0].querySelectorAll('li')).map((frase) => frase.textContent)).toEqual(['Leña de algarrobo', 'Desde 1998']);
+      expect(Array.from(listas).slice(1).every((copia) => copia.getAttribute('aria-hidden') === 'true')).toBe(true);
+    });
+
+    it('galería lateral: fila con pista y sin clase de animación; la rejilla la conserva', async () => {
+      const imagenes = [1, 2, 3].map((numero) => ({ archivo_id: `${numero}`, alt: `Foto ${numero}` }));
+      await mostrar([
+        bloque('galeria', { imagenes, disposicion: 'lateral', animacion: 'aparecer' }, 'lateral'),
+        bloque('galeria', { imagenes, animacion: 'aparecer' }, 'rejilla'),
+      ]);
+      expect(elemento().querySelectorAll('[data-bloque-id="lateral"] [data-pista-lateral] figure')).toHaveLength(3);
+      expect(buscar('[data-bloque-id="lateral"]')?.className).toBe('');
+      expect(buscar('[data-bloque-id="rejilla"]')?.className).toBe('cms-aparecer');
+      expect(buscar('[data-bloque-id="rejilla"] [data-pista-lateral]')).toBeNull();
+    });
+
+    it('secuencia: todos los pasos y capas en orden; la escena reúne los alt en su etiqueta', async () => {
+      await mostrar([
+        bloque('secuencia', {
+          antetitulo: 'Paso a paso',
+          titulo: 'Así se arma un cuarto de pollo',
+          base: { archivo_id: ARCHIVO_FACHADA, alt: 'Plato vacío' },
+          capas: [
+            { imagen: { archivo_id: 'papas', alt: 'Papas fritas' }, titulo: 'Las papas', texto: 'Cortadas a mano.' },
+            { imagen: { archivo_id: 'pollo', alt: 'Cuarto de pollo' }, titulo: 'El pollo' },
+          ],
+        }),
+      ], { imagenes: { [ARCHIVO_FACHADA]: URL_FACHADA } });
+      expect(texto('cms-bloque-secuencia h2')).toBe('Así se arma un cuarto de pollo');
+      const pasos = Array.from(elemento().querySelectorAll('cms-bloque-secuencia .paso b')).map((paso) => paso.textContent?.trim());
+      expect(pasos).toEqual(['1 · Las papas', '2 · El pollo']);
+      const escena = buscar('[data-escena]');
+      expect(escena?.getAttribute('role')).toBe('img');
+      expect(escena?.getAttribute('aria-label')).toBe('Plato vacío, con Papas fritas, Cuarto de pollo');
+      expect(elemento().querySelectorAll('[data-escena] cms-imagen')).toHaveLength(3);
+      expect(elemento().querySelectorAll('[data-escena] [data-capa]')).toHaveLength(2);
+      expect(buscar('[data-escena] img')?.getAttribute('loading')).toBe('lazy');
+      const relato = buscar('cms-bloque-secuencia .relato') as Node;
+      expect(relato.compareDocumentPosition(escena as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('con movimiento en false no lleva ninguna clase de animación', async () => {
+      await mostrar(animados, { movimiento: false });
+      expect(buscar('.cms-pagina')?.classList).not.toContain('cms-con-movimiento');
+      expect(Array.from(elemento().querySelectorAll('section')).map((seccion) => seccion.className)).toEqual(['', '', '', '']);
+    });
   });
 
   it('sin logo no pinta la cabecera', async () => {

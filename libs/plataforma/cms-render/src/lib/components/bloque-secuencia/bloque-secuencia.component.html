@@ -1,0 +1,45 @@
+<div class="cms-bloque secuencia" [style.--cms-capas]="contenido().capas.length">
+  <div class="fija">
+    <div class="relato">
+      @if (contenido().antetitulo; as antetitulo) {
+        <p class="antetitulo">{{ antetitulo }}</p>
+      }
+      <h2 class="cms-titulo">{{ contenido().titulo }}</h2>
+      <ol class="pasos">
+        @for (capa of contenido().capas; track $index) {
+          <li class="paso" [style.--cms-indice]="$index">
+            <b><span aria-hidden="true">{{ $index + 1 }} · </span>{{ capa.titulo }}</b>
+            @if (capa.texto; as texto) {
+              <span>{{ texto }}</span>
+            }
+          </li>
+        }
+      </ol>
+      <div class="barra" aria-hidden="true"><i></i></div>
+    </div>
+    <div class="escena" role="img" [attr.aria-label]="etiquetaEscena()" data-escena>
+      <div class="plano">
+        <cms-imagen
+          class="capa base"
+          encuadre="contener"
+          [imagen]="contenido().base"
+          [imagenes]="imagenes()"
+          [ancho]="ladoCapa"
+          [alto]="ladoCapa"
+        />
+        @for (capa of contenido().capas; track $index) {
+          <cms-imagen
+            class="capa"
+            encuadre="contener"
+            data-capa
+            [style.--cms-indice]="$index"
+            [imagen]="capa.imagen"
+            [imagenes]="imagenes()"
+            [ancho]="ladoCapa"
+            [alto]="ladoCapa"
+          />
+        }
+      </div>
+    </div>
+  </div>
+</div>

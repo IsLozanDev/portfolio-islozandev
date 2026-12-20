@@ -1,0 +1,64 @@
+<div class="flex flex-col gap-3" [formGroup]="grupo()">
+  <p class="m-0 text-sm text-sobre-superficie-variante" data-ayuda="secuencia">{{ mensajes.ayudaSecuencia }}</p>
+  <mat-form-field appearance="outline">
+    <mat-label>{{ mensajes.antetitulo }}</mat-label>
+    <input matInput formControlName="antetitulo" autocomplete="off" [maxlength]="limites.antetitulo" data-campo="antetitulo" />
+    <mat-error>{{ grupo().controls.antetitulo.errors | mensajeBloque }}</mat-error>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>{{ mensajes.titulo }}</mat-label>
+    <input matInput formControlName="titulo" autocomplete="off" [maxlength]="limites.titulo" data-campo="titulo" required />
+    <mat-hint align="end">{{ grupo().controls.titulo.value.length }} de {{ limites.titulo }}</mat-hint>
+    <mat-error>{{ grupo().controls.titulo.errors | mensajeBloque }}</mat-error>
+  </mat-form-field>
+  <vit-campo-imagen
+    [archivoId]="grupo().controls.base.controls.archivo_id"
+    [alt]="grupo().controls.base.controls.alt"
+    [paginaId]="paginaId()"
+    [etiqueta]="mensajes.imagenBase"
+    [conQuitar]="false"
+  />
+
+  <fieldset class="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
+    <legend class="mb-2 text-sm font-medium" data-cuenta-lista>{{ cuenta() }}</legend>
+    @for (capa of lista.controles(); track capa; let indice = $index, primero = $first, ultimo = $last) {
+      <div class="flex items-start gap-1 rounded-tarjeta border border-borde p-3" [formGroup]="capa" data-item>
+        <div class="flex min-w-0 flex-1 flex-col gap-2">
+          <vit-campo-imagen
+            [archivoId]="capa.controls.imagen.controls.archivo_id"
+            [alt]="capa.controls.imagen.controls.alt"
+            [paginaId]="paginaId()"
+            [etiqueta]="mensajes.capa + ' ' + (indice + 1)"
+            [conQuitar]="false"
+          />
+          <mat-form-field appearance="outline">
+            <mat-label>{{ mensajes.titulo }}</mat-label>
+            <input matInput formControlName="titulo" autocomplete="off" [maxlength]="limites.tituloCapa" data-campo="titulo-capa" required />
+            <mat-error>{{ capa.controls.titulo.errors | mensajeBloque }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ mensajes.textoCapa }}</mat-label>
+            <textarea matInput formControlName="texto" rows="2" [maxlength]="limites.textoCapa"></textarea>
+            <mat-hint align="end">{{ capa.controls.texto.value.length }} de {{ limites.textoCapa }}</mat-hint>
+            <mat-error>{{ capa.controls.texto.errors | mensajeBloque }}</mat-error>
+          </mat-form-field>
+        </div>
+        <vit-botones-item
+          [descripcion]="mensajes.capa + ' ' + (indice + 1)"
+          [primero]="primero"
+          [ultimo]="ultimo"
+          (subir)="lista.mover(indice, indice - 1)"
+          (bajar)="lista.mover(indice, indice + 1)"
+          (quitar)="lista.quitar(indice)"
+        />
+      </div>
+    }
+    @if (faltanCapas()) {
+      <p class="m-0 text-sm text-error" role="alert" data-error="capas">{{ mensajes.minimoCapas }}</p>
+    }
+    <button mat-stroked-button type="button" class="self-start" [disabled]="lista.completa()" (click)="lista.agregar()" data-accion="agregar-item">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      {{ mensajes.agregarCapa }}
+    </button>
+  </fieldset>
+</div>

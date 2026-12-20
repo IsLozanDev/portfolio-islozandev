@@ -3,6 +3,7 @@ import { ReactiveFormsModule, type FormGroup } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { CampoAccionComponent } from '../campo-accion/campo-accion.component';
+import { CampoAnimacionComponent } from '../campo-animacion/campo-animacion.component';
 import { CampoImagenComponent } from '../campo-imagen/campo-imagen.component';
 import { MENSAJES_FORMULARIO_BLOQUE } from '../../models/mensajes-pagina';
 import { MensajeBloquePipe } from '../../pipes/mensaje-bloque.pipe';
@@ -11,7 +12,7 @@ import { LIMITES_BLOQUE, type FormularioHero } from '../../utils/formularios-blo
 /** Formulario del bloque «Encabezado destacado». */
 @Component({
   selector: 'vit-formulario-hero',
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MensajeBloquePipe, CampoAccionComponent, CampoImagenComponent],
+  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MensajeBloquePipe, CampoAccionComponent, CampoImagenComponent, CampoAnimacionComponent],
   templateUrl: './formulario-hero.component.html',
 })
 export class FormularioHeroComponent {
