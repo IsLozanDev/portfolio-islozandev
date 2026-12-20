@@ -1,5 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
-import type { BloquePagina } from '@vitrina/plataforma/cms-render';
+import { fondoDelTipo, type BloquePagina, type FondoBloque } from '@vitrina/plataforma/cms-render';
 import { versionEditable, type CargaGuardarBorrador, type PaginaDetalle } from '../models/pagina';
 
 /** El mismo tope que la API (spec 84). */
@@ -15,6 +15,12 @@ interface ContenidoEditable {
 export interface ErrorDeBloque {
   bloqueId: string;
   mensaje: string;
+}
+
+/** Lo del bloque que no es su contenido: el ancla (84d) y el fondo (84e). */
+export interface AparienciaBloque {
+  ancla?: string;
+  fondo?: FondoBloque;
 }
 
 const SIN_CONTENIDO: ContenidoEditable = { titulo: '', slug: '', bloques: [] };
@@ -50,15 +56,17 @@ export class BorradorPaginaService {
     this.slug.set(slug);
   }
 
-  agregar(tipo: string, contenido: Record<string, unknown>, ancla?: string): void {
+  agregar(tipo: string, contenido: Record<string, unknown>, apariencia: AparienciaBloque = {}): void {
     if (this.completo()) return;
-    this.bloques.update((bloques) => [...bloques, conAncla({ id: crypto.randomUUID(), tipo, contenido }, ancla)]);
+    this.bloques.update((bloques) => [...bloques, conApariencia({ id: crypto.randomUUID(), tipo, contenido }, apariencia)]);
   }
 
-  cambiar(indice: number, contenido: Record<string, unknown>, ancla?: string): void {
+  cambiar(indice: number, contenido: Record<string, unknown>, apariencia: AparienciaBloque = {}): void {
     const bloque = this.bloques()[indice];
     if (!bloque) return;
-    this.bloques.update((bloques) => bloques.map((actual, posicion) => (posicion === indice ? conAncla({ id: actual.id, tipo: actual.tipo, contenido }, ancla) : actual)));
+    this.bloques.update((bloques) =>
+      bloques.map((actual, posicion) => (posicion === indice ? conApariencia({ id: actual.id, tipo: actual.tipo, contenido }, apariencia) : actual)),
+    );
     this.limpiarErrorDe(bloque.id);
   }
 
@@ -104,9 +112,13 @@ export class BorradorPaginaService {
   }
 }
 
-/** Sin ancla el bloque no lleva la clave: así un bloque sin cambios compara igual que el guardado. */
-function conAncla(bloque: BloquePagina, ancla: string | undefined): BloquePagina {
-  return ancla ? { ...bloque, ancla } : bloque;
+/**
+ * Sin ancla, o con el fondo de su tipo, el bloque no lleva la clave: así un bloque sin cambios compara igual que el
+ * guardado, y si un día cambia el fondo de un tipo, lo siguen los bloques que no eligieron otro.
+ */
+function conApariencia(bloque: BloquePagina, { ancla, fondo }: AparienciaBloque): BloquePagina {
+  const fondoPropio = fondo !== undefined && fondo !== fondoDelTipo(bloque.tipo);
+  return { ...bloque, ...(ancla ? { ancla } : {}), ...(fondoPropio ? { fondo } : {}) };
 }
 
 /** Los bloques salen de formularios con claves en orden estable: alcanza con comparar su JSON. */

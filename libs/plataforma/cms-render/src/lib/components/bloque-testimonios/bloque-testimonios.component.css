@@ -5,6 +5,11 @@
 }
 
 figure {
+  /* Tarjeta clara sobre cualquier fondo de sección: vuelve a los colores del sitio. */
+  --seccion-texto: var(--sitio-texto);
+  --seccion-texto-suave: var(--sitio-texto-suave);
+  --seccion-acento: var(--sitio-color-primario);
+
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -12,6 +17,8 @@ figure {
   padding: 28px;
   border: 1px solid var(--sitio-borde);
   border-radius: 16px;
+  background: var(--sitio-fondo);
+  color: var(--sitio-texto);
 }
 
 blockquote {

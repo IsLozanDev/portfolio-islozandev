@@ -23,6 +23,15 @@ export {
   type TipoEstatico,
 } from './lib/models/bloque';
 export { ANIMACIONES_POR_TIPO, type Animacion } from './lib/models/animacion';
+export {
+  esFondoPropio,
+  FONDO_POR_TIPO,
+  fondoDeBloque,
+  fondoDelTipo,
+  FONDOS_MARCA,
+  type FondoBloque,
+  type FondoMarca,
+} from './lib/models/fondo';
 export { MARCA_RENDER_POR_DEFECTO, type MarcaRender } from './lib/models/marca-sitio';
 export {
   ENLACES_LEGALES,
@@ -46,6 +55,7 @@ export {
   FONDO_SITIO,
   textoLegibleSobre,
 } from './lib/utils/contraste';
+export { variablesFondo, type VariablesFondo } from './lib/utils/variables-fondo';
 export { variablesMarca, type VariablesMarca } from './lib/utils/variables-marca';
 export { convertirMarkdown, esEnlacePermitido } from './lib/utils/markdown';
 export { MarkdownPipe } from './lib/pipes/markdown.pipe';

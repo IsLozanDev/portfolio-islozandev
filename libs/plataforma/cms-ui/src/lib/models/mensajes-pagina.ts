@@ -158,6 +158,16 @@ export const MENSAJES_PANEL_BLOQUE = {
   cancelar: 'Cancelar',
 } as const;
 
+export const MENSAJES_APARIENCIA = {
+  titulo: 'Apariencia',
+  fondo: 'Fondo',
+  muestras: { ninguno: 'Ninguno', suave: 'Suave', primario: 'Primario', secundario: 'Secundario', otro: 'Otro' },
+  color: 'Color',
+  elegirColor: 'Elegir el color del fondo',
+  ayudaColor: 'El texto de la sección será blanco o negro, el que más contraste dé.',
+  ayudaTipo: (muestra: string) => `Si no elige otro, este bloque usa «${muestra}». Los colores son los de la marca del sitio.`,
+} as const;
+
 export const MENSAJES_CAMPO_ANCLA = {
   etiqueta: 'Ancla (opcional)',
   ayuda: 'Para enlazar esta sección desde el menú del sitio, por ejemplo carta.',
@@ -188,6 +198,7 @@ export const MENSAJES_FORMULARIO_BLOQUE = {
   agregarImagen: 'Agregar imagen',
   servicios: 'Servicios',
   nombreServicio: 'Nombre',
+  servicio: 'Servicio',
   descripcion: 'Descripción (opcional)',
   precio: 'Precio (opcional)',
   agregarServicio: 'Agregar servicio',

@@ -1,0 +1,32 @@
+<fieldset class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" data-campo="fondo">
+  <legend class="mb-2 p-0 text-sm font-medium">{{ mensajes.fondo }}</legend>
+  <div class="grid grid-cols-5 gap-2 max-[400px]:grid-cols-3">
+    @for (muestra of muestras(); track muestra.opcion) {
+      <label class="muestra" [class.elegida]="muestra.elegida" [attr.data-muestra]="muestra.opcion">
+        <input
+          type="radio"
+          class="sr-only"
+          [name]="nombreGrupo"
+          [value]="muestra.opcion"
+          [checked]="muestra.elegida"
+          (change)="elegir(muestra.opcion)"
+        />
+        <span class="color" [class.vacio]="!muestra.color" [style.background]="muestra.color" [style.color]="muestra.colorIcono">
+          @if (muestra.elegida) {
+            <mat-icon aria-hidden="true">check</mat-icon>
+          } @else if (!muestra.color) {
+            <mat-icon aria-hidden="true">palette</mat-icon>
+          }
+        </span>
+        {{ muestra.nombre }}
+      </label>
+    }
+  </div>
+  @if (conOtro()) {
+    <vit-campo-color class="mt-2 block" campo="fondo-color" [control]="grupo().controls.color" [etiqueta]="mensajes.color" [etiquetaSelector]="mensajes.elegirColor">
+      {{ mensajes.ayudaColor }}
+    </vit-campo-color>
+  } @else {
+    <p class="m-0 px-4 text-xs text-sobre-superficie-variante" data-ayuda="fondo">{{ ayudaTipo() }}</p>
+  }
+</fieldset>

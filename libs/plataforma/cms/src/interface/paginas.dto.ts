@@ -2,7 +2,9 @@ import { ApiProperty } from '@nestjs/swagger';
 import type { ResumenTipoBloque } from '../application/listar-tipos-bloque.js';
 import type { SitioDePaginas } from '../application/listar-sitios-de-paginas.js';
 import type { DetallePagina, ResumenPagina, VistaVersionPagina } from '../application/vista-pagina.js';
+import { PATRON_ANCLA } from '../domain/bloques/ancla.js';
 import type { Bloque } from '../domain/bloques/bloque.js';
+import { FONDOS_MARCA, FORMATO_COLOR_PROPIO, type FondoBloque } from '../domain/bloques/fondo.js';
 import { TIPOGRAFIAS_SITIO } from '../domain/marca.js';
 import { ESTADOS_PAGINA, type EstadoPagina } from '../domain/pagina.js';
 import { MarcoDto, marcoDto } from './marco.dto.js';
@@ -67,6 +69,26 @@ export class BloqueDto {
 
   @ApiProperty({ type: Object, example: { cuerpo: 'Atendemos de lunes a sábado.' } })
   contenido!: object;
+
+  @ApiProperty({
+    required: false,
+    example: 'carta',
+    maxLength: 40,
+    pattern: PATRON_ANCLA.source,
+    description: 'El `id` de la sección en el sitio; único en la página (84d)',
+  })
+  ancla?: string;
+
+  @ApiProperty({
+    required: false,
+    oneOf: [
+      { type: 'string', enum: [...FONDOS_MARCA] },
+      { type: 'string', pattern: FORMATO_COLOR_PROPIO.source, description: 'Color propio; se guarda en minúsculas' },
+    ],
+    example: 'suave',
+    description: 'Sin él, el del tipo: hero suave, cinta primario, llamada_accion secundario y el resto ninguno (84e)',
+  })
+  fondo?: FondoBloque;
 }
 
 export class ResumenPaginaDto {
@@ -220,7 +242,8 @@ function versionDto(version: VistaVersionPagina | null): VersionPaginaDto | null
 }
 
 function bloqueDto(bloque: Bloque): BloqueDto {
-  return { id: bloque.id, tipo: bloque.tipo, contenido: bloque.contenido };
+  const { id, tipo, contenido, ancla, fondo } = bloque;
+  return { id, tipo, contenido, ...(ancla === undefined ? {} : { ancla }), ...(fondo === undefined ? {} : { fondo }) };
 }
 
 function fechaIso(fecha: Date | null): string | null {

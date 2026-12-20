@@ -1,7 +1,13 @@
 <div class="cms-pagina" [class.cms-con-movimiento]="movimiento()" [style]="variables()">
   <cms-cabecera-sitio [marco]="marco()" [logoUrl]="marca().logoUrl" [ruta]="ruta()" />
   @for (bloque of bloques(); track bloque.id) {
-    <section [attr.id]="bloque.ancla ?? null" [attr.data-bloque-id]="bloque.id" [attr.data-tipo]="bloque.tipo" [class]="claseDeAnimacion(bloque)">
+    <section
+      [attr.id]="bloque.ancla ?? null"
+      [attr.data-bloque-id]="bloque.id"
+      [attr.data-tipo]="bloque.tipo"
+      [class]="clasesDeSeccion(bloque)"
+      [style]="variablesDeSeccion(bloque)"
+    >
       @switch (bloque.tipo) {
         @case ('hero') {
           <cms-bloque-hero [contenido]="bloque.contenido" [imagenes]="imagenes()" />

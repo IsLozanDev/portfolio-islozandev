@@ -1,0 +1,44 @@
+.muestra {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 6px 8px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-tarjeta);
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.muestra:hover {
+  background: var(--color-superficie-contenedor);
+}
+
+.muestra.elegida {
+  padding: 5px 5px 7px;
+  border: 2px solid var(--color-primario);
+  background: var(--color-superficie-contenedor);
+  font-weight: 500;
+}
+
+.muestra:has(input:focus-visible) {
+  outline: 3px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+/* La muestra lleva el color real de la marca del sitio: el borde la separa del panel en los dos temas. */
+.color {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+}
+
+.color.vacio {
+  border: 1px dashed var(--color-borde);
+  background: var(--color-superficie-contenedor);
+  color: var(--color-sobre-superficie-variante);
+}

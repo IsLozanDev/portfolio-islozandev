@@ -3,8 +3,6 @@
 
   overflow: clip;
   padding: 18px 64px;
-  background: var(--sitio-color-primario);
-  color: var(--sitio-texto-sobre-primario);
   font-size: 19px;
   font-weight: 600;
 }

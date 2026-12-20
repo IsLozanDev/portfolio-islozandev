@@ -16,6 +16,7 @@ import { TIPOS_BLOQUE } from '../src/application/ports/tipos-bloque.js';
 import { DespublicarPagina, MarcarPortada, PublicarPagina } from '../src/application/publicacion-paginas.js';
 import type { DetallePagina } from '../src/application/vista-pagina.js';
 import { CmsModule, type CmsOpciones } from '../src/cms.module.js';
+import { exigirFondo } from '../src/domain/bloques/fondo.js';
 import { RegistroTiposBloque } from '../src/domain/bloques/tipo-bloque.js';
 import { TIPO_BLOQUE_SUCURSALES } from '../src/domain/bloques/tipo-sucursales.js';
 import { TIPOS_BLOQUE_ESTATICOS } from '../src/domain/bloques/tipos-estaticos.js';
@@ -49,7 +50,7 @@ const MFA_MAX_EDAD_SEG = 900;
 const CREADA = new Date('2026-12-19T15:00:00.000Z');
 const EXPIRA = new Date('2026-12-19T15:05:00.000Z');
 
-const bloqueTexto = { id: BLOQUE, tipo: 'texto', contenido: { cuerpo: 'Atendemos de lunes a sábado.' } };
+const bloqueTexto = { id: BLOQUE, tipo: 'texto', contenido: { cuerpo: 'Atendemos de lunes a sábado.' }, ancla: 'horario', fondo: '#1e6fd9' as const };
 
 const pagina: DetallePagina = {
   id: PAGINA,
@@ -98,6 +99,15 @@ class PrincipalDePrueba implements CanActivate {
 }
 
 type DependenciasGuard = ConstructorParameters<typeof PermisoGuard>;
+
+function errorDe(accion: () => unknown): Error {
+  try {
+    accion();
+  } catch (error) {
+    return error as Error;
+  }
+  throw new Error('se esperaba un error');
+}
 
 describe('HTTP /v1/cms páginas y tipos de bloque (spec 84)', () => {
   let app: INestApplication;
@@ -300,6 +310,14 @@ describe('HTTP /v1/cms páginas y tipos de bloque (spec 84)', () => {
       expect(respuesta.body).toEqual({ codigo: 'BLOQUE_INVALIDO', mensaje: 'Bloque 2, contenido/titulo: es obligatorio', indice: 1, campo: 'contenido/titulo' });
     });
 
+    it('un fondo inválido responde 422 BLOQUE_INVALIDO con el índice y campo: "fondo"', async () => {
+      fallo = errorDe(() => exigirFondo('rojo', 2));
+      const respuesta = await conSucursal(http().put(`/v1/cms/paginas/${PAGINA}/borrador`)).send(borradorValido);
+
+      expect(respuesta.status).toBe(422);
+      expect(respuesta.body).toMatchObject({ codigo: 'BLOQUE_INVALIDO', indice: 2, campo: 'fondo' });
+    });
+
     it.each([
       [new SitioNoEncontradoError(), 404, 'SITIO_NO_ENCONTRADO'],
       [new SlugEnUsoError(), 409, 'SLUG_EN_USO'],
@@ -357,6 +375,18 @@ describe('HTTP /v1/cms páginas y tipos de bloque (spec 84)', () => {
     expect(codigos('/v1/cms/paginas/{id}/publicar', 'post')).toEqual(['200', '400', '401', '403', '404', '409', '422']);
     expect(codigos('/v1/cms/paginas/{id}', 'delete')).toEqual(['204', '400', '401', '403', '404', '409']);
     expect(codigos('/v1/cms/tipos-bloque', 'get')).toEqual(['200', '401', '403']);
+  });
+
+  it('BloqueDto documenta ancla y fondo como opcionales, con el enum de la marca o un #rrggbb', () => {
+    const documento = SwaggerModule.createDocument(app, new DocumentBuilder().addBearerAuth().build());
+    const bloqueDto = documento.components?.schemas?.['BloqueDto'] as { properties: Record<string, Record<string, unknown>>; required: string[] };
+
+    expect(bloqueDto.required).toEqual(['id', 'tipo', 'contenido']);
+    expect(bloqueDto.properties['ancla']).toMatchObject({ type: 'string', maxLength: 40 });
+    expect(bloqueDto.properties['fondo']?.['oneOf']).toEqual([
+      { type: 'string', enum: ['ninguno', 'suave', 'primario', 'secundario'] },
+      expect.objectContaining({ type: 'string', pattern: '^#[0-9a-fA-F]{6}$' }),
+    ]);
   });
 
   it('CmsModule registra en TIPOS_BLOQUE los estáticos, plat.sucursales y los que aporta un producto', () => {

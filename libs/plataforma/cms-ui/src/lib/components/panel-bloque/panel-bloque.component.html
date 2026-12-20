@@ -40,12 +40,16 @@
     }
 
     <!-- Dos @if: con un solo nodo raíz, «accionesPanel» se proyecta en su ranura del panel. -->
-    @if (formulario()) {
-      <vit-campo-ancla class="mt-4 block" [control]="ancla" />
+    @if (fondo(); as grupoFondo) {
+      <fieldset class="m-0 mt-4 flex min-w-0 flex-col gap-4 rounded-tarjeta border border-borde p-4" data-grupo="apariencia">
+        <legend class="px-1 text-sm font-medium">{{ mensajesApariencia.titulo }}</legend>
+        <vit-campo-fondo [grupo]="grupoFondo" [colores]="colores" [fondoDelTipo]="fondoDelTipo()" />
+        <vit-campo-ancla [control]="ancla" />
+      </fieldset>
     }
 
     @if (formulario()) {
-      <vit-acciones-formulario accionesPanel [deshabilitado]="!valido()" [textoGuardar]="mensajes.aceptar" (cancelar)="cerrar()" />
+      <vit-acciones-formulario accionesPanel [textoGuardar]="mensajes.aceptar" (cancelar)="cerrar()" />
     } @else {
       <div accionesPanel class="flex justify-end">
         <button mat-stroked-button type="button" (click)="cerrar()" data-accion="cancelar">{{ mensajes.cancelar }}</button>

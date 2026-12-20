@@ -7,6 +7,10 @@
   --sitio-fondo-imagen: #e8e4e0;
   --sitio-fondo-marcador: #faf8f6;
   --sitio-alto-cabecera: 72px;
+  --seccion-fondo: var(--sitio-fondo);
+  --seccion-texto: var(--sitio-texto);
+  --seccion-texto-suave: var(--sitio-texto-suave);
+  --seccion-acento: var(--sitio-color-primario);
 
   container-type: inline-size;
   background: var(--sitio-fondo);
@@ -23,7 +27,37 @@
 
 .cms-pagina h2,
 .cms-pagina h3 {
-  color: var(--sitio-texto);
+  color: var(--seccion-texto);
+}
+
+/*
+ * Fondo de cada sección (84e). Los bloques no pintan su fondo: usan `--seccion-texto`, `--seccion-texto-suave` y
+ * `--seccion-acento`, y sus tarjetas vuelven a los colores del sitio. El color propio trae las variables en línea.
+ * El botón usa `--seccion-boton-*` solo donde el primario se perdería contra el fondo.
+ */
+.cms-pagina > section {
+  background: var(--seccion-fondo);
+  color: var(--seccion-texto);
+}
+
+.cms-pagina > .cms-fondo-suave {
+  --seccion-fondo: color-mix(in srgb, var(--sitio-color-primario) 6%, var(--sitio-fondo));
+}
+
+.cms-pagina > .cms-fondo-primario {
+  --seccion-fondo: var(--sitio-color-primario);
+  --seccion-texto: var(--sitio-texto-sobre-primario);
+  --seccion-texto-suave: var(--sitio-texto-sobre-primario);
+  --seccion-acento: var(--sitio-texto-sobre-primario);
+  --seccion-boton-fondo: var(--sitio-texto-sobre-primario);
+  --seccion-boton-texto: var(--sitio-color-primario);
+}
+
+.cms-pagina > .cms-fondo-secundario {
+  --seccion-fondo: var(--sitio-color-secundario);
+  --seccion-texto: var(--sitio-texto-sobre-secundario);
+  --seccion-texto-suave: var(--sitio-texto-sobre-secundario);
+  --seccion-acento: var(--sitio-texto-sobre-secundario);
 }
 
 /* Una sección con ancla baja hasta quedar bajo la cabecera fija, no tapada por ella. */
