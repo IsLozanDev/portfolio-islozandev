@@ -1,0 +1,14 @@
+<div class="cms-bloque hero">
+  <div class="texto">
+    <h2>{{ contenido().titulo }}</h2>
+    @if (contenido().subtitulo; as subtitulo) {
+      <p>{{ subtitulo }}</p>
+    }
+    @if (contenido().accion; as accion) {
+      <cms-boton-accion [accion]="accion" />
+    }
+  </div>
+  @if (contenido().imagen; as imagen) {
+    <cms-imagen class="imagen" [imagen]="imagen" [imagenes]="imagenes()" [ancho]="anchoImagen" [alto]="altoImagen" />
+  }
+</div>

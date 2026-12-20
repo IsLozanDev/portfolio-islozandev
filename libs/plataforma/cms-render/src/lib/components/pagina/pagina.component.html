@@ -1,0 +1,37 @@
+<div class="cms-pagina" [style]="variables()">
+  @if (marca().logoUrl; as logoUrl) {
+    <header class="cms-cabecera" data-cabecera>
+      <img [src]="logoUrl" [alt]="textoLogo" height="40" />
+    </header>
+  }
+  @for (bloque of bloques(); track bloque.id) {
+    <section [attr.data-bloque-id]="bloque.id" [attr.data-tipo]="bloque.tipo">
+      @switch (bloque.tipo) {
+        @case ('hero') {
+          <cms-bloque-hero [contenido]="bloque.contenido" [imagenes]="imagenes()" />
+        }
+        @case ('texto') {
+          <cms-bloque-texto [contenido]="bloque.contenido" />
+        }
+        @case ('galeria') {
+          <cms-bloque-galeria [contenido]="bloque.contenido" [imagenes]="imagenes()" />
+        }
+        @case ('servicios') {
+          <cms-bloque-servicios [contenido]="bloque.contenido" />
+        }
+        @case ('testimonios') {
+          <cms-bloque-testimonios [contenido]="bloque.contenido" [imagenes]="imagenes()" />
+        }
+        @case ('mapa') {
+          <cms-bloque-mapa [contenido]="bloque.contenido" />
+        }
+        @case ('llamada_accion') {
+          <cms-bloque-llamada-accion [contenido]="bloque.contenido" />
+        }
+        @default {
+          <cms-bloque-marcador [nombre]="nombreDelTipo(bloque.tipo)" />
+        }
+      }
+    </section>
+  }
+</div>

@@ -1,0 +1,5 @@
+@if (url(); as url) {
+  <img [src]="url" [alt]="imagen().alt" [width]="ancho()" [height]="alto()" loading="lazy" />
+} @else {
+  <div class="sin-imagen" role="img" [attr.aria-label]="imagen().alt" data-sin-imagen>{{ imagen().alt }}</div>
+}

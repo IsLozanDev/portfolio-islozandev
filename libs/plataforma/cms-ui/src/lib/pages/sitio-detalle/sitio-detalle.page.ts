@@ -18,7 +18,7 @@ import { PERMISOS_CMS_UI } from '../../models/permisos-cms';
 import { PARAMETRO_SITIO_ID } from '../../models/rutas-sitio';
 import { hostSubdominioDe, type Sitio } from '../../models/sitio';
 import { SitiosCliente } from '../../services/sitios.cliente';
-import { contrasteInsuficiente } from '../../utils/contraste';
+import { contrasteInsuficiente } from '@vitrina/plataforma/cms-render';
 import { resumenDirecciones, resumenMarca, seccionInicial, type SeccionSitio } from '../../utils/resumenes-sitio';
 
 type SeccionesExpandidas = Record<SeccionSitio, boolean>;

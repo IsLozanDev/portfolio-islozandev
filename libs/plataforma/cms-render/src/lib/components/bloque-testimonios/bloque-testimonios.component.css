@@ -1,0 +1,53 @@
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+figure {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0;
+  padding: 28px;
+  border: 1px solid var(--sitio-borde);
+  border-radius: 16px;
+}
+
+blockquote {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+figcaption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.foto {
+  width: 48px;
+  flex: none;
+  border-radius: 50%;
+}
+
+figcaption span {
+  display: flex;
+  flex-direction: column;
+}
+
+small {
+  color: var(--sitio-texto-suave);
+  font-size: 14px;
+}
+
+@container (max-width: 640px) {
+  .rejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  blockquote {
+    font-size: 16px;
+  }
+}

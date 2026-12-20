@@ -1,0 +1,18 @@
+<div class="cms-bloque">
+  @if (contenido().titulo; as titulo) {
+    <h2 class="cms-titulo">{{ titulo }}</h2>
+  }
+  <ul class="rejilla">
+    @for (servicio of contenido().items; track $index) {
+      <li>
+        <h3>{{ servicio.nombre }}</h3>
+        @if (servicio.descripcion; as descripcion) {
+          <p>{{ descripcion }}</p>
+        }
+        @if (servicio.precio; as precio) {
+          <span class="precio">{{ precio }}</span>
+        }
+      </li>
+    }
+  </ul>
+</div>

@@ -1,0 +1,12 @@
+.boton {
+  display: inline-flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 28px;
+  border-radius: 26px;
+  background: var(--sitio-color-primario);
+  color: var(--sitio-texto-sobre-primario);
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+}

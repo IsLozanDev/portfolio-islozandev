@@ -1,0 +1,5 @@
+@if (enlaceValido()) {
+  <a class="boton" [href]="accion().enlace">{{ accion().texto }}</a>
+} @else {
+  <span class="boton">{{ accion().texto }}</span>
+}

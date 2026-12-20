@@ -146,6 +146,9 @@
       ],
       "@vitrina/plataforma/cms-ui": [
         "./libs/plataforma/cms-ui/src/index.ts"
+      ],
+      "@vitrina/plataforma/cms-render": [
+        "./libs/plataforma/cms-render/src/index.ts"
       ]
     }
   }

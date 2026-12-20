@@ -1,0 +1,42 @@
+.hero {
+  display: flex;
+  gap: 56px;
+  align-items: center;
+  background: color-mix(in srgb, var(--sitio-color-primario) 6%, var(--sitio-fondo));
+}
+
+.texto,
+.imagen {
+  flex: 1;
+  min-width: 0;
+}
+
+h2 {
+  margin: 0 0 16px;
+  font-size: 52px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+p {
+  margin: 0 0 28px;
+  color: var(--sitio-texto-suave);
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+@container (max-width: 640px) {
+  .hero {
+    flex-direction: column;
+    gap: 24px;
+    align-items: stretch;
+  }
+
+  h2 {
+    font-size: 34px;
+  }
+
+  p {
+    font-size: 17px;
+  }
+}

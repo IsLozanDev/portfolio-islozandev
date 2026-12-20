@@ -1,0 +1,6 @@
+<div class="cms-bloque">
+  @if (contenido().titulo; as titulo) {
+    <h2 class="cms-titulo">{{ titulo }}</h2>
+  }
+  <div class="cuerpo" [innerHTML]="contenido().cuerpo | cmsMarkdown"></div>
+</div>
