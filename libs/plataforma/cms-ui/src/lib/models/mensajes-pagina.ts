@@ -237,6 +237,21 @@ export const MENSAJES_FORMULARIO_BLOQUE = {
   noEditable: 'Este campo no se puede editar aquí',
 } as const;
 
+/** «Ubicar en el mapa» del bloque «Mapa» (84h). */
+export const MENSAJES_BUSQUEDA_UBICACION = {
+  ubicar: 'Ubicar en el mapa',
+  buscando: 'Buscando…',
+  resultados: 'Lugares encontrados',
+  sinResultados: 'No encontramos esa dirección. Pruebe con la calle y el distrito, o marque el local en el mapa.',
+  limitada: 'Hay muchas búsquedas en este momento. Intente de nuevo en unos segundos.',
+  noDisponible: 'La búsqueda no está disponible ahora. Marque el local en el mapa.',
+} as const;
+
+/** «3 lugares coinciden. Elija el del local:» */
+export function textoLugaresEncontrados(cantidad: number): string {
+  return `${cantidad} lugares coinciden. Elija el del local:`;
+}
+
 /** Los errores propios de los formularios de bloque; el resto los redacta `mensajeDeValidacion`. */
 export const MENSAJES_VALIDACION_BLOQUE: Readonly<Record<string, string>> = {
   enlace: 'Use una ruta del sitio (/carta), https://, mailto: o tel:.',

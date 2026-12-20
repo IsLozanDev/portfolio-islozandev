@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError, ValidationError } from '@vitrina/plataforma/kernel';
+import { ConflictError, DomainError, NotFoundError, ValidationError } from '@vitrina/plataforma/kernel';
 
 /** HTTP 422. El producto no tiene dominio base en `plat.cms.dominios_base` o el tenant no tiene suscripción vigente. */
 export class ProductoSinSitioError extends ValidationError {
@@ -238,5 +238,32 @@ export class PaginaNoEncontradaError extends NotFoundError {
 
   constructor() {
     super('No existe esa página');
+  }
+}
+
+/** HTTP 400. La dirección a ubicar no cumple el largo, después de recortarla. */
+export class DireccionInvalidaError extends ValidationError {
+  override readonly code = 'DIRECCION_INVALIDA';
+
+  constructor(minimo: number, maximo: number) {
+    super(`La dirección debe tener entre ${minimo} y ${maximo} caracteres`);
+  }
+}
+
+/** HTTP 429. El usuario pasó su límite de búsquedas o el turno del proveedor siguió ocupado. */
+export class BusquedaLimitadaError extends DomainError {
+  readonly code = 'BUSQUEDA_LIMITADA';
+
+  constructor() {
+    super('Hay muchas búsquedas en este momento; intente de nuevo en unos segundos');
+  }
+}
+
+/** HTTP 503. El proveedor falló o tardó, falta el contacto del User-Agent o no hay Redis. */
+export class GeocodificacionNoDisponibleError extends DomainError {
+  readonly code = 'GEOCODIFICACION_NO_DISPONIBLE';
+
+  constructor() {
+    super('La búsqueda de direcciones no está disponible ahora');
   }
 }

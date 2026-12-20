@@ -291,6 +291,15 @@
           "LEX": { "type": "string", "maxLength": 253, "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?[.])+[a-z]{2,}$" }
         }
       }
+    },
+    {
+      "codigo": "plat.cms.geocodificacion_pais",
+      "descripcion": "País (ISO 3166-1 alfa-2, en minúsculas) en el que «Ubicar en el mapa» busca las direcciones del bloque «Mapa» (spec 84h)",
+      "tipo": "TEXTO",
+      "valor_defecto": "pe",
+      "alcance_maximo": "TENANT",
+      "editable": false,
+      "esquema": { "type": "string", "pattern": "^[a-z]{2}$" }
     }
   ],
   "indicadores": [],

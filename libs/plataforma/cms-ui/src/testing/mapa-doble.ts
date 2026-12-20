@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { CmsMapaComponent, type CoordenadasMapa } from '@vitrina/plataforma/cms-render';
 import { CampoUbicacionComponent } from '../lib/components/campo-ubicacion/campo-ubicacion.component';
 import { UbicacionNavegadorService } from '../lib/services/ubicacion-navegador.service';
+import { UbicacionesClienteDoble, usarUbicacionesDoble } from './ubicaciones-doble';
 
 /** jsdom no tiene WebGL: aquí solo importa qué recibe el mapa y qué avisa. */
 // eslint-disable-next-line @angular-eslint/component-selector -- reemplaza a `cms-mapa` de cms-render: lleva su selector.
@@ -28,9 +29,10 @@ export class UbicacionNavegadorDoble {
   }
 }
 
-/** Antes de crear el componente: el selector usa el mapa doble y la ubicación doble. */
-export function usarMapaDoble(ubicacion = new UbicacionNavegadorDoble()): UbicacionNavegadorDoble {
+/** Antes de crear el componente: el selector usa el mapa doble, la ubicación doble y la búsqueda de direcciones doble (84h). */
+export function usarMapaDoble(ubicacion = new UbicacionNavegadorDoble(), busquedas = new UbicacionesClienteDoble()): UbicacionNavegadorDoble {
   TestBed.overrideComponent(CampoUbicacionComponent, { remove: { imports: [CmsMapaComponent] }, add: { imports: [CmsMapaDoble] } });
   TestBed.overrideProvider(UbicacionNavegadorService, { useValue: ubicacion });
+  usarUbicacionesDoble(busquedas);
   return ubicacion;
 }
