@@ -1,5 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import type { MarcoResuelto } from '@vitrina/plataforma/cms-render';
+import { By } from '@angular/platform-browser';
+import { PaginaComponent, type MarcoResuelto } from '@vitrina/plataforma/cms-render';
 import { vi } from 'vitest';
 import { bloqueTextoDePrueba, IMAGEN_ID, URL_IMAGEN } from '../../../testing/pagina-de-prueba';
 import { ALTO_MARCO_PX, ANCHO_ESCRITORIO_PX, ANCHO_MOVIL_PX, VistaPreviaPaginaComponent } from './vista-previa-pagina.component';
@@ -48,8 +49,15 @@ describe('VistaPreviaPaginaComponent (spec 84b)', () => {
     expect(elegidos).toEqual([bloqueTextoDePrueba().id]);
   });
 
-  it('muestra la nota de lo que se completa en el sitio publicado', () => {
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('los mapas y los bloques del producto se completan en el sitio publicado');
+  it('pide a la página mapas sin interacción: la escala de la vista previa desalinea los gestos (spec 84g)', () => {
+    const pagina = fixture.debugElement.query(By.directive(PaginaComponent)).componentInstance as PaginaComponent;
+    expect(pagina.mapasInteractivos()).toBe(false);
+  });
+
+  it('muestra la nota de lo que se completa en el sitio publicado y que los mapas no se arrastran', () => {
+    const texto = (fixture.nativeElement as HTMLElement).textContent;
+    expect(texto).toContain('los bloques del producto se completan en el sitio publicado');
+    expect(texto).toContain('Los mapas no se arrastran aquí.');
   });
 
   describe('movimiento (spec 84c)', () => {

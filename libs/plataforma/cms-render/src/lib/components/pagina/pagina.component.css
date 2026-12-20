@@ -83,7 +83,7 @@
   line-height: 1.2;
 }
 
-/* Lo que se completa en el sitio publicado: mapas y bloques del producto. */
+/* Lo que se completa en el sitio publicado: los bloques del producto. */
 .cms-pagina .cms-recuadro {
   display: flex;
   flex-direction: column;

@@ -60,4 +60,7 @@ export { variablesMarca, type VariablesMarca } from './lib/utils/variables-marca
 export { convertirMarkdown, esEnlacePermitido } from './lib/utils/markdown';
 export { MarkdownPipe } from './lib/pipes/markdown.pipe';
 export { PaginaComponent } from './lib/components/pagina/pagina.component';
+export { CmsMapaComponent } from './lib/components/mapa/mapa.component';
+export { CONFIG_MAPA, type ConfigMapa } from './lib/config/mapa.config';
+export type { CoordenadasMapa } from './lib/models/mapa';
 export { PieSitioComponent } from './lib/components/pie-sitio/pie-sitio.component';

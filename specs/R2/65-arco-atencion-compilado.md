@@ -1,6 +1,6 @@
 # SPEC 65 — Auditoría: atención de solicitudes ARCO con aportes de datos, decisión, prórroga, respuesta con compilado y cumplimiento mensual
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 20a, SPEC 31, SPEC 33, SPEC 37, SPEC 42, SPEC 59, SPEC 64
 > **Date:** 2026-12-18
 > **Objective:** Agregar a `libs/plataforma/auditoria` la atención de una solicitud ARCO por el responsable de datos: recolectar los aportes de PER y AUD, decidir con fundamento, prorrogar una vez, marcar la ejecución y responder al titular por correo con el compilado JSON adjunto, más la consulta mensual de cumplimiento (TR-RF-089, TR-RN-029, TR-RNF-116).

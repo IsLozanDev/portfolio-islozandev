@@ -9,7 +9,7 @@
     <input matInput formControlName="direccion" autocomplete="off" [maxlength]="limites.direccion" data-campo="direccion" required />
     <mat-error>{{ grupo().controls.direccion.errors | mensajeBloque }}</mat-error>
   </mat-form-field>
-  <p class="m-0 text-sm text-sobre-superficie-variante">{{ mensajes.ayudaMapa }}</p>
+  <vit-campo-ubicacion [grupo]="grupo()" [colorMarcador]="colorMarcador()" />
   <div class="grid grid-cols-2 gap-3">
     <mat-form-field appearance="outline">
       <mat-label>{{ mensajes.latitud }}</mat-label>

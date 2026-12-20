@@ -18,7 +18,7 @@
           <vit-formulario-testimonios [grupo]="grupoEstatico(actual)" [paginaId]="paginaId" />
         }
         @case ('mapa') {
-          <vit-formulario-mapa [grupo]="grupoEstatico(actual)" />
+          <vit-formulario-mapa [grupo]="grupoEstatico(actual)" [colorMarcador]="colores.primario" />
         }
         @case ('llamada_accion') {
           <vit-formulario-llamada-accion [grupo]="grupoEstatico(actual)" />

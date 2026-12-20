@@ -1,0 +1,82 @@
+.ubicacion {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* El mapa y la dirección son superficies claras sobre cualquier fondo de sección, como las tarjetas (84e). */
+.mapa {
+  height: 320px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--sitio-fondo-marcador);
+}
+
+.direccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border: 1px solid var(--sitio-borde);
+  border-radius: 16px;
+  background: var(--sitio-fondo);
+  color: var(--sitio-texto);
+  font-style: normal;
+}
+
+.icono-lugar {
+  flex-shrink: 0;
+  color: var(--sitio-color-primario);
+}
+
+.direccion b {
+  flex: 1 1 240px;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.como-llegar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
+  border: 2px solid var(--sitio-color-primario);
+  border-radius: 24px;
+  color: var(--sitio-color-primario);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.como-llegar:focus-visible {
+  outline: 3px solid var(--sitio-color-primario);
+  outline-offset: 3px;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container (max-width: 600px) {
+  .mapa {
+    height: 240px;
+  }
+
+  .direccion {
+    padding: 16px;
+  }
+
+  .como-llegar {
+    width: 100%;
+  }
+}

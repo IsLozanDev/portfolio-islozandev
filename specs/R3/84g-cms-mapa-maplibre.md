@@ -81,6 +81,7 @@ Configuración nueva en `cms-render`:
 ```ts
 interface ConfigMapa {
   urlEstilo: string;                                  // por defecto 'https://tiles.openfreemap.org/styles/positron'
+  urlWorker: string;                                  // por defecto '/maplibre/maplibre-gl-worker.mjs'
   centroPorDefecto: { latitud: number; longitud: number }; // Plaza Mayor de Lima
   zoomPorDefecto: number;                             // 12
   zoomConUbicacion: number;                           // 16
@@ -119,7 +120,7 @@ Archivos que aparecen o cambian:
 | Archivo | Cambio |
 | --- | --- |
 | `package.json` | `maplibre-gl` (última 6.x estable al implementar; se confirma con ctx7). |
-| `apps/plataforma-admin/project.json` | `node_modules/maplibre-gl/dist/maplibre-gl.css` en `styles`. |
+| `apps/plataforma-admin/project.json` | `node_modules/maplibre-gl/dist/maplibre-gl.css` en `styles` y `maplibre-gl-worker.mjs` en `assets` (carpeta `maplibre/`): MapLibre 6 carga su worker como archivo aparte y el build de Angular no lo incluye; el motor llama a `setWorkerUrl` con `CONFIG_MAPA.urlWorker` y la versión en `?v=`. Ajuste decidido al verificar en el navegador. |
 | `CLAUDE.md` | Regla 8: la excepción del proveedor de teselas. |
 | `docs/roadmap-specs.md` | Fila del 84g; el 85 suma la dependencia del 84g. |
 

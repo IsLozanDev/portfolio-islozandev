@@ -1,0 +1,18 @@
+<div class="flex flex-col gap-1">
+  <div class="h-70 overflow-hidden rounded-lg border border-borde bg-superficie-contenedor" data-selector-mapa>
+    @if (centro(); as centroMapa) {
+      <cms-mapa
+        class="h-full"
+        [centro]="centroMapa"
+        [zoom]="zoom()"
+        [marcador]="marcador()"
+        [editable]="true"
+        [colorMarcador]="colorMarcador()"
+        [etiqueta]="mensajes.etiquetaSelectorMapa"
+        (marcadorCambiado)="alMoverMarcador($event)"
+        (zoomCambiado)="alCambiarZoom($event)"
+      />
+    }
+  </div>
+  <p class="m-0 px-4 text-xs text-sobre-superficie-variante">{{ mensajes.ayudaMapa }}</p>
+</div>

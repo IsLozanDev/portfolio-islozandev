@@ -1,6 +1,6 @@
 # SPEC 72 — Eventos: registro versionado de esquemas con compatibilidad hacia atrás, suscripciones y catálogo por API
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 06, SPEC 11
 > **Date:** 2026-12-18
 > **Objective:** Dar a TR-EVT un registro de tipos de evento (`sync.esquema_evento`) alimentado desde los esquemas TypeScript de cada lib, con verificación de compatibilidad contra las 2 versiones anteriores en el CLI y en CI, chequeo al arrancar en `api` y `worker`, suscripciones registradas por el worker y el catálogo en `GET /v1/evt/catalogo` (TR-RF-094, TR-RNF-117).
