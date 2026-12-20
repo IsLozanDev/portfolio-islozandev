@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { RegistrarDefiniciones, ValidadorEsquemaAjv } from '@vitrina/plataforma/parametros';
 import { PARAMETRO_DOMINIOS_BASE } from '../src/application/ports/dominios-base.js';
+import { PARAMETRO_PAIS_GEOCODIFICACION } from '../src/application/ports/pais-geocodificacion.js';
 import { PERMISOS_CMS } from '../src/domain/permisos-cms.js';
 
 const RUTA_MANIFIESTO = new URL('../../seguridad/manifiesto/plat.manifiesto.json', import.meta.url);
@@ -72,5 +73,16 @@ describe('Manifiesto PLAT 1.50.0: parte de cms (specs 83, 83b, 84 y 84b)', () =>
     expect(error({ REST: 'sazonpos.pe', GYM: 'gym.com.pe' })).toBeNull();
     expect(error({ REST: 'SazonPos.pe' })).not.toBeNull();
     expect(error({ PSI: 'localhost' })).not.toBeNull();
+  });
+
+  it('84h: plat.cms.geocodificacion_pais es TEXTO no editable, "pe" por defecto, y solo acepta dos letras en minúsculas', () => {
+    const pais = registrar.validar({ productoCodigo: 'PLAT', parametros: manifiesto.parametros }).find((definicion) => definicion.codigo === PARAMETRO_PAIS_GEOCODIFICACION);
+    expect(pais).toMatchObject({ tipo: 'TEXTO', editable: false, alcanceMaximo: 'TENANT', valorDefecto: 'pe' });
+
+    const validador = new ValidadorEsquemaAjv();
+    const error = (valor: unknown) => validador.validar(pais?.esquema ?? {}, valor);
+    expect(error('cl')).toBeNull();
+    expect(error('PE')).not.toBeNull();
+    expect(error('per')).not.toBeNull();
   });
 });

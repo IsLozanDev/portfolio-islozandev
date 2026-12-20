@@ -405,8 +405,10 @@ $tabla-ancho-asa: 8px;
     }
   }
 
-  /* «Expandir todo» y «Contraer todo» de `vit-grupo-plegable`: botones de texto a 32 px, como los de fila. */
-  .vit-controles-plegables {
+  /* «Expandir todo» y «Contraer todo» de `vit-grupo-plegable`, y botones de texto sueltos de un formulario
+     («Ubicar en el mapa», 84h): a 32 px, como los de fila. */
+  .vit-controles-plegables,
+  .vit-botones-fila {
     @include mat.button-density(-1);
   }
 }

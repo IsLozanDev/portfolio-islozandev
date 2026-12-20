@@ -1,5 +1,5 @@
 // TR-CMS (specs 83 y 84): sitio público por producto, dominios, marca, páginas y bloques.
-export { CmsModule, type CmsOpciones } from './cms.module.js';
+export { CmsModule, type CmsOpciones, type OpcionesGeocodificacion } from './cms.module.js';
 export { VerificarDominiosPendientes, type ResultadoVerificacionDominios } from './application/verificar-dominios-pendientes.js';
 export { crearAutorizadorPagina } from './infrastructure/arc/crear-autorizador-pagina.js';
 export { crearAutorizadorSitio } from './infrastructure/arc/crear-autorizador-sitio.js';

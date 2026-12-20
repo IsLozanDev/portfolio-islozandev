@@ -182,6 +182,7 @@ Se cargan en *Variables* de cada servicio (botón **Raw Editor** para pegarlas j
 | `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` de staging |
 | `SEG_URL_INVITACION` | `https://<admin>.vercel.app/auth/invitacion` |
 | `PORT` | `3000`: el mismo puerto que *Networking* le asigna al dominio público |
+| `GEOCODIFICACION_CONTACTO` | Correo de contacto para el User-Agent de Nominatim (spec 84h). Sin él, «Ubicar en el mapa» responde 503 |
 
 **Solo `worker`** (spec 34):
 

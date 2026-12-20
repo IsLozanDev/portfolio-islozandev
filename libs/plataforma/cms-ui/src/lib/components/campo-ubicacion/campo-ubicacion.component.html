@@ -1,4 +1,49 @@
 <div class="flex flex-col gap-1">
+  <div class="-mt-2 mb-2 flex flex-col items-start gap-2">
+    <div class="vit-botones-fila">
+      <button mat-button type="button" data-accion="ubicar" [disabled]="!puedeBuscar()" [attr.aria-busy]="buscando()" (click)="buscarDireccion()">
+        @if (buscando()) {
+          <span class="inline-flex items-center gap-2">
+            <mat-progress-spinner mode="indeterminate" diameter="16" aria-hidden="true" />
+            {{ mensajesBusqueda.buscando }}
+          </span>
+        } @else {
+          <mat-icon aria-hidden="true">travel_explore</mat-icon>
+          {{ mensajesBusqueda.ubicar }}
+        }
+      </button>
+    </div>
+    <p class="m-0 flex items-start gap-2 px-3 text-sm text-sobre-superficie" role="status" data-aviso-busqueda>
+      @if (aviso(); as avisoActual) {
+        <mat-icon class="shrink-0 text-sobre-superficie-variante" aria-hidden="true">{{ avisoActual.icono }}</mat-icon>
+        <span>{{ avisoActual.texto }}</span>
+      } @else if (cuentaLugares()) {
+        <span>{{ cuentaLugares() }}</span>
+      }
+    </p>
+    @if (lugares().length > 0) {
+      <ul
+        class="m-0 w-full list-none rounded-lg border border-borde bg-superficie p-0 py-1"
+        [attr.aria-label]="mensajesBusqueda.resultados"
+        data-lugares
+      >
+        @for (lugar of lugares(); track $index) {
+          <li>
+            <button
+              type="button"
+              class="flex min-h-12 w-full cursor-pointer items-start gap-3 border-0 bg-transparent px-3 py-2 text-left text-sm text-sobre-superficie hover:bg-superficie-contenedor focus-visible:bg-superficie-contenedor focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primario"
+              (click)="ubicarEn(lugar)"
+              (keydown.escape)="cerrarLugaresConEscape($event)"
+              data-lugar
+            >
+              <mat-icon class="shrink-0 text-sobre-superficie-variante" aria-hidden="true">location_on</mat-icon>
+              <span>{{ lugar.nombre }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
   <div class="h-70 overflow-hidden rounded-lg border border-borde bg-superficie-contenedor" data-selector-mapa>
     @if (centro(); as centroMapa) {
       <cms-mapa

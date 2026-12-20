@@ -44,6 +44,8 @@ const esquema = z.object({
   ...camposEntornoNotificaciones,
   // Spec 50: FE_PRODUCCION_PERMITIDA y FE_SIMULADO_PERMITIDO (por defecto false; ver docs/ops/supabase-ambientes.md).
   ...camposEntornoFe,
+  // Spec 84h: contacto del User-Agent de Nominatim (correo o URL). Sin él, «Ubicar en el mapa» responde 503 y la API arranca igual.
+  GEOCODIFICACION_CONTACTO: z.string().trim().min(1).optional(),
 })
   .superRefine(exigirSalFueraDeLocal)
   .superRefine(exigirProveedorReal)

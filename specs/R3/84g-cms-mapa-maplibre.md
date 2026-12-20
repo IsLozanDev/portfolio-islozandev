@@ -1,6 +1,6 @@
 # SPEC 84g — CMS: mapa real en el bloque «Mapa» y selector de ubicación en el editor
 
-> **Status:** Aprobado
+> **Status:** Implementado84h cms-mapa-geocodificacion
 > **Depends on:** SPEC 84, SPEC 84b, SPEC 84e
 > **Date:** 2026-12-20
 > **Objective:** Pintar el bloque «Mapa» con un mapa real de MapLibre GL JS y teselas de OpenFreeMap, y dejar elegir sus coordenadas en el editor con clic y arrastre sobre el mapa.

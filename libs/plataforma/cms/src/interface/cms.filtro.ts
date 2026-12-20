@@ -1,12 +1,16 @@
 import { Catch, HttpStatus, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
 import { ConflictError, DomainError, ForbiddenError, NotFoundError, ValidationError } from '@vitrina/plataforma/kernel';
-import { BloqueInvalidoError, MarcoInvalidoError } from '../domain/errores.js';
+import { BloqueInvalidoError, BusquedaLimitadaError, DireccionInvalidaError, GeocodificacionNoDisponibleError, MarcoInvalidoError } from '../domain/errores.js';
 
 interface Respuesta {
   status(codigo: number): { json(cuerpo: unknown): unknown };
 }
 
+// Gana el primero que coincide: DIRECCION_INVALIDA va antes que ValidationError (84h la pide como 400, no 422).
 const ESTADOS: ReadonlyArray<readonly [abstract new (...argumentos: never[]) => DomainError, number]> = [
+  [DireccionInvalidaError, HttpStatus.BAD_REQUEST],
+  [BusquedaLimitadaError, HttpStatus.TOO_MANY_REQUESTS],
+  [GeocodificacionNoDisponibleError, HttpStatus.SERVICE_UNAVAILABLE],
   [ValidationError, HttpStatus.UNPROCESSABLE_ENTITY],
   [NotFoundError, HttpStatus.NOT_FOUND],
   [ConflictError, HttpStatus.CONFLICT],

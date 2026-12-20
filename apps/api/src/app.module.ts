@@ -92,6 +92,8 @@ export type AppOpciones = KernelInfraOptions &
     notificaciones?: EntornoNotificaciones;
     /** Spec 50: FE_PRODUCCION_PERMITIDA y FE_SIMULADO_PERMITIDO. Sin ellos (pruebas) ni producción ni simulador. */
     facturacion?: EntornoFe;
+    /** Spec 84h: `GEOCODIFICACION_CONTACTO`. Sin él, la búsqueda de direcciones responde 503. */
+    geocodificacionContacto?: string;
   };
 
 const FACTURACION_SIN_PERMISOS: EntornoFe = { FE_PRODUCCION_PERMITIDA: 'false', FE_SIMULADO_PERMITIDO: 'false' };
@@ -99,7 +101,7 @@ const FACTURACION_SIN_PERMISOS: EntornoFe = { FE_PRODUCCION_PERMITIDA: 'false', 
 @Module({})
 export class AppModule {
   /** El DataSource llega ya inicializado desde main.ts; en pruebas puede no estarlo. */
-  static register({ dataSource, validator, reintentosEventos, esquemasDeEventos, tenantOperador, observabilidad, identidad, archivos, clavesMaestras, notificaciones = {}, facturacion = FACTURACION_SIN_PERMISOS, ...seguridad }: AppOpciones): DynamicModule {
+  static register({ dataSource, validator, reintentosEventos, esquemasDeEventos, tenantOperador, observabilidad, identidad, archivos, clavesMaestras, notificaciones = {}, facturacion = FACTURACION_SIN_PERMISOS, geocodificacionContacto, ...seguridad }: AppOpciones): DynamicModule {
     // La misma referencia en AppModule y CatalogosModule: Nest crea una sola instancia (un solo Redis de cfg).
     const parametros = ParametrosModule.register({ redisUrl: seguridad.redisUrl });
     const registroCuota = new Logger(CONTEXTO_LOG_CUOTA);
@@ -251,7 +253,13 @@ export class AppModule {
         // Spec 80: /v1/rep. Usa ResolverPermisos y ALCANCE_ACTOR de SeguridadModule y AUDITORIA de AuditoriaModule.
         ReportesModule.registrarApi(),
         // Spec 83: /v1/cms. Marca sobre ARC y dominios base en CFG; la verificación DNS periódica corre en el worker.
-        CmsModule.registrarApi({ dataSource, imports: [parametros, archivosModulo] }),
+        // Spec 84h: «Ubicar en el mapa» con Nominatim, caché y turno en el mismo Redis.
+        CmsModule.registrarApi({
+          dataSource,
+          imports: [parametros, archivosModulo],
+          redisUrl: seguridad.redisUrl,
+          geocodificacion: { contacto: geocodificacionContacto },
+        }),
       ],
       // Fallidos, el catálogo de eventos y org viven aquí y no en sus libs: cruzan componentes que PL-10 no deja importar
       // (org no puede usar @Permiso de seguridad).
