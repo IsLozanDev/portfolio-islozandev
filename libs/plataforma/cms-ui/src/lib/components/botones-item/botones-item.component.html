@@ -1,0 +1,11 @@
+<div class="flex shrink-0 items-center">
+  <button mat-icon-button type="button" [disabled]="primero()" (click)="subir.emit()" [attr.aria-label]="mensajes.subir + ' ' + descripcion()" data-accion="subir-item">
+    <mat-icon aria-hidden="true">arrow_upward</mat-icon>
+  </button>
+  <button mat-icon-button type="button" [disabled]="ultimo()" (click)="bajar.emit()" [attr.aria-label]="mensajes.bajar + ' ' + descripcion()" data-accion="bajar-item">
+    <mat-icon aria-hidden="true">arrow_downward</mat-icon>
+  </button>
+  <button mat-icon-button type="button" class="vit-destructivo" (click)="quitar.emit()" [attr.aria-label]="mensajes.quitar + ' ' + descripcion()" data-accion="quitar-item">
+    <mat-icon aria-hidden="true">delete</mat-icon>
+  </button>
+</div>

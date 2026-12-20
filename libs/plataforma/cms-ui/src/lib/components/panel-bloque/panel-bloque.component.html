@@ -1,0 +1,44 @@
+<form [formGroup]="grupo()" (ngSubmit)="aceptar()" novalidate>
+  <vit-panel-lateral [titulo]="titulo()">
+    @if (formulario(); as actual) {
+      @switch (tipo()) {
+        @case ('hero') {
+          <vit-formulario-hero [grupo]="grupoEstatico(actual)" [paginaId]="paginaId" />
+        }
+        @case ('texto') {
+          <vit-formulario-texto [grupo]="grupoEstatico(actual)" />
+        }
+        @case ('galeria') {
+          <vit-formulario-galeria [grupo]="grupoEstatico(actual)" [paginaId]="paginaId" />
+        }
+        @case ('servicios') {
+          <vit-formulario-servicios [grupo]="grupoEstatico(actual)" />
+        }
+        @case ('testimonios') {
+          <vit-formulario-testimonios [grupo]="grupoEstatico(actual)" [paginaId]="paginaId" />
+        }
+        @case ('mapa') {
+          <vit-formulario-mapa [grupo]="grupoEstatico(actual)" />
+        }
+        @case ('llamada_accion') {
+          <vit-formulario-llamada-accion [grupo]="grupoEstatico(actual)" />
+        }
+        @default {
+          @if (formularioDinamico(actual); as dinamico) {
+            <vit-formulario-esquema [formulario]="dinamico" />
+          }
+        }
+      }
+    } @else {
+      <vit-selector-tipo-bloque [tiposDinamicos]="tiposDinamicos" (elegido)="elegir($event)" />
+    }
+
+    @if (formulario()) {
+      <vit-acciones-formulario accionesPanel [deshabilitado]="!valido()" [textoGuardar]="mensajes.aceptar" (cancelar)="cerrar()" />
+    } @else {
+      <div accionesPanel class="flex justify-end">
+        <button mat-stroked-button type="button" (click)="cerrar()" data-accion="cancelar">{{ mensajes.cancelar }}</button>
+      </div>
+    }
+  </vit-panel-lateral>
+</form>

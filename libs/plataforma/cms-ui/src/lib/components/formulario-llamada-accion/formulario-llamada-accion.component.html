@@ -1,0 +1,14 @@
+<div class="flex flex-col gap-3" [formGroup]="grupo()">
+  <mat-form-field appearance="outline">
+    <mat-label>{{ mensajes.titulo }}</mat-label>
+    <input matInput formControlName="titulo" autocomplete="off" [maxlength]="limites.titulo" data-campo="titulo" required />
+    <mat-error>{{ grupo().controls.titulo.errors | mensajeBloque }}</mat-error>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>{{ mensajes.textoLlamada }}</mat-label>
+    <textarea matInput formControlName="texto" rows="3" [maxlength]="limites.textoLlamada" data-campo="texto"></textarea>
+    <mat-hint align="end">{{ grupo().controls.texto.value.length }} de {{ limites.textoLlamada }}</mat-hint>
+    <mat-error>{{ grupo().controls.texto.errors | mensajeBloque }}</mat-error>
+  </mat-form-field>
+  <vit-campo-accion [grupo]="grupo().controls.accion" [etiqueta]="mensajes.boton" />
+</div>

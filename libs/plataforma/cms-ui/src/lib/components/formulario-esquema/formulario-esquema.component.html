@@ -1,0 +1,37 @@
+<div class="flex flex-col gap-3">
+  @for (campo of formulario().campos; track campo.nombre) {
+    @switch (campo.tipo) {
+      @case ('booleano') {
+        <mat-checkbox [formControl]="control(campo.nombre)" [attr.data-campo]="campo.nombre">{{ campo.etiqueta }}</mat-checkbox>
+      }
+      @case ('opciones') {
+        <mat-form-field appearance="outline">
+          <mat-label>{{ campo.etiqueta }}</mat-label>
+          <mat-select [formControl]="control(campo.nombre)" [required]="campo.requerido" [attr.data-campo]="campo.nombre">
+            @for (opcion of campo.opciones; track opcion) {
+              <mat-option [value]="opcion">{{ opcion }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>{{ control(campo.nombre).errors | mensajeBloque }}</mat-error>
+        </mat-form-field>
+      }
+      @case ('no_editable') {
+        <p class="m-0 flex items-center gap-2 rounded-tarjeta bg-superficie-contenedor px-4 py-3 text-sm text-sobre-superficie-variante" [attr.data-no-editable]="campo.nombre">
+          <mat-icon class="shrink-0" aria-hidden="true">lock</mat-icon>
+          <span><b class="font-medium">{{ campo.etiqueta }}.</b> {{ mensajes.noEditable }}</span>
+        </p>
+      }
+      @default {
+        <mat-form-field appearance="outline">
+          <mat-label>{{ campo.etiqueta }}</mat-label>
+          @if (campo.tipo === 'texto') {
+            <input matInput [formControl]="control(campo.nombre)" autocomplete="off" [required]="campo.requerido" [attr.maxlength]="campo.longitudMaxima" [attr.data-campo]="campo.nombre" />
+          } @else {
+            <input matInput type="number" [step]="campo.tipo === 'entero' ? 1 : 'any'" [formControl]="control(campo.nombre)" [required]="campo.requerido" [attr.data-campo]="campo.nombre" />
+          }
+          <mat-error>{{ control(campo.nombre).errors | mensajeBloque }}</mat-error>
+        </mat-form-field>
+      }
+    }
+  }
+</div>

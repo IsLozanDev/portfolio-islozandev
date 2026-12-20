@@ -1,0 +1,34 @@
+<fieldset class="m-0 flex min-w-0 flex-col gap-3 rounded-tarjeta border border-borde p-4" data-campo-imagen>
+  <legend class="px-1 text-sm font-medium">{{ etiqueta() }}</legend>
+
+  @if (elegido()) {
+    <div class="flex items-center gap-3">
+      <span class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-superficie-contenedor">
+        @if (url(); as urlMiniatura) {
+          <img class="size-full object-cover" [src]="urlMiniatura" [alt]="alt().value" data-miniatura />
+        } @else {
+          <mat-icon class="text-sobre-superficie-variante" aria-hidden="true">image</mat-icon>
+        }
+      </span>
+      <span class="min-w-0 flex-1 text-sm text-sobre-superficie-variante">{{ mensajes.sinUrl }}</span>
+      @if (conQuitar()) {
+        <button mat-icon-button type="button" class="vit-destructivo" (click)="quitar()" [attr.aria-label]="mensajes.quitarImagen" data-accion="quitar-imagen">
+          <mat-icon aria-hidden="true">delete</mat-icon>
+        </button>
+      }
+    </div>
+  }
+
+  @for (reinicio of [reinicioZona()]; track reinicio) {
+    <vit-archivo-carga [categoria]="categoria" [entidadTipo]="entidadTipo" [entidadId]="paginaId()" (disponible)="alQuedarDisponible($event)" />
+  }
+
+  @if (elegido()) {
+    <mat-form-field appearance="outline">
+      <mat-label>{{ mensajes.textoAlternativo }}</mat-label>
+      <input matInput [formControl]="alt()" autocomplete="off" [maxlength]="longitudMaximaAlt" data-campo="alt" />
+      <mat-hint>{{ mensajes.ayudaTextoAlternativo }}</mat-hint>
+      <mat-error>{{ alt().errors | mensajeBloque }}</mat-error>
+    </mat-form-field>
+  }
+</fieldset>

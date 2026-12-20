@@ -23,3 +23,10 @@ export function formatoFechaHoraCorta(instanteIso: string): string {
 export function plazoVerificacionHasta(verificacionDesde: string): string {
   return new Date(new Date(verificacionDesde).getTime() + HORAS_VERIFICACION_DNS * MILISEGUNDOS_POR_HORA).toISOString();
 }
+
+const FORMATO_FECHA_CORTA = new Intl.DateTimeFormat(LOCALE_PERU, { timeZone: ZONA_PERU, day: '2-digit', month: 'short', year: 'numeric' });
+
+/** Instante ISO de la API como «12 dic. 2026» en Lima. */
+export function formatoFechaCorta(instanteIso: string): string {
+  return FORMATO_FECHA_CORTA.format(new Date(instanteIso));
+}

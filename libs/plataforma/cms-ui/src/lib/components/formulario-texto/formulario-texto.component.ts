@@ -1,0 +1,21 @@
+import { Component, input } from '@angular/core';
+import { ReactiveFormsModule, type FormGroup } from '@angular/forms';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+
+import { MENSAJES_FORMULARIO_BLOQUE } from '../../models/mensajes-pagina';
+import { MensajeBloquePipe } from '../../pipes/mensaje-bloque.pipe';
+import { LIMITES_BLOQUE, type FormularioTexto } from '../../utils/formularios-bloque';
+
+/** Formulario del bloque «Texto»: Markdown sin HTML. */
+@Component({
+  selector: 'vit-formulario-texto',
+  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MensajeBloquePipe],
+  templateUrl: './formulario-texto.component.html',
+})
+export class FormularioTextoComponent {
+  readonly grupo = input.required({ transform: (grupo: FormGroup) => grupo as unknown as FormularioTexto });
+
+  protected readonly mensajes = MENSAJES_FORMULARIO_BLOQUE;
+  protected readonly limites = LIMITES_BLOQUE;
+}

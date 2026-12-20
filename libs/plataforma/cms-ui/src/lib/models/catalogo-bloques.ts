@@ -1,4 +1,4 @@
-import type { TipoEstatico } from '@vitrina/plataforma/cms-render';
+import { esTipoEstatico, type TipoEstatico } from '@vitrina/plataforma/cms-render';
 
 /** Zoom de calle, el más usado para un local. */
 const ZOOM_INICIAL_MAPA = 16;
@@ -59,3 +59,16 @@ export const CATALOGO_BLOQUES: Readonly<Record<TipoEstatico, EntradaCatalogoBloq
 
 /** Para los tipos del producto, que traen su propio nombre. */
 export const ICONO_BLOQUE_DINAMICO = 'extension';
+
+/** Cómo se muestra un bloque en la lista y en el selector. */
+export interface PresentacionBloque {
+  nombre: string;
+  icono: string;
+  dinamico: boolean;
+}
+
+/** Un tipo que no es estático ni está en `nombresDinamicos` se muestra con su código. */
+export function presentacionDe(tipo: string, nombresDinamicos: Readonly<Record<string, string>>): PresentacionBloque {
+  if (esTipoEstatico(tipo)) return { nombre: CATALOGO_BLOQUES[tipo].nombre, icono: CATALOGO_BLOQUES[tipo].icono, dinamico: false };
+  return { nombre: nombresDinamicos[tipo] ?? tipo, icono: ICONO_BLOQUE_DINAMICO, dinamico: true };
+}

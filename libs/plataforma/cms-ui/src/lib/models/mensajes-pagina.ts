@@ -23,3 +23,191 @@ export const MENSAJES_ERROR_PAGINA: Readonly<Record<string, string>> = {
 
 /** El conflicto de versión de una página: el mismo código que el del sitio, con otro texto. */
 export const MENSAJE_CONFLICTO_PAGINA = 'Otro usuario modificó la página; recargue';
+
+export const MENSAJES_PAGINAS_LISTA = {
+  titulo: 'Páginas',
+  subtitulo: 'El contenido de su sitio web. Cada página se arma con bloques y se publica cuando usted decide.',
+  sitio: 'Sitio',
+  buscar: 'Buscar por título o slug',
+  estado: 'Estado',
+  columnaTitulo: 'Título',
+  columnaSlug: 'Slug',
+  columnaEstado: 'Estado',
+  columnaPublicada: 'Publicada el',
+  columnaActualizada: 'Actualizada el',
+  sinPublicar: 'Sin publicar',
+  crearPagina: 'Crear página',
+  acciones: 'Acciones',
+  abrir: 'Abrir',
+  publicar: 'Publicar',
+  despublicar: 'Despublicar',
+  marcarPortada: 'Marcar como portada',
+  eliminar: 'Eliminar',
+  sinCoincidencias: 'Ninguna página coincide con los filtros.',
+  sinSitios: 'Primero cree el sitio web',
+  sinSitiosTexto: 'Las páginas viven dentro de un sitio. Cree el sitio de su producto y vuelva aquí.',
+  irASitio: 'Ir a «Sitio y dominio»',
+  sinPaginas: 'Este sitio aún no tiene páginas',
+  nota: 'La portada es la que se ve al entrar al sitio; no se despublica ni se elimina mientras lo sea.',
+  publicada: 'Página publicada',
+  despublicada: 'Página despublicada',
+  portadaMarcada: 'Portada cambiada',
+  eliminada: 'Página eliminada',
+} as const;
+
+/** «Cree la primera. Será la portada: lo que se ve al entrar a donlucho.sazonpos.pe.» */
+export function textoSinPaginas(host: string): string {
+  return `Cree la primera. Será la portada: lo que se ve al entrar a ${host}.`;
+}
+
+export function textoTotalPaginas(total: number): string {
+  return total === 1 ? '1 página.' : `${total} páginas.`;
+}
+
+export const MENSAJES_CONFIRMAR_PAGINA = {
+  publicarTitulo: (titulo: string) => `¿Publicar «${titulo}»?`,
+  publicarTexto: 'La página quedará visible en el sitio.',
+  despublicarTitulo: (titulo: string) => `¿Despublicar «${titulo}»?`,
+  despublicarTexto: 'Deja de verse en el sitio. Puede volver a publicarla cuando quiera.',
+  eliminarTitulo: (titulo: string) => `¿Eliminar «${titulo}»?`,
+  eliminarTexto: 'Se borran la página y su borrador. No se puede deshacer.',
+} as const;
+
+export const MENSAJES_CREAR_PAGINA = {
+  titulo: 'Crear página',
+  introduccion: 'Póngale un título y revise su dirección. La página nace como borrador: nadie la ve hasta que la publique.',
+  campoTitulo: 'Título',
+  ayudaTitulo: 'De 3 a 120 caracteres.',
+  campoSlug: 'Slug',
+  ayudaSlug: 'Se propone desde el título. Minúsculas, números y guiones. Después de publicar ya no se puede cambiar.',
+  quedaraEn: 'La página quedará en',
+  crear: 'Crear página',
+} as const;
+
+/** Texto bajo el campo slug, por motivo de `validarSlug` o por la API. */
+export const MENSAJES_SLUG: Readonly<Record<string, string>> = {
+  requerido: 'Escriba el slug.',
+  longitud: 'Use como máximo 80 caracteres.',
+  formato: 'Solo minúsculas sin tildes, números y guiones; sin guion al inicio ni al final.',
+  reservado: 'Ese slug está reservado para el sitio.',
+  enUso: 'El slug ya está en uso en este sitio',
+};
+
+export const MENSAJES_EDITOR_PAGINA = {
+  volver: 'Páginas',
+  campoTitulo: 'Título',
+  ayudaTitulo: 'Se muestra en la pestaña del navegador. De 3 a 120 caracteres.',
+  campoSlug: 'Slug',
+  ayudaSlugEditable: 'Minúsculas, números y guiones. Después de publicar ya no se puede cambiar.',
+  ayudaSlugFijo: 'El slug no cambia después de publicar.',
+  cambiosSinGuardar: 'Cambios sin guardar',
+  guardar: 'Guardar borrador',
+  descartarCambios: 'Descartar cambios',
+  publicar: 'Publicar',
+  masAcciones: 'Más acciones',
+  descartarBorrador: 'Descartar borrador',
+  despublicar: 'Despublicar',
+  recargar: 'Recargar',
+  soloLectura: 'Solo puede ver esta página: editarla requiere el permiso de edición de páginas.',
+  guardado: 'Borrador guardado',
+  publicada: 'Página publicada',
+  borradorDescartado: 'Borrador descartado',
+  despublicada: 'Página despublicada',
+} as const;
+
+/** «Por ser la portada, también se ve en donlucho.sazonpos.pe.» */
+export function textoSlugDePortada(host: string): string {
+  return `Por ser la portada, también se ve en ${host}.`;
+}
+
+/** «No se guardó el borrador: el bloque 6 (Galería) tiene un error. Corríjalo y vuelva a guardar.» */
+export function textoBloqueInvalido(posicion: number, nombre: string): string {
+  return `No se guardó el borrador: el bloque ${posicion} (${nombre}) tiene un error. Corríjalo y vuelva a guardar.`;
+}
+
+export const MENSAJES_CONFIRMAR_EDITOR = {
+  descartarBorradorTitulo: '¿Descartar el borrador?',
+  descartarBorradorTexto: 'Se borran los cambios guardados que no se publicaron y la página vuelve a lo publicado.',
+} as const;
+
+export const MENSAJES_LISTA_BLOQUES = {
+  titulo: 'Bloques',
+  delProducto: 'Del producto',
+  arrastrar: 'Arrastrar',
+  subir: 'Subir',
+  bajar: 'Bajar',
+  editar: 'Editar',
+  quitar: 'Quitar',
+  agregar: 'Agregar bloque',
+  sinBloques: 'Agregue el primer bloque',
+  sinBloquesTexto: 'Una página se arma con bloques: un encabezado, texto, una galería, un mapa…',
+} as const;
+
+/** «12 de 30 bloques» */
+export function textoCuentaBloques(cantidad: number, maximo: number): string {
+  return `${cantidad} de ${maximo} bloques`;
+}
+
+export const MENSAJES_PANEL_BLOQUE = {
+  agregarTitulo: 'Agregar bloque',
+  introduccionTipos: 'Elija qué quiere mostrar. Después completa su contenido; el bloque se suma al final de la página.',
+  delProducto: 'Del producto',
+  descripcionDinamico: 'Se completa con los datos del producto.',
+  aceptar: 'Aceptar',
+  cancelar: 'Cancelar',
+} as const;
+
+export const MENSAJES_FORMULARIO_BLOQUE = {
+  titulo: 'Título',
+  tituloOpcional: 'Título (opcional)',
+  subtitulo: 'Subtítulo (opcional)',
+  cuerpo: 'Texto',
+  ayudaMarkdown: 'Admite Markdown: **negrita**, *cursiva*, listas, enlaces y títulos con ##.',
+  imagen: 'Imagen',
+  imagenOpcional: 'Imagen (opcional)',
+  textoAlternativo: 'Texto alternativo',
+  ayudaTextoAlternativo: 'Describe la imagen para quien no puede verla. Obligatorio.',
+  quitarImagen: 'Quitar la imagen',
+  sinUrl: 'Imagen subida',
+  boton: 'Botón',
+  botonOpcional: 'Botón (opcional)',
+  textoBoton: 'Texto del botón',
+  enlace: 'Enlace',
+  ayudaEnlace: 'Una página del sitio (/carta), https://, mailto: o tel:.',
+  imagenes: 'Imágenes',
+  leyenda: 'Leyenda (opcional)',
+  agregarImagen: 'Agregar imagen',
+  servicios: 'Servicios',
+  nombreServicio: 'Nombre',
+  descripcion: 'Descripción (opcional)',
+  precio: 'Precio (opcional)',
+  agregarServicio: 'Agregar servicio',
+  testimonios: 'Testimonios',
+  autor: 'Autor',
+  cargo: 'Cargo (opcional)',
+  cita: 'Cita',
+  foto: 'Foto (opcional)',
+  agregarTestimonio: 'Agregar testimonio',
+  direccion: 'Dirección',
+  latitud: 'Latitud',
+  longitud: 'Longitud',
+  zoom: 'Zoom',
+  ayudaMapa: 'El mapa se muestra en el sitio publicado. Copie las coordenadas desde su aplicación de mapas.',
+  textoLlamada: 'Texto (opcional)',
+  subir: 'Subir',
+  bajar: 'Bajar',
+  quitar: 'Quitar',
+  noEditable: 'Este campo no se puede editar aquí',
+} as const;
+
+/** Los errores propios de los formularios de bloque; el resto los redacta `mensajeDeValidacion`. */
+export const MENSAJES_VALIDACION_BLOQUE: Readonly<Record<string, string>> = {
+  enlace: 'Use una ruta del sitio (/carta), https://, mailto: o tel:.',
+  sinHtml: 'No use etiquetas HTML: el formato va con Markdown.',
+  entero: 'Use un número entero.',
+};
+
+/** «Imágenes · 4 de 24» */
+export function textoCuentaLista(titulo: string, cantidad: number, maximo: number): string {
+  return `${titulo} · ${cantidad} de ${maximo}`;
+}

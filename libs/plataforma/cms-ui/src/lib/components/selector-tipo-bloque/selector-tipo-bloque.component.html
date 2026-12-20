@@ -1,0 +1,25 @@
+<div class="flex flex-col gap-3">
+  <p class="m-0 text-sm text-sobre-superficie-variante">{{ mensajes.introduccionTipos }}</p>
+  <div class="grid gap-2" role="list">
+    @for (opcion of opciones(); track opcion.codigo) {
+      <button
+        type="button"
+        role="listitem"
+        class="flex cursor-pointer items-start gap-3 rounded-tarjeta border border-borde bg-transparent p-3 text-left text-sobre-superficie hover:bg-superficie-contenedor focus-visible:outline-2 focus-visible:outline-primario"
+        (click)="elegido.emit(opcion.codigo)"
+        [attr.data-tipo]="opcion.codigo"
+      >
+        <mat-icon class="shrink-0 text-primario" aria-hidden="true">{{ opcion.icono }}</mat-icon>
+        <span class="flex min-w-0 flex-col gap-0.5">
+          <b class="flex items-center gap-1.5 text-sm font-medium">
+            {{ opcion.nombre }}
+            @if (opcion.dinamico) {
+              <span class="rounded-lg border border-borde px-1.5 text-[11px] font-medium text-sobre-superficie-variante" data-chip="del-producto">{{ mensajes.delProducto }}</span>
+            }
+          </b>
+          <span class="text-[13px] text-sobre-superficie-variante">{{ opcion.descripcion }}</span>
+        </span>
+      </button>
+    }
+  </div>
+</div>
