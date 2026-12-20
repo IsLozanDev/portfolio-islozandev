@@ -150,7 +150,8 @@ Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden
 | 84 | cms-paginas-bloques | R3-05: TR-RF-120 (back): páginas, borrador único, versiones, publicar y despublicar, portada, registro de tipos de bloque y API admin | 9-10 | 83, 33, 11, 20a, 06 | `tr-cms/cms-paginas-bloques-render.md` | Draft |
 | 84b | cms-paginas-ui | R3-05: UI de TR-RF-120 en `cms-ui` (lista de páginas, editor de bloques ordenables con panel lateral y vista previa de escritorio y móvil con la marca del sitio). Crea la lib `cms-render` (`type:ui`, un componente por bloque, Markdown con `marked`), que reutiliza el 85. Canvas «84b · Páginas». Pasa el tope de 10 h por decisión del usuario | 17-19 | 84, 83b, 36, 15b-d | `tr-cms/cms-paginas-bloques-render.md` | Draft |
 | 84c | cms-bloques-movimiento | Sin historia en el plan: movimiento al desplazarse solo con CSS. Campo `animacion` en los bloques (parallax, aparecer), bloques nuevos `secuencia` (capas apiladas en 3D) y `cinta`, galería de avance lateral; esquemas en `cms`, componentes en `cms-render` y formularios en `cms-ui`. Canvas «84b · Páginas», pantalla «Sitio publicado · con movimiento» | 10-11 | 84, 84b | — | Draft |
-| 85 | cms-render-ssr | R3-05: TR-RF-120 (render SSR sobre `cms-render` del 84b, CDN, lectura pública, datos de bloques dinámicos) | 8 | 84, 84b | `tr-cms/cms-paginas-bloques-render.md` | Pendiente |
+| 84d | cms-cabecera-pie-sitio | Sin historia en el plan: cabecera y pie del sitio (`cms.sitio.marco`: nombre, frase, contacto, horario, redes, navegación de hasta 6 páginas y enlaces legales con libro de reclamaciones). `PUT /sitios/{id}/marco`, sección «Cabecera y pie» en «Sitio web» y componentes en `cms-render`. Canvas «83b · Sitio web», fila «Propuesta: pie de página del sitio» | 10 | 83, 83b, 84, 84b | — | Draft |
+| 85 | cms-render-ssr | R3-05: TR-RF-120 (render SSR sobre `cms-render` del 84b, CDN, lectura pública de páginas y del marco del sitio del 84d, datos de bloques dinámicos) | 8 | 84, 84b, 84d | `tr-cms/cms-paginas-bloques-render.md` | Pendiente |
 | 86 | cms-seo-sitemap | R3-05: TR-RF-123 | 4 | 84, 85 | `tr-cms/cms-sitio-dominio-seo.md` | Pendiente |
 | 87 | cms-menus-banners-galeria | R3-06: TR-RF-121 | 6 | 83, 85, 33 | `tr-cms/cms-medios-noticias-formularios.md` | Pendiente |
 | 88 | cms-noticias-programadas | R3-06: TR-RF-122 | 5 | 84, 85, 19a | `tr-cms/cms-medios-noticias-formularios.md` | Pendiente |
@@ -237,7 +238,7 @@ Frente A: ARCO, reportes, observabilidad y WhatsApp. Frente B: backend de factur
 | Ola | Frente A | Frente B | Frente C |
 |---|---|---|---|
 | 4 | 64 arco-solicitud-plazos | 119 fe-registro-ventas | 58 [OK] → 58b fe-nota-credito-ui |
-| 5 | 65 arco-atencion-compilado | 72 evt-registro-esquemas | 84 cms-paginas-bloques → 84b cms-paginas-ui → 84c cms-bloques-movimiento |
+| 5 | 65 arco-atencion-compilado | 72 evt-registro-esquemas | 84 cms-paginas-bloques → 84b cms-paginas-ui → 84c cms-bloques-movimiento → 84d cms-cabecera-pie-sitio |
 | 6 | 66 → 67 → 68 (ARCO y auditoría) | 73 pag-pasarela | 85 cms-render-ssr → 71 cfg-historial |
 | 7 | 81 rep-exportacion-asincrona | 74 pag-webhook | 86 cms-seo-sitemap → 69 arc-retencion |
 | 8 | 82 rep-ui-admin → 106 rep-programacion | 75 pag-yape-plin → 78 pag-reembolso | 87 cms-menus-banners → 70 arc-retencion-ui |

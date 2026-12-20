@@ -101,11 +101,130 @@ export class DominioNoEncontradoError extends NotFoundError {
   }
 }
 
-/** HTTP 409. La marca cambió desde que el cliente la leyó. */
+/** HTTP 409. El sitio o la página cambió desde que el cliente lo leyó. */
 export class ConflictoVersionError extends ConflictError {
   override readonly code = 'CONFLICTO_VERSION';
 
+  constructor(mensaje = 'El sitio cambió desde que lo abrió; recargue y vuelva a intentar') {
+    super(mensaje);
+  }
+}
+
+/** HTTP 409. `CONFLICTO_VERSION` con el texto de la página. */
+export class ConflictoVersionPaginaError extends ConflictoVersionError {
   constructor() {
-    super('El sitio cambió desde que lo abrió; recargue y vuelva a intentar');
+    super('La página cambió desde que la abrió; recargue y vuelva a intentar');
+  }
+}
+
+/** HTTP 422. Formato, longitud o slug reservado. */
+export class SlugInvalidoError extends ValidationError {
+  override readonly code = 'SLUG_INVALIDO';
+
+  constructor(motivo: string) {
+    super(`Slug inválido: ${motivo}`);
+  }
+}
+
+/** HTTP 422. Tipo desconocido o contenido que no cumple el esquema de su tipo; trae el índice del bloque y el campo. */
+export class BloqueInvalidoError extends ValidationError {
+  override readonly code = 'BLOQUE_INVALIDO';
+
+  constructor(
+    readonly indice: number,
+    readonly campo: string,
+    motivo: string,
+  ) {
+    super(`Bloque ${indice + 1}, ${campo}: ${motivo}`);
+  }
+}
+
+/** HTTP 422. Más bloques o más bytes de los que admite una versión. */
+export class PaginaDemasiadoGrandeError extends ValidationError {
+  override readonly code = 'PAGINA_DEMASIADO_GRANDE';
+
+  constructor(motivo: string) {
+    super(`La página es demasiado grande: ${motivo}`);
+  }
+}
+
+/** HTTP 409 (TR-CA-293). Otra página del mismo sitio tiene ese slug. */
+export class SlugEnUsoError extends ConflictError {
+  override readonly code = 'SLUG_EN_USO';
+
+  constructor() {
+    super('El slug ya está en uso en este sitio');
+  }
+}
+
+/** HTTP 422. El slug no cambia después de la primera publicación: no hay redirecciones. */
+export class SlugFijoError extends ValidationError {
+  override readonly code = 'SLUG_FIJO';
+
+  constructor() {
+    super('El slug de una página que ya se publicó no se puede cambiar');
+  }
+}
+
+/** HTTP 422. Publicar exige un borrador con al menos un bloque. */
+export class PaginaSinBloquesError extends ValidationError {
+  override readonly code = 'PAGINA_SIN_BLOQUES';
+
+  constructor() {
+    super('Agregue al menos un bloque antes de publicar');
+  }
+}
+
+/** HTTP 422. El sitio llegó al máximo de páginas. */
+export class LimitePaginasError extends ValidationError {
+  override readonly code = 'LIMITE_PAGINAS';
+
+  constructor(maximo: number) {
+    super(`El sitio admite como máximo ${maximo} páginas`);
+  }
+}
+
+/** HTTP 409. La portada no se despublica ni se elimina: antes se marca otra. */
+export class PaginaEsPortadaError extends ConflictError {
+  override readonly code = 'PAGINA_ES_PORTADA';
+
+  constructor() {
+    super('La página es la portada del sitio; marque otra como portada antes');
+  }
+}
+
+/** HTTP 409. La acción exige una página publicada. */
+export class PaginaNoPublicadaError extends ConflictError {
+  override readonly code = 'PAGINA_NO_PUBLICADA';
+
+  constructor(accion: string) {
+    super(`No se puede ${accion} una página que no está publicada`);
+  }
+}
+
+/** HTTP 409. Solo se elimina una página que nunca se publicó; las demás se despublican. */
+export class PaginaYaPublicadaError extends ConflictError {
+  override readonly code = 'PAGINA_YA_PUBLICADA';
+
+  constructor() {
+    super('La página ya se publicó; despublíquela en vez de eliminarla');
+  }
+}
+
+/** HTTP 409. No hay borrador que descartar. */
+export class SinBorradorError extends ConflictError {
+  override readonly code = 'SIN_BORRADOR';
+
+  constructor() {
+    super('La página no tiene borrador');
+  }
+}
+
+/** HTTP 404. También para la página de otro tenant: no revela que existe. */
+export class PaginaNoEncontradaError extends NotFoundError {
+  override readonly code = 'PAGINA_NO_ENCONTRADA';
+
+  constructor() {
+    super('No existe esa página');
   }
 }

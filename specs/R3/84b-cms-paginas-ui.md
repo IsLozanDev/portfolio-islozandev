@@ -1,6 +1,6 @@
 # SPEC 84b — CMS: lista de páginas, editor de bloques y vista previa en la administración del cliente
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 84, SPEC 83b, SPEC 36, SPEC 15b, SPEC 15c, SPEC 15d
 > **Date:** 2026-12-19
 > **Objective:** Dar al editor de contenidos, en la app de administración, la lista de páginas de su sitio y un editor donde agrega, ordena y edita bloques, ve la página con la marca del sitio en escritorio y móvil, y la publica (UI de TR-RF-120).

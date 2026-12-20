@@ -68,6 +68,75 @@
     }
   },
   {
+    "tipo": "archivo.disponible",
+    "version": 2,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "archivo_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "categoria": {
+          "type": "string",
+          "enum": [
+            "IMAGEN",
+            "DOCUMENTO",
+            "CPE_XML",
+            "EVIDENCIA",
+            "ADJUNTO_SOPORTE",
+            "LOGO",
+            "CPE_PDF",
+            "CMS_LOGO",
+            "CMS_FAVICON",
+            "DOCUMENTO_IDENTIDAD",
+            "COMPILADO_ARCO",
+            "CMS_IMAGEN"
+          ]
+        },
+        "entidad_tipo": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+        },
+        "entidad_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hash_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mime_real": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "archivo_id",
+        "categoria",
+        "entidad_tipo",
+        "entidad_id",
+        "version",
+        "hash_sha256",
+        "bytes",
+        "mime_real"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "tipo": "archivo.en_cuarentena",
     "version": 1,
     "productor": "PLAT",
@@ -93,6 +162,65 @@
             "CMS_FAVICON",
             "DOCUMENTO_IDENTIDAD",
             "COMPILADO_ARCO"
+          ]
+        },
+        "entidad_tipo": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+        },
+        "entidad_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "firma": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "archivo_id",
+        "categoria",
+        "entidad_tipo",
+        "entidad_id",
+        "version",
+        "firma"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "archivo.en_cuarentena",
+    "version": 2,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "archivo_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "categoria": {
+          "type": "string",
+          "enum": [
+            "IMAGEN",
+            "DOCUMENTO",
+            "CPE_XML",
+            "EVIDENCIA",
+            "ADJUNTO_SOPORTE",
+            "LOGO",
+            "CPE_PDF",
+            "CMS_LOGO",
+            "CMS_FAVICON",
+            "DOCUMENTO_IDENTIDAD",
+            "COMPILADO_ARCO",
+            "CMS_IMAGEN"
           ]
         },
         "entidad_tipo": {
@@ -194,6 +322,75 @@
     }
   },
   {
+    "tipo": "archivo.version_creada",
+    "version": 2,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "archivo_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "categoria": {
+          "type": "string",
+          "enum": [
+            "IMAGEN",
+            "DOCUMENTO",
+            "CPE_XML",
+            "EVIDENCIA",
+            "ADJUNTO_SOPORTE",
+            "LOGO",
+            "CPE_PDF",
+            "CMS_LOGO",
+            "CMS_FAVICON",
+            "DOCUMENTO_IDENTIDAD",
+            "COMPILADO_ARCO",
+            "CMS_IMAGEN"
+          ]
+        },
+        "entidad_tipo": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+        },
+        "entidad_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hash_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mime_real": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "archivo_id",
+        "categoria",
+        "entidad_tipo",
+        "entidad_id",
+        "version",
+        "hash_sha256",
+        "bytes",
+        "mime_real"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "tipo": "archivo.version_vigente_cambiada",
     "version": 1,
     "productor": "PLAT",
@@ -219,6 +416,64 @@
             "CMS_FAVICON",
             "DOCUMENTO_IDENTIDAD",
             "COMPILADO_ARCO"
+          ]
+        },
+        "entidad_tipo": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+        },
+        "entidad_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "version_anterior": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "version_vigente": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "archivo_id",
+        "categoria",
+        "entidad_tipo",
+        "entidad_id",
+        "version_anterior",
+        "version_vigente"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "archivo.version_vigente_cambiada",
+    "version": 2,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "archivo_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "categoria": {
+          "type": "string",
+          "enum": [
+            "IMAGEN",
+            "DOCUMENTO",
+            "CPE_XML",
+            "EVIDENCIA",
+            "ADJUNTO_SOPORTE",
+            "LOGO",
+            "CPE_PDF",
+            "CMS_LOGO",
+            "CMS_FAVICON",
+            "DOCUMENTO_IDENTIDAD",
+            "COMPILADO_ARCO",
+            "CMS_IMAGEN"
           ]
         },
         "entidad_tipo": {
@@ -1075,6 +1330,148 @@
       "required": [
         "sitio_id",
         "producto_codigo"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cms.pagina.despublicada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "pagina_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "sitio_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "producto_codigo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "pagina_id",
+        "sitio_id",
+        "producto_codigo",
+        "slug"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cms.pagina.publicada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "pagina_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "sitio_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "producto_codigo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "es_portada": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "pagina_id",
+        "sitio_id",
+        "producto_codigo",
+        "slug",
+        "version",
+        "es_portada"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "cms.portada.cambiada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "sitio_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "producto_codigo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "pagina_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "pagina_anterior_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "slug_anterior": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "sitio_id",
+        "producto_codigo",
+        "pagina_id",
+        "slug",
+        "pagina_anterior_id",
+        "slug_anterior"
       ],
       "additionalProperties": false
     }

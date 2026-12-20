@@ -2,7 +2,7 @@ import { Logger, Module, type DynamicModule } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { AuditoriaModule, crearAutorizadorSolicitudArco } from '@vitrina/plataforma/auditoria';
 import { CALENDARIO_PORT, CatalogosModule, type CalendarioPort } from '@vitrina/plataforma/catalogos';
-import { CmsModule, crearAutorizadorSitio } from '@vitrina/plataforma/cms';
+import { CmsModule, crearAutorizadorPagina, crearAutorizadorSitio } from '@vitrina/plataforma/cms';
 import { ComprobantesModule, type EntornoFe } from '@vitrina/plataforma/comprobantes';
 import type { Clock, IdGenerator, TenantContext } from '@vitrina/plataforma/kernel';
 import { CorrelativosModule, SembrarSeriesIniciales } from '@vitrina/plataforma/correlativos';
@@ -154,8 +154,8 @@ export class AppModule {
       },
     });
     // Spec 37: la misma referencia en AppModule y PersonasModule (evidencia de consentimientos): un solo Redis y una cola.
-    // Spec 33: cada producto registra el autorizador de su entidad. Spec 83: el sitio público (CMS_SITIO). Spec 64: el
-    // documento de identidad del titular de una solicitud ARCO.
+    // Spec 33: cada producto registra el autorizador de su entidad. Spec 83: el sitio público (CMS_SITIO). Spec 84: las
+    // imágenes de una página (CMS_PAGINA). Spec 64: el documento de identidad del titular de una solicitud ARCO.
     const archivosModulo = ArchivosModule.register({
       redisUrl: seguridad.redisUrl,
       supabase: { url: seguridad.supabaseUrl, secretKey: seguridad.invitaciones.supabaseSecretKey },
@@ -163,6 +163,7 @@ export class AppModule {
       autorizadores: {
         useFactory: (unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext, resolverPermisos: ResolverPermisos) => [
           crearAutorizadorSitio(unidadDeTrabajo, contexto, resolverPermisos),
+          crearAutorizadorPagina(unidadDeTrabajo, contexto, resolverPermisos),
           crearAutorizadorSolicitudArco(unidadDeTrabajo, contexto, resolverPermisos),
         ],
         inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, ResolverPermisos],

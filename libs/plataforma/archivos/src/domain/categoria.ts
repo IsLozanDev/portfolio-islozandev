@@ -1,8 +1,7 @@
 /**
  * Códigos sembrados en `arc.categoria` (db/01m_arc.sql, LOGO en db/01y_org_identidad_empresa.sql, CPE_PDF en
- * db/01z_arc_categoria_cpe_pdf.sql, CMS_LOGO y CMS_FAVICON en db/02m_cms.sql, DOCUMENTO_IDENTIDAD en db/02q_aud_arco.sql y COMPILADO_ARCO en
- * db/02s_aud_arco_atencion.sql). El producto no crea
- * categorías.
+ * db/01z_arc_categoria_cpe_pdf.sql, CMS_LOGO y CMS_FAVICON en db/02m_cms.sql, DOCUMENTO_IDENTIDAD en db/02q_aud_arco.sql, COMPILADO_ARCO en
+ * db/02s_aud_arco_atencion.sql y CMS_IMAGEN en db/02u_cms_paginas.sql). El producto no crea categorías.
  */
 export const CODIGOS_CATEGORIA = [
   'IMAGEN',
@@ -16,6 +15,7 @@ export const CODIGOS_CATEGORIA = [
   'CMS_FAVICON',
   'DOCUMENTO_IDENTIDAD',
   'COMPILADO_ARCO',
+  'CMS_IMAGEN',
 ] as const;
 export type CodigoCategoria = (typeof CODIGOS_CATEGORIA)[number];
 

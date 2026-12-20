@@ -140,7 +140,44 @@ const CASOS = [
   { migracion: '02r_fe_tipo_cambio.sql', esquema: 'fe', prueba: 'tests/02r_fe_tipo_cambio.test.sql' },
   { migracion: '02s_aud_arco_atencion.sql', esquema: 'aud', prueba: 'tests/02s_aud_arco_atencion.test.sql' },
   { migracion: '02t_sync_esquemas.sql', esquema: 'sync', prueba: 'tests/02t_sync_esquemas.test.sql' },
+  { migracion: '02u_cms_paginas.sql', esquema: 'cms', prueba: 'tests/02u_cms_paginas.test.sql' },
 ];
+
+// Tablas, políticas de borrado y categoría de ARC de 02u_cms_paginas (spec 84).
+const OBJETOS_PAGINAS = ['CMS_IMAGEN', 'pagina', 'pagina_delete', 'version_pagina', 'version_pagina_delete'];
+const objetosPaginas = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT tablename::text AS o FROM pg_tables WHERE schemaname = 'cms' AND tablename IN ('pagina', 'version_pagina')
+       UNION ALL SELECT policyname::text FROM pg_policies WHERE schemaname = 'cms' AND cmd = 'DELETE'
+       UNION ALL SELECT codigo::text FROM arc.categoria WHERE codigo = 'CMS_IMAGEN'`,
+    )
+  ).rows
+    .map((r) => r.o)
+    .sort();
+
+// Con un archivo CMS_IMAGEN el inverso de 02u_cms_paginas se niega; la transacción se revierte.
+async function inversoPaginasConImagen() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    const tenantId = '84000000-0000-0000-0000-0000000000ff';
+    await c.query(`SELECT set_config('app.tenant_id', '${tenantId}', true)`);
+    await c.query(
+      `INSERT INTO arc.archivo (id, tenant_id, categoria, entidad_tipo, entidad_id, nombre_original, estado, creado_por)
+       VALUES (gen_random_uuid(), '${tenantId}', 'CMS_IMAGEN', 'CMS_PAGINA', gen_random_uuid()::text, 'portada.webp', 'PENDIENTE_CARGA', gen_random_uuid())`,
+    );
+    return await c.query(await readFile(rutaDb('rollback/02u_cms_paginas.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
 
 // Tablas, función y trigger de 02t_sync_esquemas (spec 72).
 const OBJETOS_ESQUEMAS_EVENTO = ['esquema_evento', 'esquema_evento_inmutable', 'proteger_esquema_evento', 'suscripcion_evento'];
@@ -1914,8 +1951,17 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
+    // El inverso de 02u_cms_paginas se niega con archivos CMS_IMAGEN; sin ellos borra las dos tablas y la categoría, y
+    // se puede reaplicar. Va primero: es la última.
+    expect(await objetosPaginas()).toEqual(OBJETOS_PAGINAS);
+    expect(await inversoPaginasConImagen()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02u_cms_paginas.sql'), 'utf8'));
+    expect(await objetosPaginas()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02u_cms_paginas.sql'), 'utf8'));
+    expect(await objetosPaginas()).toEqual(OBJETOS_PAGINAS);
+
     // El inverso de 02t_sync_esquemas borra el registro de esquemas, las suscripciones, la función y el trigger, con
-    // sus filas, y se puede reaplicar. Va primero: es la última.
+    // sus filas, y se puede reaplicar. Va después del de 02u.
     expect(await objetosEsquemasEvento()).toEqual(OBJETOS_ESQUEMAS_EVENTO);
     await ejecutar(urlDb, `INSERT INTO sync.esquema_evento (event_type, schema_version, esquema, productor) VALUES ('inverso72.creado', 1, '{}', 'PLAT')`);
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02t_sync_esquemas.sql'), 'utf8'));
@@ -1980,13 +2026,15 @@ describeConDb('db/ y supabase/migrations', () => {
     expect(await productosSitio()).toEqual(['PSI=PsicoAgenda', 'REST=SazónPOS']);
 
     // El inverso de 02m_cms se niega con archivos CMS_LOGO o CMS_FAVICON; sin ellos borra cms y las dos categorías, y
-    // se puede reaplicar. Va después del de 02n.
+    // se puede reaplicar. Va después del de 02n; antes se quita 02u_cms_paginas, que vive en cms, y se repone después.
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02u_cms_paginas.sql'), 'utf8'));
     expect(await objetosCms()).toEqual(OBJETOS_CMS);
     expect(await inversoCmsConLogo()).toBe('55006');
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02m_cms.sql'), 'utf8'));
     expect(await objetosCms()).toEqual([]);
     await ejecutar(urlDb, await readFile(rutaDb('02m_cms.sql'), 'utf8'));
     expect(await objetosCms()).toEqual(OBJETOS_CMS);
+    await ejecutar(urlDb, await readFile(rutaDb('02u_cms_paginas.sql'), 'utf8'));
 
     // El inverso de 02l_rep borra la vista, la tabla y los dos esquemas. Va después del de 02m_cms: la vista depende
     // de fe.comprobante, que los inversos de fe de más abajo tocan. Queda revertida hasta reaplicar 02j_fe_resumen_baja.

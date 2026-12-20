@@ -1,6 +1,6 @@
 # SPEC 84 — CMS: páginas por bloques con borrador, versiones y publicación (back)
 
-> **Status:** Draft
+> **Status:** Implementado
 > **Depends on:** SPEC 06, SPEC 11, SPEC 20a, SPEC 33, SPEC 83
 > **Date:** 2026-12-19
 > **Objective:** Agregar a `libs/plataforma/cms` las páginas de un sitio hechas de bloques tipados: borrador único, publicación que congela una versión, despublicar, portada, registro extensible de tipos de bloque y API admin, solo back (TR-RF-120).

@@ -199,11 +199,11 @@ END $$;
 RESET ROLE;
 
 -- ---------------------------------------------------------------------
--- Sin borrado: no hay política de DELETE en cms.
+-- Sin borrado: sitio y dominio no tienen política de DELETE (las páginas de 02u_cms_paginas sí, acotada).
 -- ---------------------------------------------------------------------
 DO $$ BEGIN
-  IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'cms' AND cmd IN ('DELETE', 'ALL')) THEN
-    RAISE EXCEPTION 'cms no debía tener políticas de DELETE';
+  IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'cms' AND tablename IN ('sitio', 'dominio') AND cmd IN ('DELETE', 'ALL')) THEN
+    RAISE EXCEPTION 'cms.sitio y cms.dominio no debían tener políticas de DELETE';
   END IF;
 END $$;
 

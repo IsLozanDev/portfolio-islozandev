@@ -1,5 +1,6 @@
 import { EntitySchema } from 'typeorm';
 import type { EstadoDominio, RegistroDns, TipoDominio } from '../../domain/dominio.js';
+import { PaginaEntidad, VersionPaginaEntidad } from './entidades-paginas.js';
 
 // Mapeo ORM de las tablas de cms. El esquema lo define db/02m_cms.sql (sin synchronize): aquí solo se describe lo
 // que ya existe.
@@ -104,4 +105,4 @@ export const ProductoSegEntidad = new EntitySchema<FilaProducto>({
   },
 });
 
-export const ENTIDADES_CMS = [SitioEntidad, DominioEntidad, ProductoSegEntidad];
+export const ENTIDADES_CMS = [SitioEntidad, DominioEntidad, ProductoSegEntidad, PaginaEntidad, VersionPaginaEntidad];

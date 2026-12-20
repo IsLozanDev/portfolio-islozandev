@@ -5,7 +5,7 @@ import { PERMISOS_CMS } from '../src/domain/permisos-cms.js';
 
 const RUTA_MANIFIESTO = new URL('../../seguridad/manifiesto/plat.manifiesto.json', import.meta.url);
 
-describe('Manifiesto PLAT 1.48.0: parte de cms (specs 83 y 83b)', () => {
+describe('Manifiesto PLAT 1.49.0: parte de cms (specs 83, 83b y 84)', () => {
   interface Manifiesto {
     version: string;
     modulos: { codigo: string; orden: number }[];
@@ -23,12 +23,14 @@ describe('Manifiesto PLAT 1.48.0: parte de cms (specs 83 y 83b)', () => {
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.48.0 y declara los dos permisos del sitio con alcance TENANT, no sensibles, en PLAT_PROPIETARIO', () => {
-    expect(manifiesto.version).toBe('1.48.0');
-    const deSitio = manifiesto.permisos.filter((permiso) => permiso.codigo.startsWith('plat.sitio.'));
-    expect(deSitio.map((permiso) => [permiso.codigo, permiso.alcance_minimo, permiso.sensible])).toEqual([
+  it('está en la versión 1.49.0 y declara los permisos del sitio y de páginas con alcance TENANT, no sensibles, en PLAT_PROPIETARIO', () => {
+    expect(manifiesto.version).toBe('1.49.0');
+    const deCms = manifiesto.permisos.filter((permiso) => /^plat\.(sitio|pagina)\./.test(permiso.codigo));
+    expect(deCms.map((permiso) => [permiso.codigo, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_CMS.consultar, 'TENANT', false],
       [PERMISOS_CMS.configurar, 'TENANT', false],
+      [PERMISOS_CMS.consultarPaginas, 'TENANT', false],
+      [PERMISOS_CMS.editarPaginas, 'TENANT', false],
     ]);
     const propietario = manifiesto.roles_predefinidos.find((rol) => rol.codigo === 'PLAT_PROPIETARIO');
     expect(propietario?.permisos).toEqual(expect.arrayContaining(Object.values(PERMISOS_CMS)));

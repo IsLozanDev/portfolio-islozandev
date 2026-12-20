@@ -20,27 +20,43 @@ const objeto = (properties: Record<string, object>) => ({
   additionalProperties: false,
 });
 
-const referencia = {
-  archivo_id: uuid,
-  categoria: { type: 'string', enum: [...CODIGOS_CATEGORIA] },
-  entidad_tipo: entidadTipo,
-  entidad_id: entidadId,
-};
+/** La versión 1 tal como quedó publicada en `esquemas-registrados.json` (spec 72): sin `CMS_IMAGEN`. No se edita. */
+const VERSION_ESQUEMA_ARC_INICIAL = 1;
+const CATEGORIAS_VERSION_INICIAL = [
+  'IMAGEN',
+  'DOCUMENTO',
+  'CPE_XML',
+  'EVIDENCIA',
+  'ADJUNTO_SOPORTE',
+  'LOGO',
+  'CPE_PDF',
+  'CMS_LOGO',
+  'CMS_FAVICON',
+  'DOCUMENTO_IDENTIDAD',
+  'COMPILADO_ARCO',
+];
 
-/** Esquemas de los eventos de archivos. `additionalProperties: false` impide que entre el nombre original. */
-const versionAnalizada = {
-  ...referencia,
-  version: enteroPositivo,
-  hash_sha256: hashSha256,
-  bytes: enteroPositivo,
-  mime_real: textoCorto,
-};
+/** Los cuatro eventos de archivos en una versión. `additionalProperties: false` impide que entre el nombre original. */
+function declaracionesEn(version: number, categorias: readonly string[]): DeclaracionEvento[] {
+  const referencia = {
+    archivo_id: uuid,
+    categoria: { type: 'string', enum: [...categorias] },
+    entidad_tipo: entidadTipo,
+    entidad_id: entidadId,
+  };
+  const versionAnalizada = { ...referencia, version: enteroPositivo, hash_sha256: hashSha256, bytes: enteroPositivo, mime_real: textoCorto };
+  return [
+    declararEventoPlataforma(EVENTOS_ARC.disponible, version, objeto(versionAnalizada)),
+    declararEventoPlataforma(EVENTOS_ARC.enCuarentena, version, objeto({ ...referencia, version: enteroPositivo, firma: textoCorto })),
+    declararEventoPlataforma(EVENTOS_ARC.versionCreada, version, objeto(versionAnalizada)),
+    declararEventoPlataforma(EVENTOS_ARC.versionVigenteCambiada, version, objeto({ ...referencia, version_anterior: enteroPositivo, version_vigente: enteroPositivo })),
+  ];
+}
 
+/** La versión inicial se conserva para validar los eventos ya publicados con ella; ARC publica en `VERSION_ESQUEMA_ARC`. */
 export const DECLARACIONES_ARC: readonly DeclaracionEvento[] = [
-  declararEventoPlataforma(EVENTOS_ARC.disponible, VERSION_ESQUEMA_ARC, objeto(versionAnalizada)),
-  declararEventoPlataforma(EVENTOS_ARC.enCuarentena, VERSION_ESQUEMA_ARC, objeto({ ...referencia, version: enteroPositivo, firma: textoCorto })),
-  declararEventoPlataforma(EVENTOS_ARC.versionCreada, VERSION_ESQUEMA_ARC, objeto(versionAnalizada)),
-  declararEventoPlataforma(EVENTOS_ARC.versionVigenteCambiada, VERSION_ESQUEMA_ARC, objeto({ ...referencia, version_anterior: enteroPositivo, version_vigente: enteroPositivo })),
+  ...declaracionesEn(VERSION_ESQUEMA_ARC_INICIAL, CATEGORIAS_VERSION_INICIAL),
+  ...declaracionesEn(VERSION_ESQUEMA_ARC, CODIGOS_CATEGORIA),
 ];
 
 export function registrarEsquemasArc(validador: Pick<InMemoryEventSchemaValidator, 'register'>): void {

@@ -1,7 +1,7 @@
 {
   "producto_codigo": "PLAT",
   "nombre": "Plataforma",
-  "version": "1.48.0",
+  "version": "1.49.0",
   "modulos": [
     { "codigo": "seguridad", "nombre": "Seguridad", "orden": 1 },
     { "codigo": "configuracion", "nombre": "Configuración", "orden": 2 },
@@ -113,6 +113,8 @@
     { "codigo": "plat.reporte.comprobantes_emitidos", "descripcion": "Reporte de comprobantes emitidos con sus totales", "alcance_minimo": "SUCURSAL", "sensible": false },
     { "codigo": "plat.sitio.consultar", "descripcion": "Ver el sitio público del producto, sus dominios y su marca", "alcance_minimo": "TENANT", "sensible": false },
     { "codigo": "plat.sitio.configurar", "descripcion": "Crear el sitio público, cambiar su marca y gestionar sus dominios", "alcance_minimo": "TENANT", "sensible": false },
+    { "codigo": "plat.pagina.consultar", "descripcion": "Ver las páginas del sitio público, sus borradores y los tipos de bloque", "alcance_minimo": "TENANT", "sensible": false },
+    { "codigo": "plat.pagina.editar", "descripcion": "Crear, editar, publicar, despublicar y eliminar páginas del sitio público", "alcance_minimo": "TENANT", "sensible": false },
     { "codigo": "plat.incidente.gestionar", "descripcion": "Registrar y gestionar los incidentes de seguridad de datos y su notificación a la ANPD (solo desde el tenant operador)", "alcance_minimo": "TENANT", "sensible": true },
     { "codigo": "plat.arco.registrar", "descripcion": "Registrar solicitudes de derechos ARCO del titular de datos personales (TR-RF-088)", "alcance_minimo": "TENANT", "sensible": true },
     { "codigo": "plat.arco.atender", "descripcion": "Ver y atender las solicitudes de derechos ARCO con los datos del titular (TR-RF-089)", "alcance_minimo": "TENANT", "sensible": true }
@@ -166,7 +168,7 @@
         "plat.fe.entregar", "plat.fe.baja", "plat.fe.monitorear", "plat.fe.reenviar", "plat.fe.exportar", "plat.fe.registro_ventas",
         "plat.plantilla_notificacion.consultar",
         "plat.plantilla_notificacion.gestionar", "plat.archivo.subir", "plat.archivo.descargar", "plat.reporte.ejecutar",
-        "plat.reporte.comprobantes_emitidos", "plat.sitio.consultar", "plat.sitio.configurar",
+        "plat.reporte.comprobantes_emitidos", "plat.sitio.consultar", "plat.sitio.configurar", "plat.pagina.consultar", "plat.pagina.editar",
         "plat.incidente.gestionar", "plat.arco.registrar", "plat.arco.atender",
         "plat.persona.leer", "plat.persona.registrar", "plat.persona.rol", "plat.persona.editar", "plat.persona.consentimiento",
         "plat.persona.texto_finalidad", "plat.persona.fusionar"

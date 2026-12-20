@@ -9,7 +9,17 @@ import {
   type ArchivosMarca,
   type MotivoArchivoInvalido,
 } from '../../src/application/ports/archivos-marca.js';
+import {
+  CATEGORIA_IMAGEN_PAGINA,
+  ENTIDAD_ARCHIVO_PAGINA,
+  VIGENCIA_URL_IMAGEN_SEGUNDOS,
+  type ArchivosPagina,
+} from '../../src/application/ports/archivos-pagina.js';
 import type { ResolutorDns } from '../../src/application/ports/resolutor-dns.js';
+import { RegistroTiposBloque } from '../../src/domain/bloques/tipo-bloque.js';
+import { TIPO_BLOQUE_SUCURSALES } from '../../src/domain/bloques/tipo-sucursales.js';
+import { TIPOS_BLOQUE_ESTATICOS } from '../../src/domain/bloques/tipos-estaticos.js';
+import { ValidadorContenidoAjv } from '../../src/infrastructure/ajv/validador-contenido.ajv.js';
 import { ProveedorDominiosSimulado } from '../../src/infrastructure/dominios/proveedor-dominios.simulado.js';
 import { registrarEsquemasCms } from '../../src/infrastructure/event-schemas.js';
 import { SuscripcionesOrg } from '../../src/infrastructure/org/suscripciones.org.js';
@@ -17,14 +27,16 @@ import { NombresProductosSeg } from '../../src/infrastructure/seg/nombres-produc
 import { ENTIDADES_CMS } from '../../src/infrastructure/typeorm/entidades.js';
 import { RepositorioDominiosTypeOrm } from '../../src/infrastructure/typeorm/dominios.repositorio.js';
 import { LecturaPublicaSql } from '../../src/infrastructure/typeorm/lectura-publica.sql.js';
+import { RepositorioPaginasTypeOrm } from '../../src/infrastructure/typeorm/paginas.repositorio.js';
 import { RepositorioSitiosTypeOrm } from '../../src/infrastructure/typeorm/sitios.repositorio.js';
 import { createTempDb, type TempDb } from './temp-db.js';
+import { TIPO_BLOQUE_DE_PRUEBA } from './tipo-bloque-de-prueba.js';
 
 export const ANA = '83000000-0000-7000-8000-000000000f01';
 export const DOMINIOS_BASE_POR_DEFECTO = { REST: 'sazonpos.pe', PSI: 'psicoagenda.pe' };
 const MILISEGUNDOS_POR_SEGUNDO = 1000;
 
-/** Lo que ARC sabría de un archivo de marca: el doble responde con esto. */
+/** Lo que ARC sabría de un archivo de marca o de página: el doble responde con esto. */
 export interface ArchivoDeMarca {
   categoria: string;
   entidadTipo: string;
@@ -44,7 +56,7 @@ export interface EntornoCms {
   dependencias: DependenciasCms;
   auditados: EntradaAuditoria[];
   dominiosBase: Record<string, string>;
-  /** Archivos de marca por id, por tenant: ARC solo ve los del tenant del contexto. */
+  /** Archivos de marca y de página por id, por tenant: ARC solo ve los del tenant del contexto. */
   archivos: Map<string, ArchivoDeMarca & { tenantId: string }>;
   en<T>(tenantId: string, trabajo: () => Promise<T>): Promise<T>;
   /** Un tenant nuevo con suscripciones a los productos dados (estado ACTIVA por defecto). */
@@ -84,6 +96,20 @@ export async function crearEntornoCms(): Promise<EntornoCms> {
     const archivo = archivos.get(archivoId);
     return archivo && archivo.tenantId === contexto.current().tenantId ? archivo : undefined;
   };
+  const firmar = (archivoId: string, vigenciaSegundos: number) => {
+    if (archivoDelTenant(archivoId)?.estado !== 'DISPONIBLE') return null;
+    return { url: `https://almacen.test/${archivoId}`, expiraEn: new Date(reloj.now().getTime() + vigenciaSegundos * MILISEGUNDOS_POR_SEGUNDO) };
+  };
+  const archivosPagina: ArchivosPagina = {
+    motivoInvalido: async (archivoId, paginaId): Promise<MotivoArchivoInvalido | null> => {
+      const archivo = archivoDelTenant(archivoId);
+      if (!archivo) return 'NO_ENCONTRADO';
+      if (archivo.categoria !== CATEGORIA_IMAGEN_PAGINA) return 'CATEGORIA';
+      if (archivo.entidadTipo !== ENTIDAD_ARCHIVO_PAGINA || archivo.entidadId !== paginaId) return 'OTRA_ENTIDAD';
+      return archivo.estado === 'DISPONIBLE' ? null : 'NO_DISPONIBLE';
+    },
+    urlFirmada: async (archivoId) => firmar(archivoId, VIGENCIA_URL_IMAGEN_SEGUNDOS),
+  };
   const archivosMarca: ArchivosMarca = {
     motivoInvalido: async (archivoId, sitioId, categoria): Promise<MotivoArchivoInvalido | null> => {
       const archivo = archivoDelTenant(archivoId);
@@ -92,13 +118,7 @@ export async function crearEntornoCms(): Promise<EntornoCms> {
       if (archivo.entidadTipo !== ENTIDAD_ARCHIVO_SITIO || archivo.entidadId !== sitioId) return 'OTRA_ENTIDAD';
       return archivo.estado === 'DISPONIBLE' ? null : 'NO_DISPONIBLE';
     },
-    urlFirmada: async (archivoId) => {
-      if (archivoDelTenant(archivoId)?.estado !== 'DISPONIBLE') return null;
-      return {
-        url: `https://almacen.test/${archivoId}`,
-        expiraEn: new Date(reloj.now().getTime() + VIGENCIA_URL_MARCA_SEGUNDOS * MILISEGUNDOS_POR_SEGUNDO),
-      };
-    },
+    urlFirmada: async (archivoId) => firmar(archivoId, VIGENCIA_URL_MARCA_SEGUNDOS),
   };
 
   const dependencias: DependenciasCms = {
@@ -121,6 +141,10 @@ export async function crearEntornoCms(): Promise<EntornoCms> {
     lecturaPublica: new LecturaPublicaSql(dataSource),
     proveedorDominios: new ProveedorDominiosSimulado(),
     resolutorDns,
+    paginas: new RepositorioPaginasTypeOrm(unidadDeTrabajo, contexto),
+    archivosPagina,
+    tiposBloque: new RegistroTiposBloque([...TIPOS_BLOQUE_ESTATICOS, TIPO_BLOQUE_SUCURSALES, TIPO_BLOQUE_DE_PRUEBA]),
+    validadorContenido: new ValidadorContenidoAjv(),
   };
 
   return {

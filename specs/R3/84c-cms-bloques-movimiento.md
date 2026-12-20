@@ -1,6 +1,6 @@
 # SPEC 84c — CMS: movimiento al desplazarse en los bloques (parallax, aparecer, secuencia por capas, cinta y galería lateral)
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 84, SPEC 84b
 > **Date:** 2026-12-19
 > **Objective:** Dar movimiento ligado al desplazamiento a las páginas del sitio, solo con CSS: una opción de animación en los bloques existentes, los bloques nuevos `secuencia` y `cinta` y la galería de avance lateral, elegibles en el editor y visibles en la vista previa.
