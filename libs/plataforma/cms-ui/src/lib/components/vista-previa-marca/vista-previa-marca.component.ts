@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MENSAJES_VISTA_PREVIA } from '../../models/mensajes-sitio';
-import { FONDO_SITIO, textoLegibleSobre } from '../../utils/contraste';
+import { FONDO_SITIO, textoLegibleSobre } from '@vitrina/plataforma/cms-render';
 
 /** Fuente genérica detrás de la del cliente, mientras Google Fonts la descarga (`display=swap`). */
 const FUENTE_RESPALDO = 'sans-serif';

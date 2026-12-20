@@ -1,0 +1,60 @@
+.selector-ancho {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: 20px;
+}
+
+.selector-ancho button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--color-sobre-superficie);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.selector-ancho button + button {
+  border-left: 1px solid var(--color-borde);
+}
+
+.selector-ancho button[aria-pressed='true'] {
+  background: var(--color-chip-exito);
+  color: var(--color-sobre-chip-exito);
+}
+
+.selector-ancho mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.lienzo {
+  display: flex;
+  justify-content: center;
+  max-height: 760px;
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--color-superficie-contenedor);
+}
+
+.marco {
+  flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgb(0 0 0 / 20%);
+}
+
+.marco-movil {
+  border-radius: 24px;
+}
+
+.contenido {
+  transform-origin: 0 0;
+  cursor: pointer;
+}

@@ -1,0 +1,24 @@
+:host {
+  display: block;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--sitio-fondo-imagen);
+}
+
+img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sin-imagen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 12px;
+  color: var(--sitio-texto-suave);
+  font-size: 14px;
+  text-align: center;
+}

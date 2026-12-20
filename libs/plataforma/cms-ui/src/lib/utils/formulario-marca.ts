@@ -1,6 +1,6 @@
 import { FormControl, FormGroup, Validators, type AbstractControl, type ValidationErrors } from '@angular/forms';
 import type { CargaCambiarMarca, MarcaSitio } from '../models/sitio';
-import { esColorValido } from './contraste';
+import { esColorValido } from '@vitrina/plataforma/cms-render';
 
 export const ERROR_COLOR = 'color';
 

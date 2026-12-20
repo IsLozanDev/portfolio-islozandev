@@ -1,0 +1,39 @@
+.asa {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--color-sobre-superficie-variante);
+  cursor: grab;
+}
+
+.icono-tipo {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--color-superficie-contenedor);
+  color: var(--color-primario);
+}
+
+.fila-bloque.cdk-drag-preview {
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+  background: var(--color-superficie);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+}
+
+.fila-bloque.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+.cdk-drop-list-dragging .fila-bloque:not(.cdk-drag-placeholder) {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}

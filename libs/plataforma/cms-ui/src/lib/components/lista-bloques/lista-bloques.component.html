@@ -1,0 +1,76 @@
+<section class="flex flex-col rounded-tarjeta border border-borde bg-superficie" aria-labelledby="titulo-bloques">
+  <header class="flex min-h-14 items-center gap-2 border-b border-borde py-0 pr-2 pl-4">
+    <h2 id="titulo-bloques" class="m-0 flex-1 text-base font-medium">{{ mensajes.titulo }}</h2>
+    <span class="text-[13px] text-sobre-superficie-variante" data-cuenta>{{ cuenta() }}</span>
+  </header>
+
+  @if (filas().length === 0) {
+    <vit-estado-vacio icono="view_agenda" [titulo]="mensajes.sinBloques" [texto]="mensajes.sinBloquesTexto" data-vacio="sin-bloques" />
+  } @else {
+    <ol class="m-0 list-none p-0" cdkDropList [cdkDropListDisabled]="!editable()" (cdkDropListDropped)="soltar($event)">
+      @for (fila of filas(); track fila.id; let indice = $index, primero = $first, ultimo = $last) {
+        <li
+          cdkDrag
+          class="fila-bloque flex min-h-16 items-center gap-1 border-t border-borde px-1 py-2 first:border-t-0"
+          [class.bg-contenedor-error]="fila.conError"
+          [class.bg-superficie-contenedor]="!fila.conError && fila.id === seleccionadoId()"
+          [attr.aria-current]="fila.id === seleccionadoId() ? 'true' : null"
+          [attr.data-bloque-id]="fila.id"
+          [attr.data-error]="fila.conError ? 'bloque' : null"
+        >
+          @if (editable()) {
+            <button cdkDragHandle class="asa" type="button" [attr.aria-label]="mensajes.arrastrar + ' ' + fila.nombre" data-accion="arrastrar">
+              <mat-icon aria-hidden="true">drag_indicator</mat-icon>
+            </button>
+          }
+          <span class="icono-tipo" [class.text-sobre-contenedor-error]="fila.conError" aria-hidden="true">
+            <mat-icon>{{ fila.icono }}</mat-icon>
+          </span>
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5 pr-1 pl-1.5">
+            <b class="flex items-center gap-1.5 text-sm font-medium" data-nombre>
+              {{ fila.nombre }}
+              @if (fila.dinamico) {
+                <span class="rounded-lg border border-borde px-1.5 text-[11px] whitespace-nowrap font-medium text-sobre-superficie-variante" data-chip="del-producto">{{ mensajes.delProducto }}</span>
+              }
+            </b>
+            <span
+              class="text-[13px]"
+              [class.truncate]="!fila.conError"
+              [class.text-sobre-superficie-variante]="!fila.conError"
+              [class.text-sobre-contenedor-error]="fila.conError"
+              data-detalle
+              >{{ fila.detalle }}</span
+            >
+          </span>
+          @if (editable()) {
+            @if (!primero) {
+              <button mat-icon-button type="button" (click)="subir(indice)" [attr.aria-label]="mensajes.subir + ' ' + fila.nombre" data-accion="subir">
+                <mat-icon aria-hidden="true">arrow_upward</mat-icon>
+              </button>
+            }
+            @if (!ultimo) {
+              <button mat-icon-button type="button" (click)="bajar(indice)" [attr.aria-label]="mensajes.bajar + ' ' + fila.nombre" data-accion="bajar">
+                <mat-icon aria-hidden="true">arrow_downward</mat-icon>
+              </button>
+            }
+            <button mat-icon-button type="button" (click)="editar.emit(indice)" [attr.aria-label]="mensajes.editar + ' ' + fila.nombre" data-accion="editar">
+              <mat-icon aria-hidden="true">edit</mat-icon>
+            </button>
+            <button mat-icon-button class="vit-destructivo" type="button" (click)="quitar.emit(indice)" [attr.aria-label]="mensajes.quitar + ' ' + fila.nombre" data-accion="quitar">
+              <mat-icon aria-hidden="true">delete</mat-icon>
+            </button>
+          }
+        </li>
+      }
+    </ol>
+  }
+
+  @if (editable()) {
+    <footer class="border-t border-borde px-4 py-3">
+      <button mat-stroked-button type="button" [disabled]="completo()" (click)="agregar.emit()" data-accion="agregar-bloque">
+        <mat-icon aria-hidden="true">add</mat-icon>
+        {{ mensajes.agregar }}
+      </button>
+    </footer>
+  }
+</section>

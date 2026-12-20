@@ -1,0 +1,161 @@
+<section class="flex flex-col gap-4" data-pagina="pagina-editor">
+  <a mat-button class="self-start" routerLink=".." queryParamsHandling="preserve" data-accion="volver">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>{{ mensajes.volver }}
+  </a>
+
+  @if (errorCarga(); as mensajeError) {
+    <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="carga">{{ mensajeError }}</p>
+  }
+
+  @if (cargando()) {
+    <vit-cargando />
+  } @else if (pagina(); as datosPagina) {
+    <form [formGroup]="datos" (ngSubmit)="guardar()" novalidate class="flex flex-col gap-4">
+      <header class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex min-w-0 flex-wrap items-center gap-2">
+          <h1 class="m-0 truncate text-2xl font-medium">{{ borrador.titulo() || datosPagina.titulo }}</h1>
+          @if (estado(); as chip) {
+            <vit-chip-estado [texto]="chip.texto" [tono]="chip.tono" data-chip="estado" />
+          }
+          @if (datosPagina.esPortada) {
+            <span class="inline-flex items-center gap-1 rounded-full border border-borde py-px pr-2 pl-1.5 text-xs font-medium text-sobre-superficie-variante" data-chip="portada">
+              <mat-icon class="!size-3.5 !text-sm" aria-hidden="true">home</mat-icon>{{ etiquetaPortada }}
+            </span>
+          }
+          @if (borrador.hayCambios()) {
+            <vit-chip-estado [texto]="mensajes.cambiosSinGuardar" [tono]="tonoCambios" data-chip="cambios-sin-guardar" />
+          } @else if (cambiosSinPublicar()) {
+            <vit-chip-estado [texto]="etiquetaCambiosSinPublicar" [tono]="tonoCambios" data-chip="cambios-sin-publicar" />
+          }
+        </div>
+
+        @if (editable) {
+          <div class="flex flex-wrap items-center gap-2">
+            <vit-acciones-formulario
+              [guardando]="procesando()"
+              [deshabilitado]="!borrador.hayCambios() || datos.invalid"
+              [textoGuardar]="mensajes.guardar"
+              [textoCancelar]="mensajes.descartarCambios"
+              (cancelar)="descartarCambios()"
+            />
+            <button mat-flat-button type="button" [disabled]="!puedePublicar() || procesando()" (click)="publicar()" data-accion="publicar">
+              <mat-icon aria-hidden="true">publish</mat-icon>
+              {{ mensajes.publicar }}
+            </button>
+            @if (acciones()?.descartarBorrador || acciones()?.despublicar) {
+              <button mat-icon-button type="button" [matMenuTriggerFor]="menuEditor" [disabled]="procesando()" [attr.aria-label]="mensajes.masAcciones" data-accion="menu">
+                <mat-icon aria-hidden="true">more_vert</mat-icon>
+              </button>
+              <mat-menu #menuEditor="matMenu" xPosition="before">
+                @if (acciones()?.descartarBorrador) {
+                  <button mat-menu-item class="vit-destructivo" type="button" (click)="descartarBorrador()" data-accion="descartar-borrador">
+                    <mat-icon aria-hidden="true">undo</mat-icon>
+                    <span>{{ mensajes.descartarBorrador }}</span>
+                  </button>
+                }
+                @if (acciones()?.despublicar) {
+                  <button mat-menu-item class="vit-destructivo" type="button" (click)="despublicar()" data-accion="despublicar">
+                    <mat-icon aria-hidden="true">visibility_off</mat-icon>
+                    <span>{{ mensajes.despublicar }}</span>
+                  </button>
+                }
+              </mat-menu>
+            }
+          </div>
+        }
+      </header>
+
+      @if (!editable) {
+        <p class="m-0 flex items-start gap-3 rounded-tarjeta bg-chip-info px-4 py-3 text-sm text-sobre-chip-info" data-solo-lectura>
+          <mat-icon class="shrink-0" aria-hidden="true">visibility</mat-icon>
+          <span>{{ mensajes.soloLectura }}</span>
+        </p>
+      }
+
+      @if (error(); as mensajeError) {
+        <div role="alert" class="flex flex-wrap items-center gap-3 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="editor">
+          <mat-icon class="shrink-0" aria-hidden="true">error</mat-icon>
+          <span class="min-w-0 flex-1">{{ mensajeError }}</span>
+          @if (versionObsoleta()) {
+            <button mat-stroked-button type="button" (click)="recargar()" data-accion="recargar">
+              <mat-icon aria-hidden="true">refresh</mat-icon>
+              {{ mensajes.recargar }}
+            </button>
+          }
+        </div>
+      }
+
+      <div class="grid gap-x-4 gap-y-1 rounded-tarjeta border border-borde bg-superficie p-4 min-[720px]:grid-cols-2">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ mensajes.campoTitulo }}</mat-label>
+          <input matInput formControlName="titulo" autocomplete="off" [maxlength]="longitudMaximaTitulo" data-campo="titulo" required />
+          <mat-hint>{{ mensajes.ayudaTitulo }}</mat-hint>
+          <mat-error>{{ datos.controls.titulo.errors | mensajeValidacion }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>{{ mensajes.campoSlug }}</mat-label>
+          <span matTextPrefix class="text-sobre-superficie-variante" aria-hidden="true">/</span>
+          <input
+            matInput
+            class="font-mono"
+            formControlName="slug"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            [maxlength]="longitudMaximaSlug"
+            data-campo="slug"
+            required
+          />
+          @if (slugFijo()) {
+            <mat-icon matSuffix class="text-sobre-superficie-variante" aria-hidden="true">lock</mat-icon>
+          }
+          <mat-hint data-ayuda="slug">{{ ayudaSlug() }}</mat-hint>
+          <mat-error data-error="slug">{{ mensajeSlug() }}</mat-error>
+        </mat-form-field>
+      </div>
+    </form>
+
+    @if (conPestanas()) {
+      <div class="flex border-b border-borde" role="tablist" [attr.aria-label]="mensajesVista.pestanas">
+        <button type="button" role="tab" class="pestana" [attr.aria-selected]="pestana() === 'contenido'" (click)="pestana.set('contenido')" data-pestana="contenido">
+          {{ mensajesVista.contenido }}
+        </button>
+        <button type="button" role="tab" class="pestana" [attr.aria-selected]="pestana() === 'vista'" (click)="pestana.set('vista')" data-pestana="vista">
+          {{ mensajesVista.titulo }}
+        </button>
+      </div>
+      <ng-container [ngTemplateOutlet]="pestana() === 'contenido' ? columnaBloques : columnaVista" />
+    } @else {
+      <div class="flex items-start gap-6">
+        <div class="w-[392px] shrink-0"><ng-container [ngTemplateOutlet]="columnaBloques" /></div>
+        <div class="min-w-0 flex-1"><ng-container [ngTemplateOutlet]="columnaVista" /></div>
+      </div>
+    }
+
+    <ng-template #columnaBloques>
+      <vit-lista-bloques
+        [bloques]="borrador.bloques()"
+        [maximo]="bloquesMaximos"
+        [nombresDinamicos]="nombresDinamicos()"
+        [errorDeBloque]="borrador.errorDeBloque()"
+        [seleccionadoId]="bloqueSeleccionado()"
+        [editable]="editable"
+        (mover)="moverBloque($event)"
+        (agregar)="agregarBloque()"
+        (editar)="editarBloque($event)"
+        (quitar)="quitarBloque($event)"
+      />
+    </ng-template>
+
+    <ng-template #columnaVista>
+      <vit-vista-previa-pagina
+        [bloques]="borrador.bloques()"
+        [marca]="marca()"
+        [imagenes]="imagenes.urls()"
+        [tiposDinamicos]="nombresDinamicos()"
+        (bloqueElegido)="seleccionarBloque($event)"
+      />
+    </ng-template>
+  }
+</section>

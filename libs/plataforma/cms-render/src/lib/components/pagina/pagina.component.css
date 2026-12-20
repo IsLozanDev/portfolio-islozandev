@@ -1,0 +1,90 @@
+/* El sitio público tiene fondo blanco también con el tema oscuro del administrador. */
+.cms-pagina {
+  --sitio-fondo: #ffffff;
+  --sitio-texto: #231f1c;
+  --sitio-texto-suave: #4d443e;
+  --sitio-borde: #eae4df;
+  --sitio-fondo-imagen: #e8e4e0;
+  --sitio-fondo-marcador: #faf8f6;
+
+  container-type: inline-size;
+  background: var(--sitio-fondo);
+  color: var(--sitio-texto);
+  font-family: var(--sitio-tipografia);
+  line-height: 1.5;
+}
+
+.cms-pagina *,
+.cms-pagina *::before,
+.cms-pagina *::after {
+  box-sizing: border-box;
+}
+
+.cms-pagina h2,
+.cms-pagina h3 {
+  color: var(--sitio-texto);
+}
+
+.cms-pagina .cms-cabecera {
+  display: flex;
+  align-items: center;
+  height: 72px;
+  padding: 0 64px;
+  border-bottom: 1px solid var(--sitio-borde);
+}
+
+.cms-pagina .cms-cabecera img {
+  width: auto;
+  max-width: 200px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.cms-pagina .cms-bloque {
+  padding: 72px 64px;
+}
+
+.cms-pagina .cms-titulo {
+  margin: 0 0 24px;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* Lo que se completa en el sitio publicado: mapas y bloques del producto. */
+.cms-pagina .cms-recuadro {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 32px;
+  border: 2px dashed var(--sitio-borde);
+  border-radius: 16px;
+  background: var(--sitio-fondo-marcador);
+  color: var(--sitio-texto-suave);
+  font-style: normal;
+}
+
+.cms-pagina .cms-recuadro b {
+  color: var(--sitio-texto);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+@container (max-width: 640px) {
+  .cms-pagina .cms-recuadro {
+    padding: 24px;
+  }
+
+  .cms-pagina .cms-cabecera {
+    height: 64px;
+    padding: 0 20px;
+  }
+
+  .cms-pagina .cms-bloque {
+    padding: 40px 20px;
+  }
+
+  .cms-pagina .cms-titulo {
+    font-size: 26px;
+  }
+}

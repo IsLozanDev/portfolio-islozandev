@@ -1,0 +1,45 @@
+<div class="flex flex-col gap-3" [formGroup]="grupo()">
+  <mat-form-field appearance="outline">
+    <mat-label>{{ mensajes.tituloOpcional }}</mat-label>
+    <input matInput formControlName="titulo" autocomplete="off" [maxlength]="limites.titulo" data-campo="titulo" />
+    <mat-error>{{ grupo().controls.titulo.errors | mensajeBloque }}</mat-error>
+  </mat-form-field>
+
+  <fieldset class="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
+    <legend class="mb-2 text-sm font-medium" data-cuenta-lista>{{ cuenta() }}</legend>
+    @for (servicio of lista.controles(); track servicio; let indice = $index, primero = $first, ultimo = $last) {
+      <div class="flex items-start gap-1 rounded-tarjeta border border-borde p-3" [formGroup]="servicio" data-item>
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <mat-form-field appearance="outline">
+            <mat-label>{{ mensajes.nombreServicio }}</mat-label>
+            <input matInput formControlName="nombre" autocomplete="off" [maxlength]="limites.nombreServicio" data-campo="nombre" required />
+            <mat-error>{{ servicio.controls.nombre.errors | mensajeBloque }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ mensajes.descripcion }}</mat-label>
+            <textarea matInput formControlName="descripcion" rows="2" [maxlength]="limites.descripcionServicio"></textarea>
+            <mat-hint align="end">{{ servicio.controls.descripcion.value.length }} de {{ limites.descripcionServicio }}</mat-hint>
+            <mat-error>{{ servicio.controls.descripcion.errors | mensajeBloque }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ mensajes.precio }}</mat-label>
+            <input matInput formControlName="precio" autocomplete="off" [maxlength]="limites.precio" />
+            <mat-error>{{ servicio.controls.precio.errors | mensajeBloque }}</mat-error>
+          </mat-form-field>
+        </div>
+        <vit-botones-item
+          [descripcion]="mensajes.nombreServicio + ' ' + (indice + 1)"
+          [primero]="primero"
+          [ultimo]="ultimo"
+          (subir)="lista.mover(indice, indice - 1)"
+          (bajar)="lista.mover(indice, indice + 1)"
+          (quitar)="lista.quitar(indice)"
+        />
+      </div>
+    }
+    <button mat-stroked-button type="button" class="self-start" [disabled]="lista.completa()" (click)="lista.agregar()" data-accion="agregar-item">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      {{ mensajes.agregarServicio }}
+    </button>
+  </fieldset>
+</div>

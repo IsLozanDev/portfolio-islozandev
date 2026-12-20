@@ -3,7 +3,7 @@ import { ReactiveFormsModule, type FormControl } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MENSAJES_MARCA } from '../../models/mensajes-sitio';
-import { esColorValido } from '../../utils/contraste';
+import { esColorValido } from '@vitrina/plataforma/cms-render';
 
 /** `#rrggbb` tiene 7 caracteres. */
 export const LONGITUD_COLOR = 7;

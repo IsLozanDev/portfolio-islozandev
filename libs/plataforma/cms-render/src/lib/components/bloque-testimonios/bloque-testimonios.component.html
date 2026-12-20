@@ -1,0 +1,23 @@
+<div class="cms-bloque">
+  @if (contenido().titulo; as titulo) {
+    <h2 class="cms-titulo">{{ titulo }}</h2>
+  }
+  <div class="rejilla">
+    @for (testimonio of contenido().items; track $index) {
+      <figure>
+        <blockquote>{{ testimonio.cita }}</blockquote>
+        <figcaption>
+          @if (testimonio.foto; as foto) {
+            <cms-imagen class="foto" [imagen]="foto" [imagenes]="imagenes()" [ancho]="ladoFoto" [alto]="ladoFoto" />
+          }
+          <span>
+            <b>{{ testimonio.autor }}</b>
+            @if (testimonio.cargo; as cargo) {
+              <small>{{ cargo }}</small>
+            }
+          </span>
+        </figcaption>
+      </figure>
+    }
+  </div>
+</div>

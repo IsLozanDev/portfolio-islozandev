@@ -1,0 +1,14 @@
+<fieldset class="m-0 flex min-w-0 flex-col gap-1 rounded-tarjeta border border-borde p-4" [formGroup]="grupo()" data-campo-accion>
+  <legend class="px-1 text-sm font-medium">{{ etiqueta() }}</legend>
+  <mat-form-field appearance="outline">
+    <mat-label>{{ mensajes.textoBoton }}</mat-label>
+    <input matInput formControlName="texto" autocomplete="off" [maxlength]="limites.textoAccion" data-campo="accion-texto" />
+    <mat-error>{{ grupo().controls.texto.errors | mensajeBloque }}</mat-error>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>{{ mensajes.enlace }}</mat-label>
+    <input matInput class="font-mono" formControlName="enlace" autocomplete="off" spellcheck="false" [maxlength]="limites.enlace" data-campo="accion-enlace" />
+    <mat-hint>{{ mensajes.ayudaEnlace }}</mat-hint>
+    <mat-error data-error="enlace">{{ grupo().controls.enlace.errors | mensajeBloque }}</mat-error>
+  </mat-form-field>
+</fieldset>

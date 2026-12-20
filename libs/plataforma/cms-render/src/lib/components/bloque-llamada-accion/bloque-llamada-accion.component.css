@@ -1,0 +1,24 @@
+.franja {
+  background: var(--sitio-color-secundario);
+  color: var(--sitio-texto-sobre-secundario);
+  text-align: center;
+}
+
+h2 {
+  margin: 0 0 12px;
+  color: inherit;
+  font-size: 36px;
+  font-weight: 600;
+}
+
+p {
+  margin: 0 0 28px;
+  font-size: 18px;
+  opacity: 0.85;
+}
+
+@container (max-width: 640px) {
+  h2 {
+    font-size: 28px;
+  }
+}

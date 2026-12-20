@@ -1,0 +1,15 @@
+<div class="cms-bloque">
+  @if (contenido().titulo; as titulo) {
+    <h2 class="cms-titulo">{{ titulo }}</h2>
+  }
+  <div class="rejilla">
+    @for (imagen of contenido().imagenes; track $index) {
+      <figure>
+        <cms-imagen [imagen]="imagen" [imagenes]="imagenes()" [ancho]="ladoImagen" [alto]="ladoImagen" />
+        @if (imagen.leyenda; as leyenda) {
+          <figcaption>{{ leyenda }}</figcaption>
+        }
+      </figure>
+    }
+  </div>
+</div>

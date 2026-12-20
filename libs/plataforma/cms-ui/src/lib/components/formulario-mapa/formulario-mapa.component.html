@@ -1,0 +1,30 @@
+<div class="flex flex-col gap-3" [formGroup]="grupo()">
+  <mat-form-field appearance="outline">
+    <mat-label>{{ mensajes.tituloOpcional }}</mat-label>
+    <input matInput formControlName="titulo" autocomplete="off" [maxlength]="limites.titulo" data-campo="titulo" />
+    <mat-error>{{ grupo().controls.titulo.errors | mensajeBloque }}</mat-error>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>{{ mensajes.direccion }}</mat-label>
+    <input matInput formControlName="direccion" autocomplete="off" [maxlength]="limites.direccion" data-campo="direccion" required />
+    <mat-error>{{ grupo().controls.direccion.errors | mensajeBloque }}</mat-error>
+  </mat-form-field>
+  <p class="m-0 text-sm text-sobre-superficie-variante">{{ mensajes.ayudaMapa }}</p>
+  <div class="grid grid-cols-2 gap-3">
+    <mat-form-field appearance="outline">
+      <mat-label>{{ mensajes.latitud }}</mat-label>
+      <input matInput type="number" step="any" formControlName="latitud" data-campo="latitud" required />
+      <mat-error>{{ grupo().controls.latitud.errors | mensajeBloque }}</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>{{ mensajes.longitud }}</mat-label>
+      <input matInput type="number" step="any" formControlName="longitud" data-campo="longitud" required />
+      <mat-error>{{ grupo().controls.longitud.errors | mensajeBloque }}</mat-error>
+    </mat-form-field>
+  </div>
+  <mat-form-field appearance="outline">
+    <mat-label>{{ mensajes.zoom }}</mat-label>
+    <input matInput type="number" step="1" [min]="limites.zoomMinimo" [max]="limites.zoomMaximo" formControlName="zoom" data-campo="zoom" required />
+    <mat-error>{{ grupo().controls.zoom.errors | mensajeBloque }}</mat-error>
+  </mat-form-field>
+</div>

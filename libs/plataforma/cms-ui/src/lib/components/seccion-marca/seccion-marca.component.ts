@@ -11,7 +11,7 @@ import type { AdvertenciaMarca, Sitio } from '../../models/sitio';
 import { TIPOGRAFIAS_SITIO } from '../../models/tipografias';
 import { SitiosCliente } from '../../services/sitios.cliente';
 import { FuentesGoogleService } from '../../services/fuentes-google.service';
-import { contraste, contrasteInsuficiente, esColorValido, FONDO_SITIO } from '../../utils/contraste';
+import { contraste, contrasteInsuficiente, esColorValido, FONDO_SITIO } from '@vitrina/plataforma/cms-render';
 import { aCargaMarca, cargarMarca, crearGrupoMarca } from '../../utils/formulario-marca';
 import { CampoArchivoMarcaComponent } from '../campo-archivo-marca/campo-archivo-marca.component';
 import { CampoColorComponent } from '../campo-color/campo-color.component';

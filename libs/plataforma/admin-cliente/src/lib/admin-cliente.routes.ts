@@ -231,6 +231,11 @@ export const ADMIN_CLIENTE_ROUTES: Routes = [
     path: 'sitio',
     loadChildren: () => import('@vitrina/plataforma/cms-ui').then((modulo) => modulo.CMS_ROUTES),
   },
+  // Páginas del sitio (spec 84b): con plat.pagina.consultar, sin pasar por «Sitio y dominio».
+  {
+    path: 'paginas',
+    loadChildren: () => import('@vitrina/plataforma/cms-ui').then((modulo) => modulo.CMS_PAGINAS_ROUTES),
+  },
   // Las asignaciones se gestionan en el detalle del miembro (D5 del spec 16a); la opción del menú sigue en el manifiesto.
   // Angular no admite canMatch junto a redirectTo: el permiso lo decide la ruta de destino.
   { path: 'asignaciones', redirectTo: 'usuarios' },

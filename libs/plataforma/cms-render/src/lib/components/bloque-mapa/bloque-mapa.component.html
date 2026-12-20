@@ -1,0 +1,9 @@
+<div class="cms-bloque">
+  @if (contenido().titulo; as titulo) {
+    <h2 class="cms-titulo">{{ titulo }}</h2>
+  }
+  <address class="cms-recuadro">
+    <b>{{ contenido().direccion }}</b>
+    <span>{{ contenido().latitud }}, {{ contenido().longitud }}</span>
+  </address>
+</div>

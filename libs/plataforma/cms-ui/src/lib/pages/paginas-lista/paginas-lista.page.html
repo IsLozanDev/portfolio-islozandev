@@ -1,0 +1,140 @@
+<section class="flex flex-col gap-4">
+  <header class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <h1 class="m-0 text-2xl font-medium">{{ mensajes.titulo }}</h1>
+      <p class="m-0 max-w-[720px] text-sm text-sobre-superficie-variante">{{ mensajes.subtitulo }}</p>
+    </div>
+    @if (editable && sitio() && !sinPaginas()) {
+      <button mat-flat-button type="button" (click)="abrirCrear()" data-accion="crear-pagina">
+        <mat-icon aria-hidden="true">add</mat-icon>
+        {{ mensajes.crearPagina }}
+      </button>
+    }
+  </header>
+
+  @if (error(); as mensajeError) {
+    <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="api">{{ mensajeError }}</p>
+  }
+
+  @if (sinSitios()) {
+    <vit-estado-vacio icono="language" [titulo]="mensajes.sinSitios" [texto]="mensajes.sinSitiosTexto" data-vacio="sin-sitios">
+      @if (puedeIrASitio) {
+        <a mat-button [routerLink]="rutaSitio" data-accion="ir-a-sitio">
+          {{ mensajes.irASitio }}
+          <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
+        </a>
+      }
+    </vit-estado-vacio>
+  } @else if (sitio(); as sitioElegido) {
+    @if (sitios().length > 1) {
+      <mat-form-field appearance="outline" class="w-full sm:max-w-md" subscriptSizing="dynamic">
+        <mat-label>{{ mensajes.sitio }}</mat-label>
+        <mat-select [value]="sitioElegido.id" (selectionChange)="elegirSitio($event.value)" data-filtro="sitio">
+          @for (opcion of sitios(); track opcion.id) {
+            <mat-option [value]="opcion.id">{{ opcion.productoNombre }} · {{ opcion.host }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
+    @if (sinPaginas()) {
+      <vit-estado-vacio icono="article" [titulo]="mensajes.sinPaginas" [texto]="textoSinPaginas()" data-vacio="sin-paginas">
+        @if (editable) {
+          <button mat-flat-button type="button" (click)="abrirCrear()" data-accion="crear-pagina">
+            <mat-icon aria-hidden="true">add</mat-icon>
+            {{ mensajes.crearPagina }}
+          </button>
+        }
+      </vit-estado-vacio>
+    } @else {
+      <vit-filtros [definiciones]="filtros" [placeholderBusqueda]="mensajes.buscar" (cambio)="filtrar($event)" />
+
+      <vit-tabla
+        [columnas]="columnas"
+        [filas]="filasVisibles()"
+        [total]="filas().length"
+        [cargando]="cargando()"
+        [indicePagina]="paginaActual().indice"
+        [tamanoPagina]="paginaActual().tamano"
+        [textoVacio]="mensajes.sinCoincidencias"
+        (pagina)="paginar($event)"
+      >
+        <ng-template vitCeldaTabla="titulo" let-fila>
+          <span class="inline-flex min-w-0 items-center gap-2">
+            <a class="truncate font-medium text-sobre-superficie no-underline hover:text-primario hover:underline" [routerLink]="fila.pagina.id" [queryParams]="consultaSitio()" data-accion="abrir-pagina">
+              {{ fila.titulo }}
+            </a>
+            @if (fila.pagina.esPortada) {
+              <span class="inline-flex shrink-0 items-center gap-1 rounded-full border border-borde py-px pr-2 pl-1.5 text-xs font-medium text-sobre-superficie-variante" data-chip="portada">
+                <mat-icon class="!size-3.5 !text-sm" aria-hidden="true">home</mat-icon>{{ etiquetaPortada }}
+              </span>
+            }
+          </span>
+        </ng-template>
+        <ng-template vitCeldaTabla="slug" let-fila>
+          <span class="font-mono text-[13px]">{{ fila.slug }}</span>
+        </ng-template>
+        <ng-template vitCeldaTabla="estado" let-fila>
+          <span class="inline-flex flex-wrap items-center gap-1.5">
+            <vit-chip-estado [texto]="fila.estado" [tono]="fila.tonoEstado" data-chip="estado" />
+            @if (fila.cambiosSinPublicar) {
+              <vit-chip-estado [texto]="etiquetaCambios" [tono]="tonoCambios" data-chip="cambios-sin-publicar" />
+            }
+          </span>
+        </ng-template>
+        <ng-template vitCeldaTabla="publicadaEn" let-fila>
+          <span [class.text-sobre-superficie-variante]="!fila.pagina.publicadaEn">{{ fila.publicadaEn }}</span>
+        </ng-template>
+        <ng-template vitAccionesFila let-fila>
+          <div class="flex justify-end">
+            @if (esMovil()) {
+              <a mat-icon-button [routerLink]="fila.pagina.id" [queryParams]="consultaSitio()" [attr.aria-label]="mensajes.abrir + ': ' + fila.titulo" data-accion="abrir">
+                <mat-icon aria-hidden="true">chevron_right</mat-icon>
+              </a>
+            }
+            @if (fila.conAcciones) {
+              <button
+                mat-icon-button
+                type="button"
+                [matMenuTriggerFor]="menuFila"
+                [disabled]="procesando()"
+                [attr.aria-label]="mensajes.acciones + ': ' + fila.titulo"
+                data-accion="menu"
+              >
+                <mat-icon aria-hidden="true">more_vert</mat-icon>
+              </button>
+              <mat-menu #menuFila="matMenu" xPosition="before">
+                @if (fila.acciones.publicar) {
+                  <button mat-menu-item type="button" (click)="publicar(fila)" data-accion="publicar">
+                    <mat-icon aria-hidden="true">publish</mat-icon>
+                    <span>{{ mensajes.publicar }}</span>
+                  </button>
+                }
+                @if (fila.acciones.marcarPortada) {
+                  <button mat-menu-item type="button" (click)="marcarPortada(fila)" data-accion="marcar-portada">
+                    <mat-icon aria-hidden="true">home</mat-icon>
+                    <span>{{ mensajes.marcarPortada }}</span>
+                  </button>
+                }
+                @if (fila.acciones.despublicar) {
+                  <button mat-menu-item class="vit-destructivo" type="button" (click)="despublicar(fila)" data-accion="despublicar">
+                    <mat-icon aria-hidden="true">visibility_off</mat-icon>
+                    <span>{{ mensajes.despublicar }}</span>
+                  </button>
+                }
+                @if (fila.acciones.eliminar) {
+                  <button mat-menu-item class="vit-destructivo" type="button" (click)="eliminar(fila)" data-accion="eliminar">
+                    <mat-icon aria-hidden="true">delete</mat-icon>
+                    <span>{{ mensajes.eliminar }}</span>
+                  </button>
+                }
+              </mat-menu>
+            }
+          </div>
+        </ng-template>
+      </vit-tabla>
+
+      <p class="m-0 text-sm text-sobre-superficie-variante" data-nota>{{ textoTotal() }} {{ mensajes.nota }}</p>
+    }
+  }
+</section>

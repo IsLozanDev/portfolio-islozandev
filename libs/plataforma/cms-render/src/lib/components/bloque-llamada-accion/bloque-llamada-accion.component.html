@@ -1,0 +1,7 @@
+<div class="cms-bloque franja">
+  <h2>{{ contenido().titulo }}</h2>
+  @if (contenido().texto; as texto) {
+    <p>{{ texto }}</p>
+  }
+  <cms-boton-accion [accion]="contenido().accion" />
+</div>

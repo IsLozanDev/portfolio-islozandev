@@ -1,7 +1,7 @@
 {
   "producto_codigo": "PLAT",
   "nombre": "Plataforma",
-  "version": "1.49.0",
+  "version": "1.50.0",
   "modulos": [
     { "codigo": "seguridad", "nombre": "Seguridad", "orden": 1 },
     { "codigo": "configuracion", "nombre": "Configuración", "orden": 2 },
@@ -35,6 +35,7 @@
     { "codigo": "plat.facturacion.monitor", "modulo": "facturacion", "padre": "plat.facturacion", "nombre": "Monitor de comprobantes", "ruta": "/admin/fe/monitor", "icono": "monitor_heart", "orden": 2, "permisos": ["plat.fe.monitorear"] },
     { "codigo": "plat.contenidos", "modulo": "contenidos", "padre": null, "nombre": "Sitio web", "icono": "language", "orden": 5, "permisos": [] },
     { "codigo": "plat.contenidos.sitio", "modulo": "contenidos", "padre": "plat.contenidos", "nombre": "Sitio y dominio", "ruta": "/admin/sitio", "icono": "public", "orden": 1, "permisos": ["plat.sitio.consultar"] },
+    { "codigo": "plat.contenidos.paginas", "modulo": "contenidos", "padre": "plat.contenidos", "nombre": "Páginas", "ruta": "/admin/paginas", "icono": "article", "orden": 2, "permisos": ["plat.pagina.consultar"] },
     { "codigo": "plat.consola", "modulo": "consola", "padre": null, "nombre": "Consola", "icono": "dns", "orden": 6, "permisos": [] },
     { "codigo": "plat.consola.tenants", "modulo": "consola", "padre": "plat.consola", "nombre": "Tenants", "ruta": "/consola/tenants", "icono": "apartment", "orden": 1, "permisos": ["plat.tenant.consultar"] },
     { "codigo": "plat.consola.soporte", "modulo": "consola", "padre": "plat.consola", "nombre": "Soporte", "ruta": "/consola/soporte", "icono": "support_agent", "orden": 2, "permisos": ["plat.soporte.solicitar"] },

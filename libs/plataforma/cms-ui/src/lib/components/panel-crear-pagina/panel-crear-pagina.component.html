@@ -1,0 +1,43 @@
+<form [formGroup]="formulario" (ngSubmit)="crear()" novalidate>
+  <vit-panel-lateral [titulo]="mensajes.titulo">
+    <div class="flex flex-col gap-3">
+      <p class="m-0 text-sm text-sobre-superficie-variante">{{ mensajes.introduccion }}</p>
+
+      @if (error(); as mensajeError) {
+        <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="panel">{{ mensajeError }}</p>
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ mensajes.campoTitulo }}</mat-label>
+        <input matInput formControlName="titulo" autocomplete="off" [maxlength]="longitudMaximaTitulo" data-campo="titulo" required />
+        <mat-hint>{{ mensajes.ayudaTitulo }}</mat-hint>
+        <mat-error data-error="titulo">{{ formulario.controls.titulo.errors | mensajeValidacion }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ mensajes.campoSlug }}</mat-label>
+        <span matTextPrefix class="text-sobre-superficie-variante" aria-hidden="true">/</span>
+        <input
+          matInput
+          class="font-mono"
+          formControlName="slug"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          [maxlength]="longitudMaximaSlug"
+          (input)="editarSlug()"
+          data-campo="slug"
+          required
+        />
+        <mat-hint>{{ mensajes.ayudaSlug }}</mat-hint>
+        <mat-error data-error="slug">{{ mensajeSlug(formulario.controls.slug.errors) }}</mat-error>
+      </mat-form-field>
+
+      <div class="flex flex-col gap-1 rounded-tarjeta border border-dashed border-borde p-4" data-direccion>
+        <span class="text-xs text-sobre-superficie-variante">{{ mensajes.quedaraEn }}</span>
+        <strong class="font-mono text-[15px] font-medium break-all">{{ host }}/{{ slug() }}</strong>
+      </div>
+    </div>
+    <vit-acciones-formulario accionesPanel [guardando]="guardando()" [deshabilitado]="formulario.invalid" [textoGuardar]="mensajes.crear" (cancelar)="cerrar()" />
+  </vit-panel-lateral>
+</form>
