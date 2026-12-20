@@ -1,3 +1,5 @@
+import { MENSAJES_ERROR_PAGINA } from './mensajes-pagina';
+
 export const MENSAJE_ERROR_DESCONOCIDO_CMS = 'No se pudo completar la operación. Intente de nuevo.';
 
 export const CODIGOS_ERROR_CMS = {
@@ -8,8 +10,9 @@ export const CODIGOS_ERROR_CMS = {
   dominioNoEncontrado: 'DOMINIO_NO_ENCONTRADO',
 } as const;
 
-/** Código de la API → texto en español, para los códigos de las rutas de /v1/cms (spec 83). */
+/** Código de la API → texto en español, para los códigos de las rutas de /v1/cms (specs 83 y 84). */
 export const MENSAJES_ERROR_CMS: Readonly<Record<string, string>> = {
+  ...MENSAJES_ERROR_PAGINA,
   PRODUCTO_SIN_SITIO: 'Ese producto no incluye sitio web o su suscripción no está vigente.',
   SUBDOMINIO_INVALIDO: 'Use de 3 a 40 caracteres: minúsculas, dígitos y guiones, sin guion al inicio ni al final.',
   [CODIGOS_ERROR_CMS.subdominioNoDisponible]: 'El subdominio no está disponible.',

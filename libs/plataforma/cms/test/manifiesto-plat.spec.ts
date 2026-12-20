@@ -5,7 +5,7 @@ import { PERMISOS_CMS } from '../src/domain/permisos-cms.js';
 
 const RUTA_MANIFIESTO = new URL('../../seguridad/manifiesto/plat.manifiesto.json', import.meta.url);
 
-describe('Manifiesto PLAT 1.49.0: parte de cms (specs 83, 83b y 84)', () => {
+describe('Manifiesto PLAT 1.50.0: parte de cms (specs 83, 83b, 84 y 84b)', () => {
   interface Manifiesto {
     version: string;
     modulos: { codigo: string; orden: number }[];
@@ -23,8 +23,8 @@ describe('Manifiesto PLAT 1.49.0: parte de cms (specs 83, 83b y 84)', () => {
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.49.0 y declara los permisos del sitio y de páginas con alcance TENANT, no sensibles, en PLAT_PROPIETARIO', () => {
-    expect(manifiesto.version).toBe('1.49.0');
+  it('está en la versión 1.50.0 y declara los permisos del sitio y de páginas con alcance TENANT, no sensibles, en PLAT_PROPIETARIO', () => {
+    expect(manifiesto.version).toBe('1.50.0');
     const deCms = manifiesto.permisos.filter((permiso) => /^plat\.(sitio|pagina)\./.test(permiso.codigo));
     expect(deCms.map((permiso) => [permiso.codigo, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_CMS.consultar, 'TENANT', false],
@@ -36,7 +36,7 @@ describe('Manifiesto PLAT 1.49.0: parte de cms (specs 83, 83b y 84)', () => {
     expect(propietario?.permisos).toEqual(expect.arrayContaining(Object.values(PERMISOS_CMS)));
   });
 
-  it('spec 83b: menú «Sitio web > Sitio y dominio» con plat.sitio.consultar, antes de «Consola»', () => {
+  it('specs 83b y 84b: menú «Sitio web > Sitio y dominio» con plat.sitio.consultar y «Páginas» con plat.pagina.consultar, antes de «Consola»', () => {
     const ordenDeModulo = (codigo: string) => manifiesto.modulos.find((modulo) => modulo.codigo === codigo)?.orden;
     expect([ordenDeModulo('facturacion'), ordenDeModulo('contenidos'), ordenDeModulo('consola')]).toEqual([4, 5, 6]);
 
@@ -44,6 +44,13 @@ describe('Manifiesto PLAT 1.49.0: parte de cms (specs 83, 83b y 84)', () => {
     expect(deContenidos).toEqual([
       expect.objectContaining({ codigo: 'plat.contenidos', padre: null, orden: 5, permisos: [] }),
       expect.objectContaining({ codigo: 'plat.contenidos.sitio', padre: 'plat.contenidos', ruta: '/admin/sitio', orden: 1, permisos: [PERMISOS_CMS.consultar] }),
+      expect.objectContaining({
+        codigo: 'plat.contenidos.paginas',
+        padre: 'plat.contenidos',
+        ruta: '/admin/paginas',
+        orden: 2,
+        permisos: [PERMISOS_CMS.consultarPaginas],
+      }),
     ]);
     expect(manifiesto.opciones.find((opcion) => opcion.codigo === 'plat.consola')?.orden).toBe(6);
   });
