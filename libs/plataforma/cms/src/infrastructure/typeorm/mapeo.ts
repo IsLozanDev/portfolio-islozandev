@@ -1,5 +1,6 @@
 import { Dominio } from '../../domain/dominio.js';
 import { Marca } from '../../domain/marca.js';
+import { MarcoSitio } from '../../domain/marco.js';
 import { Sitio } from '../../domain/sitio.js';
 import type { FilaDominio, FilaSitio } from './entidades.js';
 
@@ -10,6 +11,7 @@ export function sitioDesdeFila(fila: FilaSitio): Sitio {
     subdominio: fila.subdominio,
     idioma: fila.idioma,
     marca: Marca.crear(fila),
+    marco: MarcoSitio.reconstituir(fila.marco),
     activo: fila.activo,
     creadoEn: fila.creadoEn,
     creadoPor: fila.creadoPor,
@@ -26,6 +28,7 @@ export function filaDesdeSitio(sitio: Sitio): FilaSitio {
     subdominio: sitio.subdominio,
     idioma: sitio.idioma,
     ...columnasDeMarca(sitio.marca),
+    marco: sitio.marco.datos,
     activo: sitio.activo,
     version: sitio.version,
     creadoEn: sitio.creadoEn,
@@ -35,9 +38,15 @@ export function filaDesdeSitio(sitio: Sitio): FilaSitio {
   };
 }
 
-/** Lo que cambia de un sitio existente: la marca y quién la tocó. */
+/** Lo que cambia de un sitio existente: la marca, el marco y quién los tocó. */
 export function cambiosDeSitio(sitio: Sitio): Partial<FilaSitio> {
-  return { ...columnasDeMarca(sitio.marca), version: sitio.version, actualizadoEn: sitio.actualizadoEn, actualizadoPor: sitio.actualizadoPor };
+  return {
+    ...columnasDeMarca(sitio.marca),
+    marco: sitio.marco.datos,
+    version: sitio.version,
+    actualizadoEn: sitio.actualizadoEn,
+    actualizadoPor: sitio.actualizadoPor,
+  };
 }
 
 /** `productoCodigo` no está en `cms.dominio`: llega del sitio. */

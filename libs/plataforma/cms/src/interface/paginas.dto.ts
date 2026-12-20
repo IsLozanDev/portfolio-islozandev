@@ -5,6 +5,7 @@ import type { DetallePagina, ResumenPagina, VistaVersionPagina } from '../applic
 import type { Bloque } from '../domain/bloques/bloque.js';
 import { TIPOGRAFIAS_SITIO } from '../domain/marca.js';
 import { ESTADOS_PAGINA, type EstadoPagina } from '../domain/pagina.js';
+import { MarcoDto, marcoDto } from './marco.dto.js';
 
 export class TipoBloqueDto {
   @ApiProperty({ example: 'hero' })
@@ -52,6 +53,9 @@ export class SitioDePaginasDto {
 
   @ApiProperty({ type: MarcaSitioDePaginasDto })
   marca!: MarcaSitioDePaginasDto;
+
+  @ApiProperty({ type: MarcoDto, description: 'Cabecera y pie para la vista previa del editor (84d)' })
+  marco!: MarcoDto;
 }
 
 export class BloqueDto {
@@ -182,6 +186,7 @@ export function sitioDePaginasDto(sitio: SitioDePaginas): SitioDePaginasDto {
       logo_url: sitio.marca.logoUrl,
       urls_expiran_en: fechaIso(sitio.marca.urlsExpiranEn),
     },
+    marco: marcoDto(sitio.marco),
   };
 }
 

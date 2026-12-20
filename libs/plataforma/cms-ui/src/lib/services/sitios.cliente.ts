@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { CONFIG_AUTH } from '@vitrina/shared/auth';
 import { map, type Observable } from 'rxjs';
+import type { CargaCambiarMarco, PaginaEnlazable } from '../models/marco';
 import {
   aDisponibilidad,
   aDominioSitio,
@@ -25,7 +26,7 @@ import { conErroresCms, solicitar } from '../utils/solicitar';
 
 export const RUTA_CMS = '/cms';
 
-/** Las ocho rutas de /v1/cms del spec 83. Los errores salen como `ErrorCms`. */
+/** Las rutas de /v1/cms de los specs 83 y 84d. Los errores salen como `ErrorCms`. */
 @Injectable({ providedIn: 'root' })
 export class SitiosCliente {
   private readonly http = inject(HttpClient);
@@ -61,6 +62,15 @@ export class SitiosCliente {
 
   cambiarMarca(sitioId: string, carga: CargaCambiarMarca): Promise<MarcaCambiada> {
     return solicitar(this.http.put<MarcaCambiadaRespuesta>(`${this.urlDe(sitioId)}/marca`, carga).pipe(map(aMarcaCambiada)));
+  }
+
+  /** Reemplaza la cabecera y el pie completos (84d). */
+  guardarMarco(sitioId: string, carga: CargaCambiarMarco): Promise<Sitio> {
+    return solicitar(this.http.put<SitioRespuesta>(`${this.urlDe(sitioId)}/marco`, carga).pipe(map(aSitio)));
+  }
+
+  paginasEnlazables(sitioId: string): Promise<PaginaEnlazable[]> {
+    return solicitar(this.http.get<PaginaEnlazable[]>(`${this.urlDe(sitioId)}/paginas-enlazables`));
   }
 
   registrarDominio(sitioId: string, host: string): Promise<DominioSitio> {

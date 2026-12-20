@@ -1,0 +1,142 @@
+/* Fondo oscuro fijo: el texto claro pasa AA con cualquier marca. El primario solo acentúa. */
+.pie {
+  --pie-fondo: #1c1917;
+  --pie-texto: #f5f1ed;
+  --pie-texto-suave: #cfc6be;
+  --pie-borde: #3a3430;
+
+  overflow: hidden;
+  padding: 64px 64px 0;
+  background: var(--pie-fondo);
+  color: var(--pie-texto-suave);
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 40px;
+}
+
+.columna {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.columna b {
+  color: var(--pie-texto);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.columna .titulo-marca {
+  font-size: 20px;
+}
+
+.columna p {
+  margin: 0;
+}
+
+.pie a {
+  color: var(--pie-texto-suave);
+  text-decoration: none;
+}
+
+.pie a:hover {
+  color: var(--pie-texto);
+  text-decoration: underline;
+}
+
+.redes {
+  display: flex;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.redes a {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--pie-borde);
+  border-radius: 50%;
+}
+
+.redes a:hover {
+  border-color: var(--sitio-color-primario);
+}
+
+.redes svg {
+  fill: currentColor;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+
+dt {
+  color: var(--pie-texto);
+}
+
+dd {
+  margin: 0;
+}
+
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 48px;
+  padding: 20px 0;
+  border-top: 1px solid var(--pie-borde);
+  font-size: 14px;
+}
+
+.enlaces-legales {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.enlaces-legales .destacado {
+  padding: 6px 14px;
+  border: 1px solid var(--pie-texto-suave);
+  border-radius: 16px;
+  color: var(--pie-texto);
+  font-weight: 600;
+}
+
+.nombre-grande {
+  margin: 8px 0 -0.18em;
+  overflow: hidden;
+  color: var(--pie-borde);
+  font-size: clamp(48px, 11cqi, 160px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+@container (max-width: 640px) {
+  .pie {
+    padding: 40px 20px 0;
+  }
+
+  .columnas {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .legal {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

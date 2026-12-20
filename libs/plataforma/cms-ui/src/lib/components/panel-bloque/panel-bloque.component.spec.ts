@@ -35,7 +35,7 @@ describe('PanelBloqueComponent (spec 84b)', () => {
     await fixture.whenStable();
   }
 
-  async function abrir(bloque?: BloqueDelPanel): Promise<void> {
+  async function abrir(bloque?: BloqueDelPanel, anclasOcupadas: readonly string[] = []): Promise<void> {
     cerrar = vi.fn();
     TestBed.configureTestingModule({
       imports: [PanelBloqueComponent],
@@ -48,6 +48,7 @@ describe('PanelBloqueComponent (spec 84b)', () => {
           useFactory: (): DatosPanelBloque => ({
             paginaId: PAGINA_ID,
             tiposDinamicos: [TIPO_SUCURSALES, TIPO_CON_LISTA],
+            anclasOcupadas,
             imagenes: TestBed.inject(ImagenesPaginaService),
             bloque,
           }),
@@ -282,6 +283,45 @@ describe('PanelBloqueComponent (spec 84b)', () => {
       aceptar().click();
       await estable();
       expect(cerrar).toHaveBeenCalledWith({ tipo: 'cinta', contenido: { frases: ['Leña de algarrobo', 'Desde 1998'] } });
+    });
+  });
+
+  describe('ancla (spec 84d)', () => {
+    const hero = { tipo: 'hero', contenido: { titulo: 'Pollo a la brasa' } };
+
+    async function escribirAncla(valor: string): Promise<void> {
+      const campo = buscar('[data-campo="ancla"]') as HTMLInputElement;
+      campo.value = valor;
+      campo.dispatchEvent(new Event('input'));
+      campo.dispatchEvent(new Event('blur'));
+      await estable();
+    }
+
+    it('muestra el campo con su ayuda y devuelve el ancla al aceptar', async () => {
+      await abrir(hero);
+      expect(texto('vit-campo-ancla mat-hint')).toBe('Para enlazar esta sección desde el menú del sitio, por ejemplo carta.');
+      await escribirAncla('carta');
+      aceptar().click();
+      expect(cerrar).toHaveBeenCalledWith({ tipo: 'hero', contenido: expect.objectContaining({ titulo: 'Pollo a la brasa' }), ancla: 'carta' });
+    });
+
+    it('carga el ancla del bloque y, vacía, no la devuelve', async () => {
+      await abrir({ ...hero, ancla: 'inicio' });
+      expect((buscar('[data-campo="ancla"]') as HTMLInputElement).value).toBe('inicio');
+      await escribirAncla('');
+      aceptar().click();
+      expect(cerrar.mock.calls[0][0]).not.toHaveProperty('ancla');
+    });
+
+    it('repetida en la página o con mayúsculas o espacios marca el error y no deja aceptar', async () => {
+      await abrir(hero, ['contacto']);
+      await escribirAncla('contacto');
+      expect(texto('[data-error="ancla"]')).toBe('Otro bloque de esta página ya usa #contacto.');
+      expect(aceptar().disabled).toBe(true);
+      await escribirAncla('la carta');
+      expect(texto('[data-error="ancla"]')).toBe('Use minúsculas, números y guiones, sin espacios ni guion al inicio o al final.');
+      await escribirAncla('Carta');
+      expect(aceptar().disabled).toBe(true);
     });
   });
 });

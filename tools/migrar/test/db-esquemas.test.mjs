@@ -141,7 +141,18 @@ const CASOS = [
   { migracion: '02s_aud_arco_atencion.sql', esquema: 'aud', prueba: 'tests/02s_aud_arco_atencion.test.sql' },
   { migracion: '02t_sync_esquemas.sql', esquema: 'sync', prueba: 'tests/02t_sync_esquemas.test.sql' },
   { migracion: '02u_cms_paginas.sql', esquema: 'cms', prueba: 'tests/02u_cms_paginas.test.sql' },
+  { migracion: '02v_cms_marco_sitio.sql', esquema: 'cms', prueba: 'tests/02v_cms_marco_sitio.test.sql' },
 ];
+
+// La columna que agrega 02v_cms_marco_sitio (spec 84d).
+const marcoEnSitio = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT EXISTS (SELECT 1 FROM information_schema.columns
+                       WHERE table_schema = 'cms' AND table_name = 'sitio' AND column_name = 'marco') AS columna`,
+    )
+  ).rows[0].columna;
 
 // Tablas, políticas de borrado y categoría de ARC de 02u_cms_paginas (spec 84).
 const OBJETOS_PAGINAS = ['CMS_IMAGEN', 'pagina', 'pagina_delete', 'version_pagina', 'version_pagina_delete'];
@@ -1951,8 +1962,15 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
+    // El inverso de 02v_cms_marco_sitio quita la columna y se puede reaplicar. Va primero: es la última.
+    expect(await marcoEnSitio()).toBe(true);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02v_cms_marco_sitio.sql'), 'utf8'));
+    expect(await marcoEnSitio()).toBe(false);
+    await ejecutar(urlDb, await readFile(rutaDb('02v_cms_marco_sitio.sql'), 'utf8'));
+    expect(await marcoEnSitio()).toBe(true);
+
     // El inverso de 02u_cms_paginas se niega con archivos CMS_IMAGEN; sin ellos borra las dos tablas y la categoría, y
-    // se puede reaplicar. Va primero: es la última.
+    // se puede reaplicar. Va después del de 02v.
     expect(await objetosPaginas()).toEqual(OBJETOS_PAGINAS);
     expect(await inversoPaginasConImagen()).toBe('55006');
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02u_cms_paginas.sql'), 'utf8'));

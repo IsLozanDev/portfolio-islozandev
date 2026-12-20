@@ -83,6 +83,18 @@ export class MarcaInvalidaError extends ValidationError {
   }
 }
 
+/** HTTP 422. Un campo del marco del sitio (84d): formato, longitud o un enlace a una página o ancla que no corresponde. */
+export class MarcoInvalidoError extends ValidationError {
+  override readonly code = 'MARCO_INVALIDO';
+
+  constructor(
+    readonly campo: string,
+    motivo: string,
+  ) {
+    super(`Marco del sitio, ${campo}: ${motivo}`);
+  }
+}
+
 /** HTTP 404. También para el sitio de otro tenant o un host que no resuelve: no revela que existe. */
 export class SitioNoEncontradoError extends NotFoundError {
   override readonly code = 'SITIO_NO_ENCONTRADO';

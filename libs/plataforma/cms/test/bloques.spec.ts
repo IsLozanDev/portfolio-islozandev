@@ -3,6 +3,7 @@ import {
   BLOQUES_MAXIMOS,
   IMAGENES_MINIMAS_GALERIA_LATERAL,
   SECUENCIAS_MAXIMAS_POR_PAGINA,
+  anclasDeBloques,
   archivosDeBloques,
   validarBloques,
 } from '../src/domain/bloques/bloque.js';
@@ -232,6 +233,42 @@ describe('movimiento en los bloques (84c)', () => {
     expect(validar(bloque('galeria', galeria(IMAGENES_MINIMAS_GALERIA_LATERAL, 'lateral')))).toHaveLength(1);
     expect(validar(bloque('galeria', galeria(2, 'rejilla')))).toHaveLength(1);
     expect(errorDe(() => validar(bloque('galeria', galeria(3, 'carrusel')))).campo).toBe('contenido/disposicion');
+  });
+});
+
+describe('ancla de sección (84d)', () => {
+  const texto = (ancla?: unknown) => ({ ...bloque('texto', { cuerpo: 'Desde 1998' }), ...(ancla === undefined ? {} : { ancla }) });
+
+  it('acepta un ancla en cualquier tipo, también en plat.sucursales, y anclasDeBloques las lista en orden', () => {
+    const sucursales = { ...bloque('plat.sucursales', { titulo: 'Nuestros locales', mostrar_telefono: true, mostrar_mapa: false }), ancla: 'locales' };
+    const validados = validar(texto('carta'), texto(), sucursales);
+
+    expect(validados.map((validado) => validado.ancla)).toEqual(['carta', undefined, 'locales']);
+    expect(anclasDeBloques(validados)).toEqual(['carta', 'locales']);
+  });
+
+  it('un bloque sin ancla no lleva la clave', () => {
+    const [validado] = validar(texto());
+
+    expect(validado).not.toHaveProperty('ancla');
+  });
+
+  it.each(['Carta', 'la carta', 'carta-', 'a'.repeat(41), '', 7])('rechaza el ancla %p en el campo ancla', (ancla) => {
+    const error = errorDe(() => validar(texto(ancla)));
+
+    expect(error).toMatchObject({ code: 'BLOQUE_INVALIDO', indice: 0, campo: 'ancla' });
+  });
+
+  it('acepta un ancla de 40 caracteres con dígitos y guiones', () => {
+    const ancla = `carta-2026-${'a'.repeat(29)}`;
+
+    expect(validar(texto(ancla))[0]?.ancla).toBe(ancla);
+  });
+
+  it('rechaza un ancla repetida en el segundo bloque que la usa', () => {
+    const error = errorDe(() => validar(texto('carta'), texto('locales'), texto('carta')));
+
+    expect(error).toMatchObject({ code: 'BLOQUE_INVALIDO', indice: 2, campo: 'ancla' });
   });
 });
 

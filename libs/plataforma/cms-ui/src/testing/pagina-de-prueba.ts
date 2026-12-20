@@ -69,6 +69,7 @@ export function respuestaSitioDePaginas(cambios: Partial<SitioDePaginasRespuesta
     producto_nombre: 'SazónPOS',
     host: 'donlucho.sazonpos.pe',
     marca: { color_primario: '#a63a12', color_secundario: '#2b2118', tipografia: 'Poppins', logo_url: null, urls_expiran_en: null },
+    marco: { navegacion: [], legales: {} },
     ...cambios,
   };
 }

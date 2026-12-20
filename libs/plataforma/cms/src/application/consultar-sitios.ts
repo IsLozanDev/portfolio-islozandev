@@ -3,7 +3,7 @@ import type { DependenciasCms } from './dependencias-cms.js';
 import { productosHabilitados, type ProductoConSitio } from './productos-con-sitio.js';
 import { vistaDe, type VistaSitio } from './vista-sitio.js';
 
-type DependenciasConsulta = Pick<DependenciasCms, 'unidadDeTrabajo' | 'sitios' | 'dominios' | 'archivosMarca' | 'nombresProductos'>;
+type DependenciasConsulta = Pick<DependenciasCms, 'unidadDeTrabajo' | 'sitios' | 'dominios' | 'archivosMarca' | 'nombresProductos' | 'paginas'>;
 
 /** Sitios del tenant del contexto con sus dominios vigentes y la marca con URL firmadas. */
 export class ConsultarSitios {

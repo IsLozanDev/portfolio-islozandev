@@ -1,5 +1,9 @@
-<fieldset class="m-0 flex min-w-0 flex-col gap-3 rounded-tarjeta border border-borde p-4" data-campo-imagen>
-  <legend class="px-1 text-sm font-medium">{{ etiqueta() }}</legend>
+<fieldset
+  class="m-0 flex min-w-0 flex-col gap-3"
+  [class]="anidado() ? 'border-0 p-0' : 'rounded-tarjeta border border-borde p-4'"
+  data-campo-imagen
+>
+  <legend class="text-sm font-medium" [class]="anidado() ? 'mb-2 p-0' : 'px-1'">{{ etiqueta() }}</legend>
 
   @if (elegido()) {
     <div class="flex items-center gap-3">

@@ -3,6 +3,7 @@ import type { Marca } from '../domain/marca.js';
 import type { Sitio } from '../domain/sitio.js';
 import type { DependenciasCms } from './dependencias-cms.js';
 import type { ArchivosMarca, UrlFirmada } from './ports/archivos-marca.js';
+import { resolverMarcoDelSitio, type MarcoResuelto } from './resolver-marco.js';
 
 export interface VistaDominio {
   id: string;
@@ -39,15 +40,23 @@ export interface VistaSitio {
   version: number;
   dominios: VistaDominio[];
   marca: VistaMarca;
+  /** La cabecera y el pie con los enlaces resueltos (84d); `{ navegacion: [], legales: {} }` sin configurar. */
+  marco: MarcoResuelto;
   creadoEn: Date;
   actualizadoEn: Date;
 }
 
-/** Dentro de la transacción activa: lee los dominios vigentes y el nombre del producto, y firma logo y favicon. */
-export async function vistaDe(dependencias: Pick<DependenciasCms, 'dominios' | 'archivosMarca' | 'nombresProductos'>, sitio: Sitio): Promise<VistaSitio> {
-  const [dominios, productoNombre] = await Promise.all([
+export type DependenciasVistaSitio = Pick<DependenciasCms, 'dominios' | 'archivosMarca' | 'nombresProductos' | 'paginas'>;
+
+/**
+ * Dentro de la transacción activa: lee los dominios vigentes, el nombre del producto y las páginas que enlaza el marco,
+ * y firma logo y favicon.
+ */
+export async function vistaDe(dependencias: DependenciasVistaSitio, sitio: Sitio): Promise<VistaSitio> {
+  const [dominios, productoNombre, marco] = await Promise.all([
     dependencias.dominios.vigentesDelSitio(sitio.id),
     dependencias.nombresProductos.nombreDe(sitio.productoCodigo),
+    resolverMarcoDelSitio(dependencias.paginas, sitio.id, sitio.marco),
   ]);
   return {
     id: sitio.id,
@@ -59,6 +68,7 @@ export async function vistaDe(dependencias: Pick<DependenciasCms, 'dominios' | '
     version: sitio.version,
     dominios: dominios.map(vistaDominio),
     marca: await vistaMarca(dependencias.archivosMarca, sitio.marca),
+    marco,
     creadoEn: sitio.creadoEn,
     actualizadoEn: sitio.actualizadoEn,
   };

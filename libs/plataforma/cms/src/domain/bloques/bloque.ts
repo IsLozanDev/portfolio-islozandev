@@ -1,14 +1,19 @@
 import { BloqueInvalidoError, PaginaDemasiadoGrandeError } from '../errores.js';
+import { exigirAncla, exigirAnclasUnicas } from './ancla.js';
 import type { RegistroTiposBloque, TipoBloque } from './tipo-bloque.js';
 import { TIPO_BLOQUE_SECUENCIA } from './tipo-secuencia.js';
 import { DISPOSICION_LATERAL, TIPO_BLOQUE_GALERIA } from './tipos-estaticos.js';
 import type { ValidadorContenido } from './validador-contenido.js';
 
-/** Un bloque de una versión de página, en el orden en que se muestra. `id` lo genera quien edita. */
+/**
+ * Un bloque de una versión de página, en el orden en que se muestra. `id` lo genera quien edita. `ancla` es opcional
+ * y la pone el usuario (84d): es el `id` de la sección en el sitio y la usa la navegación del marco.
+ */
 export interface Bloque {
   id: string;
   tipo: string;
   contenido: Record<string, unknown>;
+  ancla?: string;
 }
 
 export const BLOQUES_MAXIMOS = 30;
@@ -28,9 +33,15 @@ export function validarBloques(bloques: unknown, registro: RegistroTiposBloque, 
   exigirTamano(bloques);
   const idsVistos = new Set<string>();
   const validados = bloques.map((bloque, indice) => validarBloque(bloque, indice, idsVistos, registro, validador));
+  exigirAnclasUnicas(validados);
   exigirTopeDeSecuencias(validados);
   exigirImagenesDeGaleriasLaterales(validados);
   return validados;
+}
+
+/** Anclas de bloques ya validados, en el orden de la página. */
+export function anclasDeBloques(bloques: readonly Bloque[]): string[] {
+  return bloques.flatMap((bloque) => (bloque.ancla === undefined ? [] : [bloque.ancla]));
 }
 
 /** Ids de ARC de las imágenes de bloques ya validados. */
@@ -76,10 +87,12 @@ function validarBloque(
   if (!esObjeto(bloque)) throw new BloqueInvalidoError(indice, 'bloque', 'debe ser un objeto { id, tipo, contenido }');
   const id = exigirId(bloque['id'], indice, idsVistos);
   const tipo = exigirTipo(bloque['tipo'], indice, registro);
+  const ancla = exigirAncla(bloque['ancla'], indice);
   const contenido = bloque['contenido'];
   const problema = validador.validar(tipo.esquema, contenido);
   if (problema) throw new BloqueInvalidoError(indice, `contenido${problema.campo}`, problema.mensaje);
-  return { id, tipo: tipo.codigo, contenido: contenido as Record<string, unknown> };
+  const validado: Bloque = { id, tipo: tipo.codigo, contenido: contenido as Record<string, unknown> };
+  return ancla === undefined ? validado : { ...validado, ancla };
 }
 
 function exigirId(id: unknown, indice: number, idsVistos: Set<string>): string {

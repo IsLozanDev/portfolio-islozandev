@@ -43,6 +43,7 @@ export const ENTIDAD_AUDITADA_PAGINA = 'cms_pagina';
 export const ACCIONES_CMS = {
   crearSitio: 'cms.sitio.crear',
   cambiarMarca: 'cms.marca.cambiar',
+  cambiarMarco: 'cms.marco.cambiar',
   registrarDominio: 'cms.dominio.registrar',
   verificarDominio: 'cms.dominio.verificar',
   retirarDominio: 'cms.dominio.retirar',

@@ -8,14 +8,21 @@ import { vi } from 'vitest';
 import { usarArchivoCargaDoble } from '../../../testing/archivo-carga-doble';
 import { DobleSesion } from '../../../testing/doble-sesion';
 import { API_URL, prepararHttpDePrueba } from '../../../testing/http-de-prueba';
-import { respuestaDominioPropio, respuestaSitio, respuestaSubdominio, SITIO_ID } from '../../../testing/sitio-de-prueba';
+import {
+  marcoDePrueba,
+  paginasEnlazablesDePrueba,
+  respuestaDominioPropio,
+  respuestaSitio,
+  respuestaSubdominio,
+  SITIO_ID,
+} from '../../../testing/sitio-de-prueba';
 import { PERMISOS_CMS_UI } from '../../models/permisos-cms';
 import type { SitioRespuesta } from '../../models/sitio';
 import { SitioDetallePage } from './sitio-detalle.page';
 
 const URL_SITIO = `${API_URL}/cms/sitios/${SITIO_ID}`;
 
-describe('SitioDetallePage (spec 83b)', () => {
+describe('SitioDetallePage (specs 83b y 84d)', () => {
   let harness: RouterTestingHarness;
   let http: HttpTestingController;
   let sesion: DobleSesion;
@@ -46,6 +53,8 @@ describe('SitioDetallePage (spec 83b)', () => {
     const pedido = http.expectOne({ method: 'GET', url: URL_SITIO });
     if (respuesta) pedido.flush(respuesta);
     else pedido.flush({ codigo: 'SITIO_NO_ENCONTRADO' }, { status: 404, statusText: 'Not Found' });
+    await estable();
+    if (respuesta) http.expectOne({ method: 'GET', url: `${URL_SITIO}/paginas-enlazables` }).flush(paginasEnlazablesDePrueba());
     await estable();
   }
 
@@ -120,6 +129,26 @@ describe('SitioDetallePage (spec 83b)', () => {
     await abrir(pendiente());
     expect(texto('[data-solo-lectura]')).toContain('solo lectura');
     expect(buscar('[data-acciones-dominio]')).toBeNull();
+  });
+
+  describe('«Cabecera y pie» (spec 84d)', () => {
+    it('en un sitio nuevo queda contraída con «Sin configurar» y sin chip', async () => {
+      await abrir(respuestaSitio());
+      expect(expandida('marco')).toBe('false');
+      expect(texto('[data-seccion="marco"] .resumen')).toBe('Sin configurar');
+      expect(buscar('[data-chip="sin-libro"]')).toBeNull();
+    });
+
+    it('configurada muestra su resumen; sin libro de reclamaciones, el chip de advertencia', async () => {
+      await abrir(respuestaSitio({ marco: marcoDePrueba() }));
+      expect(texto('[data-seccion="marco"] .resumen')).toBe('Pollería Don Lucho · contacto, horario y 1 red · libro de reclamaciones enlazado');
+      expect(buscar('[data-chip="sin-libro"]')).toBeNull();
+    });
+
+    it('configurada y sin libro de reclamaciones marca «Sin libro de reclamaciones» en la cabecera', async () => {
+      await abrir(respuestaSitio({ marco: marcoDePrueba({ legales: {} }) }));
+      expect(texto('[data-seccion="marco"] [data-chip="sin-libro"]')).toBe('Sin libro de reclamaciones');
+    });
   });
 
   it('SITIO_NO_ENCONTRADO se muestra con su mensaje', async () => {

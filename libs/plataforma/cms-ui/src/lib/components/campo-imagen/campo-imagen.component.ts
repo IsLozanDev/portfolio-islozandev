@@ -29,6 +29,8 @@ export class CampoImagenComponent {
   readonly etiqueta = input.required<string>();
   /** Sin «Quitar» cuando la imagen es parte de un ítem que se quita entero, como en la galería. */
   readonly conQuitar = input(true);
+  /** Dentro de la tarjeta de un ítem, sin borde ni relleno propios: así sus campos se alinean con los del ítem. */
+  readonly anidado = input(false);
 
   protected readonly mensajes = MENSAJES_FORMULARIO_BLOQUE;
   protected readonly categoria = CATEGORIA_IMAGEN_PAGINA;

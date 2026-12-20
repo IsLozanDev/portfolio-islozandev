@@ -1,0 +1,11 @@
+<div class="flex flex-col gap-2">
+  <p class="m-0 text-xs font-medium tracking-wide text-sobre-superficie-variante uppercase">{{ mensajes.vistaPrevia }}</p>
+  <div class="marco-previa overflow-hidden rounded-tarjeta border border-borde" role="img" [attr.aria-label]="mensajes.descripcionPrevia" data-vista-previa-marco>
+    <div class="lienzo" [style]="variables()" inert>
+      <cms-pie-sitio [marco]="marco()" />
+    </div>
+  </div>
+  <p class="m-0 flex items-center gap-1.5 text-xs text-sobre-superficie-variante">
+    <mat-icon class="!size-4 !text-base" aria-hidden="true">info</mat-icon>{{ mensajes.notaPrevia }}
+  </p>
+</div>

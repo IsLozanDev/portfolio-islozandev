@@ -8,38 +8,40 @@
   <fieldset class="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
     <legend class="mb-2 text-sm font-medium" data-cuenta-lista>{{ cuenta() }}</legend>
     @for (testimonio of lista.controles(); track testimonio; let indice = $index, primero = $first, ultimo = $last) {
-      <div class="flex items-start gap-1 rounded-tarjeta border border-borde p-3" [formGroup]="testimonio" data-item>
-        <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <mat-form-field appearance="outline">
-            <mat-label>{{ mensajes.autor }}</mat-label>
-            <input matInput formControlName="autor" autocomplete="off" [maxlength]="limites.autor" data-campo="autor" required />
-            <mat-error>{{ testimonio.controls.autor.errors | mensajeBloque }}</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>{{ mensajes.cargo }}</mat-label>
-            <input matInput formControlName="cargo" autocomplete="off" [maxlength]="limites.cargo" />
-            <mat-error>{{ testimonio.controls.cargo.errors | mensajeBloque }}</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>{{ mensajes.cita }}</mat-label>
-            <textarea matInput formControlName="cita" rows="3" [maxlength]="limites.cita" data-campo="cita" required></textarea>
-            <mat-hint align="end">{{ testimonio.controls.cita.value.length }} de {{ limites.cita }}</mat-hint>
-            <mat-error>{{ testimonio.controls.cita.errors | mensajeBloque }}</mat-error>
-          </mat-form-field>
-          <vit-campo-imagen
-            [archivoId]="testimonio.controls.foto.controls.archivo_id"
-            [alt]="testimonio.controls.foto.controls.alt"
-            [paginaId]="paginaId()"
-            [etiqueta]="mensajes.foto"
+      <div class="flex flex-col gap-1 rounded-tarjeta border border-borde p-4 pt-2" [formGroup]="testimonio" data-item>
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <span class="text-sm font-medium">{{ mensajes.testimonio }} {{ indice + 1 }}</span>
+          <vit-botones-item
+            [descripcion]="mensajes.testimonio + ' ' + (indice + 1)"
+            [primero]="primero"
+            [ultimo]="ultimo"
+            (subir)="lista.mover(indice, indice - 1)"
+            (bajar)="lista.mover(indice, indice + 1)"
+            (quitar)="lista.quitar(indice)"
           />
         </div>
-        <vit-botones-item
-          [descripcion]="mensajes.autor + ' ' + (indice + 1)"
-          [primero]="primero"
-          [ultimo]="ultimo"
-          (subir)="lista.mover(indice, indice - 1)"
-          (bajar)="lista.mover(indice, indice + 1)"
-          (quitar)="lista.quitar(indice)"
+        <mat-form-field appearance="outline">
+          <mat-label>{{ mensajes.autor }}</mat-label>
+          <input matInput formControlName="autor" autocomplete="off" [maxlength]="limites.autor" data-campo="autor" required />
+          <mat-error>{{ testimonio.controls.autor.errors | mensajeBloque }}</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ mensajes.cargo }}</mat-label>
+          <input matInput formControlName="cargo" autocomplete="off" [maxlength]="limites.cargo" />
+          <mat-error>{{ testimonio.controls.cargo.errors | mensajeBloque }}</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ mensajes.cita }}</mat-label>
+          <textarea matInput formControlName="cita" rows="3" [maxlength]="limites.cita" data-campo="cita" required></textarea>
+          <mat-hint align="end">{{ testimonio.controls.cita.value.length }} de {{ limites.cita }}</mat-hint>
+          <mat-error>{{ testimonio.controls.cita.errors | mensajeBloque }}</mat-error>
+        </mat-form-field>
+        <vit-campo-imagen
+          [archivoId]="testimonio.controls.foto.controls.archivo_id"
+          [alt]="testimonio.controls.foto.controls.alt"
+          [paginaId]="paginaId()"
+          [etiqueta]="mensajes.foto"
+          [anidado]="true"
         />
       </div>
     }

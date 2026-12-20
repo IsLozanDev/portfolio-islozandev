@@ -50,16 +50,21 @@ export class BorradorPaginaService {
     this.slug.set(slug);
   }
 
-  agregar(tipo: string, contenido: Record<string, unknown>): void {
+  agregar(tipo: string, contenido: Record<string, unknown>, ancla?: string): void {
     if (this.completo()) return;
-    this.bloques.update((bloques) => [...bloques, { id: crypto.randomUUID(), tipo, contenido }]);
+    this.bloques.update((bloques) => [...bloques, conAncla({ id: crypto.randomUUID(), tipo, contenido }, ancla)]);
   }
 
-  cambiar(indice: number, contenido: Record<string, unknown>): void {
+  cambiar(indice: number, contenido: Record<string, unknown>, ancla?: string): void {
     const bloque = this.bloques()[indice];
     if (!bloque) return;
-    this.bloques.update((bloques) => bloques.map((actual, posicion) => (posicion === indice ? { ...actual, contenido } : actual)));
+    this.bloques.update((bloques) => bloques.map((actual, posicion) => (posicion === indice ? conAncla({ id: actual.id, tipo: actual.tipo, contenido }, ancla) : actual)));
     this.limpiarErrorDe(bloque.id);
+  }
+
+  /** Las anclas de los demás bloques: el panel no deja repetirlas (84d). */
+  anclasSalvo(indice: number | null): string[] {
+    return this.bloques().flatMap((bloque, posicion) => (posicion !== indice && bloque.ancla ? [bloque.ancla] : []));
   }
 
   quitar(indice: number): void {
@@ -97,6 +102,11 @@ export class BorradorPaginaService {
   private limpiarErrorDe(bloqueId: string): void {
     if (this.errorDeBloque()?.bloqueId === bloqueId) this.errorDeBloque.set(null);
   }
+}
+
+/** Sin ancla el bloque no lleva la clave: así un bloque sin cambios compara igual que el guardado. */
+function conAncla(bloque: BloquePagina, ancla: string | undefined): BloquePagina {
+  return ancla ? { ...bloque, ancla } : bloque;
 }
 
 /** Los bloques salen de formularios con claves en orden estable: alcanza con comparar su JSON. */

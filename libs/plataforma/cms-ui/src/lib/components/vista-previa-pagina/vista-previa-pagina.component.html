@@ -14,7 +14,7 @@
 
   <div #lienzo class="lienzo">
     <div #marco class="marco" [class.marco-movil]="modo() === 'movil'" [style.width.px]="anchoMarco()" [style.height.px]="altoMarco" data-marco>
-      <!-- El clic solo elige un bloque: los enlaces del sitio no navegan dentro del admin. Con teclado se elige desde la lista. -->
+      <!-- El clic elige un bloque o baja a una sección: los enlaces del sitio no navegan dentro del admin. Con teclado se elige desde la lista. -->
       <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
       <div
         class="contenido"
@@ -25,11 +25,27 @@
         data-vista-previa
         [attr.data-modo]="modo()"
       >
-        <cms-pagina [bloques]="bloques()" [marca]="marca()" [imagenes]="imagenes()" [tiposDinamicos]="tiposDinamicos()" [movimiento]="movimiento()" />
+        <cms-pagina
+          [bloques]="bloques()"
+          [marca]="marca()"
+          [marco]="marcoSitio()"
+          [ruta]="ruta()"
+          [imagenes]="imagenes()"
+          [tiposDinamicos]="tiposDinamicos()"
+          [movimiento]="movimiento()"
+        />
       </div>
     </div>
   </div>
 
+  @if (conMarco()) {
+    <p class="m-0 flex items-center gap-2 border-t border-borde px-4 py-2 text-[13px] text-sobre-superficie-variante" data-aviso="marco">
+      <mat-icon class="!size-4 shrink-0 !text-base" aria-hidden="true">lock</mat-icon>
+      <span
+        ><b>{{ mensajes.marcoTitulo }}</b> {{ mensajes.marcoAviso }}</span
+      >
+    </p>
+  }
   <p class="m-0 border-t border-borde px-4 py-3 text-[13px] text-sobre-superficie-variante">
     {{ mensajes.nota }}
     @if (sinSoporteMovimiento) {

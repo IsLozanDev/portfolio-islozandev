@@ -3,10 +3,11 @@ export const AGREGADO_DOMINIO = 'cms_dominio';
 export const AGREGADO_PAGINA = 'cms_pagina';
 export const VERSION_ESQUEMA_CMS = 1;
 
-/** Eventos del CMS en el outbox, en schema_version 1 (specs 83 y 84). Siguen `cms.<entidad>.<hecho>`, no `cms.pagina_publicada` del SRS. */
+/** Eventos del CMS en el outbox, en schema_version 1 (specs 83, 84 y 84d). Siguen `cms.<entidad>.<hecho>`, no `cms.pagina_publicada` del SRS. */
 export const EVENTOS_CMS = {
   sitioCreado: 'cms.sitio.creado',
   marcaActualizada: 'cms.marca.actualizada',
+  marcoActualizado: 'cms.marco.actualizado',
   dominioRegistrado: 'cms.dominio.registrado',
   dominioActivado: 'cms.dominio.activado',
   dominioFallido: 'cms.dominio.fallido',
@@ -25,6 +26,12 @@ export interface SitioCreado {
 }
 
 export interface MarcaActualizada {
+  sitio_id: string;
+  producto_codigo: string;
+}
+
+/** Sin datos de contacto del marco: solo ids (TR-RNF-026). */
+export interface MarcoActualizado {
   sitio_id: string;
   producto_codigo: string;
 }

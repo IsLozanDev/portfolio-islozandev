@@ -1,0 +1,72 @@
+<fieldset class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" data-campo="navegacion">
+  <legend class="mb-1 text-sm font-medium" data-cuenta-lista>{{ cuenta() }}</legend>
+  <p class="m-0 text-sm text-sobre-superficie-variante">{{ mensajes.ayudaNavegacion }}</p>
+  <ol class="m-0 flex list-none flex-col gap-2 p-0" cdkDropList [cdkDropListDisabled]="!editable()" (cdkDropListDropped)="soltar($event)">
+    @for (fila of filas(); track fila.grupo; let indice = $index, primero = $first, ultimo = $last) {
+      <li cdkDrag class="fila-enlace flex flex-col gap-1 rounded-tarjeta border border-borde bg-superficie p-2" [formGroup]="fila.grupo" data-enlace-navegacion>
+        <div class="flex flex-wrap items-start gap-2">
+          @if (editable()) {
+            <button cdkDragHandle class="asa" type="button" [attr.aria-label]="mensajes.arrastrar + ' ' + mensajes.enlace(indice + 1)" data-accion="arrastrar">
+              <mat-icon aria-hidden="true">drag_indicator</mat-icon>
+            </button>
+          }
+          <mat-form-field appearance="outline" class="flex-[1_1_10rem]">
+            <mat-label>{{ mensajes.pagina }}</mat-label>
+            <mat-select formControlName="pagina_id" (selectionChange)="cambiarPagina(fila.grupo)" data-campo="pagina">
+              @for (pagina of paginas(); track pagina.id) {
+                <mat-option [value]="pagina.id" [disabled]="paginaOcupada(pagina, fila)">{{ pagina.titulo }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>{{ fila.grupo.controls.pagina_id.errors | mensajeMarco }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="flex-[1_1_10rem]">
+            <mat-label>{{ mensajes.seccion }}</mat-label>
+            <mat-select formControlName="ancla" (selectionChange)="cambiarSeccion(fila.grupo)" data-campo="seccion">
+              <mat-option [value]="todaLaPagina">{{ mensajes.todaLaPagina }}</mat-option>
+              @for (seccion of fila.secciones; track seccion.ancla) {
+                <mat-option [value]="seccion.ancla" [disabled]="seccion.ocupada">#{{ seccion.ancla }} · {{ seccion.texto }}</mat-option>
+              }
+              @if (fila.anclaInexistente) {
+                <mat-option [value]="fila.grupo.controls.ancla.value" disabled>#{{ fila.grupo.controls.ancla.value }}</mat-option>
+              }
+            </mat-select>
+            @if (fila.pagina && fila.secciones.length === 0) {
+              <mat-hint data-ayuda="sin-anclas">{{ mensajes.sinAnclas }}</mat-hint>
+            }
+            <mat-error>{{ fila.grupo.controls.ancla.errors | mensajeMarco }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="flex-[1_1_10rem]">
+            <mat-label>{{ mensajes.textoEnlace }}</mat-label>
+            <input matInput formControlName="etiqueta" autocomplete="off" [maxlength]="maximoEtiqueta" [placeholder]="fila.pagina?.titulo ?? ''" data-campo="etiqueta" />
+            <mat-error>{{ fila.grupo.controls.etiqueta.errors | mensajeMarco }}</mat-error>
+          </mat-form-field>
+          @if (editable()) {
+            <vit-botones-item
+              [descripcion]="mensajes.enlace(indice + 1)"
+              [primero]="primero"
+              [ultimo]="ultimo"
+              (subir)="lista.mover(indice, indice - 1)"
+              (bajar)="lista.mover(indice, indice + 1)"
+              (quitar)="lista.quitar(indice)"
+            />
+          }
+        </div>
+        @if (fila.anclaInexistente) {
+          <p class="m-0 flex items-center gap-1.5 text-xs text-error" data-nota="ancla-inexistente">
+            <mat-icon class="!size-4 !text-base" aria-hidden="true">error</mat-icon><span>{{ mensajes.anclaInexistente }}</span>
+          </p>
+        } @else if (fila.noPublicada) {
+          <p class="m-0 flex items-center gap-1.5 text-xs text-sobre-superficie-variante" data-nota="no-publicada">
+            <mat-icon class="!size-4 !text-base" aria-hidden="true">info</mat-icon><span>{{ mensajes.noPublicada }}</span>
+          </p>
+        }
+      </li>
+    }
+  </ol>
+  @if (editable()) {
+    <button mat-stroked-button type="button" class="self-start" [disabled]="lista.completa()" (click)="lista.agregar()" data-accion="agregar-enlace">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      {{ mensajes.agregarEnlace }}
+    </button>
+  }
+</fieldset>

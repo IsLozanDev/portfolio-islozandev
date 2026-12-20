@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { esTipoEstatico, type TipoEstatico } from '@vitrina/plataforma/cms-render';
@@ -10,6 +10,8 @@ import type { TipoBloque } from '../../models/pagina';
 import { ImagenesPaginaService } from '../../services/imagenes-pagina.service';
 import { contenidoDesdeFormulario, crearFormularioEsquema, type FormularioEsquema } from '../../utils/formulario-esquema';
 import { contenidoDeFormulario, crearFormularioBloque } from '../../utils/formularios-bloque';
+import { crearControlAncla } from '../../utils/validar-ancla';
+import { CampoAnclaComponent } from '../campo-ancla/campo-ancla.component';
 import { FormularioCintaComponent } from '../formulario-cinta/formulario-cinta.component';
 import { FormularioEsquemaComponent } from '../formulario-esquema/formulario-esquema.component';
 import { FormularioGaleriaComponent } from '../formulario-galeria/formulario-galeria.component';
@@ -27,6 +29,7 @@ type Contenido = Record<string, unknown>;
 export interface BloqueDelPanel {
   tipo: string;
   contenido: Contenido;
+  ancla?: string;
 }
 
 export interface DatosPanelBloque {
@@ -34,6 +37,8 @@ export interface DatosPanelBloque {
   tiposDinamicos: readonly TipoBloque[];
   /** El del editor: el panel se abre fuera de su inyector y lo necesita para las URL de lo que sube. */
   imagenes: ImagenesPaginaService;
+  /** Las anclas de los demás bloques de la página (84d). */
+  anclasOcupadas: readonly string[];
   /** Sin bloque, «Agregar bloque»: primero el selector de tipo. */
   bloque?: BloqueDelPanel;
 }
@@ -63,6 +68,7 @@ const SIN_FORMULARIO = new FormGroup({});
     FormularioSecuenciaComponent,
     FormularioCintaComponent,
     FormularioEsquemaComponent,
+    CampoAnclaComponent,
   ],
   providers: [{ provide: ImagenesPaginaService, useFactory: () => inject<DatosPanelBloque>(MAT_DIALOG_DATA).imagenes }],
   templateUrl: './panel-bloque.component.html',
@@ -84,15 +90,18 @@ export class PanelBloqueComponent {
     const tipo = this.tipo();
     return tipo === null ? this.mensajes.agregarTitulo : presentacionDe(tipo, nombresDeTipos(this.tiposDinamicos)).nombre;
   });
+  /** Fuera del formulario del contenido: es del bloque, no de su contenido (84d). */
+  protected readonly ancla: FormControl<string> = crearControlAncla(this.datos.bloque?.ancla ?? '', this.datos.anclasOcupadas);
   /** La validez de un formulario no es un signal: se sigue con `statusChanges` para «Aceptar». */
   protected readonly valido = signal(false);
 
   constructor() {
     effect((alLimpiar) => {
       const grupo = this.grupo();
-      this.valido.set(grupo.valid);
-      const suscripcion = grupo.statusChanges.subscribe(() => this.valido.set(grupo.valid));
-      alLimpiar(() => suscripcion.unsubscribe());
+      const actualizar = () => this.valido.set(grupo.valid && this.ancla.valid);
+      actualizar();
+      const suscripciones = [grupo.statusChanges.subscribe(actualizar), this.ancla.statusChanges.subscribe(actualizar)];
+      alLimpiar(() => suscripciones.forEach((suscripcion) => suscripcion.unsubscribe()));
     });
   }
 
@@ -106,8 +115,10 @@ export class PanelBloqueComponent {
     if (tipo === null || formulario === null) return;
     const grupo = this.grupo();
     grupo.markAllAsTouched();
-    if (grupo.invalid) return;
-    this.referencia.close({ tipo, contenido: this.contenidoDe(formulario) });
+    this.ancla.markAsTouched();
+    if (grupo.invalid || this.ancla.invalid) return;
+    const ancla = this.ancla.value.trim();
+    this.referencia.close({ tipo, contenido: this.contenidoDe(formulario), ...(ancla ? { ancla } : {}) });
   }
 
   protected cerrar(): void {

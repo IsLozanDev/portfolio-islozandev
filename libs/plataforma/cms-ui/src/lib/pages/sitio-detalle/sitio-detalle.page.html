@@ -47,6 +47,20 @@
         }
         <vit-seccion-marca [sitio]="datosSitio" [editable]="editable" (guardado)="sitio.set($event)" (recargar)="recargar()" />
       </vit-seccion-plegable>
+
+      <vit-seccion-plegable
+        data-seccion="marco"
+        [titulo]="mensajes.marco"
+        [resumen]="resumenMarco()"
+        [expandida]="expandidas().marco"
+        (expandidaChange)="alternar('marco', $event)"
+      >
+        <mat-icon vitSeccionEntrada class="text-sobre-superficie-variante" aria-hidden="true">web</mat-icon>
+        @if (sinLibro()) {
+          <vit-chip-estado vitSeccionFin [texto]="mensajes.sinLibro" tono="advertencia" data-chip="sin-libro" />
+        }
+        <vit-seccion-marco [sitio]="datosSitio" [editable]="editable" (guardado)="sitio.set($event)" (recargar)="recargar()" />
+      </vit-seccion-plegable>
     </vit-grupo-plegable>
   }
 </section>

@@ -1,4 +1,5 @@
 import type { EstadoDominio } from './estado-dominio';
+import type { MarcoSitio } from './marco';
 
 export type TipoDominio = 'SUBDOMINIO' | 'PROPIO';
 export type MotivoNoDisponible = 'FORMATO_INVALIDO' | 'RESERVADO' | 'EN_USO';
@@ -43,6 +44,8 @@ export interface Sitio {
   /** Los vigentes: el subdominio primero. */
   dominios: DominioSitio[];
   marca: MarcaSitio;
+  /** Cabecera y pie con sus enlaces resueltos (84d). */
+  marco: MarcoSitio;
 }
 
 export interface ProductoConSitio {
@@ -100,6 +103,7 @@ export interface SitioRespuesta {
     favicon_url: string | null;
     urls_expiran_en: string | null;
   };
+  marco: MarcoSitio;
 }
 
 export interface ProductoConSitioRespuesta {
@@ -165,6 +169,7 @@ export function aSitio(respuesta: SitioRespuesta): Sitio {
       logoUrl: respuesta.marca.logo_url,
       faviconUrl: respuesta.marca.favicon_url,
     },
+    marco: structuredClone(respuesta.marco),
   };
 }
 

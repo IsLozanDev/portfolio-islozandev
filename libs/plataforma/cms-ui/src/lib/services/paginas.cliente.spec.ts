@@ -30,7 +30,7 @@ describe('PaginasCliente (spec 84b)', () => {
 
   afterEach(() => http.verify());
 
-  it('listarSitios mapea la marca para la vista previa', async () => {
+  it('listarSitios mapea la marca y trae el marco para la vista previa', async () => {
     const sitios = cliente.listarSitios();
     http.expectOne({ method: 'GET', url: `${URL_CMS}/sitios-de-paginas` }).flush([respuestaSitioDePaginas()]);
     expect(await sitios).toEqual([
@@ -40,6 +40,7 @@ describe('PaginasCliente (spec 84b)', () => {
         productoNombre: 'SazónPOS',
         host: 'donlucho.sazonpos.pe',
         marca: { colorPrimario: '#a63a12', colorSecundario: '#2b2118', tipografia: 'Poppins', logoUrl: null },
+        marco: { navegacion: [], legales: {} },
       },
     ]);
   });

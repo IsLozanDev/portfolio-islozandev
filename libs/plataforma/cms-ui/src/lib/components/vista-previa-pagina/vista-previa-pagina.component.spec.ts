@@ -1,4 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import type { MarcoResuelto } from '@vitrina/plataforma/cms-render';
 import { vi } from 'vitest';
 import { bloqueTextoDePrueba, IMAGEN_ID, URL_IMAGEN } from '../../../testing/pagina-de-prueba';
 import { ALTO_MARCO_PX, ANCHO_ESCRITORIO_PX, ANCHO_MOVIL_PX, VistaPreviaPaginaComponent } from './vista-previa-pagina.component';
@@ -82,6 +83,59 @@ describe('VistaPreviaPaginaComponent (spec 84b)', () => {
       conSoporte.componentRef.setInput('bloques', []);
       await conSoporte.whenStable();
       expect((conSoporte.nativeElement as HTMLElement).querySelector('[data-nota="sin-soporte-movimiento"]')).toBeNull();
+    });
+  });
+
+  describe('marco del sitio (spec 84d)', () => {
+    const marco: MarcoResuelto = {
+      nombre: 'Pollería Don Lucho',
+      navegacion: [
+        { etiqueta: 'Historia', ruta: '/', href: '/#historia', ancla: 'historia', publicada: true },
+        { etiqueta: 'Locales', ruta: '/locales', href: '/locales', ancla: null, publicada: true },
+      ],
+      legales: {},
+    };
+
+    beforeEach(async () => {
+      fixture.componentRef.setInput('bloques', [{ ...bloqueTextoDePrueba(), ancla: 'historia' }]);
+      fixture.componentRef.setInput('marcoSitio', marco);
+      fixture.componentRef.setInput('ruta', '/');
+      await fixture.whenStable();
+    });
+
+    const clic = (elemento: Element) => {
+      const evento = new MouseEvent('click', { bubbles: true, cancelable: true });
+      elemento.dispatchEvent(evento);
+      return evento;
+    };
+
+    it('pinta la cabecera y el pie del sitio con el aviso de dónde se editan', () => {
+      expect(contenido().querySelector('[data-cabecera] .nombre')?.textContent?.trim()).toBe('Pollería Don Lucho');
+      expect(contenido().querySelector('[data-pie]')).not.toBeNull();
+      expect(buscar('[data-aviso="marco"] span')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'Cabecera y pie del sitio. Es el mismo en todas las páginas; se edita en Sitio web › Cabecera y pie.',
+      );
+    });
+
+    it('un clic en un enlace a una sección de esta página desplaza el marco hasta ella, sin navegar ni elegir bloque', () => {
+      const marco = buscar('[data-marco]') as HTMLElement;
+      const desplazar = vi.fn();
+      marco.scrollTo = desplazar;
+      const evento = clic(contenido().querySelector('header nav.enlaces a[href="#historia"]') as Element);
+      expect(evento.defaultPrevented).toBe(true);
+      expect(desplazar).toHaveBeenCalledWith(expect.objectContaining({ top: expect.any(Number) }));
+      expect(elegidos).toEqual([]);
+    });
+
+    it('un enlace a otra página no navega', () => {
+      const evento = clic(contenido().querySelector('header nav.enlaces a[href="/locales"]') as Element);
+      expect(evento.defaultPrevented).toBe(true);
+    });
+
+    it('sin marco configurado no hay aviso', async () => {
+      fixture.componentRef.setInput('marcoSitio', { navegacion: [], legales: {} });
+      await fixture.whenStable();
+      expect(buscar('[data-aviso="marco"]')).toBeNull();
     });
   });
 });

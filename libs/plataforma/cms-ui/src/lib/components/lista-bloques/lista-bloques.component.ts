@@ -22,6 +22,8 @@ interface FilaBloque extends PresentacionBloque {
   detalle: string;
   conError: boolean;
   conMovimiento: boolean;
+  /** La sección a la que puede bajar la navegación del sitio (84d). */
+  ancla: string | null;
 }
 
 /** Columna «Bloques» del editor (spec 84b): orden con arrastre o con «Subir» y «Bajar». */
@@ -80,6 +82,7 @@ export class ListaBloquesComponent {
       detalle: conError ? error.mensaje : resumirBloque(bloque),
       conError,
       conMovimiento: tieneMovimiento(bloque),
+      ancla: bloque.ancla ?? null,
     };
   }
 }
