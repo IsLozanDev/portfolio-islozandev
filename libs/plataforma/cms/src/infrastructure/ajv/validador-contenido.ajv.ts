@@ -53,6 +53,8 @@ function mensajeDe(error: ErrorObject | undefined): string {
     case 'minimum':
     case 'maximum':
       return `debe estar entre ${String(padre['minimum'])} y ${String(padre['maximum'])}`;
+    case 'enum':
+      return `debe ser uno de: ${(padre['enum'] as string[]).join(', ')}`;
     case 'pattern':
       return 'no tiene el formato permitido (sin HTML; enlaces relativos, https, mailto o tel)';
     default:

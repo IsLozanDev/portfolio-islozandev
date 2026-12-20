@@ -7,7 +7,7 @@ import { EstadoVacioComponent } from '@vitrina/shared/ui';
 import { presentacionDe, type PresentacionBloque } from '../../models/catalogo-bloques';
 import { MENSAJES_LISTA_BLOQUES, textoCuentaBloques } from '../../models/mensajes-pagina';
 import type { ErrorDeBloque } from '../../services/borrador-pagina.service';
-import { resumirBloque } from '../../utils/resumen-bloque';
+import { resumirBloque, tieneMovimiento } from '../../utils/resumen-bloque';
 
 const ATRIBUTO_BLOQUE = 'data-bloque-id';
 
@@ -21,6 +21,7 @@ interface FilaBloque extends PresentacionBloque {
   /** El resumen del contenido o, si la API lo rechazó, su motivo. */
   detalle: string;
   conError: boolean;
+  conMovimiento: boolean;
 }
 
 /** Columna «Bloques» del editor (spec 84b): orden con arrastre o con «Subir» y «Bajar». */
@@ -78,6 +79,7 @@ export class ListaBloquesComponent {
       ...presentacionDe(bloque.tipo, this.nombresDinamicos()),
       detalle: conError ? error.mensaje : resumirBloque(bloque),
       conError,
+      conMovimiento: tieneMovimiento(bloque),
     };
   }
 }

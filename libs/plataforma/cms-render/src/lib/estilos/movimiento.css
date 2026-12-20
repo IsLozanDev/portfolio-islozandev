@@ -1,0 +1,78 @@
+/*
+ * Movimiento ligado al desplazamiento (84c). Solo CSS y solo `transform` y `opacity`.
+ * Sin `prefers-reduced-motion: no-preference` o sin soporte de líneas de tiempo, la página queda estática y completa.
+ * Las clases las pone `cms-pagina` en cada <section> según `claseDeAnimacion`; los componentes marcan sus partes
+ * con `data-parallax` y `data-tarjeta`.
+ */
+@keyframes cms-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+}
+
+@keyframes cms-parallax-texto {
+  to {
+    transform: translateY(35%);
+  }
+}
+
+@keyframes cms-parallax-imagen {
+  from {
+    transform: rotateY(-18deg) rotateX(8deg) scale(0.92);
+  }
+
+  to {
+    transform: translateY(-12%);
+  }
+}
+
+@keyframes cms-parallax-fondo {
+  to {
+    transform: translateY(45%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .cms-con-movimiento .cms-aparecer {
+      animation: cms-aparecer linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+
+    .cms-con-movimiento .cms-parallax .hero {
+      position: relative;
+      overflow: clip;
+      perspective: 1200px;
+    }
+
+    .cms-con-movimiento .cms-parallax [data-parallax] {
+      animation: linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+
+    .cms-con-movimiento .cms-parallax [data-parallax='texto'] {
+      animation-name: cms-parallax-texto;
+    }
+
+    .cms-con-movimiento .cms-parallax [data-parallax='imagen'] {
+      animation-name: cms-parallax-imagen;
+      animation-range: exit 0% exit 60%;
+    }
+
+    .cms-con-movimiento .cms-parallax [data-parallax='fondo'] {
+      display: block;
+      animation-name: cms-parallax-fondo;
+    }
+
+    .cms-con-movimiento .cms-inclinar [data-tarjeta] {
+      transition: transform 300ms ease-out;
+    }
+
+    .cms-con-movimiento .cms-inclinar [data-tarjeta]:hover {
+      transform: perspective(900px) rotateX(4deg) rotateY(-6deg) translateY(-4px);
+    }
+  }
+}

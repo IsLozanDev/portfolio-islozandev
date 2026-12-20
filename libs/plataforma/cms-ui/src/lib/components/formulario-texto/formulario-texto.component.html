@@ -11,4 +11,5 @@
     <mat-hint align="end" data-contador>{{ grupo().controls.cuerpo.value.length }} de {{ limites.cuerpo }}</mat-hint>
     <mat-error data-error="cuerpo">{{ grupo().controls.cuerpo.errors | mensajeBloque }}</mat-error>
   </mat-form-field>
+  <vit-campo-animacion [control]="grupo().controls.animacion" tipo="texto" />
 </div>

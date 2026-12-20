@@ -11,4 +11,5 @@
     <mat-error>{{ grupo().controls.texto.errors | mensajeBloque }}</mat-error>
   </mat-form-field>
   <vit-campo-accion [grupo]="grupo().controls.accion" [etiqueta]="mensajes.boton" />
+  <vit-campo-animacion [control]="grupo().controls.animacion" tipo="llamada_accion" />
 </div>

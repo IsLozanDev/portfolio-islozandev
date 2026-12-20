@@ -23,6 +23,13 @@
   color: var(--color-primario);
 }
 
+.icono-movimiento {
+  width: 18px;
+  height: 18px;
+  color: var(--color-primario);
+  font-size: 18px;
+}
+
 .fila-bloque.cdk-drag-preview {
   border: 1px solid var(--color-borde);
   border-radius: 8px;

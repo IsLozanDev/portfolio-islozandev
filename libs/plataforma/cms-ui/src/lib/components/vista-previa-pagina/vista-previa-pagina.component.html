@@ -1,6 +1,7 @@
 <section class="flex flex-col overflow-hidden rounded-tarjeta border border-borde bg-superficie" aria-labelledby="titulo-vista-previa">
   <header class="flex min-h-14 flex-wrap items-center gap-2 border-b border-borde py-2 pr-2 pl-4">
     <h2 id="titulo-vista-previa" class="m-0 flex-1 text-base font-medium">{{ mensajes.titulo }}</h2>
+    <mat-slide-toggle [checked]="movimiento()" (change)="movimiento.set($event.checked)" data-interruptor="movimiento">{{ mensajes.movimiento }}</mat-slide-toggle>
     <div class="selector-ancho" role="group" [attr.aria-label]="mensajes.ancho">
       <button type="button" [attr.aria-pressed]="modo() === 'escritorio'" (click)="elegirModo('escritorio')" data-ancho="escritorio">
         <mat-icon aria-hidden="true">desktop_windows</mat-icon>{{ mensajes.escritorio }}
@@ -12,14 +13,27 @@
   </header>
 
   <div #lienzo class="lienzo">
-    <div class="marco" [class.marco-movil]="modo() === 'movil'" [style.width.px]="anchoMarco()" [style.height.px]="altoMarco()">
+    <div #marco class="marco" [class.marco-movil]="modo() === 'movil'" [style.width.px]="anchoMarco()" [style.height.px]="altoMarco" data-marco>
       <!-- El clic solo elige un bloque: los enlaces del sitio no navegan dentro del admin. Con teclado se elige desde la lista. -->
       <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-      <div #contenido class="contenido" [style.width.px]="ancho()" [style.transform]="transformacion()" (click)="alHacerClic($event)" data-vista-previa [attr.data-modo]="modo()">
-        <cms-pagina [bloques]="bloques()" [marca]="marca()" [imagenes]="imagenes()" [tiposDinamicos]="tiposDinamicos()" />
+      <div
+        class="contenido"
+        [style.width.px]="ancho()"
+        [style.zoom]="escala()"
+        [style.--cms-alto-visor]="altoVisor()"
+        (click)="alHacerClic($event)"
+        data-vista-previa
+        [attr.data-modo]="modo()"
+      >
+        <cms-pagina [bloques]="bloques()" [marca]="marca()" [imagenes]="imagenes()" [tiposDinamicos]="tiposDinamicos()" [movimiento]="movimiento()" />
       </div>
     </div>
   </div>
 
-  <p class="m-0 border-t border-borde px-4 py-3 text-[13px] text-sobre-superficie-variante">{{ mensajes.nota }}</p>
+  <p class="m-0 border-t border-borde px-4 py-3 text-[13px] text-sobre-superficie-variante">
+    {{ mensajes.nota }}
+    @if (sinSoporteMovimiento) {
+      <span class="mt-1 block" data-nota="sin-soporte-movimiento">{{ mensajes.sinSoporteMovimiento }}</span>
+    }
+  </p>
 </section>

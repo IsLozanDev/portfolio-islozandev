@@ -1,5 +1,5 @@
 import type { TipoBloque } from './tipo-bloque.js';
-import { objeto, textoOpcional } from './tipos-estaticos.js';
+import { objeto, textoOpcional } from './fragmentos-esquema.js';
 
 /** Ejemplo de tipo dinámico de la plataforma: las sucursales se leen al renderizar (85); aquí solo su configuración. */
 export const TIPO_BLOQUE_SUCURSALES: TipoBloque = {

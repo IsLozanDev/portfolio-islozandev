@@ -10,11 +10,13 @@ import type { TipoBloque } from '../../models/pagina';
 import { ImagenesPaginaService } from '../../services/imagenes-pagina.service';
 import { contenidoDesdeFormulario, crearFormularioEsquema, type FormularioEsquema } from '../../utils/formulario-esquema';
 import { contenidoDeFormulario, crearFormularioBloque } from '../../utils/formularios-bloque';
+import { FormularioCintaComponent } from '../formulario-cinta/formulario-cinta.component';
 import { FormularioEsquemaComponent } from '../formulario-esquema/formulario-esquema.component';
 import { FormularioGaleriaComponent } from '../formulario-galeria/formulario-galeria.component';
 import { FormularioHeroComponent } from '../formulario-hero/formulario-hero.component';
 import { FormularioLlamadaAccionComponent } from '../formulario-llamada-accion/formulario-llamada-accion.component';
 import { FormularioMapaComponent } from '../formulario-mapa/formulario-mapa.component';
+import { FormularioSecuenciaComponent } from '../formulario-secuencia/formulario-secuencia.component';
 import { FormularioServiciosComponent } from '../formulario-servicios/formulario-servicios.component';
 import { FormularioTestimoniosComponent } from '../formulario-testimonios/formulario-testimonios.component';
 import { FormularioTextoComponent } from '../formulario-texto/formulario-texto.component';
@@ -58,6 +60,8 @@ const SIN_FORMULARIO = new FormGroup({});
     FormularioTestimoniosComponent,
     FormularioMapaComponent,
     FormularioLlamadaAccionComponent,
+    FormularioSecuenciaComponent,
+    FormularioCintaComponent,
     FormularioEsquemaComponent,
   ],
   providers: [{ provide: ImagenesPaginaService, useFactory: () => inject<DatosPanelBloque>(MAT_DIALOG_DATA).imagenes }],

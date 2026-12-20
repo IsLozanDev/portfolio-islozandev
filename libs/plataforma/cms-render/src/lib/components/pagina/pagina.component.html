@@ -1,11 +1,11 @@
-<div class="cms-pagina" [style]="variables()">
+<div class="cms-pagina" [class.cms-con-movimiento]="movimiento()" [style]="variables()">
   @if (marca().logoUrl; as logoUrl) {
     <header class="cms-cabecera" data-cabecera>
       <img [src]="logoUrl" [alt]="textoLogo" height="40" />
     </header>
   }
   @for (bloque of bloques(); track bloque.id) {
-    <section [attr.data-bloque-id]="bloque.id" [attr.data-tipo]="bloque.tipo">
+    <section [attr.data-bloque-id]="bloque.id" [attr.data-tipo]="bloque.tipo" [class]="claseDeAnimacion(bloque)">
       @switch (bloque.tipo) {
         @case ('hero') {
           <cms-bloque-hero [contenido]="bloque.contenido" [imagenes]="imagenes()" />
@@ -21,6 +21,12 @@
         }
         @case ('testimonios') {
           <cms-bloque-testimonios [contenido]="bloque.contenido" [imagenes]="imagenes()" />
+        }
+        @case ('secuencia') {
+          <cms-bloque-secuencia [contenido]="bloque.contenido" [imagenes]="imagenes()" />
+        }
+        @case ('cinta') {
+          <cms-bloque-cinta [contenido]="bloque.contenido" />
         }
         @case ('mapa') {
           <cms-bloque-mapa [contenido]="bloque.contenido" />

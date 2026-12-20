@@ -1,0 +1,16 @@
+<div class="cinta">
+  <div class="pista">
+    <ul class="frases">
+      @for (frase of contenido().frases; track $index) {
+        <li>{{ frase }}</li>
+      }
+    </ul>
+    @for (copia of copias; track copia) {
+      <ul class="frases copia" aria-hidden="true">
+        @for (frase of contenido().frases; track $index) {
+          <li>{{ frase }}</li>
+        }
+      </ul>
+    }
+  </div>
+</div>

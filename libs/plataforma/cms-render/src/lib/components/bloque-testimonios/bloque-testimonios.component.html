@@ -4,7 +4,7 @@
   }
   <div class="rejilla">
     @for (testimonio of contenido().items; track $index) {
-      <figure>
+      <figure data-tarjeta>
         <blockquote>{{ testimonio.cita }}</blockquote>
         <figcaption>
           @if (testimonio.foto; as foto) {

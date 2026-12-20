@@ -14,8 +14,81 @@ figcaption {
   font-size: 14px;
 }
 
+/* Lateral sin movimiento: una fila con desplazamiento horizontal propio. */
+.lateral {
+  padding-inline: 0;
+}
+
+.lateral .cms-titulo {
+  padding-inline: 64px;
+}
+
+.pista {
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  padding: 0 64px 16px;
+  scroll-padding-inline: 64px;
+  scroll-snap-type: x mandatory;
+}
+
+.pista figure {
+  flex: none;
+  width: min(440px, 70cqw);
+  scroll-snap-align: start;
+}
+
+@keyframes avanzar {
+  to {
+    transform: translateX(calc(-100% + 100cqw));
+  }
+}
+
+/*
+ * Con movimiento, el recorrido mide un alto de visor más un tramo por imagen; la parte fija se queda arriba
+ * y la pista corre hasta que la última imagen queda completa contra el borde derecho.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    :host-context(.cms-con-movimiento) .lateral {
+      height: calc(var(--cms-alto-visor, 100svh) * (1 + var(--cms-imagenes-galeria) * 0.3));
+      padding-block: 0;
+      view-timeline-name: --cms-galeria-lateral;
+    }
+
+    :host-context(.cms-con-movimiento) .fija {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: var(--cms-alto-visor, 100svh);
+      overflow: clip;
+    }
+
+    :host-context(.cms-con-movimiento) .pista {
+      width: max-content;
+      overflow: visible;
+      scroll-snap-type: none;
+      animation: avanzar linear both;
+      animation-timeline: --cms-galeria-lateral;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+}
+
 @container (max-width: 640px) {
   .rejilla {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lateral .cms-titulo {
+    padding-inline: 20px;
+  }
+
+  .pista {
+    gap: 16px;
+    padding-inline: 20px;
+    scroll-padding-inline: 20px;
   }
 }

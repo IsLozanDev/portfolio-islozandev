@@ -12,6 +12,15 @@ img {
   object-fit: cover;
 }
 
+:host(.contener) {
+  border-radius: 0;
+  background: none;
+}
+
+:host(.contener) img {
+  object-fit: contain;
+}
+
 .sin-imagen {
   display: flex;
   align-items: center;

@@ -3,6 +3,7 @@ import { ReactiveFormsModule, type FormGroup } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
+import { CampoAnimacionComponent } from '../campo-animacion/campo-animacion.component';
 import { MENSAJES_FORMULARIO_BLOQUE } from '../../models/mensajes-pagina';
 import { MensajeBloquePipe } from '../../pipes/mensaje-bloque.pipe';
 import { LIMITES_BLOQUE, type FormularioTexto } from '../../utils/formularios-bloque';
@@ -10,7 +11,7 @@ import { LIMITES_BLOQUE, type FormularioTexto } from '../../utils/formularios-bl
 /** Formulario del bloque «Texto»: Markdown sin HTML. */
 @Component({
   selector: 'vit-formulario-texto',
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MensajeBloquePipe],
+  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MensajeBloquePipe, CampoAnimacionComponent],
   templateUrl: './formulario-texto.component.html',
 })
 export class FormularioTextoComponent {

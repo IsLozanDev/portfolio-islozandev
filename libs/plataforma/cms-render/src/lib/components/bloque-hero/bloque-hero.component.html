@@ -1,5 +1,6 @@
 <div class="cms-bloque hero">
-  <div class="texto">
+  <span class="fondo" aria-hidden="true" data-parallax="fondo"></span>
+  <div class="texto" data-parallax="texto">
     <h2>{{ contenido().titulo }}</h2>
     @if (contenido().subtitulo; as subtitulo) {
       <p>{{ subtitulo }}</p>
@@ -9,6 +10,6 @@
     }
   </div>
   @if (contenido().imagen; as imagen) {
-    <cms-imagen class="imagen" [imagen]="imagen" [imagenes]="imagenes()" [ancho]="anchoImagen" [alto]="altoImagen" />
+    <cms-imagen class="imagen" data-parallax="imagen" [imagen]="imagen" [imagenes]="imagenes()" [ancho]="anchoImagen" [alto]="altoImagen" />
   }
 </div>

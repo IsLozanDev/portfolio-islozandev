@@ -7,8 +7,22 @@
 
 .texto,
 .imagen {
+  position: relative;
   flex: 1;
   min-width: 0;
+}
+
+/* Capa de fondo del parallax (84c): solo se muestra con movimiento, desde `estilos/movimiento.css`. */
+.fondo {
+  display: none;
+  position: absolute;
+  top: -20%;
+  right: -10%;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--sitio-color-primario) 18%, transparent), transparent 70%);
+  pointer-events: none;
 }
 
 h2 {

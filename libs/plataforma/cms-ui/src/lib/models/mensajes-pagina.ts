@@ -133,6 +133,7 @@ export const MENSAJES_CONFIRMAR_EDITOR = {
 export const MENSAJES_LISTA_BLOQUES = {
   titulo: 'Bloques',
   delProducto: 'Del producto',
+  conAnimacion: 'Con animación',
   arrastrar: 'Arrastrar',
   subir: 'Subir',
   bajar: 'Bajar',
@@ -198,6 +199,21 @@ export const MENSAJES_FORMULARIO_BLOQUE = {
   subir: 'Subir',
   bajar: 'Bajar',
   quitar: 'Quitar',
+  animacion: 'Animación',
+  disposicion: 'Disposición',
+  frases: 'Frases',
+  frase: 'Frase',
+  agregarFrase: 'Agregar frase',
+  antetitulo: 'Antetítulo (opcional)',
+  imagenBase: 'Imagen base',
+  capas: 'Capas, en el orden en que caen',
+  capa: 'Capa',
+  textoCapa: 'Texto (opcional)',
+  agregarCapa: 'Agregar capa',
+  ayudaSecuencia:
+    'La sección queda fija mientras el visitante se desplaza; cada tramo suma una capa sobre la imagen base. Use imágenes del mismo tamaño, con fondo transparente (PNG o WebP). Recomendado: 1000 × 1000 px.',
+  minimoFrases: 'Use al menos 2 frases.',
+  minimoCapas: 'Use al menos 2 capas.',
   noEditable: 'Este campo no se puede editar aquí',
 } as const;
 
@@ -206,6 +222,7 @@ export const MENSAJES_VALIDACION_BLOQUE: Readonly<Record<string, string>> = {
   enlace: 'Use una ruta del sitio (/carta), https://, mailto: o tel:.',
   sinHtml: 'No use etiquetas HTML: el formato va con Markdown.',
   entero: 'Use un número entero.',
+  imagenesLateral: 'Con disposición lateral use al menos 3 imágenes.',
 };
 
 /** «Imágenes · 4 de 24» */
@@ -219,6 +236,8 @@ export const MENSAJES_VISTA_PREVIA = {
   escritorio: 'Escritorio',
   movil: 'Móvil',
   nota: 'Vista previa del contenido; los mapas y los bloques del producto se completan en el sitio publicado.',
+  movimiento: 'Movimiento',
+  sinSoporteMovimiento: 'Este navegador no muestra el movimiento; sus visitantes con navegador compatible sí lo verán.',
   pestanas: 'Partes del editor',
   contenido: 'Contenido',
 } as const;

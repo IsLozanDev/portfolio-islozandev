@@ -38,15 +38,16 @@
 .lienzo {
   display: flex;
   justify-content: center;
-  max-height: 760px;
   padding: 16px;
-  overflow-y: auto;
   background: var(--color-superficie-contenedor);
 }
 
+/* El marco es el que se desplaza: así las animaciones de `cms-render` siguen su desplazamiento (84c). */
 .marco {
   flex-shrink: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   box-shadow: 0 4px 24px rgb(0 0 0 / 20%);
 }
 
@@ -55,6 +56,5 @@
 }
 
 .contenido {
-  transform-origin: 0 0;
   cursor: pointer;
 }

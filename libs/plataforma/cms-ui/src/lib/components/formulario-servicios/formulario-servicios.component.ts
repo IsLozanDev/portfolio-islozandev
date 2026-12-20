@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { CampoAnimacionComponent } from '../campo-animacion/campo-animacion.component';
 import { MENSAJES_FORMULARIO_BLOQUE, textoCuentaLista } from '../../models/mensajes-pagina';
 import { MensajeBloquePipe } from '../../pipes/mensaje-bloque.pipe';
 import { grupoServicio, LIMITES_BLOQUE, type FormularioServicios } from '../../utils/formularios-bloque';
@@ -13,7 +14,7 @@ import { BotonesItemComponent } from '../botones-item/botones-item.component';
 /** Formulario del bloque «Servicios»: hasta 12, con nombre, descripción y precio. */
 @Component({
   selector: 'vit-formulario-servicios',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MensajeBloquePipe, BotonesItemComponent],
+  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MensajeBloquePipe, BotonesItemComponent, CampoAnimacionComponent],
   templateUrl: './formulario-servicios.component.html',
 })
 export class FormularioServiciosComponent {

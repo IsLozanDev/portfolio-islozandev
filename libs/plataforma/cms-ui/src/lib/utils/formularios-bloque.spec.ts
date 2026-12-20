@@ -3,10 +3,12 @@ import { CATALOGO_BLOQUES } from '../models/catalogo-bloques';
 import {
   contenidoDeFormulario,
   crearFormularioBloque,
+  formularioCinta,
   formularioGaleria,
   formularioHero,
   formularioLlamadaAccion,
   formularioMapa,
+  formularioSecuencia,
   formularioTexto,
   grupoImagenGaleria,
   moverEnLista,
@@ -80,5 +82,41 @@ describe('formularios de bloque (spec 84b)', () => {
     expect(lista.controls.map((control) => control.value.alt)).toEqual(['b', 'a']);
     moverEnLista(lista, 1, 2);
     expect(lista.controls.map((control) => control.value.alt)).toEqual(['b', 'a']);
+  });
+
+  describe('movimiento (spec 84c)', () => {
+    const imagen = (alt = 'Plato') => ({ archivo_id: ARCHIVO, alt });
+
+    it('«ninguna» y «rejilla» no se guardan; los demás valores sí', () => {
+      expect(contenidoDeFormulario(formularioHero({ titulo: 'X', animacion: 'ninguna' }))).toEqual({ titulo: 'X' });
+      expect(contenidoDeFormulario(formularioHero({ titulo: 'X', animacion: 'parallax' }))).toEqual({ titulo: 'X', animacion: 'parallax' });
+      const galeria = formularioGaleria({ imagenes: [imagen(), imagen(), imagen()], disposicion: 'lateral' });
+      expect(contenidoDeFormulario(galeria)['disposicion']).toBe('lateral');
+      galeria.controls.disposicion.setValue('rejilla');
+      expect('disposicion' in contenidoDeFormulario(galeria)).toBe(false);
+    });
+
+    it('galería lateral con menos de 3 imágenes es inválida', () => {
+      const galeria = formularioGaleria({ imagenes: [imagen(), imagen()], disposicion: 'lateral' });
+      expect(galeria.hasError('imagenesLateral')).toBe(true);
+      galeria.controls.imagenes.push(grupoImagenGaleria(imagen()));
+      galeria.updateValueAndValidity();
+      expect(galeria.valid).toBe(true);
+    });
+
+    it('cinta: de 2 a 8 frases', () => {
+      expect(formularioCinta({ frases: ['Una'] }).invalid).toBe(true);
+      expect(formularioCinta({ frases: ['Una', 'Dos'] }).valid).toBe(true);
+      expect(formularioCinta({ frases: Array.from({ length: 9 }, () => 'Frase') }).invalid).toBe(true);
+    });
+
+    it('secuencia: base y de 2 a 6 capas, cada imagen con texto alternativo', () => {
+      const capa = (alt = 'Papas') => ({ imagen: imagen(alt), titulo: 'Las papas' });
+      expect(formularioSecuencia({ titulo: 'X', base: imagen(), capas: [capa(), capa()] }).valid).toBe(true);
+      expect(formularioSecuencia({ titulo: 'X', base: imagen(), capas: [capa()] }).invalid).toBe(true);
+      expect(formularioSecuencia({ titulo: 'X', base: imagen(), capas: Array.from({ length: 7 }, () => capa()) }).invalid).toBe(true);
+      expect(formularioSecuencia({ titulo: 'X', base: imagen(), capas: [capa(), capa('')] }).invalid).toBe(true);
+      expect(formularioSecuencia({ titulo: 'X', base: {}, capas: [capa(), capa()] }).invalid).toBe(true);
+    });
   });
 });
