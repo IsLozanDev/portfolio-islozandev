@@ -1,4 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { MotorMapaDoble, proveerMotorMapaDoble } from '../../../testing/motor-mapa.doble';
 import type { BloquePagina, ImagenesPagina } from '../../models/bloque';
 import { MARCA_RENDER_POR_DEFECTO, type MarcaRender } from '../../models/marca-sitio';
 import { MARCO_RENDER_VACIO, type EnlaceSitio, type MarcoResuelto } from '../../models/marco';
@@ -12,6 +13,12 @@ const bloque = (tipo: string, contenido: Record<string, unknown>, id = `${tipo}-
 
 describe('PaginaComponent (spec 84b)', () => {
   let fixture: ComponentFixture<PaginaComponent>;
+  let motorMapa: MotorMapaDoble;
+
+  beforeEach(() => {
+    motorMapa = new MotorMapaDoble();
+    TestBed.configureTestingModule({ providers: [proveerMotorMapaDoble(motorMapa)] });
+  });
 
   const elemento = () => fixture.nativeElement as HTMLElement;
   const buscar = (selector: string) => elemento().querySelector(selector);
@@ -28,6 +35,7 @@ describe('PaginaComponent (spec 84b)', () => {
       movimiento?: boolean;
       marco?: MarcoResuelto;
       ruta?: string;
+      mapasInteractivos?: boolean;
     } = {},
   ): Promise<void> {
     fixture = TestBed.createComponent(PaginaComponent);
@@ -38,6 +46,8 @@ describe('PaginaComponent (spec 84b)', () => {
     if (opciones.movimiento !== undefined) fixture.componentRef.setInput('movimiento', opciones.movimiento);
     if (opciones.marco) fixture.componentRef.setInput('marco', opciones.marco);
     if (opciones.ruta) fixture.componentRef.setInput('ruta', opciones.ruta);
+    if (opciones.mapasInteractivos !== undefined) fixture.componentRef.setInput('mapasInteractivos', opciones.mapasInteractivos);
+    await fixture.whenStable();
     await fixture.whenStable();
   }
 
@@ -108,10 +118,41 @@ describe('PaginaComponent (spec 84b)', () => {
     expect(texto('cms-bloque-testimonios figcaption small')).toBe('Clienta');
   });
 
-  it('mapa: dirección y coordenadas en un recuadro', async () => {
-    await mostrar([bloque('mapa', { direccion: 'Av. La Mar 1234', latitud: -12.1166, longitud: -77.0432, zoom: 16 })]);
-    expect(texto('cms-bloque-mapa address b')).toBe('Av. La Mar 1234');
-    expect(texto('cms-bloque-mapa address span')).toBe('-12.1166, -77.0432');
+  describe('mapa (spec 84g)', () => {
+    const mapa = bloque('mapa', { titulo: 'Dónde estamos', direccion: 'Av. La Mar 1234', latitud: -12.1166, longitud: -77.0432, zoom: 16 });
+    const MIRAFLORES = { latitud: -12.1166, longitud: -77.0432 };
+    const marca: MarcaRender = { ...MARCA_RENDER_POR_DEFECTO, colorPrimario: '#a63a12' };
+
+    it('pinta el mapa centrado, con su zoom y el marcador del color primario de la marca', async () => {
+      await mostrar([mapa], { marca });
+      expect(texto('cms-bloque-mapa h2')).toBe('Dónde estamos');
+      expect(motorMapa.opciones).toMatchObject({ centro: MIRAFLORES, zoom: 16, interactivo: true });
+      expect(motorMapa.mapa?.marcador).toEqual({ coordenadas: MIRAFLORES, color: '#a63a12', editable: false });
+      expect(buscar('cms-bloque-mapa [role="region"]')?.getAttribute('aria-label')).toBe('Mapa: Av. La Mar 1234');
+    });
+
+    it('debajo, la dirección sin coordenadas sueltas y «Cómo llegar» en una pestaña nueva', async () => {
+      await mostrar([mapa]);
+      const comoLlegar = buscar('cms-bloque-mapa [data-como-llegar]');
+      expect(texto('cms-bloque-mapa address b')).toBe('Av. La Mar 1234');
+      expect(texto('cms-bloque-mapa address')).not.toContain('-12.1166');
+      expect(comoLlegar?.getAttribute('href')).toBe('https://www.google.com/maps/dir/?api=1&destination=-12.1166,-77.0432');
+      expect(comoLlegar?.getAttribute('target')).toBe('_blank');
+      expect(comoLlegar?.getAttribute('rel')).toBe('noopener');
+    });
+
+    it('con mapasInteractivos en false, el mapa no se arrastra ni hace zoom', async () => {
+      await mostrar([mapa], { mapasInteractivos: false });
+      expect(motorMapa.opciones?.interactivo).toBe(false);
+    });
+
+    it('si el mapa no puede pintarse, se oculta y quedan la dirección y «Cómo llegar»', async () => {
+      motorMapa.falla = true;
+      await mostrar([mapa]);
+      expect((buscar('cms-bloque-mapa cms-mapa') as HTMLElement).hidden).toBe(true);
+      expect(texto('cms-bloque-mapa address b')).toBe('Av. La Mar 1234');
+      expect(buscar('cms-bloque-mapa [data-como-llegar]')).not.toBeNull();
+    });
   });
 
   it('llamada a la acción: título, texto y botón', async () => {

@@ -31,7 +31,7 @@
           <cms-bloque-cinta [contenido]="bloque.contenido" />
         }
         @case ('mapa') {
-          <cms-bloque-mapa [contenido]="bloque.contenido" />
+          <cms-bloque-mapa [contenido]="bloque.contenido" [colorMarcador]="marca().colorPrimario" [interactivo]="mapasInteractivos()" />
         }
         @case ('llamada_accion') {
           <cms-bloque-llamada-accion [contenido]="bloque.contenido" />

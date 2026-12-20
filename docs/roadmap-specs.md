@@ -2,7 +2,7 @@
 
 Un spec es un archivo `specs/NN-slug.md`: un componente TR o un slice de uno. Objetivo en una frase, tres áreas como máximo, cabe en 10 h. `/spec` asigna el número según el orden en que se guardan; esta lista fija el orden de construcción y el contenido.
 
-Estado: columna Estado, tomada del encabezado de cada `specs/NN-slug.md` (revisado el 2026-12-07). Se actualiza cuando un spec pasa a Aprobado o Implementado; sin archivo, Pendiente.
+Estado: columna Estado, tomada del encabezado de cada `specs/NN-slug.md` (revisado el 2026-12-20). Se actualiza cuando un spec pasa a Aprobado o Implementado; sin archivo, Pendiente.
 
 Versión 2: partida tras revisar los paquetes de contexto (`docs/spec-context/`). Los specs 03, 04, 06 y 07 originales superaban el tope de 10 h y el alta de tenant dependía de componentes que se construyen después.
 
@@ -120,21 +120,21 @@ Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden
 | 56b | fe-circuito-consulta-cdr | R2-08: TR-RF-060 (circuito en Redis y `getStatusCdr`) | 5-6 | 56, 51c | `tr-fe/fe-contingencia-monitor.md` | Implementado |
 | 57 | fe-monitor-api | R2-08: TR-RF-063 (back) | 4-5 | 52, 55, 33 | `tr-fe/fe-contingencia-monitor.md` | Implementado (PR #80) |
 | 58 | fe-monitor-ui | R2-08: UI de 063 (lista, totales, detalle, reenvío, descargas, exportación y baja) | 5-6 | 57, 15, 17c | `tr-fe/fe-contingencia-monitor.md` | Implementado (PR #81) |
-| 58b | fe-nota-credito-ui | R2-07: UI de TR-RF-055. Nota de crédito manual (01 a 07 y 09) desde el detalle del monitor, panel lateral con líneas del origen y saldo; el detalle del 57 suma `lineas`, `saldo` y `tasa_igv`, y el encargado recibe `plat.fe.nota_credito`. Canvas «58b · Nota de crédito» | 7-8 | 58, 57, 54, 15b-d | `tr-fe/fe-notas-resumen-baja.md` | Aprobado |
+| 58b | fe-nota-credito-ui | R2-07: UI de TR-RF-055. Nota de crédito manual (01 a 07 y 09) desde el detalle del monitor, panel lateral con líneas del origen y saldo; el detalle del 57 suma `lineas`, `saldo` y `tasa_igv`, y el encargado recibe `plat.fe.nota_credito`. Canvas «58b · Nota de crédito» | 7-8 | 58, 57, 54, 15b-d | `tr-fe/fe-notas-resumen-baja.md` | Implementado |
 | 59 | fe-entrega-comprobante | R2-09: TR-RF-062 (correo, con adjuntos en TR-NOT) | 5-6 | 42, 46, 52, 53 | `tr-fe/fe-entrega-comprobante.md` | Implementado |
 | 60 | seq-series-ui | UI de TR-RF-035 (deuda de D-05, R1) | 5-6 | 10, 17c | `tr-fe/fe-admin-ui.md` | Implementado |
 | 61 | cfg-parametros-ui | UI de TR-RF-031, 033 (deuda de D-05, R1), más `editable` en la definición | 7-8 | 09, 17c | `tr-pendientes-base/README.md` (pendiente 3) | Implementado |
 | 62 | fe-admin-emisor-ui | R2-11: UI de 052 y `GET /v1/fe/emisores` | 7,5-8,5 | 49, 50, 51c, 17c, 15e | `tr-fe/fe-admin-ui.md` | Implementado |
 | 63 | aud-incidentes-datos | R2-17: TR-RF-091 (back) y consumidor de `aud.integridad.rota` | 7 | 20b, 42 | `tr-aud-arco/arco-incidentes-datos.md` | Implementado (PR #80) |
-| 64 | arco-solicitud-plazos | R2-17: TR-RF-088 (registro por el responsable), alertas 50/80 % | 8 | 10, 19c, 20a, 33, 42 | `tr-aud-arco/arco-registro-atencion.md` | Pendiente |
-| 65 | arco-atencion-compilado | R2-17: TR-RF-089 | 7 | 64, 33 | `tr-aud-arco/arco-registro-atencion.md` | Pendiente |
+| 64 | arco-solicitud-plazos | R2-17: TR-RF-088 (registro por el responsable), alertas 50/80 % | 8 | 10, 19c, 20a, 33, 42 | `tr-aud-arco/arco-registro-atencion.md` | Implementado |
+| 65 | arco-atencion-compilado | R2-17: TR-RF-089 | 7 | 64, 33 | `tr-aud-arco/arco-registro-atencion.md` | Implementado |
 | 66 | aud-incidentes-consola-ui | UI de 091 en la consola | 5 | 63, 17b | `tr-aud-arco/arco-incidentes-datos.md` | Pendiente |
 | 67 | arco-admin-ui | UI de 088 y 089 en admin-cliente | 6 | 64, 65, 20c | `tr-aud-arco/arco-registro-atencion.md` | Pendiente |
 | 68 | arco-cancelacion-anonimizacion | TR-RF-090 | 7 | 65, 31 | `tr-aud-arco/arco-cancelacion-anonimizacion.md` | Pendiente |
 | 69 | arc-retencion-bloqueo-legal | TR-RF-083 (back) | 7 | 33, 35 | `tr-arc/arc-retencion-bloqueo-legal.md` | Pendiente |
 | 70 | arc-retencion-ui | UI de 083 | 6 | 69 | `tr-arc/arc-retencion-bloqueo-legal.md` | Pendiente |
 | 71 | cfg-historial-parametros | TR-RF-034 | 4-6 | 09, 11, 20a, 20b, 61 | `tr-pendientes-base/cfg-historial-parametros.md` | Pendiente |
-| 72 | evt-registro-esquemas | TR-RF-094, TR-RNF-117 | 7-9 | 11 | `tr-pendientes-base/evt-registro-esquemas.md` | Pendiente |
+| 72 | evt-registro-esquemas | TR-RF-094, TR-RNF-117 | 7-9 | 11 | `tr-pendientes-base/evt-registro-esquemas.md` | Implementado |
 | 73 | pag-pasarela-y-cobro-tarjeta | R3-01: TR-RF-065, 066 | 10 | 41, 05, 07, 11, 19a, 20a | `tr-pag/pag-pasarela-y-cobro-tarjeta.md` | Pendiente |
 | 74 | pag-webhook-pasarela | R3-02: TR-RF-069 | 6 | 73 | `tr-pag/pag-yape-plin-webhook.md` | Pendiente |
 | 75 | pag-yape-plin | R3-01: TR-RF-067 | 4 | 74 | `tr-pag/pag-yape-plin-webhook.md` | Pendiente |
@@ -147,13 +147,13 @@ Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden
 | 82 | rep-ui-admin | UI de reportes en admin-cliente | 6 | 80, 81, 15b-d, 17c | `tr-rep/rep-definiciones-ejecucion-exportacion.md` | Pendiente |
 | 83 | cms-sitio-dominio-marca | R3-05: TR-RF-119 | 8 | 07, 11, 15, 33 | `tr-cms/cms-sitio-dominio-seo.md` | Implementado (PR #78) |
 | 83b | cms-sitio-ui | R3-05: UI de TR-RF-119 en admin-cliente (sitios, dominio propio con registros DNS y marca con vista previa) | 8-9 | 83, 36, 17c, 15b-d, 15e | `tr-cms/cms-sitio-dominio-seo.md` | Implementado (PR #79) |
-| 84 | cms-paginas-bloques | R3-05: TR-RF-120 (back): páginas, borrador único, versiones, publicar y despublicar, portada, registro de tipos de bloque y API admin | 9-10 | 83, 33, 11, 20a, 06 | `tr-cms/cms-paginas-bloques-render.md` | Draft |
-| 84b | cms-paginas-ui | R3-05: UI de TR-RF-120 en `cms-ui` (lista de páginas, editor de bloques ordenables con panel lateral y vista previa de escritorio y móvil con la marca del sitio). Crea la lib `cms-render` (`type:ui`, un componente por bloque, Markdown con `marked`), que reutiliza el 85. Canvas «84b · Páginas». Pasa el tope de 10 h por decisión del usuario | 17-19 | 84, 83b, 36, 15b-d | `tr-cms/cms-paginas-bloques-render.md` | Draft |
-| 84c | cms-bloques-movimiento | Sin historia en el plan: movimiento al desplazarse solo con CSS. Campo `animacion` en los bloques (parallax, aparecer), bloques nuevos `secuencia` (capas apiladas en 3D) y `cinta`, galería de avance lateral; esquemas en `cms`, componentes en `cms-render` y formularios en `cms-ui`. Canvas «84b · Páginas», pantalla «Sitio publicado · con movimiento» | 10-11 | 84, 84b | — | Draft |
-| 84d | cms-cabecera-pie-sitio | Sin historia en el plan: cabecera y pie del sitio (`cms.sitio.marco`: nombre, frase, contacto, horario, redes, navegación de hasta 6 páginas y enlaces legales con libro de reclamaciones). `PUT /sitios/{id}/marco`, sección «Cabecera y pie» en «Sitio web» y componentes en `cms-render`. Canvas «83b · Sitio web», fila «Propuesta: pie de página del sitio» | 10 | 83, 83b, 84, 84b | — | Draft |
-| 84e | cms-fondo-seccion | Sin historia en el plan: fondo elegible por bloque (ninguno, suave, primario, secundario o un color propio con selector), en el esquema común de bloques, `cms-render` y el editor; e ítems plegables (`vit-seccion-plegable`) en los formularios de testimonios, capas y servicios. Pedidos del usuario al verificar el 84d. Pasa el tope por 1 h por el color propio | 11 | 84, 84b, 84c, 84d | — | Draft |
+| 84 | cms-paginas-bloques | R3-05: TR-RF-120 (back): páginas, borrador único, versiones, publicar y despublicar, portada, registro de tipos de bloque y API admin | 9-10 | 83, 33, 11, 20a, 06 | `tr-cms/cms-paginas-bloques-render.md` | Implementado |
+| 84b | cms-paginas-ui | R3-05: UI de TR-RF-120 en `cms-ui` (lista de páginas, editor de bloques ordenables con panel lateral y vista previa de escritorio y móvil con la marca del sitio). Crea la lib `cms-render` (`type:ui`, un componente por bloque, Markdown con `marked`), que reutiliza el 85. Canvas «84b · Páginas». Pasa el tope de 10 h por decisión del usuario | 17-19 | 84, 83b, 36, 15b-d | `tr-cms/cms-paginas-bloques-render.md` | Implementado |
+| 84c | cms-bloques-movimiento | Sin historia en el plan: movimiento al desplazarse solo con CSS. Campo `animacion` en los bloques (parallax, aparecer), bloques nuevos `secuencia` (capas apiladas en 3D) y `cinta`, galería de avance lateral; esquemas en `cms`, componentes en `cms-render` y formularios en `cms-ui`. Canvas «84b · Páginas», pantalla «Sitio publicado · con movimiento» | 10-11 | 84, 84b | — | Implementado |
+| 84d | cms-cabecera-pie-sitio | Sin historia en el plan: cabecera y pie del sitio (`cms.sitio.marco`: nombre, frase, contacto, horario, redes, navegación de hasta 6 páginas y enlaces legales con libro de reclamaciones). `PUT /sitios/{id}/marco`, sección «Cabecera y pie» en «Sitio web» y componentes en `cms-render`. Canvas «83b · Sitio web», fila «Propuesta: pie de página del sitio» | 10 | 83, 83b, 84, 84b | — | Implementado |
+| 84e | cms-fondo-seccion | Sin historia en el plan: fondo elegible por bloque (ninguno, suave, primario, secundario o un color propio con selector), en el esquema común de bloques, `cms-render` y el editor; e ítems plegables (`vit-seccion-plegable`) en los formularios de testimonios, capas y servicios. Pedidos del usuario al verificar el 84d. Pasa el tope por 1 h por el color propio | 11 | 84, 84b, 84c, 84d | — | Implementado |
 | 84f | cms-galeria-plegable | Sin historia en el plan: ítems plegables en el formulario de la galería, recortados del 84e. Mismo patrón que capas, testimonios y servicios | 2 | 84e | — | Pendiente |
-| 84g | cms-mapa-maplibre | Sin historia en el plan: mapa real en el bloque `mapa` con MapLibre GL JS y teselas de OpenFreeMap (URL configurable), «Cómo llegar», vista previa sin interacción y selector de coordenadas con clic y arrastre en el editor (ubicación del navegador o Lima al empezar). Excepción de la regla 8 para el proveedor de teselas. Sin geocodificación | 9-10 | 84b, 84e | — | Pendiente |
+| 84g | cms-mapa-maplibre | Sin historia en el plan: mapa real en el bloque `mapa` con MapLibre GL JS y teselas de OpenFreeMap (URL configurable), «Cómo llegar», vista previa sin interacción y selector de coordenadas con clic y arrastre en el editor (ubicación del navegador o Lima al empezar). Excepción de la regla 8 para el proveedor de teselas. Sin geocodificación | 9-10 | 84b, 84e | — | Aprobado |
 | 85 | cms-render-ssr | R3-05: TR-RF-120 (render SSR sobre `cms-render` del 84b, CDN, lectura pública de páginas y del marco del sitio del 84d, datos de bloques dinámicos; el mapa del 84g solo en el navegador y la CSP que lo permita) | 8 | 84, 84b, 84d, 84g | `tr-cms/cms-paginas-bloques-render.md` | Pendiente |
 | 86 | cms-seo-sitemap | R3-05: TR-RF-123 | 4 | 84, 85 | `tr-cms/cms-sitio-dominio-seo.md` | Pendiente |
 | 87 | cms-menus-banners-galeria | R3-06: TR-RF-121 | 6 | 83, 85, 33 | `tr-cms/cms-medios-noticias-formularios.md` | Pendiente |
@@ -193,7 +193,8 @@ Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden
 | 116 | pag-cobro-recurrente | TR-RF-071 | 9 | 73-78, 90 | `tr-pag/pag-recurrencia-conciliacion-suscripcion.md` | Pendiente |
 | 117 | pag-conciliacion-liquidaciones | TR-RF-072 | 9 | 73-78, 80, 33 | `tr-pag/pag-recurrencia-conciliacion-suscripcion.md` | Pendiente |
 | 118 | org-facturacion-suscripcion | TR-RF-073 | 10 | 116, 51 | `tr-pag/pag-recurrencia-conciliacion-suscripcion.md` | Pendiente |
-| 119 | fe-registro-ventas | TR-RF-064 | por estimar | 51, 80 | `tr-fe/fe-pendientes-posteriores.md` | Pendiente |
+| 119 | fe-registro-ventas | TR-RF-064 | por estimar | 51, 80 | `tr-fe/fe-pendientes-posteriores.md` | Implementado |
+| 119b | fe-registro-ventas-ui | UI de TR-RF-064: panel «Registro de ventas» en el monitor (empresa, periodo y formato TXT SIRE o XLSX) | — | 119, 58, 62, 15b-d | `tr-fe/fe-pendientes-posteriores.md` | Implementado |
 | 120 | ia-pasarela-y-enmascarado | TR-RF-100, 101 | 9-10 | 07, 09, 20a, 21 | `tr-ia/ia-pasarela-enmascarado-consumo.md` | Pendiente |
 | 121 | ia-consumo-y-limites | TR-RF-104 | 7-8 | 120, 12, 42 | `tr-ia/ia-pasarela-enmascarado-consumo.md` | Pendiente |
 | 122 | ia-extraccion-documental | TR-RF-102 | 7-8 | 120, 33 | `tr-ia/ia-extraccion-rag.md` | Pendiente |
@@ -232,16 +233,16 @@ Specs 22 a 27 (tabla de arriba) y, de R2, CC-06 (personas por tenant, R2-12), CC
 - Ola 6: 12, 15, 18, 19a, 21; luego 19b y 19c en paralelo; 19d tras 19b y 19c, y 19e tras 19d; luego 17a; luego 16a y 17b (solo comparten `plat.manifiesto.json`); luego 16b y 17c (los dos sobre `libs/plataforma/admin-cliente`, que crea el 16a); luego 16c.
 - Bloque transversal (28 a 138) antes que SazónPOS. SazónPOS (22 a 26), 27 y los CC de R2 al final.
 
-### Bloque transversal: olas vigentes (replanificado el 2026-12-07)
+### Bloque transversal: olas vigentes (replanificado el 2026-12-07, estado al 2026-12-20)
 
-Las olas anteriores (del 2026-11-25) quedaron cerradas hasta el 57 y el 58: 46, 47, 51b, 51c, 52, 17d, 53, 54, 55, 56, 56b, 57, 58, 59, 60, 61, 62, 63, 80, 83 y 83b ya están en main. Este cuadro arranca en la ola 4, la actual. «→» son specs en serie dentro del mismo frente.
+Las olas 1 a 3 (del 2026-11-25) están cerradas. Respecto al primer cuadro: el 64 va antes que el 65, por eso entra en la ola 4; y el 80 ya está en main, por eso el 119 también entra en la ola 4. «→» son specs en serie dentro del mismo frente; [OK] marca los que ya están en main.
 
-Frente A: ARCO, reportes, observabilidad y WhatsApp. Frente B: backend de facturación (lib `comprobantes`); desde la ola 6, pagos y después soporte. Frente C: UI de facturación, CMS, portal y sueltos.
+Desde la ola 6, el frente B pasa de facturación a pagos y luego a soporte.
 
-| Ola | Frente A | Frente B | Frente C |
+| Ola | Frente A (ARCO, reportes, observabilidad, WhatsApp) | Frente B (facturación, después pagos y soporte) | Frente C (UI, CMS, portal y sueltos) |
 |---|---|---|---|
-| 4 | 64 arco-solicitud-plazos | 119 fe-registro-ventas | 58 [OK] → 58b fe-nota-credito-ui |
-| 5 | 65 arco-atencion-compilado | 72 evt-registro-esquemas | 84 cms-paginas-bloques → 84b cms-paginas-ui → 84c cms-bloques-movimiento → 84d cms-cabecera-pie-sitio |
+| 4 | 64 arco-solicitud-plazos [OK] | 119 fe-registro-ventas [OK] → 119b fe-registro-ventas-ui [OK] | 58 [OK] → 58b fe-nota-credito-ui [OK] |
+| 5 | 65 arco-atencion-compilado [OK] | 72 evt-registro-esquemas [OK] | 84 [OK] → 84b [OK] → 84c [OK] → 84d [OK] → 84e [OK] → 84f cms-galeria-plegable → 84g cms-mapa-maplibre |
 | 6 | 66 → 67 → 68 (ARCO y auditoría) | 73 pag-pasarela | 85 cms-render-ssr → 71 cfg-historial |
 | 7 | 81 rep-exportacion-asincrona | 74 pag-webhook | 86 cms-seo-sitemap → 69 arc-retencion |
 | 8 | 82 rep-ui-admin → 106 rep-programacion | 75 pag-yape-plin → 78 pag-reembolso | 87 cms-menus-banners → 70 arc-retencion-ui |
@@ -254,8 +255,7 @@ Frente A: ARCO, reportes, observabilidad y WhatsApp. Frente B: backend de factur
 La facturación electrónica termina en la ola 4 y el bloque transversal en la ola 13. Las cadenas más largas son CMS y portal (84 → 85 → 90 → 91 → 92) y pagos (73 → 74 → 76 y 77 → 79). Después: IA, integraciones y edge (R4). Las olas son un orden sugerido: un frente arranca su siguiente spec apenas sus dependencias estén en main.
 
 Riesgos:
-- Ola 4: el 58b y el 119 tocan la lib `comprobantes`; el 58b cambia el DTO del detalle del monitor. El segundo en llegar a main hace rebase. El 119 no tiene spec ni estimación: si pasa de 10 h, se parte al escribirlo.
-- Manifiesto PLAT: el 58b, el 64, el 73 y otros suben su versión. El segundo en llegar a main sube la suya de nuevo.
+- Manifiesto PLAT: el 73 y los specs siguientes suben su versión. El segundo en llegar a main sube la suya de nuevo.
 - Migraciones: la letra de `db/01<letra>_*.sql` se reparte al implementar, en el orden de las olas.
 - Si la revisión de diffs se atrasa, el frente C es el que se pausa.
 

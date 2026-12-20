@@ -29,11 +29,17 @@
             "glob": "vitrina.svg",
             "input": "libs/shared/auth-ui/src/assets",
             "output": "assets/auth-ui"
+          },
+          {
+            "glob": "maplibre-gl-worker.mjs",
+            "input": "node_modules/maplibre-gl/dist",
+            "output": "maplibre"
           }
         ],
         "styles": [
           "apps/plataforma-admin/src/tailwind.css",
           "node_modules/sweetalert2/dist/sweetalert2.css",
+          "node_modules/maplibre-gl/dist/maplibre-gl.css",
           "libs/shared/ui/src/estilos/sweetalert.css",
           "libs/shared/ui/src/estilos/destructivo.css",
           "apps/plataforma-admin/src/styles.scss"

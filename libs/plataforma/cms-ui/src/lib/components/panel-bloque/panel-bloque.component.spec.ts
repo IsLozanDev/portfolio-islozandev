@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import { ArchivoCargaDoble, usarArchivoCargaDoble } from '../../../testing/archivo-carga-doble';
 import { API_URL, prepararHttpDePrueba } from '../../../testing/http-de-prueba';
 import { By } from '@angular/platform-browser';
+import { usarMapaDoble } from '../../../testing/mapa-doble';
 import { IMAGEN_ID, PAGINA_ID, TIPO_SUCURSALES } from '../../../testing/pagina-de-prueba';
 import type { TipoBloque } from '../../models/pagina';
 import { ImagenesPaginaService } from '../../services/imagenes-pagina.service';
@@ -59,6 +60,7 @@ describe('PanelBloqueComponent (spec 84b)', () => {
       ],
     });
     usarArchivoCargaDoble(CampoImagenComponent);
+    usarMapaDoble();
     http = prepararHttpDePrueba();
     fixture = TestBed.createComponent(PanelBloqueComponent);
     await estable();
@@ -91,6 +93,18 @@ describe('PanelBloqueComponent (spec 84b)', () => {
   }
 
   afterEach(() => http.match(() => true));
+
+  it('un «Mapa» nuevo sin marcador no se acepta: latitud y longitud marcan que son obligatorias (spec 84g)', async () => {
+    await abrir();
+    await elegirTipo('mapa');
+    await escribir('direccion', 'Av. La Mar 1234');
+    await noAcepta();
+    for (const campo of ['latitud', 'longitud']) {
+      const error = buscar(`[data-campo="${campo}"]`)?.closest('mat-form-field')?.querySelector('mat-error');
+      expect(error?.textContent?.trim()).toBe('Este campo es obligatorio.');
+    }
+    expect(buscar('[data-selector-mapa]')).not.toBeNull();
+  });
 
   it('«Agregar bloque» muestra primero los tipos, con los del producto marcados', async () => {
     await abrir();

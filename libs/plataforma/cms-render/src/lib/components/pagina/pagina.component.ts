@@ -57,6 +57,8 @@ export class PaginaComponent {
   /** Código → nombre de los tipos del producto, que aquí se pintan como marcador. */
   readonly tiposDinamicos = input<Readonly<Record<string, string>>>({});
   readonly movimiento = input(true);
+  /** La vista previa del editor los pasa en `false`: se escala con `transform` y eso desalinea los gestos del mapa. */
+  readonly mapasInteractivos = input(true);
 
   protected readonly variables = computed(() => variablesMarca(this.marca()));
 
