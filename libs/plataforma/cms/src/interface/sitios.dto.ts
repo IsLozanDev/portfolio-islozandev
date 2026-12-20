@@ -4,6 +4,7 @@ import type { ProductoConSitio } from '../application/productos-con-sitio.js';
 import type { VistaDominio, VistaMarca, VistaSitio } from '../application/vista-sitio.js';
 import { ESTADOS_DOMINIO, TIPOS_DOMINIO, type EstadoDominio, type TipoDominio } from '../domain/dominio.js';
 import { TIPOGRAFIAS_SITIO, type AdvertenciaContraste } from '../domain/marca.js';
+import { MarcoDto, marcoDto } from './marco.dto.js';
 
 export class RegistroDnsDto {
   @ApiProperty({ enum: ['CNAME', 'TXT'] })
@@ -90,7 +91,7 @@ export class SitioDto {
   @ApiProperty()
   activo!: boolean;
 
-  @ApiProperty({ description: 'Para el bloqueo optimista de la marca' })
+  @ApiProperty({ description: 'Para el bloqueo optimista de la marca y del marco' })
   version!: number;
 
   @ApiProperty({ type: [DominioDto], description: 'Los vigentes: el subdominio primero' })
@@ -98,6 +99,9 @@ export class SitioDto {
 
   @ApiProperty({ type: MarcaDto })
   marca!: MarcaDto;
+
+  @ApiProperty({ type: MarcoDto, description: 'Cabecera y pie con los enlaces resueltos (84d)' })
+  marco!: MarcoDto;
 }
 
 export class CrearSitioDto {
@@ -185,6 +189,7 @@ export function sitioDto(sitio: VistaSitio): SitioDto {
     version: sitio.version,
     dominios: sitio.dominios.map(dominioDto),
     marca: marcaDto(sitio.marca),
+    marco: marcoDto(sitio.marco),
   };
 }
 

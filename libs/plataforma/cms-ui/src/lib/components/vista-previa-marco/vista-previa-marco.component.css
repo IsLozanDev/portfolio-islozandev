@@ -1,0 +1,8 @@
+/* El ancho fijo hace que el pie use su disposición de escritorio; `zoom` lo reduce sin dejar hueco, a diferencia de `transform`. */
+.lienzo {
+  container-type: inline-size;
+  width: 960px;
+  font-family: var(--sitio-tipografia);
+  line-height: 1.5;
+  zoom: 0.42;
+}

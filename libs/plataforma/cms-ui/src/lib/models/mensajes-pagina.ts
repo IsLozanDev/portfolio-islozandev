@@ -158,6 +158,13 @@ export const MENSAJES_PANEL_BLOQUE = {
   cancelar: 'Cancelar',
 } as const;
 
+export const MENSAJES_CAMPO_ANCLA = {
+  etiqueta: 'Ancla (opcional)',
+  ayuda: 'Para enlazar esta sección desde el menú del sitio, por ejemplo carta.',
+  formato: 'Use minúsculas, números y guiones, sin espacios ni guion al inicio o al final.',
+  repetida: (ancla: string) => `Otro bloque de esta página ya usa #${ancla}.`,
+} as const;
+
 export const MENSAJES_FORMULARIO_BLOQUE = {
   titulo: 'Título',
   tituloOpcional: 'Título (opcional)',
@@ -185,6 +192,7 @@ export const MENSAJES_FORMULARIO_BLOQUE = {
   precio: 'Precio (opcional)',
   agregarServicio: 'Agregar servicio',
   testimonios: 'Testimonios',
+  testimonio: 'Testimonio',
   autor: 'Autor',
   cargo: 'Cargo (opcional)',
   cita: 'Cita',
@@ -231,6 +239,8 @@ export function textoCuentaLista(titulo: string, cantidad: number, maximo: numbe
 }
 
 export const MENSAJES_VISTA_PREVIA = {
+  marcoTitulo: 'Cabecera y pie del sitio.',
+  marcoAviso: 'Es el mismo en todas las páginas; se edita en Sitio web › Cabecera y pie.',
   titulo: 'Vista previa',
   ancho: 'Ancho de la vista previa',
   escritorio: 'Escritorio',

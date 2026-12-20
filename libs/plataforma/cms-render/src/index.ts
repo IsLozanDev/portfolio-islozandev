@@ -25,6 +25,20 @@ export {
 export { ANIMACIONES_POR_TIPO, type Animacion } from './lib/models/animacion';
 export { MARCA_RENDER_POR_DEFECTO, type MarcaRender } from './lib/models/marca-sitio';
 export {
+  ENLACES_LEGALES,
+  MARCO_RENDER_VACIO,
+  REDES_SITIO,
+  type ContactoSitio,
+  type EnlaceLegal,
+  type EnlaceLegalSitio,
+  type EnlaceSitio,
+  type FilaHorario,
+  type MarcoResuelto,
+  type RedSitio,
+} from './lib/models/marco';
+export { enlacesPublicados, esEnlaceExterno, hrefDeEnlace } from './lib/utils/enlaces-navegacion';
+export { enlaceCorreo, enlaceTelefono, enlaceWhatsapp } from './lib/utils/enlaces-contacto';
+export {
   CONTRASTE_MINIMO_AA,
   contraste,
   contrasteInsuficiente,
@@ -36,3 +50,4 @@ export { variablesMarca, type VariablesMarca } from './lib/utils/variables-marca
 export { convertirMarkdown, esEnlacePermitido } from './lib/utils/markdown';
 export { MarkdownPipe } from './lib/pipes/markdown.pipe';
 export { PaginaComponent } from './lib/components/pagina/pagina.component';
+export { PieSitioComponent } from './lib/components/pie-sitio/pie-sitio.component';

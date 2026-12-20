@@ -1,0 +1,27 @@
+@if (visible()) {
+  <header class="cabecera" data-cabecera>
+    <a class="marca" href="/">
+      @if (logoUrl(); as logo) {
+        <img [src]="logo" [alt]="marco().nombre ? '' : textoLogo" height="40" />
+      }
+      @if (marco().nombre; as nombre) {
+        <span class="nombre">{{ nombre }}</span>
+      }
+    </a>
+    @if (enlaces().length) {
+      <nav class="enlaces" aria-label="Principal">
+        @for (enlace of enlaces(); track $index) {
+          <a [href]="enlace.href">{{ enlace.etiqueta }}</a>
+        }
+      </nav>
+      <details class="menu">
+        <summary>Menú</summary>
+        <nav aria-label="Principal">
+          @for (enlace of enlaces(); track $index) {
+            <a [href]="enlace.href">{{ enlace.etiqueta }}</a>
+          }
+        </nav>
+      </details>
+    }
+  </header>
+}

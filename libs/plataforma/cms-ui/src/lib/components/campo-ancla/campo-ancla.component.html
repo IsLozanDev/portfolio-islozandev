@@ -1,0 +1,7 @@
+<mat-form-field appearance="outline" floatLabel="always" class="w-full">
+  <mat-label>{{ mensajes.etiqueta }}</mat-label>
+  <span matTextPrefix aria-hidden="true">#&nbsp;</span>
+  <input matInput class="font-mono" [formControl]="control()" autocomplete="off" spellcheck="false" [maxlength]="maximo" data-campo="ancla" />
+  <mat-hint>{{ mensajes.ayuda }}</mat-hint>
+  <mat-error data-error="ancla">{{ mensajeError() }}</mat-error>
+</mat-form-field>

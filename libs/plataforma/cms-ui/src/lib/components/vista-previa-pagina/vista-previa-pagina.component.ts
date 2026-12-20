@@ -1,7 +1,15 @@
 import { afterNextRender, Component, computed, DestroyRef, inject, input, output, signal, viewChild, type ElementRef } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MARCA_RENDER_POR_DEFECTO, PaginaComponent, type BloquePagina, type ImagenesPagina, type MarcaRender } from '@vitrina/plataforma/cms-render';
+import {
+  MARCA_RENDER_POR_DEFECTO,
+  MARCO_RENDER_VACIO,
+  PaginaComponent,
+  type BloquePagina,
+  type ImagenesPagina,
+  type MarcaRender,
+  type MarcoResuelto,
+} from '@vitrina/plataforma/cms-render';
 import { MENSAJES_VISTA_PREVIA } from '../../models/mensajes-pagina';
 import { navegadorAnimaPorDesplazamiento } from '../../utils/soporte-movimiento';
 
@@ -15,6 +23,10 @@ export const ALTO_MARCO_PX = 720;
 const ESCALA_MAXIMA = 1;
 const SELECTOR_BLOQUE = '[data-bloque-id]';
 const ATRIBUTO_BLOQUE = 'data-bloque-id';
+const SELECTOR_ENLACE = 'a';
+const SELECTOR_SECCION_CON_ANCLA = 'section[id]';
+const PREFIJO_ANCLA = '#';
+const SIN_MOVIMIENTO = '(prefers-reduced-motion: reduce)';
 
 /**
  * Columna «Vista previa» del editor (spec 84b): `cms-pagina` con el borrador local y la marca del sitio. En escritorio
@@ -33,6 +45,10 @@ const ATRIBUTO_BLOQUE = 'data-bloque-id';
 export class VistaPreviaPaginaComponent {
   readonly bloques = input.required<readonly BloquePagina[]>();
   readonly marca = input<MarcaRender>(MARCA_RENDER_POR_DEFECTO);
+  /** Cabecera y pie del sitio (84d): se muestran atenuados, se editan en «Sitio web». */
+  readonly marcoSitio = input<MarcoResuelto>(MARCO_RENDER_VACIO);
+  /** La ruta de esta página, para que sus enlaces de sección queden en `#ancla`. */
+  readonly ruta = input<string | null>(null);
   readonly imagenes = input<ImagenesPagina>({});
   readonly tiposDinamicos = input<Readonly<Record<string, string>>>({});
   /** El bloque en que se hizo clic, para resaltarlo en la lista. */
@@ -46,6 +62,7 @@ export class VistaPreviaPaginaComponent {
   protected readonly movimiento = signal(true);
   protected readonly sinSoporteMovimiento = !navegadorAnimaPorDesplazamiento();
   protected readonly altoMarco = ALTO_MARCO_PX;
+  protected readonly conMarco = computed(() => !!this.marcoSitio().nombre);
   private readonly anchoDisponible = signal(ANCHO_ESCRITORIO_PX);
   /** La barra de desplazamiento del marco ocupa ancho: se descuenta para no tapar el borde derecho del sitio. */
   private readonly anchoBarra = signal(0);
@@ -70,11 +87,35 @@ export class VistaPreviaPaginaComponent {
     this.modo.set(modo);
   }
 
+  /**
+   * Un enlace a una sección de esta página desplaza el marco hasta ella; ningún otro navega, para no salir del
+   * editor. El «Menú» de móvil (`<details>`) sí se abre. Un clic dentro de un bloque, aunque sea en un enlace, lo elige.
+   */
   protected alHacerClic(evento: MouseEvent): void {
-    evento.preventDefault();
-    const bloque = (evento.target as HTMLElement | null)?.closest(SELECTOR_BLOQUE);
-    const bloqueId = bloque?.getAttribute(ATRIBUTO_BLOQUE);
+    const objetivo = evento.target as HTMLElement | null;
+    const enlace = objetivo?.closest(SELECTOR_ENLACE);
+    if (enlace) {
+      evento.preventDefault();
+      this.irASeccion(enlace.getAttribute('href') ?? '');
+    }
+    const bloqueId = objetivo?.closest(SELECTOR_BLOQUE)?.getAttribute(ATRIBUTO_BLOQUE);
     if (bloqueId) this.bloqueElegido.emit(bloqueId);
+  }
+
+  private irASeccion(href: string): void {
+    if (!href.startsWith(PREFIJO_ANCLA)) return;
+    const ancla = href.slice(PREFIJO_ANCLA.length);
+    const marco = this.marco().nativeElement;
+    const seccion = Array.from(marco.querySelectorAll<HTMLElement>(SELECTOR_SECCION_CON_ANCLA)).find((candidata) => candidata.id === ancla);
+    if (!seccion) return;
+    const sinMovimiento = typeof matchMedia === 'function' && matchMedia(SIN_MOVIMIENTO).matches;
+    marco.scrollTo({ top: this.posicionEnMarco(marco, seccion), behavior: sinMovimiento ? 'auto' : 'smooth' });
+  }
+
+  /** Solo se desplaza el marco: `scrollIntoView` movería también la página del editor. Respeta el `scroll-margin-top` de la sección. */
+  private posicionEnMarco(marco: HTMLElement, seccion: HTMLElement): number {
+    const margenSuperior = parseFloat(getComputedStyle(seccion).scrollMarginTop) || 0;
+    return seccion.getBoundingClientRect().top - marco.getBoundingClientRect().top + marco.scrollTop - margenSuperior;
   }
 
   private medir(): void {

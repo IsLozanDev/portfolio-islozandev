@@ -1,4 +1,4 @@
-import type { BloquePagina, ImagenesPagina, MarcaRender } from '@vitrina/plataforma/cms-render';
+import type { BloquePagina, ImagenesPagina, MarcaRender, MarcoResuelto } from '@vitrina/plataforma/cms-render';
 import type { EstadoPagina } from './estado-pagina';
 
 export interface PaginaResumen {
@@ -36,6 +36,8 @@ export interface SitioDePaginas {
   productoNombre: string;
   host: string;
   marca: MarcaRender;
+  /** Cabecera y pie del sitio, para la vista previa del editor (84d). */
+  marco: MarcoResuelto;
 }
 
 export interface TipoBloque {
@@ -94,6 +96,7 @@ export interface SitioDePaginasRespuesta {
     logo_url: string | null;
     urls_expiran_en: string | null;
   };
+  marco: MarcoResuelto;
 }
 
 export interface CargaCrearPagina {
@@ -144,6 +147,7 @@ export function aSitioDePaginas(respuesta: SitioDePaginasRespuesta): SitioDePagi
       tipografia: respuesta.marca.tipografia,
       logoUrl: respuesta.marca.logo_url,
     },
+    marco: structuredClone(respuesta.marco),
   };
 }
 

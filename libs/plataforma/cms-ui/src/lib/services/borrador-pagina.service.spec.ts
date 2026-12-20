@@ -79,4 +79,15 @@ describe('BorradorPaginaService (spec 84b)', () => {
     borrador.cambiarDatos('  Equipo  ', 'equipo');
     expect(borrador.cargaGuardar()).toEqual({ titulo: 'Equipo', slug: 'equipo', bloques: [bloqueTextoDePrueba()], version: 1 });
   });
+
+  it('84d: agregar y cambiar guardan el ancla; sin ancla el bloque no lleva la clave', () => {
+    borrador.agregar('mapa', { direccion: 'Av. Larco 345' }, 'contacto');
+    expect(borrador.bloques()[1].ancla).toBe('contacto');
+    expect(borrador.anclasSalvo(0)).toEqual(['contacto']);
+    expect(borrador.anclasSalvo(1)).toEqual([]);
+
+    borrador.cambiar(1, { direccion: 'Av. Larco 345' });
+    expect(borrador.bloques()[1]).not.toHaveProperty('ancla');
+    expect(borrador.cargaGuardar().bloques[1]).not.toHaveProperty('ancla');
+  });
 });

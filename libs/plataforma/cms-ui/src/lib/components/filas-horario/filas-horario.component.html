@@ -1,0 +1,28 @@
+<fieldset class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" data-campo="horario">
+  <legend class="mb-2 text-sm font-medium">{{ mensajes.horario }}</legend>
+  @for (fila of lista.controles(); track fila; let indice = $index) {
+    <div class="flex items-start gap-2" [formGroup]="fila" data-fila-horario>
+      <mat-form-field appearance="outline" class="min-w-0 flex-1">
+        <mat-label>{{ mensajes.dias }}</mat-label>
+        <input matInput formControlName="dias" autocomplete="off" [maxlength]="maximoTexto" [attr.aria-label]="mensajes.dias + ' ' + (indice + 1)" required />
+        <mat-error>{{ fila.controls.dias.errors | mensajeMarco }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="min-w-0 flex-1">
+        <mat-label>{{ mensajes.horas }}</mat-label>
+        <input matInput formControlName="horas" autocomplete="off" [maxlength]="maximoTexto" [attr.aria-label]="mensajes.horas + ' ' + (indice + 1)" required />
+        <mat-error>{{ fila.controls.horas.errors | mensajeMarco }}</mat-error>
+      </mat-form-field>
+      @if (editable()) {
+        <button mat-icon-button type="button" class="vit-destructivo mt-1" (click)="lista.quitar(indice)" [attr.aria-label]="mensajes.quitar + ' ' + mensajes.fila(indice + 1)" data-accion="quitar-fila">
+          <mat-icon aria-hidden="true">delete</mat-icon>
+        </button>
+      }
+    </div>
+  }
+  @if (editable()) {
+    <button mat-stroked-button type="button" class="self-start" [disabled]="lista.completa()" (click)="lista.agregar()" data-accion="agregar-fila">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      {{ mensajes.agregarFila }}
+    </button>
+  }
+</fieldset>

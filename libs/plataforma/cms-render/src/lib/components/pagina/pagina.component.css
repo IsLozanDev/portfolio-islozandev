@@ -6,6 +6,7 @@
   --sitio-borde: #eae4df;
   --sitio-fondo-imagen: #e8e4e0;
   --sitio-fondo-marcador: #faf8f6;
+  --sitio-alto-cabecera: 72px;
 
   container-type: inline-size;
   background: var(--sitio-fondo);
@@ -25,19 +26,16 @@
   color: var(--sitio-texto);
 }
 
-.cms-pagina .cms-cabecera {
-  display: flex;
-  align-items: center;
-  height: 72px;
-  padding: 0 64px;
-  border-bottom: 1px solid var(--sitio-borde);
+/* Una sección con ancla baja hasta quedar bajo la cabecera fija, no tapada por ella. */
+.cms-pagina section[id] {
+  scroll-margin-top: var(--sitio-alto-cabecera);
 }
 
-.cms-pagina .cms-cabecera img {
-  width: auto;
-  max-width: 200px;
-  height: 40px;
-  object-fit: contain;
+/* Sin JavaScript: el desplazamiento suave lo da el navegador, salvo con movimiento reducido. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.cms-pagina) {
+    scroll-behavior: smooth;
+  }
 }
 
 .cms-pagina .cms-bloque {
@@ -71,13 +69,14 @@
 }
 
 @container (max-width: 640px) {
-  .cms-pagina .cms-recuadro {
-    padding: 24px;
+  /* El contenedor no se consulta a sí mismo: el alto va en sus hijos. */
+  .cms-pagina > cms-cabecera-sitio,
+  .cms-pagina > section {
+    --sitio-alto-cabecera: 64px;
   }
 
-  .cms-pagina .cms-cabecera {
-    height: 64px;
-    padding: 0 20px;
+  .cms-pagina .cms-recuadro {
+    padding: 24px;
   }
 
   .cms-pagina .cms-bloque {

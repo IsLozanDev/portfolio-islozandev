@@ -1,6 +1,6 @@
 # SPEC 84d — CMS: cabecera y pie del sitio, configurados una vez y mostrados en todas las páginas
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 83, SPEC 83b, SPEC 84, SPEC 84b
 > **Date:** 2026-12-19
 > **Objective:** Dar al sitio una cabecera y un pie propios (nombre, frase, contacto, horario, redes, navegación y enlaces legales) que se configuran una vez en «Sitio web» y `cms-render` muestra en todas las páginas; la navegación puede llevar a otra página o bajar a una sección de una página.
@@ -138,7 +138,7 @@ Sin tablas, políticas ni permisos nuevos: la columna hereda la RLS de `cms.siti
 | `infrastructure/typeorm/` | entidad del sitio | Columna `marco`. |
 | `interface/` | controlador y DTO | Las dos rutas nuevas, con OpenAPI. |
 
-Manifiesto PLAT: evento nuevo; versión siguiente a la vigente al implementar.
+Evento nuevo en `libs/plataforma/eventos-arranque/esquemas-registrados.json` (`pnpm eventos:instantanea`). El manifiesto PLAT no cambia (sigue en 1.50.0): no lista eventos y el spec no suma permisos ni menús.
 
 ### `libs/plataforma/cms-render/src/lib/`
 
@@ -227,6 +227,7 @@ Manifiesto PLAT: evento nuevo; versión siguiente a la vigente al implementar.
 - **No:** «Abierto ahora». Exige horario estructurado y calcular la hora; el horario queda como texto.
 - **Sí:** menú de móvil con `<details>`. `cms-render` sigue sin JavaScript propio.
 - **Sí:** la entrega pública queda para el 85. Antes del SSR no hay sitio público que la consuma.
+- **Sí:** ajuste de alineamiento en los formularios de capas (secuencia) y testimonios del 84c. Decisión del usuario al verificar el paso 8: cada ítem lleva un encabezado con su número y los botones, el contenido usa todo el ancho y `vit-campo-imagen` tiene la variante `anidado`, sin borde propio dentro de la tarjeta.
 
 ## Riesgos
 
@@ -235,7 +236,7 @@ Manifiesto PLAT: evento nuevo; versión siguiente a la vigente al implementar.
 | El 84 o el 84b cambian al implementarse | Este spec depende de los dos: se revisa contra su código antes de `/spec-impl`. |
 | El 87 (menús) reemplaza `navegacion` | El campo es una lista simple de `{ pagina_id, ancla, etiqueta }`; migrarla a un menú es una conversión directa. |
 | Se quita o renombra un ancla enlazada | `resolver-marco` marca el enlace `publicada: false` y no se muestra; el formulario de «Cabecera y pie» lo señala con la nota «Esta sección ya no existe en la página». |
-| Un `<a href="#carta">` dentro de la app de administración navega fuera del editor (la `base href` es `/`) | La vista previa intercepta el clic en los enlaces del marco y desplaza el marco con `scrollIntoView`; se prueba en el paso 7. |
+| Un `<a href="#carta">` dentro de la app de administración navega fuera del editor (la `base href` es `/`) | La vista previa intercepta el clic en los enlaces del marco y desplaza solo el marco con `scrollTo` (`scrollIntoView` movía también la página del editor); se prueba en el paso 7. |
 | El `id` del ancla choca con otro `id` del documento | En el sitio público la página es el documento; en la vista previa la búsqueda del ancla se limita al marco. |
 | Se borra una página enlazada | Un borrador nunca publicado se puede eliminar (84): `resolver-marco` omite los `pagina_id` que ya no existen y el formulario los quita al guardar. |
 | Datos de contacto en eventos o logs | El evento lleva solo ids; el marco no se registra en logs (TR-RNF-026). |
@@ -247,5 +248,6 @@ Manifiesto PLAT: evento nuevo; versión siguiente a la vigente al implementar.
 - «Abierto ahora», horario estructurado y datos tomados de `org.empresa`.
 - Movimiento en el pie, franja de llamada a la acción del sitio, mapa y boletín.
 - Otras redes, WhatsApp de otros países y borrador del marco.
+- Color de fondo por sección (bloque) e ítems plegables en los formularios del panel. Decisión del usuario al verificar el paso 8: van en el 84e.
 
 Cada uno, si llega, va en su propio spec.

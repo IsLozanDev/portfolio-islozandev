@@ -17,12 +17,15 @@ import {
 import { Permiso } from '@vitrina/plataforma/seguridad';
 import { z } from 'zod';
 import { CambiarMarca } from '../application/cambiar-marca.js';
+import { CambiarMarco } from '../application/cambiar-marco.js';
 import { ConsultarDisponibilidad } from '../application/consultar-disponibilidad.js';
+import { ConsultarPaginasEnlazables } from '../application/consultar-paginas-enlazables.js';
 import { ConsultarSitios, ListarProductosConSitio } from '../application/consultar-sitios.js';
 import { CrearSitio } from '../application/crear-sitio.js';
 import { RegistrarDominioPropio, RetirarDominio, VerificarDominio } from '../application/dominios-propios.js';
 import { PERMISOS_CMS } from '../domain/permisos-cms.js';
 import { CmsFiltro } from './cms.filtro.js';
+import { CambiarMarcoDto, PaginaEnlazableDto, paginaEnlazableDto } from './marco.dto.js';
 import { ErrorCmsDto } from './sitio-publico.dto.js';
 import {
   advertenciaDto,
@@ -63,11 +66,13 @@ const EsquemaMarca = z.object({
   version: z.number().int().nonnegative(),
 });
 const EsquemaDominio = z.object({ host: z.string().min(1).max(LONGITUD_MAXIMA_HOST) });
+// Solo la versión: el marco lo valida el dominio para responder 422 MARCO_INVALIDO con el campo, no 400.
+const EsquemaMarco = z.looseObject({ version: z.number().int().nonnegative() });
 
 const DESCRIPCION_SITIO_404 = 'SITIO_NO_ENCONTRADO: no existe o es de otro tenant';
 const DESCRIPCION_DOMINIO_404 = `${DESCRIPCION_SITIO_404}; DOMINIO_NO_ENCONTRADO: no es de ese sitio`;
 
-/** El sitio público del tenant por producto, sus dominios y su marca (spec 83, TR-RF-119), en el tenant del token. */
+/** El sitio público del tenant por producto, sus dominios, su marca y su marco (specs 83 y 84d, TR-RF-119), en el tenant del token. */
 @ApiTags('cms')
 @ApiBearerAuth()
 @ApiHeader({ name: 'X-Sucursal-Id', required: true })
@@ -82,6 +87,8 @@ export class SitiosController {
     private readonly listarProductosConSitio: ListarProductosConSitio,
     private readonly crearSitio: CrearSitio,
     private readonly cambiarMarca: CambiarMarca,
+    private readonly cambiarMarco: CambiarMarco,
+    private readonly consultarPaginasEnlazables: ConsultarPaginasEnlazables,
     private readonly registrarDominio: RegistrarDominioPropio,
     private readonly verificarDominio: VerificarDominio,
     private readonly retirarDominio: RetirarDominio,
@@ -153,6 +160,33 @@ export class SitiosController {
       version: marca.version,
     });
     return { sitio: sitioDto(sitio), advertencias: advertencias.map(advertenciaDto) };
+  }
+
+  @Put('sitios/:id/marco')
+  @Permiso(PERMISOS_CMS.configurar)
+  @ApiBody({ type: CambiarMarcoDto })
+  @ApiOkResponse({ type: SitioDto, description: 'Reemplaza la cabecera y el pie completos y se aplica de inmediato' })
+  @ApiBadRequestResponse({ type: ErrorCmsDto, description: 'SOLICITUD_INVALIDA: falta la versión' })
+  @ApiNotFoundResponse({ type: ErrorCmsDto, description: DESCRIPCION_SITIO_404 })
+  @ApiConflictResponse({ type: ErrorCmsDto, description: 'CONFLICTO_VERSION' })
+  @ApiUnprocessableEntityResponse({
+    type: ErrorCmsDto,
+    description: 'MARCO_INVALIDO con `campo`: formato o límite, o una página que no es del sitio o un ancla que no tiene',
+  })
+  async marco(@Param() parametros: unknown, @Body() cuerpo: unknown): Promise<SitioDto> {
+    const { id } = validar(EsquemaSitio, parametros);
+    const { version, ...marco } = validar(EsquemaMarco, cuerpo);
+    return sitioDto(await this.cambiarMarco.ejecutar(id, { marco, version }));
+  }
+
+  @Get('sitios/:id/paginas-enlazables')
+  @Permiso(PERMISOS_CMS.consultar)
+  @ApiOkResponse({ type: [PaginaEnlazableDto], description: 'Las páginas del sitio con sus anclas, para los selectores de «Cabecera y pie»' })
+  @ApiBadRequestResponse({ type: ErrorCmsDto, description: 'SOLICITUD_INVALIDA' })
+  @ApiNotFoundResponse({ type: ErrorCmsDto, description: DESCRIPCION_SITIO_404 })
+  async paginasEnlazables(@Param() parametros: unknown): Promise<PaginaEnlazableDto[]> {
+    const { id } = validar(EsquemaSitio, parametros);
+    return (await this.consultarPaginasEnlazables.ejecutar(id)).map(paginaEnlazableDto);
   }
 
   @Post('sitios/:id/dominios')

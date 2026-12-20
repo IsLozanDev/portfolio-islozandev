@@ -48,6 +48,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* La cabecera del sitio es `sticky` con z-index: sin esto se dibuja encima de la barra superior del editor. */
+  isolation: isolate;
   box-shadow: 0 4px 24px rgb(0 0 0 / 20%);
 }
 
@@ -57,4 +59,11 @@
 
 .contenido {
   cursor: pointer;
+}
+
+/* La cabecera y el pie son del sitio, no de la página: se ven atenuados y no se eligen como bloque (84d).
+   En la cabecera se atenúa lo de adentro y no el fondo: es `sticky` y el contenido pasa por debajo. */
+.contenido ::ng-deep [data-cabecera] > *,
+.contenido ::ng-deep cms-pie-sitio {
+  opacity: 0.55;
 }

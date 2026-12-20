@@ -84,6 +84,7 @@ const sitioDePaginas: SitioDePaginas = {
     faviconUrl: null,
     urlsExpiranEn: EXPIRA,
   },
+  marco: { nombre: 'Consultorio Rivera', navegacion: [], legales: {} },
 };
 
 const borradorValido = { titulo: 'Nuestros especialistas', slug: 'especialistas', bloques: [bloqueTexto], version: 3 };
@@ -222,6 +223,7 @@ describe('HTTP /v1/cms páginas y tipos de bloque (spec 84)', () => {
             logo_url: 'https://almacen.test/logo',
             urls_expiran_en: EXPIRA.toISOString(),
           },
+          marco: { nombre: 'Consultorio Rivera', navegacion: [], legales: {} },
         },
       ]);
     });

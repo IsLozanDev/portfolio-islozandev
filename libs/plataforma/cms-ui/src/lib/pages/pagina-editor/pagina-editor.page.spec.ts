@@ -56,7 +56,7 @@ describe('PaginaEditorPage (spec 84b)', () => {
     await harness.fixture.whenStable();
   }
 
-  async function abrir(detalle: DetallePaginaRespuesta = respuestaDetallePagina()): Promise<void> {
+  async function abrir(detalle: DetallePaginaRespuesta = respuestaDetallePagina(), sitio = respuestaSitioDePaginas()): Promise<void> {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -74,7 +74,7 @@ describe('PaginaEditorPage (spec 84b)', () => {
     harness = await RouterTestingHarness.create(`/admin/paginas/${PAGINA_ID}`);
     await estable();
     http.expectOne({ method: 'GET', url: URL_PAGINA }).flush(detalle);
-    http.expectOne(`${URL_CMS}/sitios-de-paginas`).flush([respuestaSitioDePaginas()]);
+    http.expectOne(`${URL_CMS}/sitios-de-paginas`).flush([sitio]);
     http.expectOne(`${URL_CMS}/tipos-bloque`).flush([{ codigo: TIPO_SUCURSALES.codigo, nombre: 'Sucursales', dinamico: true, esquema: TIPO_SUCURSALES.esquema }]);
     await estable();
   }
@@ -301,6 +301,39 @@ describe('PaginaEditorPage (spec 84b)', () => {
     (todos('vit-lista-bloques [data-bloque-id]')[0].querySelector('[data-accion="bajar"]') as HTMLButtonElement).click();
     await estable();
     expect(vista()).toEqual(['mapa', 'texto', 'plat.sucursales']);
+  });
+
+  describe('anclas y marco del sitio (spec 84d)', () => {
+    const conAnclas = () =>
+      respuestaDetallePagina({ borrador: { numero: 1, titulo: 'X', bloques: [bloqueTextoDePrueba({ ancla: 'historia' }), { ...MAPA, ancla: 'contacto' }] } });
+
+    it('la lista muestra #ancla junto al bloque que la tiene', async () => {
+      await abrir(conAnclas());
+      expect(todos('vit-lista-bloques [data-ancla]').map((ancla) => ancla.textContent?.trim())).toEqual(['#historia', '#contacto']);
+    });
+
+    it('«Editar» pasa al panel el ancla del bloque y las de los demás, y guarda la nueva', async () => {
+      panel.abrir.mockReturnValue({ afterClosed: () => of({ tipo: 'texto', contenido: bloqueTextoDePrueba().contenido, ancla: 'nosotros' }) });
+      await abrir(conAnclas());
+      await clic('[data-accion="editar"]');
+      const datos = panel.abrir.mock.calls[0][1].datos;
+      expect(datos.bloque.ancla).toBe('historia');
+      expect(datos.anclasOcupadas).toEqual(['contacto']);
+      expect(todos('vit-lista-bloques [data-ancla]')[0].textContent?.trim()).toBe('#nosotros');
+      expect(editor().tieneCambiosSinGuardar()).toBe(true);
+    });
+
+    it('la vista previa pinta la cabecera y el pie del sitio con el aviso; el enlace a una sección de la portada queda en #ancla', async () => {
+      const marco = {
+        nombre: 'Pollería Don Lucho',
+        navegacion: [{ etiqueta: 'Historia', ruta: '/', href: '/#historia', ancla: 'historia', publicada: true }],
+        legales: {},
+      };
+      await abrir(respuestaDetallePagina({ ...conAnclas(), es_portada: true }), respuestaSitioDePaginas({ marco }));
+      expect(buscar('[data-vista-previa] header nav.enlaces a')?.getAttribute('href')).toBe('#historia');
+      expect(buscar('[data-vista-previa] [data-pie]')).not.toBeNull();
+      expect(texto('[data-aviso="marco"]')).toContain('se edita en Sitio web › Cabecera y pie');
+    });
   });
 
   it('un clic en un bloque de la vista previa lo resalta en la lista', async () => {

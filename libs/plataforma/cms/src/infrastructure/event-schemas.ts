@@ -31,6 +31,7 @@ const dominioCambiado = objeto({
 export const DECLARACIONES_CMS: readonly DeclaracionEvento[] = [
   declararEventoPlataforma(EVENTOS_CMS.sitioCreado, VERSION_ESQUEMA_CMS, objeto({ sitio_id: uuid, producto_codigo: productoCodigo, subdominio, host })),
   declararEventoPlataforma(EVENTOS_CMS.marcaActualizada, VERSION_ESQUEMA_CMS, objeto({ sitio_id: uuid, producto_codigo: productoCodigo })),
+  declararEventoPlataforma(EVENTOS_CMS.marcoActualizado, VERSION_ESQUEMA_CMS, objeto({ sitio_id: uuid, producto_codigo: productoCodigo })),
   declararEventoPlataforma(EVENTOS_CMS.dominioRegistrado, VERSION_ESQUEMA_CMS, dominioCambiado),
   declararEventoPlataforma(EVENTOS_CMS.dominioActivado, VERSION_ESQUEMA_CMS, dominioCambiado),
   declararEventoPlataforma(EVENTOS_CMS.dominioFallido, VERSION_ESQUEMA_CMS, dominioCambiado),

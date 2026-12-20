@@ -1,0 +1,24 @@
+<div class="flex flex-col gap-1" [formGroup]="grupo()" [attr.data-enlace-legal]="tipo()">
+  <mat-form-field appearance="outline">
+    <mat-label>{{ etiqueta() }}</mat-label>
+    <mat-select formControlName="opcion" (selectionChange)="revalidarUrl()" [attr.data-campo]="'legales-' + tipo()">
+      <mat-option [value]="sinEnlace">{{ mensajes.sinEnlace }}</mat-option>
+      @for (pagina of paginas(); track pagina.id) {
+        <mat-option [value]="pagina.id">{{ pagina.titulo }} · /{{ pagina.slug }}</mat-option>
+      }
+      <mat-option [value]="otraDireccion">{{ mensajes.otraDireccion }}</mat-option>
+    </mat-select>
+    @if (ayuda(); as textoAyuda) {
+      <mat-hint>{{ textoAyuda }}</mat-hint>
+    }
+    <mat-error>{{ grupo().controls.opcion.errors | mensajeMarco }}</mat-error>
+  </mat-form-field>
+  @if (conUrl()) {
+    <mat-form-field appearance="outline">
+      <mat-label>{{ mensajes.direccionDe(etiqueta()) }}</mat-label>
+      <input matInput formControlName="url" type="url" autocomplete="off" [maxlength]="maximoUrl" [attr.data-campo]="'url-' + tipo()" required />
+      <mat-hint>{{ mensajes.ayudaUrl }}</mat-hint>
+      <mat-error>{{ grupo().controls.url.errors | mensajeMarco }}</mat-error>
+    </mat-form-field>
+  }
+</div>

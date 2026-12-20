@@ -1,5 +1,6 @@
 import { EntitySchema } from 'typeorm';
 import type { EstadoDominio, RegistroDns, TipoDominio } from '../../domain/dominio.js';
+import type { DatosMarco } from '../../domain/marco.js';
 import { PaginaEntidad, VersionPaginaEntidad } from './entidades-paginas.js';
 
 // Mapeo ORM de las tablas de cms. El esquema lo define db/02m_cms.sql (sin synchronize): aquí solo se describe lo
@@ -16,6 +17,8 @@ export interface FilaSitio {
   colorPrimario: string;
   colorSecundario: string;
   tipografia: string;
+  /** `db/02v_cms_marco_sitio.sql` (spec 84d). */
+  marco: DatosMarco;
   activo: boolean;
   version: number;
   creadoEn: Date;
@@ -57,6 +60,7 @@ export const SitioEntidad = new EntitySchema<FilaSitio>({
     colorPrimario: { name: 'color_primario', type: 'char', length: 7 },
     colorSecundario: { name: 'color_secundario', type: 'char', length: 7 },
     tipografia: { type: 'varchar', length: 30 },
+    marco: { type: 'jsonb' },
     activo: { type: 'boolean' },
     version: { type: 'integer' },
     creadoEn: { name: 'creado_en', type: 'timestamptz' },

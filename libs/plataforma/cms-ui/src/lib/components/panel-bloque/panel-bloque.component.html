@@ -39,6 +39,11 @@
       <vit-selector-tipo-bloque [tiposDinamicos]="tiposDinamicos" (elegido)="elegir($event)" />
     }
 
+    <!-- Dos @if: con un solo nodo raíz, «accionesPanel» se proyecta en su ranura del panel. -->
+    @if (formulario()) {
+      <vit-campo-ancla class="mt-4 block" [control]="ancla" />
+    }
+
     @if (formulario()) {
       <vit-acciones-formulario accionesPanel [deshabilitado]="!valido()" [textoGuardar]="mensajes.aceptar" (cancelar)="cerrar()" />
     } @else {

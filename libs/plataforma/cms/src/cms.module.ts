@@ -8,7 +8,9 @@ import { SuscripcionRepositorioTypeOrm } from '@vitrina/plataforma/org';
 import { PARAMETRO_PORT, type ParametroPort } from '@vitrina/plataforma/parametros';
 import { LIMITE_TASA, LimiteTasaGuard, type OpcionesLimiteTasa } from '@vitrina/plataforma/seguridad';
 import { CambiarMarca } from './application/cambiar-marca.js';
+import { CambiarMarco } from './application/cambiar-marco.js';
 import { ConsultarDisponibilidad } from './application/consultar-disponibilidad.js';
+import { ConsultarPaginasEnlazables } from './application/consultar-paginas-enlazables.js';
 import { ConsultarSitios, ListarProductosConSitio } from './application/consultar-sitios.js';
 import { CrearSitio } from './application/crear-sitio.js';
 import { ConsultarPaginas } from './application/consultar-paginas.js';
@@ -116,6 +118,8 @@ export class CmsModule {
         deCms(ListarProductosConSitio),
         deCms(CrearSitio),
         deCms(CambiarMarca),
+        deCms(CambiarMarco),
+        deCms(ConsultarPaginasEnlazables),
         deCms(RegistrarDominioPropio),
         deCms(VerificarDominio),
         deCms(RetirarDominio),

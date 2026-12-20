@@ -5,6 +5,8 @@ export interface BloquePagina {
   id: string;
   tipo: string;
   contenido: Record<string, unknown>;
+  /** Sección a la que puede bajar la navegación del sitio (84d): es el `id` del bloque. */
+  ancla?: string;
 }
 
 export const TIPOS_ESTATICOS = ['hero', 'texto', 'galeria', 'servicios', 'testimonios', 'mapa', 'llamada_accion', 'secuencia', 'cinta'] as const;

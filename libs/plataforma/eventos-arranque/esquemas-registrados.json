@@ -1335,6 +1335,31 @@
     }
   },
   {
+    "tipo": "cms.marco.actualizado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "sitio_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "producto_codigo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        }
+      },
+      "required": [
+        "sitio_id",
+        "producto_codigo"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "tipo": "cms.pagina.despublicada",
     "version": 1,
     "productor": "PLAT",

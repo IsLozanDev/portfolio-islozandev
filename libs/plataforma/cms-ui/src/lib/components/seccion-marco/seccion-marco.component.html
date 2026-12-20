@@ -1,0 +1,112 @@
+<form [formGroup]="grupo" (ngSubmit)="guardar()" novalidate class="flex flex-col gap-5">
+  <p class="m-0 text-sm text-sobre-superficie-variante">{{ mensajes.introduccion }}</p>
+
+  @if (error(); as mensajeError) {
+    <div role="alert" class="flex flex-wrap items-center gap-3 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="marco">
+      <span class="min-w-0 flex-1">{{ mensajeError }}</span>
+      @if (versionObsoleta()) {
+        <button mat-stroked-button type="button" (click)="pedirRecarga()" data-accion="recargar">
+          <mat-icon aria-hidden="true">refresh</mat-icon>
+          {{ mensajes.recargar }}
+        </button>
+      }
+    </div>
+  }
+
+  <mat-form-field appearance="outline" class="max-w-[480px]">
+    <mat-label>{{ mensajes.nombre }}</mat-label>
+    <input matInput formControlName="nombre" autocomplete="off" [maxlength]="limites.nombre" data-campo="nombre" required />
+    <mat-hint>{{ mensajes.ayudaNombre }}</mat-hint>
+    <mat-hint align="end">{{ grupo.controls.nombre.value.length }} de {{ limites.nombre }}</mat-hint>
+    <mat-error>{{ grupo.controls.nombre.errors | mensajeMarco }}</mat-error>
+  </mat-form-field>
+
+  <vit-lista-navegacion [enlaces]="grupo.controls.navegacion" [paginas]="paginas()" [editable]="editable()" />
+
+  <div class="grid gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div class="flex flex-col gap-3">
+      <mat-form-field appearance="outline">
+        <mat-label>{{ mensajes.frase }}</mat-label>
+        <input matInput formControlName="frase" autocomplete="off" [maxlength]="limites.frase" data-campo="frase" />
+        <mat-hint align="end">{{ grupo.controls.frase.value.length }} de {{ limites.frase }}</mat-hint>
+        <mat-error>{{ grupo.controls.frase.errors | mensajeMarco }}</mat-error>
+      </mat-form-field>
+
+      <fieldset class="m-0 flex min-w-0 flex-col gap-3 border-0 p-0" formGroupName="contacto">
+        <legend class="mb-2 text-sm font-medium">{{ mensajes.contacto }}</legend>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ mensajes.direccion }}</mat-label>
+          <input matInput formControlName="direccion" autocomplete="off" [maxlength]="limites.direccion" data-campo="direccion" />
+          <mat-error>{{ grupo.controls.contacto.controls.direccion.errors | mensajeMarco }}</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ mensajes.telefono }}</mat-label>
+          <input matInput formControlName="telefono" type="tel" autocomplete="off" [maxlength]="limites.telefono" data-campo="telefono" />
+          <mat-error>{{ grupo.controls.contacto.controls.telefono.errors | mensajeMarco }}</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ mensajes.whatsapp }}</mat-label>
+          <input matInput formControlName="whatsapp" type="tel" autocomplete="off" [maxlength]="limites.telefono" data-campo="whatsapp" />
+          <mat-hint>{{ mensajes.ayudaWhatsapp }}</mat-hint>
+          <mat-error>{{ grupo.controls.contacto.controls.whatsapp.errors | mensajeMarco }}</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ mensajes.correo }}</mat-label>
+          <input matInput formControlName="correo" type="email" autocomplete="off" [maxlength]="limites.correo" data-campo="correo" />
+          <mat-error>{{ grupo.controls.contacto.controls.correo.errors | mensajeMarco }}</mat-error>
+        </mat-form-field>
+      </fieldset>
+
+      <vit-filas-horario [filas]="grupo.controls.horario" [editable]="editable()" />
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ mensajes.razonSocial }}</mat-label>
+        <input matInput formControlName="razon_social" autocomplete="off" [maxlength]="limites.razonSocial" data-campo="razon_social" />
+        <mat-hint>{{ mensajes.ayudaRazonSocial }}</mat-hint>
+        <mat-error>{{ grupo.controls.razon_social.errors | mensajeMarco }}</mat-error>
+      </mat-form-field>
+    </div>
+
+    <div class="flex flex-col gap-3">
+      <fieldset class="m-0 flex min-w-0 flex-col gap-3 border-0 p-0" formGroupName="redes">
+        <legend class="mb-2 text-sm font-medium">{{ mensajes.redes }}</legend>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ mensajes.facebook }}</mat-label>
+          <input matInput formControlName="facebook" type="url" autocomplete="off" [maxlength]="limites.urlRed" placeholder="https://facebook.com/…" data-campo="facebook" />
+          <mat-error>{{ grupo.controls.redes.controls.facebook.errors | mensajeMarco }}</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ mensajes.instagram }}</mat-label>
+          <input matInput formControlName="instagram" type="url" autocomplete="off" [maxlength]="limites.urlRed" placeholder="https://instagram.com/…" data-campo="instagram" />
+          <mat-error>{{ grupo.controls.redes.controls.instagram.errors | mensajeMarco }}</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ mensajes.tiktok }}</mat-label>
+          <input matInput formControlName="tiktok" type="url" autocomplete="off" [maxlength]="limites.urlRed" placeholder="https://tiktok.com/@…" data-campo="tiktok" />
+          <mat-error>{{ grupo.controls.redes.controls.tiktok.errors | mensajeMarco }}</mat-error>
+        </mat-form-field>
+      </fieldset>
+
+      <fieldset class="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
+        <legend class="mb-2 text-sm font-medium">{{ mensajes.legales }}</legend>
+        <vit-campo-enlace-legal
+          tipo="libro_reclamaciones"
+          [grupo]="grupo.controls.legales.controls.libro_reclamaciones"
+          [etiqueta]="mensajes.libroReclamaciones"
+          [ayuda]="mensajes.ayudaLibro"
+          [paginas]="paginas()"
+        />
+        <vit-campo-enlace-legal tipo="privacidad" [grupo]="grupo.controls.legales.controls.privacidad" [etiqueta]="mensajes.privacidad" [paginas]="paginas()" />
+        <vit-campo-enlace-legal tipo="terminos" [grupo]="grupo.controls.legales.controls.terminos" [etiqueta]="mensajes.terminos" [paginas]="paginas()" />
+      </fieldset>
+
+      <vit-vista-previa-marco [marco]="marcoPrevia()" [marca]="marcaPrevia()" />
+    </div>
+  </div>
+
+  @if (editable()) {
+    <div class="border-t border-borde pt-4">
+      <vit-acciones-formulario [guardando]="guardando()" [textoGuardar]="mensajes.guardarCambios" [textoCancelar]="mensajes.descartar" (cancelar)="descartar()" />
+    </div>
+  }
+</form>

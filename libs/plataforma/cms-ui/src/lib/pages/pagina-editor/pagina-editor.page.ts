@@ -9,7 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { MARCA_RENDER_POR_DEFECTO } from '@vitrina/plataforma/cms-render';
+import { MARCA_RENDER_POR_DEFECTO, MARCO_RENDER_VACIO } from '@vitrina/plataforma/cms-render';
 import { SesionService } from '@vitrina/shared/auth';
 import {
   AccionesFormularioComponent,
@@ -51,6 +51,7 @@ import { LONGITUD_MAXIMA_SLUG, validadorSlug } from '../../utils/slug';
 
 /** Bajo este ancho las dos columnas no caben lado a lado y pasan a pestañas. */
 const CONSULTA_PESTANAS = '(max-width: 1023.98px)';
+const RUTA_PORTADA = '/';
 
 export type PestanaEditor = 'contenido' | 'vista';
 
@@ -119,6 +120,13 @@ export class PaginaEditorPage implements ConCambiosSinGuardar {
 
   protected readonly pagina = this.borrador.pagina;
   protected readonly marca = computed(() => this.sitio()?.marca ?? MARCA_RENDER_POR_DEFECTO);
+  protected readonly marcoSitio = computed(() => this.sitio()?.marco ?? MARCO_RENDER_VACIO);
+  /** Como la resuelve la API: la portada en `/`, las demás en `/<slug>`. */
+  protected readonly rutaPagina = computed(() => {
+    const pagina = this.pagina();
+    if (!pagina) return null;
+    return pagina.esPortada ? RUTA_PORTADA : `/${pagina.slug}`;
+  });
   protected readonly estado = computed(() => {
     const pagina = this.pagina();
     return pagina ? { texto: ETIQUETAS_ESTADO_PAGINA[pagina.estado], tono: TONOS_ESTADO_PAGINA[pagina.estado] } : null;
@@ -175,15 +183,15 @@ export class PaginaEditorPage implements ConCambiosSinGuardar {
   }
 
   protected async agregarBloque(): Promise<void> {
-    const bloque = await this.abrirPanelBloque();
-    if (bloque) this.borrador.agregar(bloque.tipo, bloque.contenido);
+    const bloque = await this.abrirPanelBloque(null);
+    if (bloque) this.borrador.agregar(bloque.tipo, bloque.contenido, bloque.ancla);
   }
 
   protected async editarBloque(indice: number): Promise<void> {
     const actual = this.borrador.bloques()[indice];
     if (!actual) return;
-    const bloque = await this.abrirPanelBloque({ tipo: actual.tipo, contenido: actual.contenido });
-    if (bloque) this.borrador.cambiar(indice, bloque.contenido);
+    const bloque = await this.abrirPanelBloque(indice, { tipo: actual.tipo, contenido: actual.contenido, ancla: actual.ancla });
+    if (bloque) this.borrador.cambiar(indice, bloque.contenido, bloque.ancla);
   }
 
   protected quitarBloque(indice: number): void {
@@ -244,9 +252,10 @@ export class PaginaEditorPage implements ConCambiosSinGuardar {
     }
   }
 
-  private async abrirPanelBloque(bloque?: BloqueDelPanel): Promise<BloqueDelPanel | undefined> {
+  private async abrirPanelBloque(indice: number | null, bloque?: BloqueDelPanel): Promise<BloqueDelPanel | undefined> {
+    const anclasOcupadas = this.borrador.anclasSalvo(indice);
     const referencia = this.panel.abrir<PanelBloqueComponent, DatosPanelBloque, BloqueDelPanel>(PanelBloqueComponent, {
-      datos: { paginaId: this.paginaId, tiposDinamicos: this.tiposDinamicos(), imagenes: this.imagenes, bloque },
+      datos: { paginaId: this.paginaId, tiposDinamicos: this.tiposDinamicos(), imagenes: this.imagenes, anclasOcupadas, bloque },
     });
     return firstValueFrom(referencia.afterClosed());
   }

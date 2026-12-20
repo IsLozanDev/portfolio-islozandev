@@ -4,7 +4,7 @@ import { dominioPropioDe, hostSubdominioDe, type MarcaSitio, type Sitio } from '
 
 const SEPARADOR = ' · ';
 
-export type SeccionSitio = 'direcciones' | 'marca';
+export type SeccionSitio = 'direcciones' | 'marca' | 'marco';
 
 function enMinusculaInicial(texto: string): string {
   return texto.charAt(0).toLowerCase() + texto.slice(1);

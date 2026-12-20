@@ -1,5 +1,6 @@
 import { EVENTOS_CMS } from '../src/domain/eventos-cms.js';
 import { MARCA_POR_DEFECTO, Marca } from '../src/domain/marca.js';
+import { MARCO_VACIO, MarcoSitio } from '../src/domain/marco.js';
 import { IDIOMA_SITIO, Sitio } from '../src/domain/sitio.js';
 import { Subdominio } from '../src/domain/subdominio.js';
 
@@ -60,6 +61,26 @@ describe('Sitio', () => {
     ]);
   });
 
+  it('nace con el marco vacío', () => {
+    expect(crearSitio().marco).toBe(MARCO_VACIO);
+  });
+
+  it('cambiar el marco sube la versión, registra quién y cuándo, y publica cms.marco.actualizado solo con ids', () => {
+    const sitio = crearSitio();
+    sitio.pullEvents();
+    const marco = MarcoSitio.crear({ nombre: 'Pollería Don Lucho', contacto: { telefono: '01 555 0134' } });
+    sitio.cambiarMarco(marco, 'usuario-2', EDITADO_EN);
+    expect(sitio.marco).toBe(marco);
+    expect(sitio).toMatchObject({ version: 2, actualizadoPor: 'usuario-2', actualizadoEn: EDITADO_EN });
+    expect(sitio.pullEvents()).toEqual([
+      expect.objectContaining({
+        eventType: EVENTOS_CMS.marcoActualizado,
+        aggregateType: 'cms_sitio',
+        payload: { sitio_id: 'sitio-1', producto_codigo: 'REST' },
+      }),
+    ]);
+  });
+
   it('reconstituir conserva la versión leída y no publica', () => {
     const original = crearSitio();
     const sitio = Sitio.reconstituir('sitio-1', 4, {
@@ -68,6 +89,7 @@ describe('Sitio', () => {
       subdominio: original.subdominio,
       idioma: original.idioma,
       marca: original.marca,
+      marco: MARCO_VACIO,
       activo: true,
       creadoEn: CREADO_EN,
       creadoPor: 'usuario-1',

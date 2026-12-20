@@ -1,6 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { BloquePagina, ImagenesPagina } from '../../models/bloque';
 import { MARCA_RENDER_POR_DEFECTO, type MarcaRender } from '../../models/marca-sitio';
+import { MARCO_RENDER_VACIO, type EnlaceSitio, type MarcoResuelto } from '../../models/marco';
 import { PaginaComponent } from './pagina.component';
 
 const ARCHIVO_FACHADA = '11111111-1111-4111-8111-111111111111';
@@ -18,7 +19,14 @@ describe('PaginaComponent (spec 84b)', () => {
 
   async function mostrar(
     bloques: BloquePagina[],
-    opciones: { imagenes?: ImagenesPagina; marca?: MarcaRender; tiposDinamicos?: Record<string, string>; movimiento?: boolean } = {},
+    opciones: {
+      imagenes?: ImagenesPagina;
+      marca?: MarcaRender;
+      tiposDinamicos?: Record<string, string>;
+      movimiento?: boolean;
+      marco?: MarcoResuelto;
+      ruta?: string;
+    } = {},
   ): Promise<void> {
     fixture = TestBed.createComponent(PaginaComponent);
     fixture.componentRef.setInput('bloques', bloques);
@@ -26,6 +34,8 @@ describe('PaginaComponent (spec 84b)', () => {
     if (opciones.marca) fixture.componentRef.setInput('marca', opciones.marca);
     if (opciones.tiposDinamicos) fixture.componentRef.setInput('tiposDinamicos', opciones.tiposDinamicos);
     if (opciones.movimiento !== undefined) fixture.componentRef.setInput('movimiento', opciones.movimiento);
+    if (opciones.marco) fixture.componentRef.setInput('marco', opciones.marco);
+    if (opciones.ruta) fixture.componentRef.setInput('ruta', opciones.ruta);
     await fixture.whenStable();
   }
 
@@ -209,5 +219,97 @@ describe('PaginaComponent (spec 84b)', () => {
   it('sin logo no pinta la cabecera', async () => {
     await mostrar([]);
     expect(buscar('[data-cabecera]')).toBeNull();
+  });
+
+  describe('marco del sitio (spec 84d)', () => {
+    const enlace = (etiqueta: string, ruta: string, ancla: string | null, publicada = true): EnlaceSitio => ({
+      etiqueta,
+      ruta,
+      ancla,
+      href: ancla ? `${ruta}#${ancla}` : ruta,
+      publicada,
+    });
+    const completo: MarcoResuelto = {
+      nombre: 'Pollería Don Lucho',
+      frase: 'Pollo a la brasa desde 1998',
+      contacto: { direccion: 'Av. La Mar 1234', telefono: '(01) 555-0134', whatsapp: '955501340', correo: 'hola@donlucho.pe' },
+      horario: [{ dias: 'Lunes a jueves', horas: '12:00 a 23:00' }],
+      redes: { facebook: 'https://facebook.com/donlucho', tiktok: 'https://www.tiktok.com/@donlucho' },
+      navegacion: [enlace('Carta', '/', 'carta'), enlace('Locales', '/locales', null), enlace('Eventos', '/eventos', null, false)],
+      legales: {
+        libro_reclamaciones: { href: 'https://reclamos.donlucho.pe', publicada: true },
+        privacidad: { href: '/privacidad', publicada: true },
+        terminos: { href: '/terminos', publicada: false },
+      },
+      razon_social: 'Inversiones Don Lucho S.A.C.',
+    };
+    const textos = (selector: string) => Array.from(elemento().querySelectorAll(selector)).map((nodo) => nodo.textContent?.trim());
+    const hrefs = (selector: string) => Array.from(elemento().querySelectorAll(selector)).map((nodo) => nodo.getAttribute('href'));
+
+    it('con el marco vacío no hay pie y la cabecera muestra solo el logo', async () => {
+      await mostrar([], { marca: { ...MARCA_RENDER_POR_DEFECTO, logoUrl: 'https://archivos.ejemplo.pe/logo.png' }, marco: MARCO_RENDER_VACIO });
+      expect(buscar('[data-pie]')).toBeNull();
+      expect(buscar('[data-cabecera] img')).not.toBeNull();
+      expect(buscar('[data-cabecera] nav')).toBeNull();
+      expect(buscar('[data-cabecera] .nombre')).toBeNull();
+    });
+
+    it('la cabecera muestra el nombre y solo los enlaces publicados, en <nav> con nombre y en el menú de móvil', async () => {
+      await mostrar([], { marco: completo, ruta: '/locales' });
+      expect(texto('[data-cabecera] .nombre')).toBe('Pollería Don Lucho');
+      expect(buscar('header nav.enlaces')?.getAttribute('aria-label')).toBe('Principal');
+      expect(textos('header nav.enlaces a')).toEqual(['Carta', 'Locales']);
+      expect(texto('header details.menu summary')).toBe('Menú');
+      expect(textos('header details.menu a')).toEqual(['Carta', 'Locales']);
+    });
+
+    it('a una sección de la misma página enlaza con #ancla; de otra, con ruta#ancla', async () => {
+      await mostrar([], { marco: completo, ruta: '/' });
+      expect(hrefs('header nav.enlaces a')).toEqual(['#carta', '/locales']);
+      await mostrar([], { marco: completo, ruta: '/locales' });
+      expect(hrefs('header nav.enlaces a')).toEqual(['/#carta', '/locales']);
+    });
+
+    it('un bloque con ancla pinta su id; uno sin ancla, no', async () => {
+      await mostrar([{ ...bloque('texto', { cuerpo: 'Carta' }, 'a'), ancla: 'carta' }, bloque('texto', { cuerpo: 'Otro' }, 'b')]);
+      expect(Array.from(elemento().querySelectorAll('section')).map((seccion) => seccion.getAttribute('id'))).toEqual(['carta', null]);
+    });
+
+    it('el pie pinta las cuatro columnas, los enlaces de contacto y las redes con nombre accesible', async () => {
+      await mostrar([], { marco: completo });
+      expect(Array.from(elemento().querySelectorAll('footer [data-columna]')).map((columna) => columna.getAttribute('data-columna'))).toEqual([
+        'marca',
+        'contacto',
+        'horario',
+        'sitio',
+      ]);
+      expect(hrefs('[data-columna="contacto"] a')).toEqual(['tel:015550134', 'https://wa.me/51955501340', 'mailto:hola@donlucho.pe']);
+      const redes = Array.from(elemento().querySelectorAll('.redes a'));
+      expect(redes.map((red) => [red.getAttribute('aria-label'), red.getAttribute('target'), red.getAttribute('rel')])).toEqual([
+        ['Facebook', '_blank', 'noopener noreferrer'],
+        ['TikTok', '_blank', 'noopener noreferrer'],
+      ]);
+      expect(textos('[data-columna="sitio"] a')).toEqual(['Carta', 'Locales']);
+      expect(textos('[data-columna="horario"] dt')).toEqual(['Lunes a jueves']);
+    });
+
+    it('la franja legal lleva © año y razón social, y solo los enlaces publicados con el libro destacado y externo', async () => {
+      await mostrar([], { marco: completo });
+      expect(texto('.legal > span')).toBe(`© ${new Date().getFullYear()} Inversiones Don Lucho S.A.C.`);
+      const legales = Array.from(elemento().querySelectorAll('.enlaces-legales a'));
+      expect(legales.map((legal) => [legal.textContent?.trim(), legal.classList.contains('destacado'), legal.getAttribute('target')])).toEqual([
+        ['Libro de reclamaciones', true, '_blank'],
+        ['Política de privacidad', false, null],
+      ]);
+      expect(buscar('.nombre-grande')?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('una columna sin datos no se pinta', async () => {
+      await mostrar([], { marco: { nombre: 'Consultorio Rivera', contacto: { correo: 'cita@rivera.pe' }, navegacion: [enlace('Eventos', '/eventos', null, false)], legales: {} } });
+      expect(Array.from(elemento().querySelectorAll('footer [data-columna]')).map((columna) => columna.getAttribute('data-columna'))).toEqual(['contacto']);
+      expect(texto('.legal > span')).toBe(`© ${new Date().getFullYear()} Consultorio Rivera`);
+      expect(buscar('.enlaces-legales')).toBeNull();
+      expect(buscar('[data-cabecera] nav')).toBeNull();
+    });
   });
 });
