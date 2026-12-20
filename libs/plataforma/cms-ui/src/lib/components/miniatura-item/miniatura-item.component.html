@@ -1,0 +1,7 @@
+<span class="flex size-10 items-center justify-center overflow-hidden rounded-lg bg-superficie-contenedor text-sobre-superficie-variante" data-miniatura-item>
+  @if (url(); as url) {
+    <img [src]="url" alt="" class="size-full object-cover" />
+  } @else {
+    <mat-icon aria-hidden="true">{{ icono() }}</mat-icon>
+  }
+</span>

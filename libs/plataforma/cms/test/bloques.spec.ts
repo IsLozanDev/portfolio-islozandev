@@ -7,6 +7,7 @@ import {
   archivosDeBloques,
   validarBloques,
 } from '../src/domain/bloques/bloque.js';
+import { FONDOS_MARCA } from '../src/domain/bloques/fondo.js';
 import { RegistroTiposBloque, TipoBloqueMalDeclaradoError, type TipoBloque } from '../src/domain/bloques/tipo-bloque.js';
 import { TIPO_BLOQUE_SUCURSALES } from '../src/domain/bloques/tipo-sucursales.js';
 import { TIPOS_BLOQUE_ESTATICOS } from '../src/domain/bloques/tipos-estaticos.js';
@@ -269,6 +270,36 @@ describe('ancla de sección (84d)', () => {
     const error = errorDe(() => validar(texto('carta'), texto('locales'), texto('carta')));
 
     expect(error).toMatchObject({ code: 'BLOQUE_INVALIDO', indice: 2, campo: 'ancla' });
+  });
+});
+
+describe('fondo de sección (84e)', () => {
+  const texto = (fondo?: unknown) => ({ ...bloque('texto', { cuerpo: 'Desde 1998' }), ...(fondo === undefined ? {} : { fondo }) });
+
+  it.each([...FONDOS_MARCA])('acepta el fondo de la marca %p y lo devuelve igual', (fondo) => {
+    expect(validar(texto(fondo))[0]?.fondo).toBe(fondo);
+  });
+
+  it('acepta un color propio y lo guarda en minúsculas', () => {
+    expect(validar(texto('#1E6FD9'))[0]?.fondo).toBe('#1e6fd9');
+  });
+
+  it('acepta un fondo en un tipo del producto sin tocar su esquema', () => {
+    const sucursales = { ...bloque('plat.sucursales', { titulo: 'Nuestros locales', mostrar_telefono: true, mostrar_mapa: false }), fondo: 'suave' };
+
+    expect(validar(sucursales)[0]?.fondo).toBe('suave');
+  });
+
+  it('un bloque sin fondo no lleva la clave', () => {
+    const [validado] = validar(texto());
+
+    expect(validado).not.toHaveProperty('fondo');
+  });
+
+  it.each(['rojo', 'Suave', '#fff', '#12345g', '1e6fd9', '', 7, null])('rechaza el fondo %p en el campo fondo con su índice', (fondo) => {
+    const error = errorDe(() => validar(texto(), texto(), texto(fondo)));
+
+    expect(error).toMatchObject({ code: 'BLOQUE_INVALIDO', indice: 2, campo: 'fondo' });
   });
 });
 

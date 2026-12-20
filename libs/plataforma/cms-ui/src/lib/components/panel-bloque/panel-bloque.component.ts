@@ -1,17 +1,19 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { esTipoEstatico, type TipoEstatico } from '@vitrina/plataforma/cms-render';
+import { esTipoEstatico, fondoDeBloque, fondoDelTipo, type FondoBloque, type TipoEstatico } from '@vitrina/plataforma/cms-render';
 import { AccionesFormularioComponent, PanelLateralComponent } from '@vitrina/shared/ui';
 import { CATALOGO_BLOQUES, nombresDeTipos, presentacionDe } from '../../models/catalogo-bloques';
-import { MENSAJES_PANEL_BLOQUE } from '../../models/mensajes-pagina';
+import { MENSAJES_APARIENCIA, MENSAJES_PANEL_BLOQUE } from '../../models/mensajes-pagina';
 import type { TipoBloque } from '../../models/pagina';
 import { ImagenesPaginaService } from '../../services/imagenes-pagina.service';
+import { crearGrupoFondo, fondoDeGrupo, type ColoresMarca } from '../../utils/fondo-bloque';
 import { contenidoDesdeFormulario, crearFormularioEsquema, type FormularioEsquema } from '../../utils/formulario-esquema';
 import { contenidoDeFormulario, crearFormularioBloque } from '../../utils/formularios-bloque';
 import { crearControlAncla } from '../../utils/validar-ancla';
 import { CampoAnclaComponent } from '../campo-ancla/campo-ancla.component';
+import { CampoFondoComponent } from '../campo-fondo/campo-fondo.component';
 import { FormularioCintaComponent } from '../formulario-cinta/formulario-cinta.component';
 import { FormularioEsquemaComponent } from '../formulario-esquema/formulario-esquema.component';
 import { FormularioGaleriaComponent } from '../formulario-galeria/formulario-galeria.component';
@@ -30,6 +32,8 @@ export interface BloqueDelPanel {
   tipo: string;
   contenido: Contenido;
   ancla?: string;
+  /** Al aceptar, siempre el elegido; el borrador lo omite si es el del tipo (84e). */
+  fondo?: FondoBloque;
 }
 
 export interface DatosPanelBloque {
@@ -39,6 +43,8 @@ export interface DatosPanelBloque {
   imagenes: ImagenesPaginaService;
   /** Las anclas de los demás bloques de la página (84d). */
   anclasOcupadas: readonly string[];
+  /** Los de la marca del sitio, para pintar las muestras de «Fondo» (84e). */
+  colores: ColoresMarca;
   /** Sin bloque, «Agregar bloque»: primero el selector de tipo. */
   bloque?: BloqueDelPanel;
 }
@@ -69,6 +75,7 @@ const SIN_FORMULARIO = new FormGroup({});
     FormularioCintaComponent,
     FormularioEsquemaComponent,
     CampoAnclaComponent,
+    CampoFondoComponent,
   ],
   providers: [{ provide: ImagenesPaginaService, useFactory: () => inject<DatosPanelBloque>(MAT_DIALOG_DATA).imagenes }],
   templateUrl: './panel-bloque.component.html',
@@ -78,6 +85,8 @@ export class PanelBloqueComponent {
   private readonly datos = inject<DatosPanelBloque>(MAT_DIALOG_DATA);
 
   protected readonly mensajes = MENSAJES_PANEL_BLOQUE;
+  protected readonly mensajesApariencia = MENSAJES_APARIENCIA;
+  protected readonly colores = this.datos.colores;
   protected readonly paginaId = this.datos.paginaId;
   protected readonly tiposDinamicos = this.datos.tiposDinamicos;
   protected readonly tipo = signal<string | null>(this.datos.bloque?.tipo ?? null);
@@ -92,18 +101,12 @@ export class PanelBloqueComponent {
   });
   /** Fuera del formulario del contenido: es del bloque, no de su contenido (84d). */
   protected readonly ancla: FormControl<string> = crearControlAncla(this.datos.bloque?.ancla ?? '', this.datos.anclasOcupadas);
-  /** La validez de un formulario no es un signal: se sigue con `statusChanges` para «Aceptar». */
-  protected readonly valido = signal(false);
-
-  constructor() {
-    effect((alLimpiar) => {
-      const grupo = this.grupo();
-      const actualizar = () => this.valido.set(grupo.valid && this.ancla.valid);
-      actualizar();
-      const suscripciones = [grupo.statusChanges.subscribe(actualizar), this.ancla.statusChanges.subscribe(actualizar)];
-      alLimpiar(() => suscripciones.forEach((suscripcion) => suscripcion.unsubscribe()));
-    });
-  }
+  /** Depende del tipo: sin `fondo` guardado, queda elegido el del tipo (84e). */
+  protected readonly fondo = computed(() => {
+    const tipo = this.tipo();
+    return tipo === null ? null : crearGrupoFondo(fondoDeBloque({ tipo, fondo: this.datos.bloque?.fondo }));
+  });
+  protected readonly fondoDelTipo = computed(() => fondoDelTipo(this.tipo() ?? ''));
 
   protected elegir(tipo: string): void {
     this.tipo.set(tipo);
@@ -112,13 +115,13 @@ export class PanelBloqueComponent {
   protected aceptar(): void {
     const tipo = this.tipo();
     const formulario = this.formulario();
-    if (tipo === null || formulario === null) return;
-    const grupo = this.grupo();
-    grupo.markAllAsTouched();
-    this.ancla.markAsTouched();
-    if (grupo.invalid || this.ancla.invalid) return;
+    const fondo = this.fondo();
+    if (tipo === null || formulario === null || fondo === null) return;
+    const controles = [this.grupo(), this.ancla, fondo];
+    controles.forEach((control) => control.markAllAsTouched());
+    if (controles.some((control) => control.invalid)) return;
     const ancla = this.ancla.value.trim();
-    this.referencia.close({ tipo, contenido: this.contenidoDe(formulario), ...(ancla ? { ancla } : {}) });
+    this.referencia.close({ tipo, contenido: this.contenidoDe(formulario), ...(ancla ? { ancla } : {}), fondo: fondoDeGrupo(fondo) });
   }
 
   protected cerrar(): void {

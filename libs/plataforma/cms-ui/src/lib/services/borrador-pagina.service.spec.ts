@@ -81,7 +81,7 @@ describe('BorradorPaginaService (spec 84b)', () => {
   });
 
   it('84d: agregar y cambiar guardan el ancla; sin ancla el bloque no lleva la clave', () => {
-    borrador.agregar('mapa', { direccion: 'Av. Larco 345' }, 'contacto');
+    borrador.agregar('mapa', { direccion: 'Av. Larco 345' }, { ancla: 'contacto' });
     expect(borrador.bloques()[1].ancla).toBe('contacto');
     expect(borrador.anclasSalvo(0)).toEqual(['contacto']);
     expect(borrador.anclasSalvo(1)).toEqual([]);
@@ -89,5 +89,25 @@ describe('BorradorPaginaService (spec 84b)', () => {
     borrador.cambiar(1, { direccion: 'Av. Larco 345' });
     expect(borrador.bloques()[1]).not.toHaveProperty('ancla');
     expect(borrador.cargaGuardar().bloques[1]).not.toHaveProperty('ancla');
+  });
+
+  it('84e: el fondo del tipo no se guarda; otro sí, y volver al del tipo quita la clave', () => {
+    borrador.agregar('hero', { titulo: 'Hola' }, { fondo: 'suave' });
+    expect(borrador.bloques()[1]).not.toHaveProperty('fondo');
+
+    borrador.cambiar(1, { titulo: 'Hola' }, { fondo: 'secundario' });
+    expect(borrador.bloques()[1].fondo).toBe('secundario');
+
+    borrador.cambiar(1, { titulo: 'Hola' }, { fondo: '#1e3a5f', ancla: 'inicio' });
+    expect(borrador.bloques()[1]).toMatchObject({ fondo: '#1e3a5f', ancla: 'inicio' });
+
+    borrador.cambiar(1, { titulo: 'Hola' }, { fondo: 'suave' });
+    expect(borrador.bloques()[1]).not.toHaveProperty('fondo');
+  });
+
+  it('84e: aceptar un bloque sin cambios con el fondo de su tipo no deja la página con cambios', () => {
+    const [guardado] = borrador.bloques();
+    borrador.cambiar(0, guardado.contenido, { fondo: 'ninguno' });
+    expect(borrador.hayCambios()).toBe(false);
   });
 });

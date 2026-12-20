@@ -20,6 +20,8 @@ const TIPO_CON_LISTA: TipoBloque = {
   esquema: { type: 'object', properties: { dias: { type: 'array', title: 'Días' }, nota: { type: 'string', title: 'Nota' } } },
 };
 
+const COLORES = { primario: '#a63a12', secundario: '#2b2118' };
+
 describe('PanelBloqueComponent (spec 84b)', () => {
   let fixture: ComponentFixture<PanelBloqueComponent>;
   let http: HttpTestingController;
@@ -49,6 +51,7 @@ describe('PanelBloqueComponent (spec 84b)', () => {
             paginaId: PAGINA_ID,
             tiposDinamicos: [TIPO_SUCURSALES, TIPO_CON_LISTA],
             anclasOcupadas,
+            colores: COLORES,
             imagenes: TestBed.inject(ImagenesPaginaService),
             bloque,
           }),
@@ -73,6 +76,20 @@ describe('PanelBloqueComponent (spec 84b)', () => {
     await estable();
   }
 
+  /** «Aceptar» siempre está habilitado (84e): con algo inválido marca los errores y no cierra. */
+  async function noAcepta(): Promise<void> {
+    aceptar().click();
+    await estable();
+    expect(cerrar).not.toHaveBeenCalled();
+  }
+
+  async function acepta(): Promise<void> {
+    aceptar().click();
+    await estable();
+    expect(cerrar).toHaveBeenCalled();
+    cerrar.mockClear();
+  }
+
   afterEach(() => http.match(() => true));
 
   it('«Agregar bloque» muestra primero los tipos, con los del producto marcados', async () => {
@@ -95,7 +112,7 @@ describe('PanelBloqueComponent (spec 84b)', () => {
     aceptar().click();
     await estable();
 
-    expect(cerrar).toHaveBeenCalledWith({ tipo: 'plat.sucursales', contenido: { mostrar_telefono: true, mostrar_mapa: false } });
+    expect(cerrar).toHaveBeenCalledWith({ tipo: 'plat.sucursales', contenido: { mostrar_telefono: true, mostrar_mapa: false }, fondo: 'ninguno' });
   });
 
   it('una propiedad que no es de primer nivel se avisa y conserva su valor', async () => {
@@ -103,15 +120,15 @@ describe('PanelBloqueComponent (spec 84b)', () => {
     expect(texto('[data-no-editable="dias"]')).toContain('Este campo no se puede editar aquí');
     aceptar().click();
     await estable();
-    expect(cerrar).toHaveBeenCalledWith({ tipo: 'plat.horarios', contenido: { dias: ['lunes'], nota: 'Feriados cerrado' } });
+    expect(cerrar).toHaveBeenCalledWith({ tipo: 'plat.horarios', contenido: { dias: ['lunes'], nota: 'Feriados cerrado' }, fondo: 'ninguno' });
   });
 
-  it('«Aceptar» está deshabilitado con el formulario inválido', async () => {
+  it('«Aceptar» con el formulario inválido no cierra el panel', async () => {
     await abrir();
     await elegirTipo('texto');
-    expect(aceptar().disabled).toBe(true);
+    await noAcepta();
     await escribir('cuerpo', 'Atendemos de **lunes** a sábado.');
-    expect(aceptar().disabled).toBe(false);
+    await acepta();
     expect(texto('[data-contador]')).toBe('32 de 10000');
   });
 
@@ -122,7 +139,7 @@ describe('PanelBloqueComponent (spec 84b)', () => {
     (buscar('[data-campo="cuerpo"]') as HTMLElement).dispatchEvent(new Event('blur'));
     await estable();
     expect(texto('[data-error="cuerpo"]')).toBe('No use etiquetas HTML: el formato va con Markdown.');
-    expect(aceptar().disabled).toBe(true);
+    await noAcepta();
   });
 
   it('«Editar» abre directo el formulario del tipo con su contenido', async () => {
@@ -132,14 +149,14 @@ describe('PanelBloqueComponent (spec 84b)', () => {
     await escribir('titulo', 'Pollo a la leña');
     aceptar().click();
     await estable();
-    expect(cerrar).toHaveBeenCalledWith({ tipo: 'hero', contenido: { titulo: 'Pollo a la leña' } });
+    expect(cerrar).toHaveBeenCalledWith({ tipo: 'hero', contenido: { titulo: 'Pollo a la leña' }, fondo: 'suave' });
   });
 
   it('una imagen sin texto alternativo invalida el formulario', async () => {
     await abrir({ tipo: 'hero', contenido: { titulo: 'X', imagen: { archivo_id: IMAGEN_ID, alt: '' } } });
-    expect(aceptar().disabled).toBe(true);
+    await noAcepta();
     await escribir('alt', 'Fachada del local');
-    expect(aceptar().disabled).toBe(false);
+    await acepta();
   });
 
   it('una imagen subida se ve en miniatura y pide su texto alternativo', async () => {
@@ -160,19 +177,19 @@ describe('PanelBloqueComponent (spec 84b)', () => {
     (buscar('[data-accion="cambiar-imagen"]') as HTMLButtonElement).click();
     await estable();
     expect(fixture.debugElement.query(By.directive(ArchivoCargaDoble))).not.toBeNull();
-    expect(aceptar().disabled).toBe(true);
+    await noAcepta();
     await escribir('alt', 'Fachada');
     aceptar().click();
     await estable();
-    expect(cerrar).toHaveBeenCalledWith({ tipo: 'hero', contenido: { titulo: 'X', imagen: { archivo_id: NUEVA, alt: 'Fachada' } } });
+    expect(cerrar).toHaveBeenCalledWith({ tipo: 'hero', contenido: { titulo: 'X', imagen: { archivo_id: NUEVA, alt: 'Fachada' } }, fondo: 'suave' });
   });
 
   it('un enlace con javascript: no es válido', async () => {
     await abrir({ tipo: 'llamada_accion', contenido: { titulo: 'Reserve', accion: { texto: 'Llamar', enlace: '' } } });
     await escribir('accion-enlace', 'javascript:alert(1)');
-    expect(aceptar().disabled).toBe(true);
+    await noAcepta();
     await escribir('accion-enlace', 'tel:015550134');
-    expect(aceptar().disabled).toBe(false);
+    await acepta();
   });
 
   it('galería: «Agregar imagen», «Subir» y «Quitar» cambian la lista', async () => {
@@ -181,14 +198,14 @@ describe('PanelBloqueComponent (spec 84b)', () => {
     (buscar('[data-accion="agregar-item"]') as HTMLButtonElement).click();
     await estable();
     expect(texto('[data-cuenta-lista]')).toBe('Imágenes · 2 de 24');
-    expect(aceptar().disabled).toBe(true);
+    await noAcepta();
 
     const items = elemento().querySelectorAll('[data-item]');
     expect((items[0].querySelector('[data-accion="subir-item"]') as HTMLButtonElement).disabled).toBe(true);
     (items[1].querySelector('[data-accion="quitar-item"]') as HTMLButtonElement).click();
     await estable();
     expect(texto('[data-cuenta-lista]')).toBe('Imágenes · 1 de 24');
-    expect(aceptar().disabled).toBe(false);
+    await acepta();
   });
 
   it('«Cancelar» cierra sin resultado', async () => {
@@ -231,14 +248,14 @@ describe('PanelBloqueComponent (spec 84b)', () => {
       await abrir({ tipo: 'hero', contenido: { titulo: 'Pollo', animacion: 'parallax' } });
       aceptar().click();
       await estable();
-      expect(cerrar).toHaveBeenCalledWith({ tipo: 'hero', contenido: { titulo: 'Pollo', animacion: 'parallax' } });
+      expect(cerrar).toHaveBeenCalledWith({ tipo: 'hero', contenido: { titulo: 'Pollo', animacion: 'parallax' }, fondo: 'suave' });
     });
 
     it('la galería lateral oculta «Animación» y pide al menos 3 imágenes', async () => {
       await abrir({ tipo: 'galeria', contenido: { imagenes: [{ archivo_id: IMAGEN_ID, alt: 'Salón' }], disposicion: 'lateral' } });
       expect(buscar('[data-campo="animacion"]')).toBeNull();
       expect(texto('[data-error="imagenes-lateral"]')).toBe('Con disposición lateral use al menos 3 imágenes.');
-      expect(aceptar().disabled).toBe(true);
+      await noAcepta();
     });
 
     it('el selector de tipo ofrece «Secuencia por pasos» y «Cinta de frases»', async () => {
@@ -247,33 +264,33 @@ describe('PanelBloqueComponent (spec 84b)', () => {
       expect(texto('[data-tipo="cinta"]')).toContain('Cinta de frases');
     });
 
-    it('secuencia: explica las imágenes y abre con «Aceptar» deshabilitado', async () => {
+    it('secuencia: explica las imágenes y vacía no deja aceptar', async () => {
       await abrir();
       await elegirTipo('secuencia');
       expect(texto('[data-ayuda="secuencia"]')).toContain('Recomendado: 1000 × 1000 px.');
-      expect(aceptar().disabled).toBe(true);
+      await noAcepta();
     });
 
-    it('secuencia: «Aceptar» se deshabilita con menos de 2 capas', async () => {
+    it('secuencia: con menos de 2 capas no deja aceptar', async () => {
       await abrir({ tipo: 'secuencia', contenido: secuencia([capa('Papas'), capa('Pollo')]) });
-      expect(aceptar().disabled).toBe(false);
+      await acepta();
 
       (buscar('[data-item] [data-accion="quitar-item"]') as HTMLButtonElement).click();
       await estable();
       expect(texto('[data-error="capas"]')).toBe('Use al menos 2 capas.');
-      expect(aceptar().disabled).toBe(true);
+      await noAcepta();
     });
 
     it('secuencia: una capa sin texto alternativo no deja aceptar', async () => {
       await abrir({ tipo: 'secuencia', contenido: secuencia([capa('Papas'), capa('')]) });
-      expect(aceptar().disabled).toBe(true);
+      await noAcepta();
     });
 
     it('cinta: abre con dos frases vacías y acepta cuando se escriben', async () => {
       await abrir();
       await elegirTipo('cinta');
       expect(elemento().querySelectorAll('[data-campo="frase"]')).toHaveLength(2);
-      expect(aceptar().disabled).toBe(true);
+      await noAcepta();
       const [primera, segunda] = Array.from(elemento().querySelectorAll('[data-campo="frase"]')) as HTMLInputElement[];
       for (const [entrada, valor] of [[primera, 'Leña de algarrobo'], [segunda, 'Desde 1998']] as const) {
         entrada.value = valor;
@@ -282,7 +299,7 @@ describe('PanelBloqueComponent (spec 84b)', () => {
       await estable();
       aceptar().click();
       await estable();
-      expect(cerrar).toHaveBeenCalledWith({ tipo: 'cinta', contenido: { frases: ['Leña de algarrobo', 'Desde 1998'] } });
+      expect(cerrar).toHaveBeenCalledWith({ tipo: 'cinta', contenido: { frases: ['Leña de algarrobo', 'Desde 1998'] }, fondo: 'primario' });
     });
   });
 
@@ -302,7 +319,7 @@ describe('PanelBloqueComponent (spec 84b)', () => {
       expect(texto('vit-campo-ancla mat-hint')).toBe('Para enlazar esta sección desde el menú del sitio, por ejemplo carta.');
       await escribirAncla('carta');
       aceptar().click();
-      expect(cerrar).toHaveBeenCalledWith({ tipo: 'hero', contenido: expect.objectContaining({ titulo: 'Pollo a la brasa' }), ancla: 'carta' });
+      expect(cerrar).toHaveBeenCalledWith({ tipo: 'hero', contenido: expect.objectContaining({ titulo: 'Pollo a la brasa' }), ancla: 'carta', fondo: 'suave' });
     });
 
     it('carga el ancla del bloque y, vacía, no la devuelve', async () => {
@@ -317,11 +334,149 @@ describe('PanelBloqueComponent (spec 84b)', () => {
       await abrir(hero, ['contacto']);
       await escribirAncla('contacto');
       expect(texto('[data-error="ancla"]')).toBe('Otro bloque de esta página ya usa #contacto.');
-      expect(aceptar().disabled).toBe(true);
+      await noAcepta();
       await escribirAncla('la carta');
       expect(texto('[data-error="ancla"]')).toBe('Use minúsculas, números y guiones, sin espacios ni guion al inicio o al final.');
       await escribirAncla('Carta');
-      expect(aceptar().disabled).toBe(true);
+      await noAcepta();
+    });
+  });
+
+  describe('ítems plegables (spec 84e)', () => {
+    const capa = (titulo: string) => ({ imagen: { archivo_id: IMAGEN_ID, alt: 'Capa' }, titulo });
+    const secuencia = (capas: unknown[]) => ({ titulo: 'Así se arma', base: { archivo_id: IMAGEN_ID, alt: 'Plato vacío' }, capas });
+    const items = () => Array.from(elemento().querySelectorAll('[data-item]')) as HTMLElement[];
+    const disparador = (item: HTMLElement) => item.querySelector('.disparador') as HTMLButtonElement;
+    const expandido = (item: HTMLElement) => disparador(item).getAttribute('aria-expanded') === 'true';
+    const cabecera = (item: HTMLElement) => disparador(item).textContent?.replace(/\s+/g, ' ').trim();
+
+    it('una secuencia con 4 capas abre con todas contraídas, cada una con «Capa N», su título, miniatura y botones', async () => {
+      await abrir({ tipo: 'secuencia', contenido: secuencia([capa('Papas'), capa('Pollo'), capa('Ensalada'), capa('Cremas')]) });
+      expect(items()).toHaveLength(4);
+      expect(items().map(expandido)).toEqual([false, false, false, false]);
+      expect(cabecera(items()[1])).toBe('layers Capa 2 Pollo');
+      expect(items()[0].querySelector('[data-miniatura-item]')).not.toBeNull();
+      expect(items()[3].querySelectorAll('.fin [data-accion]')).toHaveLength(3);
+      expect(items()[0].getAttribute('role')).toBeNull();
+      expect(items()[0].querySelector('[role="heading"]')?.getAttribute('aria-level')).toBe('3');
+    });
+
+    it('cada capa se abre por separado y «Agregar capa» abre la nueva', async () => {
+      await abrir({ tipo: 'secuencia', contenido: secuencia([capa('Papas'), capa('Pollo')]) });
+      disparador(items()[0]).click();
+      await estable();
+      expect(items().map(expandido)).toEqual([true, false]);
+      (buscar('[data-accion="agregar-item"]') as HTMLButtonElement).click();
+      await estable();
+      expect(items().map(expandido)).toEqual([true, false, true]);
+    });
+
+    it('una capa contraída con el título vacío se expande al aceptar y muestra el error', async () => {
+      await abrir({ tipo: 'secuencia', contenido: secuencia([capa('Papas'), capa('')]) });
+      expect(items().map(expandido)).toEqual([false, false]);
+      await noAcepta();
+      expect(items().map(expandido)).toEqual([false, true]);
+      expect(items()[1].querySelector('mat-error')?.textContent?.trim()).not.toBe('');
+    });
+
+    it('testimonios: contraídos con «Testimonio N» y el autor; el inválido se expande al aceptar', async () => {
+      await abrir({ tipo: 'testimonios', contenido: { items: [{ autor: 'Ana', cita: 'Rico' }, { autor: 'Luis', cita: '' }] } });
+      expect(items().map(expandido)).toEqual([false, false]);
+      expect(cabecera(items()[0])).toBe('format_quote Testimonio 1 Ana');
+      await noAcepta();
+      expect(items().map(expandido)).toEqual([false, true]);
+    });
+
+    it('servicios: contraídos con «Servicio N» y el nombre, sin miniatura; el nuevo se abre', async () => {
+      await abrir({ tipo: 'servicios', contenido: { items: [{ nombre: 'Delivery' }] } });
+      expect(cabecera(items()[0])).toBe('Servicio 1 Delivery');
+      expect(items()[0].querySelector('[data-miniatura-item]')).toBeNull();
+      expect(expandido(items()[0])).toBe(false);
+      (buscar('[data-accion="agregar-item"]') as HTMLButtonElement).click();
+      await estable();
+      expect(items().map(expandido)).toEqual([false, true]);
+    });
+  });
+
+  describe('apariencia (spec 84e)', () => {
+    const hero = { tipo: 'hero', contenido: { titulo: 'Pollo a la brasa' } };
+    const texto84e = { tipo: 'texto', contenido: { cuerpo: 'Desde 1998' } };
+    const muestra = (opcion: string) => buscar(`[data-muestra="${opcion}"]`) as HTMLLabelElement;
+    const radio = (opcion: string) => muestra(opcion).querySelector('input') as HTMLInputElement;
+    const elegida = () => buscar('[data-muestra].elegida')?.getAttribute('data-muestra');
+
+    async function elegir(opcion: string): Promise<void> {
+      radio(opcion).click();
+      await estable();
+    }
+
+    it('al final del panel, «Apariencia» lleva «Fondo» con cinco muestras y «Ancla»', async () => {
+      await abrir(hero);
+      const grupo = buscar('[data-grupo="apariencia"]') as HTMLFieldSetElement;
+      expect(grupo.querySelector('legend')?.textContent?.trim()).toBe('Apariencia');
+      expect(Array.from(grupo.querySelectorAll('[data-muestra]')).map((elemento) => elemento.textContent?.trim())).toEqual([
+        'Ninguno',
+        'check Suave',
+        'Primario',
+        'Secundario',
+        'palette Otro',
+      ]);
+      expect(grupo.querySelector('vit-campo-ancla')).not.toBeNull();
+      expect(grupo.nextElementSibling).toBeNull();
+    });
+
+    it('las muestras de la marca llevan sus colores reales', async () => {
+      await abrir(hero);
+      const fondoDe = (opcion: string) => (muestra(opcion).querySelector('.color') as HTMLElement).style.background;
+      expect(fondoDe('primario')).toBe('rgb(166, 58, 18)');
+      expect(fondoDe('secundario')).toBe('rgb(43, 33, 24)');
+      expect(fondoDe('ninguno')).toBe('rgb(255, 255, 255)');
+    });
+
+    it('un hero sin fondo abre con «Suave» elegido y lo devuelve al aceptar', async () => {
+      await abrir(hero);
+      expect(elegida()).toBe('suave');
+      expect(texto('[data-ayuda="fondo"]')).toBe('Si no elige otro, este bloque usa «Suave». Los colores son los de la marca del sitio.');
+      aceptar().click();
+      expect(cerrar.mock.calls[0][0].fondo).toBe('suave');
+    });
+
+    it('un texto con «Secundario» elegido devuelve fondo secundario', async () => {
+      await abrir(texto84e);
+      expect(elegida()).toBe('ninguno');
+      await elegir('secundario');
+      expect(elegida()).toBe('secundario');
+      aceptar().click();
+      expect(cerrar.mock.calls[0][0].fondo).toBe('secundario');
+    });
+
+    it('«Otro» muestra el selector con el color de la muestra anterior y devuelve el color en minúsculas', async () => {
+      await abrir(texto84e);
+      await elegir('primario');
+      await elegir('otro');
+      const campoColor = buscar('[data-campo="fondo-color"]') as HTMLInputElement;
+      expect(campoColor.value).toBe('#a63a12');
+      expect(buscar('[data-selector="fondo-color"]')).not.toBeNull();
+      await escribir('fondo-color', '#1E3A5F');
+      expect((muestra('otro').querySelector('.color') as HTMLElement).style.background).toBe('rgb(30, 58, 95)');
+      aceptar().click();
+      expect(cerrar.mock.calls[0][0].fondo).toBe('#1e3a5f');
+    });
+
+    it('un bloque con color propio abre con «Otro» y su color', async () => {
+      await abrir({ ...texto84e, fondo: '#1e3a5f' });
+      expect(elegida()).toBe('otro');
+      expect((buscar('[data-campo="fondo-color"]') as HTMLInputElement).value).toBe('#1e3a5f');
+    });
+
+    it('un hex mal escrito marca el error y no deja aceptar; volver a una muestra de la marca lo libera', async () => {
+      await abrir(texto84e);
+      await elegir('otro');
+      await escribir('fondo-color', '#12zz00');
+      expect(texto('[data-error="fondo-color"]')).not.toBe('');
+      await noAcepta();
+      await elegir('suave');
+      await acepta();
     });
   });
 });

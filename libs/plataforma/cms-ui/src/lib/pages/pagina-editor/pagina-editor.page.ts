@@ -47,6 +47,7 @@ import { ImagenesPaginaService } from '../../services/imagenes-pagina.service';
 import { PaginasCliente } from '../../services/paginas.cliente';
 import { accionesDe, slugEditable, tieneCambiosSinPublicar } from '../../utils/acciones-pagina';
 import { esConflictoDeVersion, mensajeErrorPagina } from '../../utils/error-pagina';
+import type { ColoresMarca } from '../../utils/fondo-bloque';
 import { LONGITUD_MAXIMA_SLUG, validadorSlug } from '../../utils/slug';
 
 /** Bajo este ancho las dos columnas no caben lado a lado y pasan a pestañas. */
@@ -184,14 +185,14 @@ export class PaginaEditorPage implements ConCambiosSinGuardar {
 
   protected async agregarBloque(): Promise<void> {
     const bloque = await this.abrirPanelBloque(null);
-    if (bloque) this.borrador.agregar(bloque.tipo, bloque.contenido, bloque.ancla);
+    if (bloque) this.borrador.agregar(bloque.tipo, bloque.contenido, bloque);
   }
 
   protected async editarBloque(indice: number): Promise<void> {
     const actual = this.borrador.bloques()[indice];
     if (!actual) return;
-    const bloque = await this.abrirPanelBloque(indice, { tipo: actual.tipo, contenido: actual.contenido, ancla: actual.ancla });
-    if (bloque) this.borrador.cambiar(indice, bloque.contenido, bloque.ancla);
+    const bloque = await this.abrirPanelBloque(indice, { tipo: actual.tipo, contenido: actual.contenido, ancla: actual.ancla, fondo: actual.fondo });
+    if (bloque) this.borrador.cambiar(indice, bloque.contenido, bloque);
   }
 
   protected quitarBloque(indice: number): void {
@@ -252,10 +253,15 @@ export class PaginaEditorPage implements ConCambiosSinGuardar {
     }
   }
 
+  private coloresMarca(): ColoresMarca {
+    const { colorPrimario, colorSecundario } = this.marca();
+    return { primario: colorPrimario, secundario: colorSecundario };
+  }
+
   private async abrirPanelBloque(indice: number | null, bloque?: BloqueDelPanel): Promise<BloqueDelPanel | undefined> {
     const anclasOcupadas = this.borrador.anclasSalvo(indice);
     const referencia = this.panel.abrir<PanelBloqueComponent, DatosPanelBloque, BloqueDelPanel>(PanelBloqueComponent, {
-      datos: { paginaId: this.paginaId, tiposDinamicos: this.tiposDinamicos(), imagenes: this.imagenes, anclasOcupadas, bloque },
+      datos: { paginaId: this.paginaId, tiposDinamicos: this.tiposDinamicos(), imagenes: this.imagenes, anclasOcupadas, colores: this.coloresMarca(), bloque },
     });
     return firstValueFrom(referencia.afterClosed());
   }

@@ -1,4 +1,5 @@
 import type { Animacion } from './animacion';
+import type { FondoBloque } from './fondo';
 
 /** Un bloque de una versión de página, en el orden en que se muestra. El contenido llega como lo guarda la API. */
 export interface BloquePagina {
@@ -7,6 +8,8 @@ export interface BloquePagina {
   contenido: Record<string, unknown>;
   /** Sección a la que puede bajar la navegación del sitio (84d): es el `id` del bloque. */
   ancla?: string;
+  /** Sin él, el del tipo (84e). */
+  fondo?: FondoBloque;
 }
 
 export const TIPOS_ESTATICOS = ['hero', 'texto', 'galeria', 'servicios', 'testimonios', 'mapa', 'llamada_accion', 'secuencia', 'cinta'] as const;

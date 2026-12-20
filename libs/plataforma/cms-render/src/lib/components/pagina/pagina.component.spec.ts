@@ -16,6 +16,8 @@ describe('PaginaComponent (spec 84b)', () => {
   const elemento = () => fixture.nativeElement as HTMLElement;
   const buscar = (selector: string) => elemento().querySelector(selector);
   const texto = (selector: string) => buscar(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  /** Angular no garantiza el orden de las clases de un `[class]`. */
+  const clasesOrdenadas = (elementoConClases: Element | null) => Array.from(elementoConClases?.classList ?? []).sort().join(' ');
 
   async function mostrar(
     bloques: BloquePagina[],
@@ -150,15 +152,15 @@ describe('PaginaComponent (spec 84b)', () => {
       bloque('servicios', { items: [{ nombre: 'Delivery' }], animacion: 'aparecer' }),
       bloque('mapa', { direccion: 'Av. La Mar 1234', latitud: -12.1, longitud: -77, zoom: 16 }),
     ];
-    const clasesDe = (tipo: string) => buscar(`section[data-tipo="${tipo}"]`)?.className ?? '';
+    const clasesDe = (tipo: string) => clasesOrdenadas(buscar(`section[data-tipo="${tipo}"]`));
 
     it('cada bloque lleva la clase de su animación y la página la de movimiento', async () => {
       await mostrar(animados);
       expect(buscar('.cms-pagina')?.classList).toContain('cms-con-movimiento');
-      expect(clasesDe('hero')).toBe('cms-parallax');
-      expect(clasesDe('texto')).toBe('cms-aparecer');
-      expect(clasesDe('servicios')).toBe('cms-aparecer cms-inclinar');
-      expect(clasesDe('mapa')).toBe('');
+      expect(clasesDe('hero')).toBe('cms-fondo-suave cms-parallax');
+      expect(clasesDe('texto')).toBe('cms-aparecer cms-fondo-ninguno');
+      expect(clasesDe('servicios')).toBe('cms-aparecer cms-fondo-ninguno cms-inclinar');
+      expect(clasesDe('mapa')).toBe('cms-fondo-ninguno');
       expect(buscar('cms-bloque-servicios li')?.hasAttribute('data-tarjeta')).toBe(true);
       expect(buscar('cms-bloque-hero [data-parallax="imagen"], cms-bloque-hero [data-parallax="texto"]')).not.toBeNull();
     });
@@ -179,8 +181,8 @@ describe('PaginaComponent (spec 84b)', () => {
         bloque('galeria', { imagenes, animacion: 'aparecer' }, 'rejilla'),
       ]);
       expect(elemento().querySelectorAll('[data-bloque-id="lateral"] [data-pista-lateral] figure')).toHaveLength(3);
-      expect(buscar('[data-bloque-id="lateral"]')?.className).toBe('');
-      expect(buscar('[data-bloque-id="rejilla"]')?.className).toBe('cms-aparecer');
+      expect(buscar('[data-bloque-id="lateral"]')?.className).toBe('cms-fondo-ninguno');
+      expect(clasesOrdenadas(buscar('[data-bloque-id="rejilla"]'))).toBe('cms-aparecer cms-fondo-ninguno');
       expect(buscar('[data-bloque-id="rejilla"] [data-pista-lateral]')).toBeNull();
     });
 
@@ -212,7 +214,54 @@ describe('PaginaComponent (spec 84b)', () => {
     it('con movimiento en false no lleva ninguna clase de animación', async () => {
       await mostrar(animados, { movimiento: false });
       expect(buscar('.cms-pagina')?.classList).not.toContain('cms-con-movimiento');
-      expect(Array.from(elemento().querySelectorAll('section')).map((seccion) => seccion.className)).toEqual(['', '', '', '']);
+      expect(Array.from(elemento().querySelectorAll('section')).map((seccion) => seccion.className)).toEqual([
+        'cms-fondo-suave',
+        'cms-fondo-ninguno',
+        'cms-fondo-ninguno',
+        'cms-fondo-ninguno',
+      ]);
+    });
+  });
+
+  describe('fondo de sección (spec 84e)', () => {
+    const seccion = (id: string) => buscar(`[data-bloque-id="${id}"]`) as HTMLElement;
+
+    it('sin fondo, cada sección lleva el de su tipo: hero suave, cinta primario, llamada secundario y el resto ninguno', async () => {
+      await mostrar([
+        bloque('hero', { titulo: 'Hola' }),
+        bloque('cinta', { frases: ['Desde 1998'] }),
+        bloque('texto', { cuerpo: 'Historia' }),
+        bloque('plat.sucursales', {}),
+        bloque('llamada_accion', { titulo: 'Reserve', accion: { texto: 'Llamar', enlace: 'tel:015550134' } }),
+      ], { movimiento: false });
+      expect(Array.from(elemento().querySelectorAll('section')).map((elementoSeccion) => elementoSeccion.className)).toEqual([
+        'cms-fondo-suave',
+        'cms-fondo-primario',
+        'cms-fondo-ninguno',
+        'cms-fondo-ninguno',
+        'cms-fondo-secundario',
+      ]);
+    });
+
+    it('el fondo elegido reemplaza al del tipo, también en un tipo del producto', async () => {
+      await mostrar([
+        { ...bloque('hero', { titulo: 'Hola' }), fondo: 'ninguno' },
+        { ...bloque('servicios', { items: [{ nombre: 'Delivery' }] }), fondo: 'primario' },
+        { ...bloque('plat.sucursales', {}), fondo: 'suave' },
+      ], { movimiento: false });
+      expect(seccion('hero-1').className).toBe('cms-fondo-ninguno');
+      expect(seccion('servicios-1').className).toBe('cms-fondo-primario');
+      expect(seccion('plat.sucursales-1').className).toBe('cms-fondo-suave');
+      expect(seccion('servicios-1').getAttribute('style')).toBeNull();
+    });
+
+    it('con color propio la sección lleva sus variables en línea, con el texto de mayor contraste', async () => {
+      await mostrar([{ ...bloque('texto', { cuerpo: 'Historia' }), fondo: '#1e3a5f' }], { movimiento: false });
+      const estilo = seccion('texto-1').style;
+      expect(seccion('texto-1').className).toBe('cms-fondo-propio');
+      expect(estilo.getPropertyValue('--seccion-fondo')).toBe('#1e3a5f');
+      expect(estilo.getPropertyValue('--seccion-texto')).toBe('#ffffff');
+      expect(estilo.getPropertyValue('--seccion-acento')).toBe('#ffffff');
     });
   });
 

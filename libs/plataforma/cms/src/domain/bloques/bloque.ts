@@ -1,5 +1,6 @@
 import { BloqueInvalidoError, PaginaDemasiadoGrandeError } from '../errores.js';
 import { exigirAncla, exigirAnclasUnicas } from './ancla.js';
+import { exigirFondo, type FondoBloque } from './fondo.js';
 import type { RegistroTiposBloque, TipoBloque } from './tipo-bloque.js';
 import { TIPO_BLOQUE_SECUENCIA } from './tipo-secuencia.js';
 import { DISPOSICION_LATERAL, TIPO_BLOQUE_GALERIA } from './tipos-estaticos.js';
@@ -7,13 +8,15 @@ import type { ValidadorContenido } from './validador-contenido.js';
 
 /**
  * Un bloque de una versión de página, en el orden en que se muestra. `id` lo genera quien edita. `ancla` es opcional
- * y la pone el usuario (84d): es el `id` de la sección en el sitio y la usa la navegación del marco.
+ * y la pone el usuario (84d): es el `id` de la sección en el sitio y la usa la navegación del marco. `fondo` es opcional
+ * (84e): sin él, el bloque usa el fondo de su tipo.
  */
 export interface Bloque {
   id: string;
   tipo: string;
   contenido: Record<string, unknown>;
   ancla?: string;
+  fondo?: FondoBloque;
 }
 
 export const BLOQUES_MAXIMOS = 30;
@@ -88,11 +91,17 @@ function validarBloque(
   const id = exigirId(bloque['id'], indice, idsVistos);
   const tipo = exigirTipo(bloque['tipo'], indice, registro);
   const ancla = exigirAncla(bloque['ancla'], indice);
+  const fondo = exigirFondo(bloque['fondo'], indice);
   const contenido = bloque['contenido'];
   const problema = validador.validar(tipo.esquema, contenido);
   if (problema) throw new BloqueInvalidoError(indice, `contenido${problema.campo}`, problema.mensaje);
-  const validado: Bloque = { id, tipo: tipo.codigo, contenido: contenido as Record<string, unknown> };
-  return ancla === undefined ? validado : { ...validado, ancla };
+  return {
+    id,
+    tipo: tipo.codigo,
+    contenido: contenido as Record<string, unknown>,
+    ...(ancla === undefined ? {} : { ancla }),
+    ...(fondo === undefined ? {} : { fondo }),
+  };
 }
 
 function exigirId(id: unknown, indice: number, idsVistos: Set<string>): string {

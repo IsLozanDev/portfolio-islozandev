@@ -15,7 +15,7 @@
 
 .antetitulo {
   margin: 0 0 8px;
-  color: var(--sitio-color-primario);
+  color: var(--seccion-acento);
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -42,7 +42,7 @@
 }
 
 .paso span {
-  color: var(--sitio-texto-suave);
+  color: var(--seccion-texto-suave);
   font-size: 17px;
 }
 
@@ -178,13 +178,13 @@
       margin-top: 32px;
       overflow: clip;
       border-radius: 2px;
-      background: var(--sitio-borde);
+      background: color-mix(in srgb, var(--seccion-texto) 20%, transparent);
     }
 
     :host-context(.cms-con-movimiento) .barra i {
       display: block;
       height: 100%;
-      background: var(--sitio-color-primario);
+      background: var(--seccion-acento);
       transform-origin: left;
       animation: llenar-barra linear both;
       animation-timeline: --cms-secuencia;
