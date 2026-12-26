@@ -1,4 +1,4 @@
-import type { AporteArcoDto, SolicitudArcoDetalleDto, SolicitudArcoListadaDto } from '../lib/models/solicitud-arco';
+import type { AporteArcoDto, EjecucionCancelacionArcoDto, SolicitudArcoDetalleDto, SolicitudArcoListadaDto } from '../lib/models/solicitud-arco';
 
 export const ID_SOLICITUD = '0193f3a0-0000-4000-8000-00000000a001';
 export const ID_DOCUMENTO = '0193f3a0-0000-4000-8000-00000000f001';
@@ -78,3 +78,38 @@ export function detalleDePrueba(cambios: Partial<SolicitudArcoDetalleDto> = {}):
     ...cambios,
   };
 }
+
+export const CANCELACION_EJECUTADA_EN = '2026-10-20T15:00:00Z';
+
+export function ejecucionDePrueba(cambios: Partial<EjecucionCancelacionArcoDto> = {}): EjecucionCancelacionArcoDto {
+  return { ejecutor: 'PER', resultado: 'ANONIMIZADO', detalle: { contactos: 2, direcciones: 1 }, ejecutado_en: CANCELACION_EJECUTADA_EN, intentos: 1, ...cambios };
+}
+
+/** Los tres sistemas de plataforma tras una cancelación completa (spec 68). */
+export const EJECUCIONES_COMPLETAS: EjecucionCancelacionArcoDto[] = [
+  ejecucionDePrueba({ detalle: { contactos: 2, direcciones: 1, consentimientos_revocados: 3 } }),
+  ejecucionDePrueba({ ejecutor: 'NOT', detalle: { mensajes: 4 } }),
+  ejecucionDePrueba({ ejecutor: 'FE', resultado: 'BLOQUEADO_LEGAL', detalle: { comprobantes: 3 } }),
+];
+
+/** Una CANCELACION decidida PROCEDE en EN_EJECUCION, todavía sin ejecutar. */
+export function cancelacionDePrueba(cambios: Partial<SolicitudArcoDetalleDto> = {}): SolicitudArcoDetalleDto {
+  return detalleDePrueba({
+    numero: 'ARCO-2026-00007',
+    derecho: 'CANCELACION',
+    estado: 'EN_EJECUCION',
+    decision: 'PROCEDE',
+    fundamento: 'Se verificó la identidad del titular.',
+    cancelacion: [],
+    ...cambios,
+  });
+}
+
+export const cancelacionCompletaDePrueba = (): SolicitudArcoDetalleDto =>
+  cancelacionDePrueba({ cancelacion: EJECUCIONES_COMPLETAS, ejecutada_en: CANCELACION_EJECUTADA_EN, version: 2 });
+
+export const cancelacionConErrorDePrueba = (): SolicitudArcoDetalleDto =>
+  cancelacionDePrueba({
+    cancelacion: [EJECUCIONES_COMPLETAS[0], ejecucionDePrueba({ ejecutor: 'NOT', resultado: 'ERROR', detalle: null, ejecutado_en: null, intentos: 2 }), EJECUCIONES_COMPLETAS[2]],
+    version: 2,
+  });

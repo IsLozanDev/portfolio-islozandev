@@ -1,6 +1,10 @@
 import { DECISIONES_ARCO, DECISIONES_CON_APORTE_EN_ERROR, DERECHOS_CON_EJECUCION_MANUAL, type DecisionArco } from '../models/derechos-arco';
 import { ESTADOS_ABIERTOS } from '../models/estados-arco';
 import type { AporteArco, SolicitudArcoDetalle } from '../models/solicitud-arco';
+import { cancelacionPorEjecutar, tieneEjecutorEnError } from './resumen-cancelacion';
+
+/** Con algún ejecutor en ERROR, el mismo botón reintenta solo esos (spec 68). */
+export type ModoCancelacion = 'ejecutar' | 'reintentar';
 
 export interface AccionesArco {
   iniciarAtencion: boolean;
@@ -8,13 +12,14 @@ export interface AccionesArco {
   decidir: boolean;
   prorrogar: boolean;
   marcarEjecutada: boolean;
+  ejecutarCancelacion: ModoCancelacion | null;
   responder: boolean;
   descargarCompilado: boolean;
 }
 
 export type DatosAccionesArco = Pick<
   SolicitudArcoDetalle,
-  'estado' | 'derecho' | 'decision' | 'ejecutadaEn' | 'prorrogada' | 'vencida' | 'aportes' | 'compiladoArchivoId'
+  'estado' | 'derecho' | 'decision' | 'ejecutadaEn' | 'prorrogada' | 'vencida' | 'aportes' | 'compiladoArchivoId' | 'cancelacion'
 >;
 
 export function tieneAporteEnError(aportes: readonly AporteArco[]): boolean {
@@ -31,9 +36,14 @@ function puedeResponder({ estado, derecho, decision, ejecutadaEn }: DatosAccione
   return estado === 'EN_EJECUCION' && ejecutadaEn !== null;
 }
 
+function modoCancelacion(solicitud: DatosAccionesArco): ModoCancelacion | null {
+  if (!cancelacionPorEjecutar(solicitud)) return null;
+  return tieneEjecutorEnError(solicitud.cancelacion) ? 'reintentar' : 'ejecutar';
+}
+
 /**
- * Lo que admite la API (spec 65) para el estado y el derecho. La ejecución de una CANCELACION no se marca aquí:
- * va en los specs 68 y 68b.
+ * Lo que admite la API (specs 65 y 68) para el estado y el derecho. Una CANCELACION no se marca ejecutada a mano:
+ * se ejecuta en los sistemas.
  */
 export function accionesDe(solicitud: DatosAccionesArco): AccionesArco {
   const { estado, derecho, decision, ejecutadaEn, prorrogada, vencida, aportes, compiladoArchivoId } = solicitud;
@@ -45,6 +55,7 @@ export function accionesDe(solicitud: DatosAccionesArco): AccionesArco {
     decidir: enAtencion && decision === null,
     prorrogar: ESTADOS_ABIERTOS.includes(estado) && !vencida && !prorrogada,
     marcarEjecutada: enEjecucion && ejecutadaEn === null && DERECHOS_CON_EJECUCION_MANUAL.includes(derecho),
+    ejecutarCancelacion: modoCancelacion(solicitud),
     responder: puedeResponder(solicitud),
     descargarCompilado: compiladoArchivoId !== null,
   };

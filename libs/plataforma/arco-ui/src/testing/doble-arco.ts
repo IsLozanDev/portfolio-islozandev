@@ -24,6 +24,7 @@ export class DobleArcoCliente implements Pick<ArcoCliente, keyof ArcoCliente> {
   iniciarAtencion = vi.fn(async (): Promise<SolicitudArcoDetalle> => solicitudDetalle());
   decidir = vi.fn(async (): Promise<SolicitudArcoDetalle> => solicitudDetalle());
   marcarEjecutada = vi.fn(async (): Promise<SolicitudArcoDetalle> => solicitudDetalle());
+  ejecutarCancelacion = vi.fn(async (): Promise<SolicitudArcoDetalle> => solicitudDetalle());
   prorrogar = vi.fn(async (): Promise<SolicitudArcoDetalle> => solicitudDetalle());
   responder = vi.fn(async (): Promise<SolicitudArcoDetalle> => solicitudDetalle());
 }

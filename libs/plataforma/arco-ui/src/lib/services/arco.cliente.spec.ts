@@ -4,7 +4,15 @@ import { OMITIR_AVISO_ERROR } from '@vitrina/shared/auth';
 import { ErrorArco } from '../models/error-arco';
 import { cumplimientoDePrueba, MESES_CON_SOLICITUDES } from '../../testing/cumplimiento-de-prueba';
 import { API_URL, prepararHttpDePrueba } from '../../testing/http-de-prueba';
-import { DATOS_APORTE_PER, detalleDePrueba, filaDePrueba, ID_DOCUMENTO, ID_SOLICITUD, aporteDePrueba } from '../../testing/solicitudes-de-prueba';
+import {
+  DATOS_APORTE_PER,
+  cancelacionConErrorDePrueba,
+  detalleDePrueba,
+  filaDePrueba,
+  ID_DOCUMENTO,
+  ID_SOLICITUD,
+  aporteDePrueba,
+} from '../../testing/solicitudes-de-prueba';
 import { ArcoCliente } from './arco.cliente';
 
 const URL_ARCO = `${API_URL}/aud/arco`;
@@ -37,6 +45,21 @@ describe('ArcoCliente (spec 67)', () => {
     const leido = await detalle;
     expect(leido.aportes).toEqual([{ aportante: 'PER', estado: 'APORTADO', aportadoEn: new Date('2026-10-13T15:00:00Z'), intentos: 1, datos: DATOS_APORTE_PER }]);
     expect(leido.titular).toEqual({ tipoDocumento: 'DNI', numeroDocumento: '45678912', nombre: 'Juana Quispe', correo: 'juana@correo.pe' });
+    expect(leido.cancelacion).toEqual([]);
+  });
+
+  it('el detalle trae el resultado de cada ejecutor de la cancelación (spec 68b)', async () => {
+    const detalle = cliente.consultar(ID_SOLICITUD);
+    http.expectOne(URL_SOLICITUD).flush(cancelacionConErrorDePrueba());
+    const [per, not] = (await detalle).cancelacion;
+    expect(per).toEqual({
+      ejecutor: 'PER',
+      resultado: 'ANONIMIZADO',
+      detalle: { contactos: 2, direcciones: 1, consentimientos_revocados: 3 },
+      ejecutadoEn: new Date('2026-10-20T15:00:00Z'),
+      intentos: 1,
+    });
+    expect(not).toEqual({ ejecutor: 'NOT', resultado: 'ERROR', detalle: null, ejecutadoEn: null, intentos: 2 });
   });
 
   it('el cumplimiento pide el año y trae los doce meses en camelCase (spec 67b)', async () => {
@@ -75,7 +98,7 @@ describe('ArcoCliente (spec 67)', () => {
     expect(await registro).toMatchObject({ numero: 'ARCO-2026-00001', venceEn: '2026-11-04' });
   });
 
-  it('cada paso manda la versión a su ruta; la decisión va confirmada', async () => {
+  it('cada paso manda la versión a su ruta; la decisión y la cancelación van confirmadas', async () => {
     const pasos: [Promise<unknown>, string, Record<string, unknown>][] = [
       [cliente.iniciarAtencion(ID_SOLICITUD, 1), 'atencion', { version: 1 }],
       [cliente.decidir(ID_SOLICITUD, { decision: 'IMPROCEDENTE', fundamento: ' No acreditó su identidad ante la empresa. ', version: 2 }), 'decision', {
@@ -90,6 +113,7 @@ describe('ArcoCliente (spec 67)', () => {
         version: 4,
       }],
       [cliente.responder(ID_SOLICITUD, 5), 'respuesta', { version: 5 }],
+      [cliente.ejecutarCancelacion(ID_SOLICITUD, 6), 'cancelacion', { version: 6, confirmado: true }],
     ];
     for (const [, ruta, cuerpo] of pasos) {
       const peticion = http.expectOne(`${URL_SOLICITUD}/${ruta}`);

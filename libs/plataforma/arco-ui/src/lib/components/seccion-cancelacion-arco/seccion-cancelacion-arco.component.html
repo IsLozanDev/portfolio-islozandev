@@ -1,0 +1,5 @@
+@if (filas().length === 0) {
+  <p class="m-0 text-sm text-sobre-superficie-variante" data-prueba="sin-ejecutar">{{ sinEjecutar }}</p>
+} @else {
+  <vit-tabla [columnas]="columnas" [filas]="filas()" [total]="filas().length" [tamanosPagina]="tamanosPagina" />
+}

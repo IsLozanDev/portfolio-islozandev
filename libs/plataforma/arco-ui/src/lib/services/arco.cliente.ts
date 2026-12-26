@@ -23,11 +23,11 @@ export const RUTA_ARCO = '/aud/arco';
 const RUTA_CUMPLIMIENTO = 'cumplimiento';
 const VERDADERO = 'true';
 
-/** La decisión se confirma en la pantalla antes de enviarla (TR-RNF-021): la API exige `confirmado`. */
-const DECISION_CONFIRMADA = true;
+/** La decisión y la cancelación se confirman en la pantalla antes de enviarlas (TR-RNF-021): la API exige `confirmado`. */
+const CONFIRMADO_EN_PANTALLA = true;
 
 /**
- * `/v1/aud/arco` (specs 64, 65, 67 y 67b). Registro y pasos van sin el aviso global de error:
+ * `/v1/aud/arco` (specs 64, 65, 67, 67b y 68). Registro y pasos van sin el aviso global de error:
  * la pantalla muestra el suyo (409, 422). Los errores salen como `ErrorArco`.
  */
 @Injectable({ providedIn: 'root' })
@@ -61,11 +61,16 @@ export class ArcoCliente {
   }
 
   decidir(id: string, { decision, fundamento, version }: DatosDecisionArco): Promise<SolicitudArcoDetalle> {
-    return this.paso(id, 'decision', { decision, fundamento: fundamento.trim(), confirmado: DECISION_CONFIRMADA, version });
+    return this.paso(id, 'decision', { decision, fundamento: fundamento.trim(), confirmado: CONFIRMADO_EN_PANTALLA, version });
   }
 
   marcarEjecutada(id: string, version: number): Promise<SolicitudArcoDetalle> {
     return this.paso(id, 'ejecucion', { version });
+  }
+
+  /** También reintenta: la API corre solo los ejecutores pendientes o en ERROR (spec 68). */
+  ejecutarCancelacion(id: string, version: number): Promise<SolicitudArcoDetalle> {
+    return this.paso(id, 'cancelacion', { version, confirmado: CONFIRMADO_EN_PANTALLA });
   }
 
   prorrogar(id: string, justificacion: string, version: number): Promise<SolicitudArcoDetalle> {
