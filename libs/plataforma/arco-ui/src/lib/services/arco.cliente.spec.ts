@@ -2,6 +2,7 @@ import type { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { OMITIR_AVISO_ERROR } from '@vitrina/shared/auth';
 import { ErrorArco } from '../models/error-arco';
+import { cumplimientoDePrueba, MESES_CON_SOLICITUDES } from '../../testing/cumplimiento-de-prueba';
 import { API_URL, prepararHttpDePrueba } from '../../testing/http-de-prueba';
 import { DATOS_APORTE_PER, detalleDePrueba, filaDePrueba, ID_DOCUMENTO, ID_SOLICITUD, aporteDePrueba } from '../../testing/solicitudes-de-prueba';
 import { ArcoCliente } from './arco.cliente';
@@ -36,6 +37,16 @@ describe('ArcoCliente (spec 67)', () => {
     const leido = await detalle;
     expect(leido.aportes).toEqual([{ aportante: 'PER', estado: 'APORTADO', aportadoEn: new Date('2026-10-13T15:00:00Z'), intentos: 1, datos: DATOS_APORTE_PER }]);
     expect(leido.titular).toEqual({ tipoDocumento: 'DNI', numeroDocumento: '45678912', nombre: 'Juana Quispe', correo: 'juana@correo.pe' });
+  });
+
+  it('el cumplimiento pide el año y trae los doce meses en camelCase (spec 67b)', async () => {
+    const cumplimiento = cliente.cumplimiento(2025);
+    http.expectOne(`${URL_ARCO}/cumplimiento?anio=2025`).flush(cumplimientoDePrueba(MESES_CON_SOLICITUDES, 2025));
+    const leido = await cumplimiento;
+    expect(leido.anio).toBe(2025);
+    expect(leido.meses).toHaveLength(12);
+    expect(leido.meses[9]).toEqual({ mes: 10, total: 2, enPlazo: 1, fueraDePlazo: 1, enCurso: 0, porcentajeEnPlazo: 50 });
+    expect(leido.meses[0].porcentajeEnPlazo).toBeNull();
   });
 
   it('registra sin el aviso global, con el correo vacío como null y los textos recortados', async () => {

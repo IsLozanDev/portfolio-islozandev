@@ -1,6 +1,6 @@
 # SPEC 68b — Auditoría: botón de ejecución de la cancelación ARCO y resultado por sistema en admin-cliente
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 67, SPEC 68, SPEC 16a
 > **Date:** 2026-12-20
 > **Objective:** Agregar al detalle de `arco-ui` el botón para ejecutar o reintentar la cancelación de una solicitud ARCO procedente, con MFA reciente y confirmación destructiva, y una sección con el resultado de cada sistema, sobre `POST /v1/aud/arco/:id/cancelacion` del spec 68 (UI de TR-RF-090).

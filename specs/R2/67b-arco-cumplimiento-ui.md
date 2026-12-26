@@ -1,6 +1,6 @@
 # SPEC 67b — Auditoría: cumplimiento mensual de solicitudes ARCO en admin-cliente
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 65, SPEC 67
 > **Date:** 2026-12-20
 > **Objective:** Dar al responsable de datos del tenant, en `arco-ui`, una página de solo lectura con el cumplimiento mensual de las solicitudes ARCO de un año: total, en plazo, fuera de plazo, en curso y porcentaje por mes, más el total anual, sobre `GET /v1/aud/arco/cumplimiento` del spec 65 (UI de TR-RNF-116).

@@ -1,6 +1,6 @@
 # SPEC 68 — Auditoría: ejecución de la cancelación ARCO, con anonimización en personas y notificaciones y bloqueo legal en facturación
 
-> **Status:** Draft
+> **Status:** Aprobado
 > **Depends on:** SPEC 65, SPEC 31, SPEC 37, SPEC 39, SPEC 42, SPEC 51, SPEC 05
 > **Date:** 2026-12-20
 > **Objective:** Agregar a `libs/plataforma/auditoria` la ejecución de una solicitud ARCO de cancelación declarada procedente: el responsable la confirma con MFA, cada ejecutor de plataforma anonimiza o informa su bloqueo legal (PER, NOT y FE) en la misma transacción, se publica `persona.cancelacion_aprobada` para los productos futuros y la solicitud queda ejecutada para responder (TR-RF-090, TR-RN-028, TR-RN-029, TR-RN-030).

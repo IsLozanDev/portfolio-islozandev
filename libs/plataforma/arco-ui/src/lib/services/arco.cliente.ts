@@ -1,6 +1,7 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { CONFIG_AUTH, OMITIR_AVISO_ERROR } from '@vitrina/shared/auth';
+import { aCumplimientoArco, type CumplimientoArco, type CumplimientoArcoDto } from '../models/cumplimiento-arco';
 import {
   aSolicitudArcoDetalle,
   aSolicitudArcoListada,
@@ -19,13 +20,14 @@ import {
 import { solicitar } from '../utils/solicitar';
 
 export const RUTA_ARCO = '/aud/arco';
+const RUTA_CUMPLIMIENTO = 'cumplimiento';
 const VERDADERO = 'true';
 
 /** La decisión se confirma en la pantalla antes de enviarla (TR-RNF-021): la API exige `confirmado`. */
 const DECISION_CONFIRMADA = true;
 
 /**
- * `/v1/aud/arco` (specs 64, 65 y 67), salvo el cumplimiento mensual. Registro y pasos van sin el aviso global de error:
+ * `/v1/aud/arco` (specs 64, 65, 67 y 67b). Registro y pasos van sin el aviso global de error:
  * la pantalla muestra el suyo (409, 422). Los errores salen como `ErrorArco`.
  */
 @Injectable({ providedIn: 'root' })
@@ -41,6 +43,11 @@ export class ArcoCliente {
 
   async consultar(id: string): Promise<SolicitudArcoDetalle> {
     return aSolicitudArcoDetalle(await solicitar(this.http.get<SolicitudArcoDetalleDto>(this.urlDe(id))));
+  }
+
+  async cumplimiento(anio: number): Promise<CumplimientoArco> {
+    const peticion = this.http.get<CumplimientoArcoDto>(`${this.urlArco}/${RUTA_CUMPLIMIENTO}`, { params: new HttpParams().set('anio', anio) });
+    return aCumplimientoArco(await solicitar(peticion));
   }
 
   async registrar(datos: DatosRegistroArco): Promise<SolicitudArcoRegistrada> {

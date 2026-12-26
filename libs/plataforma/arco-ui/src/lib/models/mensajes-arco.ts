@@ -16,6 +16,7 @@ export const TITULOS_ARCO = {
   bandeja: 'Solicitudes ARCO',
   registro: 'Registrar solicitud ARCO',
   detalle: 'Solicitud ARCO',
+  cumplimiento: 'Cumplimiento de solicitudes ARCO',
 } as const;
 
 export const SIN_DATO = '—';
@@ -23,6 +24,7 @@ export const SIN_DATO = '—';
 /** Textos de la bandeja (spec 67). */
 export const MENSAJES_BANDEJA_ARCO = {
   registrar: 'Registrar solicitud',
+  cumplimiento: 'Cumplimiento',
   verDetalle: 'Ver solicitud',
   sinSolicitudes: 'No hay solicitudes con este filtro',
   filtroEstado: 'Estado',
@@ -186,3 +188,38 @@ export const MENSAJES_PANEL_PRORROGAR = {
 } as const;
 
 export const textoContador = (largo: number, maximo: number): string => `${largo} / ${maximo}`;
+
+/** Textos del cumplimiento mensual (spec 67b). */
+export const MENSAJES_CUMPLIMIENTO_ARCO = {
+  ayuda: 'Por mes de recepción. Las abiertas con el plazo vencido cuentan como fuera de plazo.',
+  anioAnterior: 'Año anterior',
+  anioSiguiente: 'Año siguiente',
+  totalDelAnio: 'Total del año',
+} as const;
+
+export const COLUMNAS_CUMPLIMIENTO_ARCO = {
+  mes: 'Mes',
+  total: 'Total',
+  enPlazo: 'En plazo',
+  fueraDePlazo: 'Fuera de plazo',
+  enCurso: 'En curso',
+  porcentajeEnPlazo: '% en plazo',
+} as const;
+
+/** Índice 0 es enero: el mes de la API va de 1 a 12. */
+export const NOMBRES_MESES = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+] as const;
+
+export const textoSinSolicitudesEnAnio = (anio: number): string => `Sin solicitudes recibidas en ${anio}`;
