@@ -1,0 +1,30 @@
+<mat-form-field appearance="outline" class="w-full">
+  <mat-label>{{ mensajes.categorias }}</mat-label>
+  <mat-chip-grid #chips [formControl]="control()" data-campo="categorias">
+    @for (categoria of control().value; track categoria) {
+      <mat-chip-row [value]="categoria" (removed)="quitar(categoria)" [attr.data-categoria]="categoria">
+        {{ categoria }}
+        <button matChipRemove type="button" [attr.aria-label]="mensajes.quitar + ' ' + categoria">
+          <mat-icon>cancel</mat-icon>
+        </button>
+      </mat-chip-row>
+    }
+    <input
+      #entrada
+      [attr.maxlength]="largoMaximo"
+      [matChipInputFor]="chips"
+      [matChipInputSeparatorKeyCodes]="separadores"
+      [matAutocomplete]="autocompletado"
+      (matChipInputTokenEnd)="agregarEscrita($event)"
+      (input)="texto.set(entrada.value)"
+      autocomplete="off"
+      data-campo="categoria-nueva"
+    />
+  </mat-chip-grid>
+  <mat-autocomplete #autocompletado (optionSelected)="agregarSugerida($event, entrada)">
+    @for (sugerencia of sugerencias(); track sugerencia) {
+      <mat-option [value]="sugerencia">{{ sugerencia }}</mat-option>
+    }
+  </mat-autocomplete>
+  <mat-hint>{{ mensajes.ayudaCategorias }}</mat-hint>
+</mat-form-field>

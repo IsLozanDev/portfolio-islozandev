@@ -1,6 +1,6 @@
 # SPEC 66 — Auditoría: incidentes de seguridad de datos en la consola, con plazo de 48 h, registro, confirmación, notificación a la ANPD e informe
 
-> **Status:** Draft
+> **Status:** Implementado
 > **Depends on:** SPEC 63, SPEC 17b, SPEC 15, SPEC 15b, SPEC 15c, SPEC 15d, SPEC 15e
 > **Date:** 2026-12-20
 > **Objective:** Dar al operador de plataforma, en la lib nueva `consola-incidentes` de `plataforma-consola`, la lista de incidentes de seguridad de datos con el plazo de 48 h a la vista y un detalle desde el que registra, confirma o descarta, actualiza medidas, anota la notificación a la ANPD, cierra y descarga el informe, sobre la API del spec 63 (UI de TR-RF-091).
@@ -54,7 +54,7 @@ Lo que hay en el código hoy (revisado al redactar):
   | Descargar informe | Todos salvo `DESCARTADO` | Descarga el XLSX |
 
   La notificación a la ANPD también pide confirmación explícita antes de enviar (TR-RNF-021).
-- **Tenants afectados** en el formulario: autocompletado múltiple con chips que busca en la lista de tenants del 17a por razón social o RUC (mismo patrón que `tenants-soporte.cliente.ts`). Al menos uno.
+- **Tenants afectados** en el formulario: autocompletado múltiple con chips que busca en la lista de tenants del 17a por código o nombre, lo que ya ofrece `q` (mismo patrón que `tenants-soporte.cliente.ts`); cada chip muestra nombre y código. La razón social y el RUC se ven en el detalle. Al menos uno.
 - **Categorías de datos**: chips de texto libre (`mat-chip-grid`) con sugerencias fijas en el front (identificación, contacto, financieros, salud, ubicación, credenciales). Se pueden escribir otras.
 - **Back, único cambio**: el detalle de `GET /v1/aud/incidentes/:id` suma `tenants: [{ id, razon_social, ruc }]` con el puerto `DatosTenantsAfectados` que ya existe. `tenants_afectados_ids` se mantiene.
 - **Errores**: 409 por `version` muestra «Otro operador cambió este incidente» y recarga; 422 muestra el mensaje en el campo que corresponde; 403 lleva a la página de sin permiso del shell.
@@ -129,7 +129,7 @@ Con la consola levantada (`nx serve plataforma-consola`) y la sesión falsa de o
 - [ ] La lista muestra primero los incidentes `BORRADOR` y `ABIERTO`, ordenados por vencimiento, con filtro por estado y paginado.
 - [ ] El chip de plazo de un `ABIERTO` se actualiza cada minuto sin recargar y cambia de tono a 24 h y a 8 h; a las 40 h dice «Quedan 8 h» (TR-CA-224).
 - [ ] Un `BORRADOR` muestra «Sin plazo» y el aviso de origen por integridad; se confirma con fecha de conocimiento o se descarta con motivo.
-- [ ] Registrar exige fecha de conocimiento no futura, descripción y al menos un tenant elegido por razón social o RUC.
+- [ ] Registrar exige fecha de conocimiento no futura, descripción y al menos un tenant elegido por código o nombre.
 - [ ] Registrar la notificación después de `vence_en` pide la justificación como obligatoria; antes de enviar se confirma de forma explícita.
 - [ ] Cerrar pide confirmación; un incidente cerrado o descartado no muestra acciones salvo el informe (solo cerrado).
 - [ ] El detalle muestra razón social y RUC de cada tenant afectado (cambio de back en `GET /v1/aud/incidentes/:id`).
@@ -145,7 +145,7 @@ Con la consola levantada (`nx serve plataforma-consola`) y la sesión falsa de o
 - **Sí:** lib nueva `consola-incidentes`, como `consola-soporte`. Decisión del usuario.
 - **Sí:** parte de las pantallas tipo, sin diseño previo en el canvas. Decisión del usuario.
 - **Sí:** chip de plazo con tono y reloj por minuto en el front. Decisión del usuario. Se calcula desde `vence_en` y no desde `horas_restantes`, que queda viejo apenas se pinta.
-- **Sí:** tenants afectados con autocompletado múltiple por razón social o RUC. Decisión del usuario.
+- **Sí:** tenants afectados con autocompletado múltiple. Decisión del usuario. Busca por código o nombre, como `q` del 17a: buscar por razón social o RUC pedía cambiar `org.tenants_listar` (decidido al implementar).
 - **Sí:** el detalle trae nombre y RUC de los tenants desde el back. Pedirlos desde el front serían N llamadas a ORG; el puerto ya existe.
 - **Sí:** categorías como chips de texto libre con sugerencias en el front. El 63 las guarda como `text[]` libre y no hay catálogo; crear uno es otro spec.
 - **Sí:** umbrales de tono 24 h y 8 h, los mismos de las alertas del 63 (24 y 40 h).

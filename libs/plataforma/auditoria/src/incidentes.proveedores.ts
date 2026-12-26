@@ -92,7 +92,11 @@ export function proveedoresIncidentesApi({ verificadorOperador, datosTenantsAfec
       inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CLOCK, ID_GENERATOR, EVENT_PUBLISHER, AUDITORIA, VERIFICADOR_OPERADOR_AUD],
     },
     deIncidente(ListarIncidentes),
-    deIncidente(ConsultarIncidente),
+    {
+      provide: ConsultarIncidente,
+      useFactory: (dependencias: DependenciasIncidentes, tenantsAfectados: DatosTenantsAfectados) => new ConsultarIncidente({ ...dependencias, tenantsAfectados }),
+      inject: [DEPENDENCIAS_INCIDENTES, DATOS_TENANTS_AFECTADOS],
+    },
     deIncidente(ConfirmarIncidente),
     deIncidente(DescartarIncidente),
     deIncidente(RegistrarMedidas),

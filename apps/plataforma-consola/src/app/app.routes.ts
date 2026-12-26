@@ -7,6 +7,7 @@ export const NOMBRE_APP = 'Consola de plataforma';
 /** El menú de `mi-contexto` trae también las opciones de admin; aquí solo van las de la consola. */
 export const PREFIJO_MENU_CONSOLA = '/consola';
 const PERMISO_FERIADOS = 'plat.feriado.gestionar';
+const PERMISO_INCIDENTES = 'plat.incidente.gestionar';
 /** La consola solo gestiona los feriados nacionales (spec 19e). */
 const ALCANCES_FERIADOS_CONSOLA = ['GLOBAL'];
 
@@ -38,6 +39,12 @@ export const appRoutes: Route[] = [
         canMatch: [permisoGuard(PERMISO_FERIADOS)],
         data: { alcances: ALCANCES_FERIADOS_CONSOLA },
         loadChildren: () => import('@vitrina/plataforma/feriados').then((modulo) => modulo.FERIADOS_ROUTES),
+      },
+      {
+        path: 'consola/incidentes',
+        canActivate: [aal2Guard],
+        canMatch: [permisoGuard(PERMISO_INCIDENTES)],
+        loadChildren: () => import('@vitrina/plataforma/consola-incidentes').then((modulo) => modulo.CONSOLA_INCIDENTES_ROUTES),
       },
       {
         path: 'consola',

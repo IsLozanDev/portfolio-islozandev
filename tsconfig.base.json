@@ -149,6 +149,9 @@
       ],
       "@vitrina/plataforma/cms-render": [
         "./libs/plataforma/cms-render/src/index.ts"
+      ],
+      "@vitrina/plataforma/consola-incidentes": [
+        "./libs/plataforma/consola-incidentes/src/index.ts"
       ]
     }
   }

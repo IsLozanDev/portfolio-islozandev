@@ -1,0 +1,19 @@
+<div class="flex flex-col gap-1" [formGroup]="grupo()">
+  <div class="flex flex-wrap gap-3">
+    <mat-form-field appearance="outline" class="flex-[1_1_10rem]">
+      <mat-label>{{ etiquetaFecha() }}</mat-label>
+      <input matInput [matDatepicker]="calendario" formControlName="fecha" [attr.data-campo]="nombre() + '-fecha'" required />
+      <mat-datepicker-toggle matIconSuffix [for]="calendario" />
+      <mat-datepicker #calendario />
+      <mat-error>{{ mensajeDeError(grupo().controls.fecha.errors) }}</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="flex-[1_1_7rem]">
+      <mat-label>{{ etiquetaHora() }}</mat-label>
+      <input matInput type="time" formControlName="hora" [attr.data-campo]="nombre() + '-hora'" required />
+      <mat-error>{{ mensajeDeError(grupo().controls.hora.errors) }}</mat-error>
+    </mat-form-field>
+  </div>
+  @if (ayuda()) {
+    <p class="m-0 -mt-3 mb-2 px-4 text-xs text-sobre-superficie-variante">{{ ayuda() }}</p>
+  }
+</div>

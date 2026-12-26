@@ -20,8 +20,8 @@ describe('Manifiesto PLAT 1.27.0: parte de aud (spec 20b)', () => {
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.50.0', () => {
-    expect(manifiesto.version).toBe('1.50.0');
+  it('está en la versión 1.51.0', () => {
+    expect(manifiesto.version).toBe('1.51.0');
   });
 
   it('declara PERMISOS_AUD con alcance mínimo SUCURSAL; exportar es sensible (TR-RN-009)', () => {
@@ -42,6 +42,22 @@ describe('Manifiesto PLAT 1.27.0: parte de aud (spec 20b)', () => {
     expect(incidentes.map((permiso) => [permiso.codigo, permiso.alcance_minimo, permiso.sensible])).toEqual([[PERMISOS_AUD.gestionarIncidentes, 'TENANT', true]]);
     expect(manifiesto.roles_predefinidos.filter((rol) => rol.permisos.includes(PERMISOS_AUD.gestionarIncidentes)).map((rol) => rol.codigo)).toEqual([
       'PLAT_PROPIETARIO',
+    ]);
+  });
+
+  it('spec 66: la opción plat.consola.incidentes cuelga de la consola con plat.incidente.gestionar', () => {
+    const opciones = (manifiesto.opciones as unknown as Record<string, unknown>[]).filter((opcion) => opcion['codigo'] === 'plat.consola.incidentes');
+    expect(opciones).toEqual([
+      {
+        codigo: 'plat.consola.incidentes',
+        modulo: 'consola',
+        padre: 'plat.consola',
+        nombre: 'Incidentes de datos',
+        ruta: '/consola/incidentes',
+        icono: 'gpp_maybe',
+        orden: 7,
+        permisos: [PERMISOS_AUD.gestionarIncidentes],
+      },
     ]);
   });
 
