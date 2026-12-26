@@ -133,6 +133,7 @@ describe('ArcoDetallePage (spec 67)', () => {
 
     expect(expandida('decision')).toBe('true');
     expect([texto('[data-prueba="decision"]'), texto('[data-prueba="respondida"]')]).toEqual(['Procede', '21/10/2026']);
+    expect(elemento().querySelector('[data-prueba="ejecutada"]')).toBeNull();
 
     (elemento().querySelector('[data-accion="descargar-compilado"]') as HTMLButtonElement).click();
     await estable();

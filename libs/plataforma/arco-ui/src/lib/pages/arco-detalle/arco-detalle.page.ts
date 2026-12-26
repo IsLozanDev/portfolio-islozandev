@@ -22,7 +22,7 @@ import { ChipPlazoArcoComponent } from '../../components/chip-plazo-arco/chip-pl
 import { PanelDecidirArcoComponent } from '../../components/panel-decidir-arco/panel-decidir-arco.component';
 import { PanelProrrogarArcoComponent } from '../../components/panel-prorrogar-arco/panel-prorrogar-arco.component';
 import { VistaDatosAporteComponent } from '../../components/vista-datos-aporte/vista-datos-aporte.component';
-import { ETIQUETAS_CANAL_ARCO, ETIQUETAS_DECISION_ARCO, ETIQUETAS_DERECHO_ARCO, ETIQUETAS_TIPO_DOCUMENTO } from '../../models/derechos-arco';
+import { ETIQUETAS_CANAL_ARCO, ETIQUETAS_DECISION_ARCO, ETIQUETAS_DERECHO_ARCO, ETIQUETAS_TIPO_DOCUMENTO, type DerechoArco } from '../../models/derechos-arco';
 import { aErrorArco, type ErrorArco } from '../../models/error-arco';
 import { etiquetaDeAportante, ETIQUETAS_ESTADO_APORTE, ETIQUETAS_ESTADO_ARCO, TONOS_ESTADO_APORTE, TONOS_ESTADO_ARCO } from '../../models/estados-arco';
 import {
@@ -46,6 +46,8 @@ import { formatearDia, formatearFechaHora } from '../../utils/formato-arco';
 import { resumenesDe, seccionPendiente } from '../../utils/secciones-detalle';
 
 const PARAMETRO_ID = 'id';
+/** El ACCESO no se ejecuta en los sistemas y es el único derecho con compilado (spec 65). */
+const DERECHO_ACCESO: DerechoArco = 'ACCESO';
 /** Ficha de la persona, relativa al detalle (`arco/:id`) dentro de la ruta que monta la lib. */
 const RUTA_PERSONAS = '../../personas';
 
@@ -99,6 +101,8 @@ export class ArcoDetallePage {
   protected readonly rutaPersonas = RUTA_PERSONAS;
 
   private readonly id = this.ruta.snapshot.paramMap.get(PARAMETRO_ID) ?? '';
+  /** Iniciar la atención y reintentar los aportes son el mismo `POST /atencion`. */
+  private readonly pedirAportes: PasoArco = (actual) => this.arco.iniciarAtencion(actual.id, actual.version);
   protected readonly solicitud = signal<SolicitudArcoDetalle | null>(null);
   protected readonly cargando = signal(true);
   protected readonly noExiste = signal(false);
@@ -123,6 +127,11 @@ export class ArcoDetallePage {
   protected readonly alertas = computed(() =>
     (this.solicitud()?.alertas ?? []).map((alerta) => textoAlerta(alerta.umbral, formatearFechaHora(alerta.emitidaEn))),
   );
+  /** El ACCESO se responde sin ejecutar nada en los sistemas: no lleva la fila de ejecución. */
+  protected readonly conEjecucion = computed(() => {
+    const derecho = this.solicitud()?.derecho;
+    return derecho !== undefined && derecho !== DERECHO_ACCESO;
+  });
   protected readonly prorroga = computed(() => {
     const solicitud = this.solicitud();
     if (!solicitud?.prorrogaJustificacion) return null;
@@ -154,13 +163,13 @@ export class ArcoDetallePage {
 
   protected iniciarAtencion(solicitud: SolicitudArcoDetalle): Promise<void> {
     const confirmacion = { titulo: textoConfirmarInicio(solicitud.numero), texto: MENSAJES_ACCIONES_ARCO.textoIniciarAtencion, textoConfirmar: MENSAJES_ACCIONES_ARCO.iniciarAtencion };
-    return this.ejecutarPaso(confirmacion, (actual) => this.arco.iniciarAtencion(actual.id, actual.version), MENSAJES_ACCIONES_ARCO.atencionIniciada);
+    return this.ejecutarPaso(confirmacion, this.pedirAportes, MENSAJES_ACCIONES_ARCO.atencionIniciada);
   }
 
   /** El mismo `POST /atencion`: la API vuelve a pedir solo los aportes pendientes o con error. */
   protected reintentarAportes(): Promise<void> {
     const confirmacion = { titulo: MENSAJES_ACCIONES_ARCO.confirmarReintento, texto: MENSAJES_ACCIONES_ARCO.textoReintento, textoConfirmar: MENSAJES_ACCIONES_ARCO.reintentarAportes };
-    return this.ejecutarPaso(confirmacion, (actual) => this.arco.iniciarAtencion(actual.id, actual.version), MENSAJES_ACCIONES_ARCO.aportesReintentados);
+    return this.ejecutarPaso(confirmacion, this.pedirAportes, MENSAJES_ACCIONES_ARCO.aportesReintentados);
   }
 
   protected marcarEjecutada(): Promise<void> {
@@ -173,7 +182,7 @@ export class ArcoDetallePage {
     const correo = solicitud.titular.correo;
     const confirmacion = {
       titulo: MENSAJES_ACCIONES_ARCO.confirmarRespuesta,
-      texto: correo ? textoRespuestaPorCorreo(correo) : MENSAJES_ACCIONES_ARCO.sinCorreoRespuesta,
+      texto: correo ? textoRespuestaPorCorreo(correo) : this.avisoSinCorreo(solicitud.derecho),
       textoConfirmar: MENSAJES_ACCIONES_ARCO.responder,
     };
     return this.ejecutarPaso(confirmacion, (actual) => this.arco.responder(actual.id, actual.version), MENSAJES_ACCIONES_ARCO.respuestaEnviada);
@@ -190,6 +199,11 @@ export class ArcoDetallePage {
     );
   }
 
+  /** Solo el ACCESO lleva compilado (spec 65). */
+  private avisoSinCorreo(derecho: DerechoArco): string {
+    return derecho === DERECHO_ACCESO ? MENSAJES_ACCIONES_ARCO.sinCorreoRespuestaConCompilado : MENSAJES_ACCIONES_ARCO.sinCorreoRespuesta;
+  }
+
   private abrirPanel(panel: ComponentType<ComponentePanelArco>, solicitud: SolicitudArcoDetalle, alTerminar: (actualizada: SolicitudArcoDetalle) => unknown): void {
     this.panelLateral
       .abrir<ComponentePanelArco, DatosPanelArco, ResultadoPanelArco>(panel, { datos: { solicitud } })
@@ -199,7 +213,9 @@ export class ArcoDetallePage {
         if (resultado?.tipo === 'hecho') {
           this.solicitud.set(resultado.solicitud);
           void alTerminar(resultado.solicitud);
-        } else if (resultado?.tipo === 'error') void this.mostrarErrorDePaso(resultado.error);
+        } else if (resultado?.tipo === 'error') {
+          void this.mostrarErrorDePaso(resultado.error);
+        }
       });
   }
 

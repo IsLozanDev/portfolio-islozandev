@@ -1,6 +1,6 @@
 import { SIN_DATO } from '../models/mensajes-arco';
 
-const ZONA_PERU = 'America/Lima';
+export const ZONA_PERU = 'America/Lima';
 const FORMATO_FECHA_HORA = new Intl.DateTimeFormat('es-PE', { timeZone: ZONA_PERU, dateStyle: 'short', timeStyle: 'short' });
 const PATRON_DIA = /^(\d{4})-(\d{2})-(\d{2})$/;
 

@@ -37,10 +37,9 @@ function plazoAbierto({ plazoDiasHabiles, diasHabilesRestantes, vencida }: Datos
 
 /** El chip según el estado: las abiertas, por plazo consumido; las respondidas, en plazo o no; las demás, sin chip. */
 export function plazoDeSolicitud(datos: DatosPlazoArco): PlazoArcoVista | null {
-  if (ESTADOS_ABIERTOS.includes(datos.estado)) return { ...plazoAbierto(datos), prorrogada: datos.prorrogada };
+  const { prorrogada } = datos;
+  if (ESTADOS_ABIERTOS.includes(datos.estado)) return { ...plazoAbierto(datos), prorrogada };
   if (!datos.respondidaEn) return null;
-  const enPlazo = datos.respondidaEn <= datos.venceEn;
-  return enPlazo
-    ? { texto: MENSAJES_PLAZO_ARCO.enPlazo, tono: 'exito', prorrogada: datos.prorrogada }
-    : { texto: MENSAJES_PLAZO_ARCO.fueraDePlazo, tono: 'error', prorrogada: datos.prorrogada };
+  if (datos.respondidaEn <= datos.venceEn) return { texto: MENSAJES_PLAZO_ARCO.enPlazo, tono: 'exito', prorrogada };
+  return { texto: MENSAJES_PLAZO_ARCO.fueraDePlazo, tono: 'error', prorrogada };
 }

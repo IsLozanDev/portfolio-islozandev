@@ -8,7 +8,7 @@ import { plazoDeSolicitud, type DatosPlazoArco } from '../../utils/plazo-arco';
   selector: 'vit-chip-plazo-arco',
   imports: [ChipEstadoComponent],
   templateUrl: './chip-plazo-arco.component.html',
-  host: { class: 'inline-flex flex-wrap items-center gap-1' },
+  host: { class: 'inline-flex items-center gap-1 whitespace-nowrap' },
 })
 export class ChipPlazoArcoComponent {
   readonly solicitud = input.required<DatosPlazoArco>();

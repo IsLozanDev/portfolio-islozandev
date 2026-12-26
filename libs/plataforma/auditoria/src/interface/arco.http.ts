@@ -24,7 +24,7 @@ import {
   TIPOS_DOCUMENTO_TITULAR,
   UMBRALES_ALERTA_ARCO,
 } from '../domain/arco/derechos-arco.js';
-import type { AtencionArco, PedidoArco, SolicitudArco } from '../domain/arco/solicitud-arco.js';
+import type { AtencionArco, PedidoArco, SolicitudArco, TitularArco } from '../domain/arco/solicitud-arco.js';
 
 const TAMANO_PAGINA_DEFECTO = 20;
 const TAMANO_PAGINA_MAXIMO = 100;
@@ -374,12 +374,12 @@ function solicitudArcoConPlazoDto({ solicitud, diasHabilesRestantes, vencida }: 
   };
 }
 
+function titularListadoArcoDto({ tipoDocumento, numeroDocumento, nombre }: TitularArco): TitularListadoArcoDto {
+  return { tipo_documento: tipoDocumento, numero_documento: numeroDocumento, nombre };
+}
+
 function solicitudArcoListadaDto(conPlazo: SolicitudArcoConPlazo): SolicitudArcoListadaDto {
-  const { titular } = conPlazo.solicitud.datos;
-  return {
-    ...solicitudArcoConPlazoDto(conPlazo),
-    titular: { tipo_documento: titular.tipoDocumento, numero_documento: titular.numeroDocumento, nombre: titular.nombre },
-  };
+  return { ...solicitudArcoConPlazoDto(conPlazo), titular: titularListadoArcoDto(conPlazo.solicitud.datos.titular) };
 }
 
 type AtencionArcoDto = Pick<
@@ -427,12 +427,7 @@ export function solicitudArcoDetalleDto(detalle: DetalleSolicitudArco): Solicitu
   return {
     ...solicitudArcoConPlazoDto({ solicitud, ...plazo }),
     descripcion: datos.descripcion,
-    titular: {
-      tipo_documento: datos.titular.tipoDocumento,
-      numero_documento: datos.titular.numeroDocumento,
-      nombre: datos.titular.nombre,
-      correo: datos.titular.correo,
-    },
+    titular: { ...titularListadoArcoDto(datos.titular), correo: datos.titular.correo },
     persona_titular_id: datos.personaTitularId,
     documento_archivo_id: datos.documentoArchivoId,
     registrada_por: datos.registradaPor,

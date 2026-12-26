@@ -56,8 +56,8 @@ export class PanelDecidirArcoComponent {
   }
 
   protected async decidir(): Promise<void> {
-    const { decision, fundamento } = this.grupo.getRawValue();
     if (this.guardando()) return;
+    const { decision, fundamento } = this.grupo.getRawValue();
     if (this.grupo.invalid || !decision) {
       this.grupo.markAllAsTouched();
       return;

@@ -147,8 +147,10 @@
             }
             <dt class="text-sobre-superficie-variante">{{ mensajes.prorroga }}</dt>
             <dd class="m-0 break-words" data-prueba="prorroga">{{ prorroga() ?? mensajes.sinProrroga }}</dd>
-            <dt class="text-sobre-superficie-variante">{{ mensajes.ejecutadaEn }}</dt>
-            <dd class="m-0">{{ detalle.ejecutadaEn ? formatearFechaHora(detalle.ejecutadaEn) : mensajes.pendiente }}</dd>
+            @if (conEjecucion()) {
+              <dt class="text-sobre-superficie-variante">{{ mensajes.ejecutadaEn }}</dt>
+              <dd class="m-0" data-prueba="ejecutada">{{ detalle.ejecutadaEn ? formatearFechaHora(detalle.ejecutadaEn) : mensajes.pendiente }}</dd>
+            }
             <dt class="text-sobre-superficie-variante">{{ mensajes.respondidaEn }}</dt>
             <dd class="m-0" data-prueba="respondida">{{ detalle.respondidaEn ? formatearDia(detalle.respondidaEn) : mensajes.pendiente }}</dd>
           </dl>
