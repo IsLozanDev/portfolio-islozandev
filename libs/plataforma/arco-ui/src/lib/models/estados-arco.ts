@@ -42,3 +42,13 @@ export const ETIQUETAS_ESTADO_APORTE: Readonly<Record<EstadoAporte, string>> = {
   SIN_DATOS: 'Sin datos',
   ERROR: 'Error',
 };
+
+/** Nombre de los aportantes de plataforma (spec 65); los de productos se muestran con su código. */
+const ETIQUETAS_APORTANTE: Readonly<Record<string, string>> = {
+  PER: 'Personas (PER)',
+  AUD: 'Auditoría (AUD)',
+};
+
+export function etiquetaDeAportante(aportante: string): string {
+  return ETIQUETAS_APORTANTE[aportante] ?? aportante;
+}

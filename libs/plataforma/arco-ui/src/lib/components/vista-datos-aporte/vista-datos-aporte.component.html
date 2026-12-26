@@ -1,0 +1,40 @@
+@let contenido = vista();
+@if (contenido.truncado) {
+  <p role="status" class="m-0 flex items-center gap-2 rounded-tarjeta bg-chip-advertencia p-3 text-sm text-sobre-chip-advertencia" data-aviso="truncado">
+    <mat-icon aria-hidden="true">warning</mat-icon>{{ mensajes.truncado }}
+  </p>
+}
+
+@if (contenido.campos.length > 0) {
+  <dl class="m-0 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[minmax(160px,max-content)_1fr]" data-prueba="campos">
+    @for (campo of contenido.campos; track campo.clave) {
+      <dt class="text-sobre-superficie-variante" [attr.data-campo]="campo.clave">{{ campo.etiqueta }}</dt>
+      <dd class="m-0 break-words">{{ campo.valor }}</dd>
+    }
+  </dl>
+}
+
+@for (bloque of contenido.bloques; track bloque.clave) {
+  <section class="flex flex-col gap-2" [attr.data-bloque]="bloque.clave">
+    <h4 class="m-0 text-sm font-medium">{{ bloque.etiqueta }}</h4>
+    @switch (bloque.tipo) {
+      @case ('tabla') {
+        <vit-tabla
+          [columnas]="bloque.columnas"
+          [filas]="filasVisibles(bloque.clave, bloque.filas)"
+          [total]="bloque.filas.length"
+          [indicePagina]="paginaDe(bloque.clave)"
+          [tamanosPagina]="tamanosPagina"
+          [textoVacio]="mensajes.sinRegistros"
+          (pagina)="cambiarPagina(bloque.clave, $event)"
+        />
+      }
+      @case ('vacia') {
+        <p class="m-0 text-sm text-sobre-superficie-variante" data-prueba="sin-registros">{{ mensajes.sinRegistros }}</p>
+      }
+      @case ('grupo') {
+        <vit-vista-datos-aporte class="border-l-2 border-borde pl-4" [datos]="bloque.datos" />
+      }
+    }
+  </section>
+}

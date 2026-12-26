@@ -244,3 +244,7 @@ export function cuerpoRegistro(datos: DatosRegistroArco): Record<string, unknown
     documento_archivo_id: datos.documentoArchivoId,
   };
 }
+
+/** La categoría y la entidad con que ARC guarda el documento de identidad (spec 64): el autorizador las reconoce. */
+export const CATEGORIA_DOCUMENTO_IDENTIDAD = 'DOCUMENTO_IDENTIDAD';
+export const ENTIDAD_SOLICITUD_ARCO = 'aud.solicitud_arco';

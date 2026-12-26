@@ -1,0 +1,25 @@
+<form [formGroup]="grupo" (ngSubmit)="prorrogar()" novalidate>
+  <vit-panel-lateral [titulo]="mensajes.titulo">
+    <div class="flex flex-col gap-4">
+      <p class="m-0 font-mono text-sm text-sobre-superficie-variante" data-contexto>{{ numero }}</p>
+
+      @if (error(); as mensajeError) {
+        <p role="alert" class="m-0 flex items-start gap-3 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="api">
+          <mat-icon class="shrink-0" aria-hidden="true">error</mat-icon>{{ mensajeError }}
+        </p>
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ mensajes.justificacion }}</mat-label>
+        <textarea matInput rows="6" formControlName="justificacion" data-campo="justificacion" [maxlength]="maximoJustificacion" required></textarea>
+        <mat-hint>{{ mensajes.ayudaJustificacion }}</mat-hint>
+        <mat-hint align="end" class="tabular-nums">{{ contador() }}</mat-hint>
+        <mat-error data-error="justificacion">{{ mensajeDe(justificacion.errors) }}</mat-error>
+      </mat-form-field>
+    </div>
+
+    <div accionesPanel class="flex justify-end">
+      <vit-acciones-formulario [textoGuardar]="mensajes.guardar" [textoGuardando]="mensajes.guardando" [guardando]="guardando()" (cancelar)="cerrar()" />
+    </div>
+  </vit-panel-lateral>
+</form>

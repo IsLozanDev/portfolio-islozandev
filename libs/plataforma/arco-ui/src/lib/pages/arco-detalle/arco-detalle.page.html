@@ -1,1 +1,164 @@
-<h1 class="text-2xl">{{ titulo }}</h1>
+<section class="flex max-w-[1200px] flex-col gap-4">
+  <nav [attr.aria-label]="mensajes.volver">
+    <a class="inline-flex items-center gap-1 text-sm font-medium text-primario no-underline" routerLink=".." data-accion="volver">
+      <mat-icon class="vit-icono-migas" aria-hidden="true">arrow_back</mat-icon>{{ mensajes.volver }}
+    </a>
+  </nav>
+
+  @if (error(); as mensajeError) {
+    <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="api">{{ mensajeError }}</p>
+  }
+  @if (errorDescarga(); as mensajeDescarga) {
+    <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="descarga">{{ mensajeDescarga }}</p>
+  }
+
+  @if (cargando()) {
+    <vit-cargando />
+  } @else if (noExiste()) {
+    <vit-estado-vacio icono="search_off" [titulo]="mensajes.noExiste" data-prueba="no-existe" />
+  } @else if (solicitud(); as detalle) {
+    <header class="flex flex-wrap items-end justify-between gap-5">
+      <div class="flex min-w-0 flex-col gap-1.5">
+        <h1 class="m-0 font-mono text-2xl font-medium" data-prueba="numero">{{ detalle.numero }}</h1>
+        <div class="flex flex-wrap items-center gap-2.5 text-sm text-sobre-superficie-variante">
+          <span data-prueba="derecho">{{ etiquetasDerecho[detalle.derecho] }}</span>
+          <span aria-hidden="true">·</span>
+          <span>{{ detalle.titular.nombre }}</span>
+          <vit-chip-estado data-chip="estado" [texto]="etiquetasEstado[detalle.estado]" [tono]="tonosEstado[detalle.estado]" />
+          <vit-chip-plazo-arco [solicitud]="detalle" />
+        </div>
+      </div>
+      @if (acciones(); as permitidas) {
+        <div class="flex flex-wrap gap-2" data-prueba="acciones">
+          @if (permitidas.iniciarAtencion) {
+            <button mat-flat-button type="button" [disabled]="enCurso()" (click)="iniciarAtencion(detalle)" data-accion="iniciar-atencion">{{ textosAcciones.iniciarAtencion }}</button>
+          }
+          @if (permitidas.decidir) {
+            <button mat-flat-button type="button" [disabled]="enCurso()" (click)="abrirDecidir(detalle)" data-accion="decidir">{{ textosAcciones.decidir }}</button>
+          }
+          @if (permitidas.marcarEjecutada) {
+            <button mat-flat-button type="button" [disabled]="enCurso()" (click)="marcarEjecutada()" data-accion="marcar-ejecutada">{{ textosAcciones.marcarEjecutada }}</button>
+          }
+          @if (permitidas.responder) {
+            <button mat-flat-button type="button" [disabled]="enCurso()" (click)="responder(detalle)" data-accion="responder">{{ textosAcciones.responder }}</button>
+          }
+          @if (permitidas.reintentarAportes) {
+            <button mat-stroked-button type="button" [disabled]="enCurso()" (click)="reintentarAportes()" data-accion="reintentar-aportes">
+              <mat-icon aria-hidden="true">refresh</mat-icon>{{ textosAcciones.reintentarAportes }}
+            </button>
+          }
+          @if (permitidas.prorrogar) {
+            <button mat-stroked-button type="button" [disabled]="enCurso()" (click)="abrirProrrogar(detalle)" data-accion="prorrogar">{{ textosAcciones.prorrogar }}</button>
+          }
+        </div>
+      }
+    </header>
+
+    @let resumen = resumenes();
+    <vit-grupo-plegable>
+      <vit-seccion-plegable data-seccion="solicitud" [titulo]="mensajes.seccionSolicitud" [resumen]="resumen?.solicitud ?? ''" [expandida]="seccionAbierta() === 'solicitud'">
+        <dl class="m-0 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[minmax(160px,max-content)_1fr]">
+          <dt class="text-sobre-superficie-variante">{{ mensajes.canal }}</dt>
+          <dd class="m-0">{{ etiquetasCanal[detalle.canal] }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.recibidaEn }}</dt>
+          <dd class="m-0">{{ formatearDia(detalle.recibidaEn) }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.descripcion }}</dt>
+          <dd class="m-0 whitespace-pre-line break-words" data-prueba="descripcion">{{ detalle.descripcion }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.plazo }}</dt>
+          <dd class="m-0">{{ textoPlazo(detalle.plazoDiasHabiles) }}</dd>
+          <dt class="text-sobre-superficie-variante">{{ mensajes.venceEn }}</dt>
+          <dd class="m-0" data-prueba="vence">{{ formatearDia(detalle.venceEn) }}</dd>
+          @if (detalle.venceOriginalEn) {
+            <dt class="text-sobre-superficie-variante">{{ mensajes.venceOriginalEn }}</dt>
+            <dd class="m-0" data-prueba="vence-original">{{ formatearDia(detalle.venceOriginalEn) }}</dd>
+          }
+          <dt class="text-sobre-superficie-variante">{{ mensajes.alertas }}</dt>
+          <dd class="m-0" data-prueba="alertas">
+            @for (alerta of alertas(); track alerta) {
+              <span class="block">{{ alerta }}</span>
+            } @empty {
+              {{ mensajes.sinAlertas }}
+            }
+          </dd>
+        </dl>
+      </vit-seccion-plegable>
+
+      <vit-seccion-plegable data-seccion="titular" [titulo]="mensajes.seccionTitular" [resumen]="resumen?.titular ?? ''" [expandida]="false">
+        <div class="flex flex-col gap-4">
+          <dl class="m-0 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[minmax(160px,max-content)_1fr]">
+            <dt class="text-sobre-superficie-variante">{{ mensajes.nombre }}</dt>
+            <dd class="m-0">{{ detalle.titular.nombre }}</dd>
+            <dt class="text-sobre-superficie-variante">{{ mensajes.documento }}</dt>
+            <dd class="m-0 font-mono">{{ etiquetasTipoDocumento[detalle.titular.tipoDocumento] }} {{ detalle.titular.numeroDocumento }}</dd>
+            <dt class="text-sobre-superficie-variante">{{ mensajes.correo }}</dt>
+            <dd class="m-0" data-prueba="correo">{{ detalle.titular.correo ?? mensajes.sinCorreo }}</dd>
+          </dl>
+          <div class="flex flex-wrap gap-2">
+            @if (detalle.personaTitularId; as personaId) {
+              <a mat-stroked-button [routerLink]="[rutaPersonas, personaId]" data-accion="ver-ficha">
+                <mat-icon aria-hidden="true">person</mat-icon>{{ mensajes.verFicha }}
+              </a>
+            }
+            <button mat-stroked-button type="button" [disabled]="descargando() !== null" (click)="descargar(detalle.documentoArchivoId)" data-accion="descargar-documento">
+              <mat-icon aria-hidden="true">download</mat-icon>{{ mensajes.descargarDocumento }}
+            </button>
+          </div>
+        </div>
+      </vit-seccion-plegable>
+
+      <vit-seccion-plegable data-seccion="aportes" [titulo]="mensajes.seccionAportes" [resumen]="resumen?.aportes ?? ''" [expandida]="seccionAbierta() === 'aportes'">
+        @if (detalle.aportes.length === 0) {
+          <p class="m-0 text-sm text-sobre-superficie-variante" data-prueba="sin-aportes">{{ mensajes.sinAportes }}</p>
+        } @else {
+          <vit-grupo-plegable [conControles]="false" class="flex flex-col gap-3">
+            @for (aporte of detalle.aportes; track aporte.aportante) {
+              <vit-seccion-plegable
+                [attr.data-aporte]="aporte.aportante"
+                [titulo]="etiquetaDeAportante(aporte.aportante)"
+                [resumen]="resumenDeAporte(aporte)"
+                [nivelTitulo]="3"
+                [expandida]="aporte.datos !== null"
+              >
+                <vit-chip-estado vitSeccionFin data-chip="estado-aporte" [texto]="etiquetasEstadoAporte[aporte.estado]" [tono]="tonosEstadoAporte[aporte.estado]" />
+                <div class="flex flex-col gap-3">
+                  <p class="m-0 text-sm text-sobre-superficie-variante">
+                    {{ mensajes.aportadoEn }} {{ formatearFechaHora(aporte.aportadoEn) }} · {{ textoIntentos(aporte.intentos) }}
+                  </p>
+                  @if (aporte.datos; as datos) {
+                    <vit-vista-datos-aporte [datos]="datos" />
+                  }
+                </div>
+              </vit-seccion-plegable>
+            }
+          </vit-grupo-plegable>
+        }
+      </vit-seccion-plegable>
+
+      <vit-seccion-plegable data-seccion="decision" [titulo]="mensajes.seccionDecision" [resumen]="resumen?.decision ?? ''" [expandida]="seccionAbierta() === 'decision'">
+        <div class="flex flex-col gap-4">
+          <dl class="m-0 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[minmax(160px,max-content)_1fr]">
+            <dt class="text-sobre-superficie-variante">{{ mensajes.decision }}</dt>
+            <dd class="m-0" data-prueba="decision">{{ detalle.decision ? etiquetasDecision[detalle.decision] : mensajes.sinDecision }}</dd>
+            @if (detalle.decision) {
+              <dt class="text-sobre-superficie-variante">{{ mensajes.decididaEn }}</dt>
+              <dd class="m-0">{{ formatearFechaHora(detalle.decididaEn) }}</dd>
+              <dt class="text-sobre-superficie-variante">{{ mensajes.fundamento }}</dt>
+              <dd class="m-0 whitespace-pre-line break-words" data-prueba="fundamento">{{ detalle.fundamento ?? sinDato }}</dd>
+            }
+            <dt class="text-sobre-superficie-variante">{{ mensajes.prorroga }}</dt>
+            <dd class="m-0 break-words" data-prueba="prorroga">{{ prorroga() ?? mensajes.sinProrroga }}</dd>
+            <dt class="text-sobre-superficie-variante">{{ mensajes.ejecutadaEn }}</dt>
+            <dd class="m-0">{{ detalle.ejecutadaEn ? formatearFechaHora(detalle.ejecutadaEn) : mensajes.pendiente }}</dd>
+            <dt class="text-sobre-superficie-variante">{{ mensajes.respondidaEn }}</dt>
+            <dd class="m-0" data-prueba="respondida">{{ detalle.respondidaEn ? formatearDia(detalle.respondidaEn) : mensajes.pendiente }}</dd>
+          </dl>
+          @if (detalle.compiladoArchivoId; as compiladoId) {
+            <button mat-stroked-button type="button" class="self-start" [disabled]="descargando() !== null" (click)="descargar(compiladoId)" data-accion="descargar-compilado">
+              <mat-icon aria-hidden="true">download</mat-icon>{{ mensajes.descargarCompilado }}
+            </button>
+          }
+        </div>
+      </vit-seccion-plegable>
+    </vit-grupo-plegable>
+  }
+</section>

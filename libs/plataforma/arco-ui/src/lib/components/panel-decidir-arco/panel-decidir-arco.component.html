@@ -1,0 +1,46 @@
+<form [formGroup]="grupo" (ngSubmit)="decidir()" novalidate>
+  <vit-panel-lateral [titulo]="mensajes.titulo">
+    <div class="flex flex-col gap-4">
+      <p class="m-0 font-mono text-sm text-sobre-superficie-variante" data-contexto>{{ numero }}</p>
+
+      @if (error(); as mensajeError) {
+        <p role="alert" class="m-0 flex items-start gap-3 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="api">
+          <mat-icon class="shrink-0" aria-hidden="true">error</mat-icon>{{ mensajeError }}
+        </p>
+      }
+      @if (conAporteEnError) {
+        <p role="status" class="m-0 flex items-start gap-3 rounded-tarjeta bg-chip-advertencia p-3 text-sm text-sobre-chip-advertencia" data-aviso="aporte-error">
+          <mat-icon class="shrink-0" aria-hidden="true">warning</mat-icon>{{ mensajes.conAporteEnError }}
+        </p>
+      }
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ mensajes.decision }}</mat-label>
+        <mat-select formControlName="decision" data-campo="decision" required>
+          @for (opcion of decisiones; track opcion.valor) {
+            <mat-option [value]="opcion.valor" [attr.data-decision]="opcion.valor">{{ opcion.etiqueta }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>{{ mensajeDe(grupo.controls.decision.errors) }}</mat-error>
+      </mat-form-field>
+
+      @if (responde()) {
+        <p role="status" class="m-0 flex items-start gap-3 rounded-tarjeta bg-chip-info p-3 text-sm text-sobre-chip-info" data-aviso="improcedente">
+          <mat-icon class="shrink-0" aria-hidden="true">info</mat-icon>{{ mensajes.avisoImprocedente }}
+        </p>
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ mensajes.fundamento }}</mat-label>
+        <textarea matInput rows="6" formControlName="fundamento" data-campo="fundamento" [maxlength]="maximoFundamento" required></textarea>
+        <mat-hint>{{ mensajes.ayudaFundamento }}</mat-hint>
+        <mat-hint align="end" class="tabular-nums">{{ contador() }}</mat-hint>
+        <mat-error data-error="fundamento">{{ mensajeDe(grupo.controls.fundamento.errors) }}</mat-error>
+      </mat-form-field>
+    </div>
+
+    <div accionesPanel class="flex justify-end">
+      <vit-acciones-formulario [textoGuardar]="mensajes.guardar" [textoGuardando]="mensajes.guardando" [guardando]="guardando()" (cancelar)="cerrar()" />
+    </div>
+  </vit-panel-lateral>
+</form>

@@ -25,6 +25,7 @@ export { ArchivosCliente } from './lib/services/archivos.cliente';
 export { CategoriasService } from './lib/services/categorias.service';
 export { EventosAnalisisCliente } from './lib/services/eventos-analisis.cliente';
 export { SubidaStorageCliente, type AvanceSubida } from './lib/services/subida-storage.cliente';
+export { abrirDescarga } from './lib/utils/abrir-descarga';
 export { formatoBytes } from './lib/utils/formato-bytes';
 export { reglaDeCategoria, tiposPermitidos } from './lib/utils/tipos-archivo';
 export { MENSAJES_VALIDACION_ARCHIVO, validarArchivo, type ArchivoInvalido, type MotivoArchivoInvalido } from './lib/utils/validar-archivo';
