@@ -224,6 +224,7 @@ describe('Persona.asignarRol', () => {
       contactos: [celularPrincipal()],
       direcciones: [],
       fusion: null,
+      anonimizadaEn: null,
     });
 
     expect(persona.asignarRol('CLI', 'PACIENTE', HOY)).toBe(false);

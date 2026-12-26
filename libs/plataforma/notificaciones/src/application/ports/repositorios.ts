@@ -68,6 +68,18 @@ export interface RepositorioMensajes {
   ultimoDestino(destinoHash: string): Promise<string | null>;
 }
 
+/** Los mensajes de una persona por su id o por el hash de su correo, creados antes de `hasta` y sin anonimizar. */
+export interface CriterioMensajesDePersona {
+  personaId: string | null;
+  destinoHash: string | null;
+  hasta: Date;
+}
+
+export interface AnonimizadorMensajes {
+  /** Anonimiza hasta `tamano` mensajes del criterio y devuelve cuántos. */
+  anonimizarLote(criterio: CriterioMensajesDePersona, tamano: number): Promise<number>;
+}
+
 export interface RepositorioContactosInvalidos {
   esInvalido(canal: CanalNotificacion, destinoHash: string): Promise<boolean>;
   /** Idempotente. */

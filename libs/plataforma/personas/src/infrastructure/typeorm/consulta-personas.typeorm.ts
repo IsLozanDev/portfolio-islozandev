@@ -106,8 +106,9 @@ export class ConsultaPersonasTypeOrm implements ConsultaPersonas {
       .getRepository(PersonaEntidad)
       .createQueryBuilder('persona')
       .where('persona.tenant_id = :tenantId', { tenantId: this.tenantId })
-      // Una absorbida (spec 39) no se lista: sus lecturas resuelven a la conservada.
-      .andWhere('persona.fusionada_en_id IS NULL');
+      // Una absorbida (spec 39) no se lista: sus lecturas resuelven a la conservada. Una anonimizada (spec 68), tampoco.
+      .andWhere('persona.fusionada_en_id IS NULL')
+      .andWhere('persona.anonimizada_en IS NULL');
     if (criterios.tipoPersona) consulta.andWhere('persona.tipo_persona = :tipoPersona', { tipoPersona: criterios.tipoPersona });
     if (criterios.producto || criterios.rol) this.filtrarPorRol(consulta, criterios.producto, criterios.rol);
     if (criterios.consulta) this.filtrarPorTexto(consulta, criterios.consulta);

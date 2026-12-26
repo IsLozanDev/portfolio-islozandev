@@ -16,6 +16,9 @@ const TIPO_PARA_VALIDAR: Record<TipoDocumentoPersona, TipoDocumento> = {
 };
 const TIPOS_CONSULTABLES: readonly TipoDocumentoPersona[] = ['DNI', 'RUC'];
 const LONGITUD_PREFIJO_RUC = 2;
+/** Spec 68: `X` y los últimos 11 hex del id caben en `varchar(12)`, no se pueden revertir y no chocan en el tenant. */
+const PREFIJO_DOCUMENTO_ANONIMIZADO = 'X';
+const HEX_DEL_ID_EN_DOCUMENTO_ANONIMIZADO = 11;
 
 export function esTipoDocumentoPersona(valor: string): valor is TipoDocumentoPersona {
   return (TIPOS_DOCUMENTO_PERSONA as readonly string[]).includes(valor);
@@ -36,6 +39,12 @@ export class DocumentoIdentidad {
 
   static reconstituir(tipo: TipoDocumentoPersona, numero: string): DocumentoIdentidad {
     return new DocumentoIdentidad(tipo, numero);
+  }
+
+  /** El que reemplaza al real en una persona anonimizada: conserva el tipo y deriva el número del id. */
+  static anonimizado(tipo: TipoDocumentoPersona, personaId: string): DocumentoIdentidad {
+    const hexDelId = personaId.replaceAll('-', '').slice(-HEX_DEL_ID_EN_DOCUMENTO_ANONIMIZADO);
+    return new DocumentoIdentidad(tipo, `${PREFIJO_DOCUMENTO_ANONIMIZADO}${hexDelId}`);
   }
 
   /** Solo DNI y RUC tienen proveedor de identidad. */

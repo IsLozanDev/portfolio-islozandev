@@ -17,6 +17,8 @@ export interface FilaPersona {
   /** Conservada de una absorbida (spec 39); nula en las demás. */
   fusionadaEnId: string | null;
   fusionadaEn: Date | null;
+  /** Cuándo la anonimizó una cancelación ARCO (spec 68); nula en las demás. */
+  anonimizadaEn: Date | null;
   version: number;
   creadoEn: Date;
   actualizadoEn: Date;
@@ -73,6 +75,7 @@ export const PersonaEntidad = new EntitySchema<FilaPersona>({
     activo: { type: 'boolean' },
     fusionadaEnId: { name: 'fusionada_en_id', type: 'uuid', nullable: true },
     fusionadaEn: { name: 'fusionada_en', type: 'timestamptz', nullable: true },
+    anonimizadaEn: { name: 'anonimizada_en', type: 'timestamptz', nullable: true },
     // El repositorio escribe la versión del agregado; la columna de versión evita que un UPDATE la olvide.
     version: { type: 'integer', version: true },
     creadoEn: { name: 'creado_en', type: 'timestamptz', createDate: true },

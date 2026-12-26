@@ -8,6 +8,12 @@ export {
   type NotificacionPort,
   type NotificacionRegistrada,
 } from './application/ports/notificacion.port.js';
+export {
+  ANONIMIZACION_MENSAJES_PORT,
+  type AnonimizacionMensajesPort,
+  type AnonimizarMensajesComando,
+  type MensajesAnonimizados,
+} from './application/ports/anonimizacion-mensajes.port.js';
 export type { IntentoEnCurso, TrabajoEnvio } from './application/ports/cola-envios.js';
 export { EntregarMensaje } from './application/entregar-mensaje.js';
 export { CANALES_NOTIFICACION, type CanalNotificacion } from './domain/canal.js';

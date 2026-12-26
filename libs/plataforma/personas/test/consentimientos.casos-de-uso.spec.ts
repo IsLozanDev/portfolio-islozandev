@@ -110,7 +110,7 @@ describe('Casos de uso de consentimientos (TR-RF-043)', () => {
     expect(await servicio.vigente(PERSONA, 'PROMOCIONES')).toBeNull();
     const [evento] = dobles.publicador.eventos;
     expect(dobles.publicador.tipos()).toEqual(['consentimiento.revocado']);
-    expect(evento).toMatchObject({ aggregateType: 'persona', aggregateId: PERSONA, schemaVersion: 1 });
+    expect(evento).toMatchObject({ aggregateType: 'persona', aggregateId: PERSONA, schemaVersion: 2 });
     const validador = new InMemoryEventSchemaValidator();
     registrarEsquemasPer(validador);
     expect(() => validador.validate(evento)).not.toThrow();

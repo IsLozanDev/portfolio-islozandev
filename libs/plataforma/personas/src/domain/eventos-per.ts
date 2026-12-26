@@ -1,12 +1,14 @@
 import type { DomainEvent } from '@vitrina/plataforma/kernel';
 import type { ProductoCodigo } from '@vitrina/plataforma/org';
-import type { Canal, Consentimiento, Finalidad } from './consentimiento.js';
+import type { CanalRevocacion, Consentimiento, Finalidad } from './consentimiento.js';
 import type { TipoDocumentoPersona } from './documento-identidad.js';
 import type { TipoPersona } from './persona.js';
 import type { FechaRol, RolPersona } from './rol-persona.js';
 
 export const AGREGADO_PERSONA = 'persona';
 export const VERSION_ESQUEMA_PER = 1;
+/** `consentimiento.revocado` va en la 2 desde el spec 68: suma el canal ARCO. La 1 se conserva para lo ya publicado. */
+export const VERSION_ESQUEMA_CONSENTIMIENTO_REVOCADO = 2;
 
 /** Eventos de personas en el outbox, en schema_version 1. `persona.rol_asignado` es un añadido al SRS. */
 export const EVENTOS_PER = {
@@ -53,7 +55,7 @@ export interface ConsentimientoRevocado {
   persona_id: string;
   finalidad: Finalidad;
   version_texto: string;
-  canal: Canal;
+  canal: CanalRevocacion;
   revocado_en: string;
 }
 
@@ -66,7 +68,7 @@ export function eventoConsentimientoRevocado(revocado: Consentimiento, versionPe
     aggregateType: AGREGADO_PERSONA,
     aggregateId: revocado.personaId,
     aggregateVersion: versionPersona,
-    schemaVersion: VERSION_ESQUEMA_PER,
+    schemaVersion: VERSION_ESQUEMA_CONSENTIMIENTO_REVOCADO,
     payload: {
       persona_id: revocado.personaId,
       finalidad: revocado.finalidad,

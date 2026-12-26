@@ -36,6 +36,7 @@ import {
   PlazosMemoria,
   PUNTO_DE_RETORNO_DIRECTO,
   RepositorioAportesMemoria,
+  RepositorioCancelacionMemoria,
   RepositorioSolicitudesArcoMemoria,
   TitularesMemoria,
 } from './support/arco-memoria.js';
@@ -124,7 +125,7 @@ describe('atención de solicitudes ARCO: casos de uso (spec 65)', () => {
     });
   const ejecutar = () => new MarcarEjecucionArco(dependencias()).ejecutar(enVersion());
   const prorrogar = (justificacion = JUSTIFICACION) => new ProrrogarSolicitudArco({ ...dependencias(), calendario }).ejecutar({ ...enVersion(), justificacion });
-  const responder = (id = SOLICITUD) => new ResponderSolicitudArco({ ...dependencias(), aportes, almacen }).ejecutar(enVersion(id));
+  const responder = (id = SOLICITUD) => new ResponderSolicitudArco({ ...dependencias(), aportes, almacen, cancelaciones: new RepositorioCancelacionMemoria() }).ejecutar(enVersion(id));
   const alertar = () =>
     new AlertarPlazosArco({ ...dependencias(), umbrales: repositorio.umbrales(TENANT), informar: () => undefined, avisar: () => undefined }).ejecutar();
   const tiposDeEvento = () => eventos.eventos.map((evento) => evento.eventType);
@@ -408,6 +409,15 @@ describe('atención de solicitudes ARCO: casos de uso (spec 65)', () => {
       expect(auditoria.entradas.map((entrada) => entrada.accion).slice(-2)).toEqual(['aud.arco.ejecutar', 'aud.arco.responder']);
     });
 
+    it('una CANCELACION no se marca ejecutada a mano (409): la ejecutan los ejecutores de plataforma (spec 68)', async () => {
+      await registrar({ derecho: 'CANCELACION' });
+      await iniciar();
+      await decidir('PROCEDE');
+
+      await expect(ejecutar()).rejects.toBeInstanceOf(TransicionArcoInvalidaError);
+      expect(guardada().datos.atencion.ejecutadaEn).toBeNull();
+    });
+
     it('un pedido con una versión que ya no es la guardada responde 409 y no cambia nada', async () => {
       await registrar();
       const vista = enVersion();
@@ -469,7 +479,7 @@ describe('atención de solicitudes ARCO: casos de uso (spec 65)', () => {
     it('el detalle trae lo que dejó la atención y los aportes de la solicitud', async () => {
       await registrar();
       await iniciar();
-      const detalle = await new ConsultarSolicitudArco({ ...dependencias(), calendario, aportes }).ejecutar(SOLICITUD);
+      const detalle = await new ConsultarSolicitudArco({ ...dependencias(), calendario, aportes, cancelaciones: new RepositorioCancelacionMemoria() }).ejecutar(SOLICITUD);
 
       expect(detalle.solicitud.datos.estado).toBe('EN_ATENCION');
       expect(detalle.aportes.map(({ aportante, estado }) => [aportante, estado])).toEqual([

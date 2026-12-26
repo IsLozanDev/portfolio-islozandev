@@ -30,6 +30,10 @@ import { PersonalizarPlantilla } from './application/plantillas/personalizar-pla
 import { RestaurarPlantillaBase } from './application/plantillas/restaurar-plantilla-base.js';
 import { VistaPreviaPlantilla } from './application/plantillas/vista-previa-plantilla.js';
 import { NOTIFICACION_PORT, type NotificacionPort } from './application/ports/notificacion.port.js';
+import { AnonimizarMensajesDePersona } from './application/anonimizar-mensajes-de-persona.js';
+import { ANONIMIZACION_MENSAJES_PORT, type AnonimizacionMensajesPort } from './application/ports/anonimizacion-mensajes.port.js';
+import { ServicioAnonimizacionMensajes } from './application/servicio-anonimizacion-mensajes.js';
+import { AnonimizadorMensajesTypeOrm } from './infrastructure/typeorm/anonimizador-mensajes.typeorm.js';
 import { ConsultarPreferencias } from './application/preferencias/consultar-preferencias.js';
 import { RegistrarBaja } from './application/preferencias/registrar-baja.js';
 import type { ProveedorCorreo } from './application/ports/proveedor-correo.js';
@@ -185,6 +189,19 @@ function proveedorNotificacionPort(entorno: EntornoNotificaciones): Provider {
   };
 }
 
+/** `ANONIMIZACION_MENSAJES_PORT`: la cancelación ARCO en NOT (spec 68), en la transacción del llamador. */
+function proveedorAnonimizacionMensajes(entorno: EntornoNotificaciones): Provider {
+  return {
+    provide: ANONIMIZACION_MENSAJES_PORT,
+    useFactory: (unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext): AnonimizacionMensajesPort =>
+      new ServicioAnonimizacionMensajes(
+        new AnonimizarMensajesDePersona({ unidadDeTrabajo, anonimizador: new AnonimizadorMensajesTypeOrm(unidadDeTrabajo, contexto) }),
+        hasheadorDestino(entorno),
+      ),
+    inject: [TypeOrmUnitOfWork, TENANT_CONTEXT],
+  };
+}
+
 /** La página pública de preferencias: sin la clave del enlace todo token es inválido. */
 function proveedorDependenciasPreferencias(entorno: EntornoNotificaciones): Provider {
   const enlacePreferencias = crearEnlacePreferencias(entorno);
@@ -230,7 +247,10 @@ const CIERRE_COLA_PROGRAMACIONES = Symbol('CierreColaProgramaciones');
 // Las entidades ENTIDADES_NOT van en el DataSource de la app.
 @Module({})
 export class NotificacionesModule {
-  /** `NOTIFICACION_PORT` en proceso, el webhook del proveedor, las plantillas y las preferencias por HTTP, para apps/api. */
+  /**
+   * `NOTIFICACION_PORT` y `ANONIMIZACION_MENSAJES_PORT` en proceso, el webhook del proveedor, las plantillas y las
+   * preferencias por HTTP, para apps/api.
+   */
   static register({ entorno, dataSource, imports }: NotificacionesOpciones): DynamicModule {
     const avisar = crearAviso();
     return {
@@ -241,6 +261,7 @@ export class NotificacionesModule {
         { provide: LIMITE_TASA, useValue: LIMITE_PREFERENCIAS },
         LimiteTasaGuard,
         proveedorDependenciasPreferencias(entorno),
+        proveedorAnonimizacionMensajes(entorno),
         { provide: ConsultarPreferencias, useFactory: (dependencias: DependenciasPreferencias) => new ConsultarPreferencias(dependencias), inject: [DEPENDENCIAS_PREFERENCIAS] },
         { provide: RegistrarBaja, useFactory: (dependencias: DependenciasPreferencias) => new RegistrarBaja(dependencias), inject: [DEPENDENCIAS_PREFERENCIAS] },
         {
@@ -286,7 +307,7 @@ export class NotificacionesModule {
           inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CLOCK, ID_GENERATOR],
         },
       ],
-      exports: [NOTIFICACION_PORT],
+      exports: [NOTIFICACION_PORT, ANONIMIZACION_MENSAJES_PORT],
     };
   }
 

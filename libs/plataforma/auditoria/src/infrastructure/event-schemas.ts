@@ -91,6 +91,7 @@ export const DECLARACIONES_AUD: readonly DeclaracionEvento[] = [
   }),
   declararEventoPlataforma(EVENTOS_AUD.arcoRectificacionAprobada, 1, arcoEjecucionAprobada),
   declararEventoPlataforma(EVENTOS_AUD.arcoOposicionAprobada, 1, arcoEjecucionAprobada),
+  declararEventoPlataforma(EVENTOS_AUD.personaCancelacionAprobada, 1, arcoEjecucionAprobada),
 ];
 
 export function registrarEsquemasAud(validator: Pick<InMemoryEventSchemaValidator, 'register'>): void {

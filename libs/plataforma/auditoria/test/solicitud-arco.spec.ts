@@ -1,4 +1,23 @@
-import { CorreoTitularRequeridoError, DatoArcoInvalidoError, DocumentoIdentidadInvalidoError, RecepcionFuturaError } from '../src/domain/arco/errores-arco.js';
+import {
+  CANCELACION_CON_ERROR,
+  CANCELACION_SIN_DATOS,
+  cancelacionCompleta,
+  ejecucionIntentada,
+  esFinal,
+  RESULTADOS_FINALES,
+  type EjecucionCancelacion,
+  type ResultadoCancelacion,
+} from '../src/domain/arco/cancelacion-arco.js';
+import type { DecisionArco } from '../src/domain/arco/decision-arco.js';
+import type { DerechoArco } from '../src/domain/arco/derechos-arco.js';
+import {
+  CorreoTitularRequeridoError,
+  DatoArcoInvalidoError,
+  DocumentoIdentidadInvalidoError,
+  EjecucionPendienteError,
+  RecepcionFuturaError,
+  TransicionArcoInvalidaError,
+} from '../src/domain/arco/errores-arco.js';
 import { fechaEnPeru, numeroArco } from '../src/domain/arco/numero-arco.js';
 import { diaHabilDeAlerta, diasRestantesEnAlerta, parametroDePlazo, PARAMETROS_PLAZO_ARCO, type PlazoArco } from '../src/domain/arco/plazo-arco.js';
 import { SolicitudArco, type PedidoArco } from '../src/domain/arco/solicitud-arco.js';
@@ -116,5 +135,87 @@ describe('solicitud ARCO (spec 64)', () => {
     expect(cerrada.estaAbierta).toBe(false);
     expect(cerrada.umbralesPendientes('2027-01-01')).toEqual([]);
     expect(cerrada.emitirAlerta(50, new Date('2027-01-01T12:00:00Z'))).toBe(false);
+  });
+});
+
+describe('cancelación ARCO (spec 68)', () => {
+  const FUNDAMENTO = 'El titular acreditó su identidad y no hay obligación que impida cancelar';
+  const DESPUES = new Date('2026-10-13T15:00:00Z');
+
+  const decidida = (derecho: DerechoArco, decision: DecisionArco = 'PROCEDE') => {
+    const solicitud = registrar({ derecho });
+    solicitud.iniciarAtencion(AHORA);
+    solicitud.decidir(decision, FUNDAMENTO, ANA, AHORA);
+    solicitud.pullEvents();
+    return solicitud;
+  };
+
+  const ejecucion = (resultado: ResultadoCancelacion): EjecucionCancelacion => ({ solicitudId: SOLICITUD, ejecutor: 'PER', resultado, detalle: null, ejecutadoEn: null, intentos: 1 });
+
+  it.each(['PROCEDE', 'PROCEDE_PARCIAL'] as const)('una CANCELACION decidida %s EN_EJECUCION se puede ejecutar', (decision) => {
+    expect(decidida('CANCELACION', decision).puedeEjecutarCancelacion()).toBe(true);
+  });
+
+  it('otro derecho, una IMPROCEDENTE o una ya ejecutada no se ejecutan como cancelación (409)', () => {
+    const improcedente = decidida('CANCELACION', 'IMPROCEDENTE');
+    const rectificacion = decidida('RECTIFICACION');
+    const ejecutada = decidida('CANCELACION');
+    ejecutada.intentarCancelacion(true, DESPUES);
+    ejecutada.completarCancelacion(DESPUES);
+
+    for (const solicitud of [improcedente, rectificacion, ejecutada]) {
+      expect(solicitud.puedeEjecutarCancelacion()).toBe(false);
+      expect(() => solicitud.intentarCancelacion(true, DESPUES)).toThrow(TransicionArcoInvalidaError);
+      expect(() => solicitud.completarCancelacion(DESPUES)).toThrow(TransicionArcoInvalidaError);
+    }
+  });
+
+  it('el primer intento publica persona.cancelacion_aprobada solo con ids; el reintento solo sube la versión', () => {
+    const solicitud = decidida('CANCELACION');
+    const version = solicitud.version;
+
+    solicitud.intentarCancelacion(true, DESPUES);
+    solicitud.intentarCancelacion(false, DESPUES);
+
+    const eventos = solicitud.pullEvents();
+    expect(eventos.map((evento) => evento.eventType)).toEqual(['persona.cancelacion_aprobada']);
+    expect(eventos[0].payload).toEqual({ solicitud_id: SOLICITUD, numero: 'ARCO-2026-00012', persona_titular_id: null });
+    expect([solicitud.version, solicitud.datos.estado, solicitud.datos.atencion.ejecutadaEn]).toEqual([version + 2, 'EN_EJECUCION', null]);
+  });
+
+  it('completar la cancelación pone ejecutada_en y la deja respondible', () => {
+    const solicitud = decidida('CANCELACION');
+    expect(() => solicitud.exigirRespondible()).toThrow(EjecucionPendienteError);
+
+    solicitud.intentarCancelacion(true, DESPUES);
+    solicitud.completarCancelacion(DESPUES);
+
+    expect(solicitud.datos.atencion.ejecutadaEn).toEqual(DESPUES);
+    expect(solicitud.exigirRespondible().decision).toBe('PROCEDE');
+  });
+
+  it('la marca manual de ejecución se rechaza en una CANCELACION y sigue valiendo en RECTIFICACION', () => {
+    expect(() => decidida('CANCELACION').marcarEjecutada(DESPUES)).toThrow(TransicionArcoInvalidaError);
+    const rectificacion = decidida('RECTIFICACION');
+    rectificacion.marcarEjecutada(DESPUES);
+    expect(rectificacion.datos.atencion.ejecutadaEn).toEqual(DESPUES);
+  });
+
+  it('la cancelación está completa cuando todos los ejecutores dieron un resultado final', () => {
+    expect(RESULTADOS_FINALES).toEqual(['ANONIMIZADO', 'BLOQUEADO_LEGAL', 'SIN_DATOS']);
+    expect(cancelacionCompleta(RESULTADOS_FINALES.map(ejecucion))).toBe(true);
+    expect(cancelacionCompleta([ejecucion('ANONIMIZADO'), ejecucion('ERROR')])).toBe(false);
+    expect(cancelacionCompleta([ejecucion('PENDIENTE')])).toBe(false);
+    expect([esFinal(ejecucion('ERROR')), esFinal(ejecucion('SIN_DATOS'))]).toEqual([false, true]);
+  });
+
+  it('cada intento suma uno a los intentos; el fallido no guarda detalle ni fecha', () => {
+    const identidad = { solicitudId: SOLICITUD, ejecutor: 'NOT' };
+    const fallido = ejecucionIntentada(identidad, undefined, CANCELACION_CON_ERROR, AHORA);
+    const reintento = ejecucionIntentada(identidad, fallido, { resultado: 'ANONIMIZADO', detalle: { mensajes: 2 } }, DESPUES);
+
+    expect(fallido).toEqual({ ...identidad, resultado: 'ERROR', detalle: null, ejecutadoEn: null, intentos: 1 });
+    expect(reintento).toEqual({ ...identidad, resultado: 'ANONIMIZADO', detalle: { mensajes: 2 }, ejecutadoEn: DESPUES, intentos: 2 });
+    expect(ejecucionIntentada(identidad, undefined, CANCELACION_SIN_DATOS, AHORA)).toMatchObject({ resultado: 'SIN_DATOS', detalle: null, intentos: 1 });
   });
 });

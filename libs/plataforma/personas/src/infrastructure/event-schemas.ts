@@ -1,9 +1,9 @@
 import { declararEventoPlataforma, registrarDeclaraciones, type DeclaracionEvento } from '@vitrina/plataforma/kernel';
 import type { InMemoryEventSchemaValidator } from '@vitrina/plataforma/kernel-infra';
 import { PRODUCTOS } from '@vitrina/plataforma/org';
-import { CANALES, FINALIDADES } from '../domain/consentimiento.js';
+import { CANALES, CANALES_REVOCACION, FINALIDADES } from '../domain/consentimiento.js';
 import { TIPOS_DOCUMENTO_PERSONA } from '../domain/documento-identidad.js';
-import { CAMBIOS_PERSONA, EVENTOS_PER, VERSION_ESQUEMA_PER } from '../domain/eventos-per.js';
+import { CAMBIOS_PERSONA, EVENTOS_PER, VERSION_ESQUEMA_CONSENTIMIENTO_REVOCADO, VERSION_ESQUEMA_PER } from '../domain/eventos-per.js';
 import { TIPOS_PERSONA } from '../domain/persona.js';
 import { ROLES_PERSONA } from '../domain/rol-persona.js';
 
@@ -22,6 +22,15 @@ const objeto = (properties: Record<string, object>) => ({
   additionalProperties: false,
 });
 
+const consentimientoRevocado = (canales: readonly string[]) =>
+  objeto({
+    persona_id: uuid,
+    finalidad: unoDe(FINALIDADES),
+    version_texto: versionTexto,
+    canal: unoDe(canales),
+    revocado_en: instante,
+  });
+
 /** Esquemas de los eventos de personas. `additionalProperties: false` impide que entren datos personales. */
 export const DECLARACIONES_PER: readonly DeclaracionEvento[] = [
   declararEventoPlataforma(EVENTOS_PER.registrada, VERSION_ESQUEMA_PER, objeto({
@@ -39,13 +48,9 @@ export const DECLARACIONES_PER: readonly DeclaracionEvento[] = [
     persona_id: uuid,
     cambio: unoDe(CAMBIOS_PERSONA),
   })),
-  declararEventoPlataforma(EVENTOS_PER.consentimientoRevocado, VERSION_ESQUEMA_PER, objeto({
-    persona_id: uuid,
-    finalidad: unoDe(FINALIDADES),
-    version_texto: versionTexto,
-    canal: unoDe(CANALES),
-    revocado_en: instante,
-  })),
+  // La 1 tal como quedó publicada en `esquemas-registrados.json`: sin el canal ARCO. No se edita.
+  declararEventoPlataforma(EVENTOS_PER.consentimientoRevocado, VERSION_ESQUEMA_PER, consentimientoRevocado(CANALES)),
+  declararEventoPlataforma(EVENTOS_PER.consentimientoRevocado, VERSION_ESQUEMA_CONSENTIMIENTO_REVOCADO, consentimientoRevocado(CANALES_REVOCACION)),
   declararEventoPlataforma(EVENTOS_PER.fusionada, VERSION_ESQUEMA_PER, objeto({
     persona_conservada_id: uuid,
     persona_absorbida_id: uuid,

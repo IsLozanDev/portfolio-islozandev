@@ -1589,6 +1589,57 @@
     }
   },
   {
+    "tipo": "consentimiento.revocado",
+    "version": 2,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "persona_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "finalidad": {
+          "type": "string",
+          "enum": [
+            "PRESTACION",
+            "PROMOCIONES",
+            "COMPARTIR_PRODUCTOS",
+            "DATOS_SALUD",
+            "IDENTIDAD_PORTABLE"
+          ]
+        },
+        "version_texto": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,20}$"
+        },
+        "canal": {
+          "type": "string",
+          "enum": [
+            "PRESENCIAL",
+            "WEB",
+            "WHATSAPP",
+            "KIOSCO",
+            "ARCO"
+          ]
+        },
+        "revocado_en": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+        }
+      },
+      "required": [
+        "persona_id",
+        "finalidad",
+        "version_texto",
+        "canal",
+        "revocado_en"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "tipo": "cpe.aceptado",
     "version": 1,
     "productor": "PLAT",
@@ -3307,6 +3358,42 @@
       "required": [
         "persona_id",
         "cambio"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "persona.cancelacion_aprobada",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "solicitud_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "numero": {
+          "type": "string",
+          "pattern": "^ARCO-\\d{4}-\\d{5}$"
+        },
+        "persona_titular_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "solicitud_id",
+        "numero",
+        "persona_titular_id"
       ],
       "additionalProperties": false
     }

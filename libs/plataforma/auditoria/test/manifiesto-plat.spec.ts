@@ -20,8 +20,8 @@ describe('Manifiesto PLAT 1.27.0: parte de aud (spec 20b)', () => {
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.52.0', () => {
-    expect(manifiesto.version).toBe('1.52.0');
+  it('está en la versión 1.53.0', () => {
+    expect(manifiesto.version).toBe('1.53.0');
   });
 
   it('declara PERMISOS_AUD con alcance mínimo SUCURSAL; exportar es sensible (TR-RN-009)', () => {
@@ -61,20 +61,26 @@ describe('Manifiesto PLAT 1.27.0: parte de aud (spec 20b)', () => {
     ]);
   });
 
-  it('spec 64: plat.arco.registrar y plat.arco.atender son TENANT y sensibles; los traen PLAT_RESPONSABLE_DATOS y PLAT_PROPIETARIO', () => {
+  it('specs 64 y 68: plat.arco.registrar, plat.arco.atender y plat.arco.cancelar son TENANT y sensibles; los traen PLAT_RESPONSABLE_DATOS y PLAT_PROPIETARIO', () => {
     const arco = manifiesto.permisos.filter((permiso) => permiso.codigo.startsWith('plat.arco.'));
     expect(arco.map((permiso) => [permiso.codigo, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_AUD.registrarArco, 'TENANT', true],
       [PERMISOS_AUD.atenderArco, 'TENANT', true],
+      [PERMISOS_AUD.cancelarArco, 'TENANT', true],
     ]);
     expect([...permisosDe('PLAT_RESPONSABLE_DATOS')].sort()).toEqual([
       'plat.archivo.descargar',
       'plat.archivo.subir',
       PERMISOS_AUD.atenderArco,
+      PERMISOS_AUD.cancelarArco,
       PERMISOS_AUD.registrarArco,
       'plat.sesion.contexto',
     ]);
     expect(manifiesto.roles_predefinidos.filter((rol) => rol.permisos.includes(PERMISOS_AUD.registrarArco)).map((rol) => rol.codigo).sort()).toEqual([
+      'PLAT_PROPIETARIO',
+      'PLAT_RESPONSABLE_DATOS',
+    ]);
+    expect(manifiesto.roles_predefinidos.filter((rol) => rol.permisos.includes(PERMISOS_AUD.cancelarArco)).map((rol) => rol.codigo).sort()).toEqual([
       'PLAT_PROPIETARIO',
       'PLAT_RESPONSABLE_DATOS',
     ]);

@@ -7,6 +7,7 @@ export const ACCIONES_ARCO = {
   iniciarAtencion: 'aud.arco.iniciar_atencion',
   decidir: 'aud.arco.decidir',
   ejecutar: 'aud.arco.ejecutar',
+  ejecutarCancelacion: 'aud.arco.ejecutar_cancelacion',
   prorrogar: 'aud.arco.prorrogar',
   responder: 'aud.arco.responder',
 } as const;

@@ -145,4 +145,29 @@ export const AporteArcoEntidad = new EntitySchema<FilaAporteArco>({
   },
 });
 
-export const ENTIDADES_ARCO = [SolicitudArcoEntidad, AlertaArcoEntidad, ContadorArcoEntidad, AporteArcoEntidad];
+export interface FilaCancelacionArco {
+  solicitudId: string;
+  ejecutor: string;
+  tenantId: string;
+  resultado: string;
+  detalle: Record<string, number> | null;
+  ejecutadoEn: Date | null;
+  intentos: number;
+}
+
+export const CancelacionArcoEntidad = new EntitySchema<FilaCancelacionArco>({
+  name: 'CancelacionArco',
+  schema: 'aud',
+  tableName: 'cancelacion_arco',
+  columns: {
+    solicitudId: { name: 'solicitud_id', type: 'uuid', primary: true },
+    ejecutor: { type: 'varchar', length: 40, primary: true },
+    tenantId: { name: 'tenant_id', type: 'uuid' },
+    resultado: { type: 'varchar', length: 16 },
+    detalle: { type: 'jsonb', nullable: true },
+    ejecutadoEn: { name: 'ejecutado_en', type: 'timestamptz', nullable: true },
+    intentos: { type: 'smallint' },
+  },
+});
+
+export const ENTIDADES_ARCO = [SolicitudArcoEntidad, AlertaArcoEntidad, ContadorArcoEntidad, AporteArcoEntidad, CancelacionArcoEntidad];

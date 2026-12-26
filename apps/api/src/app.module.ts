@@ -3,7 +3,7 @@ import { APP_FILTER } from '@nestjs/core';
 import { AuditoriaModule, crearAutorizadorSolicitudArco } from '@vitrina/plataforma/auditoria';
 import { CALENDARIO_PORT, CatalogosModule, type CalendarioPort } from '@vitrina/plataforma/catalogos';
 import { CmsModule, crearAutorizadorPagina, crearAutorizadorSitio } from '@vitrina/plataforma/cms';
-import { ComprobantesModule, type EntornoFe } from '@vitrina/plataforma/comprobantes';
+import { ComprobantesModule, CONTEO_COMPROBANTES_PORT, type ConteoComprobantesPort, type EntornoFe } from '@vitrina/plataforma/comprobantes';
 import type { Clock, IdGenerator, TenantContext } from '@vitrina/plataforma/kernel';
 import { CorrelativosModule, SembrarSeriesIniciales } from '@vitrina/plataforma/correlativos';
 import { EventosModule, type OpcionesEsquemas, type PoliticaReintentos } from '@vitrina/plataforma/eventos';
@@ -37,7 +37,14 @@ import { CONSENTIMIENTO_PORT, PERSONA_PORT, PersonasModule, VerificadorReferenci
 import { ARCHIVO_PORT, ARCHIVO_SISTEMA_PORT, ArchivosModule, type ArchivoPort, type ArchivoSistemaPort } from '@vitrina/plataforma/archivos';
 import { InvitarPropietario, ResolverPermisos, SeguridadModule, type SeguridadOpciones } from '@vitrina/plataforma/seguridad';
 import { SecretosModule, type ClavesMaestras } from '@vitrina/plataforma/secretos';
-import { NOTIFICACION_PORT, NotificacionesModule, type EntornoNotificaciones, type NotificacionPort } from '@vitrina/plataforma/notificaciones';
+import {
+  ANONIMIZACION_MENSAJES_PORT,
+  NOTIFICACION_PORT,
+  NotificacionesModule,
+  type AnonimizacionMensajesPort,
+  type EntornoNotificaciones,
+  type NotificacionPort,
+} from '@vitrina/plataforma/notificaciones';
 import { ReportesModule } from '@vitrina/plataforma/reportes';
 import { ParametrosCalendarioCfg } from './catalogos/parametros-calendario.js';
 import { VerificadorOperadorOrg } from './catalogos/verificador-operador.js';
@@ -60,6 +67,9 @@ import { AlmacenCompiladoArchivos } from './auditoria/almacen-compilado.archivos
 import { AportantePersonas } from './auditoria/aportante-personas.personas.js';
 import { CalendarioArcoCatalogos } from './auditoria/calendario-arco.catalogos.js';
 import { CorreoTitularNotificaciones } from './auditoria/correo-titular.notificaciones.js';
+import { EjecutorCancelacionComprobantes } from './auditoria/ejecutor-comprobantes.comprobantes.js';
+import { EjecutorCancelacionNotificaciones } from './auditoria/ejecutor-notificaciones.notificaciones.js';
+import { EjecutorCancelacionPersonas } from './auditoria/ejecutor-personas.personas.js';
 import { DatosTenantsAfectadosOrg } from './auditoria/datos-tenants-afectados.org.js';
 import { DocumentoIdentidadArchivos } from './auditoria/documento-identidad.archivos.js';
 import { PlazosArcoParametros } from './auditoria/plazos-arco.parametros.js';
@@ -193,6 +203,13 @@ export class AppModule {
     const correlativosModulo = CorrelativosModule.register();
     // Spec 59: la misma referencia en AppModule y ComprobantesModule (NOTIFICACION_PORT para el reenvío del comprobante).
     const notificacionesModulo = NotificacionesModule.register({ entorno: notificaciones, dataSource, imports: [personasModulo] });
+    // Spec 53: archivosModulo guarda y firma la representación impresa. Spec 59: notificacionesModulo la entrega.
+    // Spec 57: el reenvío del monitor encola en fe-envios. Spec 68: la cancelación ARCO cuenta sus comprobantes.
+    const comprobantesModulo = ComprobantesModule.register({
+      imports: [orgModulo, catalogosModulo, secretosModulo, parametros, correlativosModulo, archivosModulo, notificacionesModulo],
+      entorno: facturacion,
+      redisUrl: seguridad.redisUrl,
+    });
     return {
       module: AppModule,
       imports: [
@@ -219,8 +236,9 @@ export class AppModule {
         }),
         // Spec 64: /v1/aud/arco. Documento en ARC, titular en PER, plazos en CFG y días hábiles en CAT.
         // Spec 65: aporte de PER, compilado en ARC y correos al titular por NOT.
+        // Spec 68: la cancelación anonimiza en PER y NOT y cuenta lo que FE conserva.
         AuditoriaModule.registrarArcoApi({
-          imports: [archivosModulo, personasModulo, parametros, catalogosModulo, notificacionesModulo],
+          imports: [archivosModulo, personasModulo, parametros, catalogosModulo, notificacionesModulo, comprobantesModulo],
           documentoIdentidad: { useFactory: (archivos: ArchivoPort) => new DocumentoIdentidadArchivos(archivos), inject: [ARCHIVO_PORT] },
           titularPersona: { useFactory: (personas: PersonaPort) => new TitularPersonaPersonas(personas), inject: [PERSONA_PORT] },
           plazos: { useFactory: (parametroPort: ParametroPort) => new PlazosArcoParametros(parametroPort), inject: [PARAMETRO_PORT] },
@@ -235,19 +253,21 @@ export class AppModule {
           },
           almacenCompilado: { useFactory: (archivos: ArchivoSistemaPort) => new AlmacenCompiladoArchivos(archivos), inject: [ARCHIVO_SISTEMA_PORT] },
           correoTitular: { useFactory: (notificacionPort: NotificacionPort) => new CorreoTitularNotificaciones(notificacionPort), inject: [NOTIFICACION_PORT] },
+          ejecutoresCancelacion: {
+            useFactory: (personas: PersonaPort, mensajes: AnonimizacionMensajesPort, conteo: ConteoComprobantesPort) => [
+              new EjecutorCancelacionPersonas(personas),
+              new EjecutorCancelacionNotificaciones(mensajes),
+              new EjecutorCancelacionComprobantes(conteo),
+            ],
+            inject: [PERSONA_PORT, ANONIMIZACION_MENSAJES_PORT, CONTEO_COMPROBANTES_PORT],
+          },
         }),
         identidadModulo,
         personasModulo,
         archivosModulo,
         // Spec 41: la bóveda de secretos; FE la usa desde el spec 49, PAG y NOT la integran en sus specs.
         secretosModulo,
-        // Spec 53: archivosModulo guarda y firma la representación impresa. Spec 59: notificacionesModulo la entrega.
-        // Spec 57: el reenvío del monitor encola en fe-envios.
-        ComprobantesModule.register({
-          imports: [orgModulo, catalogosModulo, secretosModulo, parametros, correlativosModulo, archivosModulo, notificacionesModulo],
-          entorno: facturacion,
-          redisUrl: seguridad.redisUrl,
-        }),
+        comprobantesModulo,
         // Spec 42: NotificacionPort en proceso y el webhook de Resend.
         notificacionesModulo,
         // Spec 80: /v1/rep. Usa ResolverPermisos y ALCANCE_ACTOR de SeguridadModule y AUDITORIA de AuditoriaModule.

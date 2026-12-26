@@ -48,12 +48,13 @@ const PASOS_ARCO = {
   iniciarAtencion: 'iniciar la atención',
   decidir: 'una decisión',
   marcarEjecutada: 'marcar la ejecución',
+  ejecutarCancelacion: 'la ejecución de la cancelación',
   prorrogar: 'una prórroga',
   responder: 'la respuesta',
 } as const;
 type PasoArco = (typeof PASOS_ARCO)[keyof typeof PASOS_ARCO];
 
-/** Eventos que avisan a los sistemas que apliquen el cambio aprobado. La cancelación publica el suyo en el spec 68. */
+/** Eventos que avisan a los sistemas que apliquen el cambio aprobado. La cancelación publica el suyo al ejecutarse. */
 const EVENTOS_DE_EJECUCION: Readonly<Partial<Record<DerechoArco, string>>> = {
   RECTIFICACION: EVENTOS_AUD.arcoRectificacionAprobada,
   OPOSICION: EVENTOS_AUD.arcoOposicionAprobada,
@@ -281,9 +282,37 @@ export class SolicitudArco extends AggregateRoot {
     return tomada;
   }
 
-  /** El responsable confirma que el cambio aprobado ya se hizo en los sistemas. */
+  /**
+   * El responsable confirma que el cambio aprobado ya se hizo en los sistemas. Una CANCELACION no se marca a mano: la
+   * ejecutan los ejecutores de plataforma (spec 68), para que no se responda sin haber borrado.
+   */
   marcarEjecutada(ahora: Date): void {
-    if (this.props.estado !== 'EN_EJECUCION' || this.props.atencion.ejecutadaEn) throw this.transicionInvalida(PASOS_ARCO.marcarEjecutada);
+    if (this.props.derecho === 'CANCELACION' || !this.ejecucionPendiente()) throw this.transicionInvalida(PASOS_ARCO.marcarEjecutada);
+    this.props.atencion.ejecutadaEn = ahora;
+    this.marcarCambio(ahora);
+  }
+
+  /** Una CANCELACION decidida PROCEDE o PROCEDE_PARCIAL, EN_EJECUCION y sin ejecutar todavía. */
+  puedeEjecutarCancelacion(): boolean {
+    const decision = this.props.atencion.decision?.decision;
+    return this.props.derecho === 'CANCELACION' && this.ejecucionPendiente() && decision !== undefined && esFavorable(decision);
+  }
+
+  /**
+   * Un intento de ejecutar la cancelación. El primero publica `persona.cancelacion_aprobada` para los productos; los
+   * reintentos solo ganan el bloqueo optimista.
+   */
+  intentarCancelacion(primerIntento: boolean, ahora: Date): void {
+    this.exigirCancelacionEjecutable();
+    this.props.modificadoEn = ahora;
+    if (!primerIntento) return this.bumpVersion();
+    const payload: ArcoEjecucionAprobada = { solicitud_id: this.id, numero: this.props.numero, persona_titular_id: this.props.personaTitularId };
+    this.raise({ eventType: EVENTOS_AUD.personaCancelacionAprobada, aggregateType: AGREGADO_SOLICITUD_ARCO, schemaVersion: VERSION_ESQUEMA, payload });
+  }
+
+  /** Todos los ejecutores dieron un resultado final: la solicitud queda lista para responder. */
+  completarCancelacion(ahora: Date): void {
+    this.exigirCancelacionEjecutable();
     this.props.atencion.ejecutadaEn = ahora;
     this.marcarCambio(ahora);
   }
@@ -365,6 +394,14 @@ export class SolicitudArco extends AggregateRoot {
   private marcarCambio(ahora: Date): void {
     this.props.modificadoEn = ahora;
     this.bumpVersion();
+  }
+
+  private ejecucionPendiente(): boolean {
+    return this.props.estado === 'EN_EJECUCION' && !this.props.atencion.ejecutadaEn;
+  }
+
+  private exigirCancelacionEjecutable(): void {
+    if (!this.puedeEjecutarCancelacion()) throw this.transicionInvalida(PASOS_ARCO.ejecutarCancelacion);
   }
 
   private transicionInvalida(paso: PasoArco): TransicionArcoInvalidaError {

@@ -69,6 +69,7 @@ afterAll(async () => {
   await ejecutar(ADMIN_URL, 'DROP ROLE IF EXISTS cms_test_app');
   for (const rol of ['aud_incidentes_test_app', 'aud_incidentes_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   for (const rol of ['aud_arco_test_app', 'aud_arco_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
+  for (const rol of ['per_anonimizacion_test_app', 'aud_cancelacion_test_app', 'aud_cancelacion_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
 }, TIMEOUT_MS);
 
 // Una sola base para todas: los roles anon/authenticated son del clúster y dos archivos de Jest
@@ -142,7 +143,84 @@ const CASOS = [
   { migracion: '02t_sync_esquemas.sql', esquema: 'sync', prueba: 'tests/02t_sync_esquemas.test.sql' },
   { migracion: '02u_cms_paginas.sql', esquema: 'cms', prueba: 'tests/02u_cms_paginas.test.sql' },
   { migracion: '02v_cms_marco_sitio.sql', esquema: 'cms', prueba: 'tests/02v_cms_marco_sitio.test.sql' },
+  { migracion: '02w_per_anonimizacion.sql', esquema: 'per', prueba: 'tests/02w_per_anonimizacion.test.sql' },
+  { migracion: '02x_aud_arco_cancelacion.sql', esquema: 'aud', prueba: 'tests/02x_aud_arco_cancelacion.test.sql' },
 ];
+
+// Tabla y plantilla base de 02x_aud_arco_cancelacion (spec 68).
+const OBJETOS_CANCELACION_ARCO = ['ARCO_CANCELACION_EJECUTADA', 'cancelacion_arco'];
+const objetosCancelacionArco = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT tablename::text AS o FROM pg_tables WHERE schemaname = 'aud' AND tablename = 'cancelacion_arco'
+       UNION ALL SELECT codigo::text FROM ntf.plantilla WHERE tenant_id IS NULL AND codigo = 'ARCO_CANCELACION_EJECUTADA'`,
+    )
+  ).rows
+    .map((r) => r.o)
+    .sort();
+
+// Con un resultado de cancelación el inverso de 02x_aud_arco_cancelacion se niega; la transacción se revierte.
+async function inversoCancelacionConResultado() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    const tenantId = '68000000-0000-0000-0000-0000000000ff';
+    const solicitudId = '68000000-0000-0000-0000-0000000000fe';
+    await c.query(`SELECT set_config('app.tenant_id', '${tenantId}', true)`);
+    await c.query(
+      `INSERT INTO aud.solicitud_arco (id, tenant_id, numero, derecho, descripcion, canal, titular_tipo_documento, titular_numero_documento,
+                                       titular_nombre, documento_archivo_id, estado, recibida_en, plazo_dias_habiles, vence_en, alerta_50_en, alerta_80_en)
+       VALUES ('${solicitudId}', '${tenantId}', 'ARCO-2026-00001', 'CANCELACION', 'Solicitud de prueba', 'PRESENCIAL', 'DNI', '45678912',
+               'Juana Quispe', gen_random_uuid(), 'EN_EJECUCION', '2026-10-12', 10, '2026-10-24', '2026-10-17', '2026-10-21');
+       INSERT INTO aud.cancelacion_arco (solicitud_id, ejecutor, tenant_id, resultado, intentos) VALUES ('${solicitudId}', 'PER', '${tenantId}', 'ERROR', 1)`,
+    );
+    return await c.query(await readFile(rutaDb('rollback/02x_aud_arco_cancelacion.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
+
+// Columna y CHECK de 02w_per_anonimizacion (spec 68).
+const OBJETOS_ANONIMIZACION = ['anonimizada_en', 'ck_consentimiento_canal_revocacion', 'ck_persona_anonimizada_inactiva'];
+const objetosAnonimizacion = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT column_name::text AS o FROM information_schema.columns WHERE table_schema = 'per' AND table_name = 'persona' AND column_name = 'anonimizada_en'
+       UNION ALL SELECT conname::text FROM pg_constraint
+        WHERE conname IN ('ck_persona_anonimizada_inactiva', 'ck_consentimiento_canal_revocacion')`,
+    )
+  ).rows
+    .map((r) => r.o)
+    .sort();
+
+// Con una persona anonimizada el inverso de 02w_per_anonimizacion se niega; la transacción se revierte.
+async function inversoAnonimizacionConPersona() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    const tenantId = '68000000-0000-0000-0000-0000000000fd';
+    await c.query(`SELECT set_config('app.tenant_id', '${tenantId}', true)`);
+    await c.query(
+      `INSERT INTO per.persona (id, tenant_id, tipo_persona, tipo_documento, numero_documento, nombres, apellido_paterno, activo, anonimizada_en)
+       VALUES (gen_random_uuid(), '${tenantId}', 'NATURAL', 'DNI', 'X00000000001', 'ANONIMIZADO', 'ANONIMIZADO', false, now())`,
+    );
+    return await c.query(await readFile(rutaDb('rollback/02w_per_anonimizacion.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
 
 // La columna que agrega 02v_cms_marco_sitio (spec 84d).
 const marcoEnSitio = async () =>
@@ -1962,7 +2040,28 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
-    // El inverso de 02v_cms_marco_sitio quita la columna y se puede reaplicar. Va primero: es la última.
+    // El inverso de 02x_aud_arco_cancelacion se niega con resultados; sin ellos borra la tabla y la plantilla base, y
+    // se puede reaplicar. Va primero: es la última. Queda revertida hasta reaplicar 02s más abajo: su tabla apunta a
+    // aud.solicitud_arco y su plantilla vive en ntf.plantilla, que se revierten después.
+    expect(await objetosCancelacionArco()).toEqual(OBJETOS_CANCELACION_ARCO);
+    expect(await inversoCancelacionConResultado()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02x_aud_arco_cancelacion.sql'), 'utf8'));
+    expect(await objetosCancelacionArco()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02x_aud_arco_cancelacion.sql'), 'utf8'));
+    expect(await objetosCancelacionArco()).toEqual(OBJETOS_CANCELACION_ARCO);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02x_aud_arco_cancelacion.sql'), 'utf8'));
+
+    // El inverso de 02w_per_anonimizacion se niega con personas anonimizadas; sin ellas quita la columna y el canal
+    // ARCO, y se puede reaplicar. Va después del de 02x. Queda revertida hasta reaplicar 01l_per_fusion más abajo.
+    expect(await objetosAnonimizacion()).toEqual(OBJETOS_ANONIMIZACION);
+    expect(await inversoAnonimizacionConPersona()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02w_per_anonimizacion.sql'), 'utf8'));
+    expect(await objetosAnonimizacion()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('02w_per_anonimizacion.sql'), 'utf8'));
+    expect(await objetosAnonimizacion()).toEqual(OBJETOS_ANONIMIZACION);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02w_per_anonimizacion.sql'), 'utf8'));
+
+    // El inverso de 02v_cms_marco_sitio quita la columna y se puede reaplicar. Va después del de 02w.
     expect(await marcoEnSitio()).toBe(true);
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02v_cms_marco_sitio.sql'), 'utf8'));
     expect(await marcoEnSitio()).toBe(false);
@@ -2426,6 +2525,8 @@ describeConDb('db/ y supabase/migrations', () => {
     expect(await objetosConsentimientos()).toHaveLength(3);
     await ejecutar(urlDb, await readFile(rutaDb('01l_per_fusion.sql'), 'utf8'));
     expect(await objetosFusion()).toHaveLength(5);
+    await ejecutar(urlDb, await readFile(rutaDb('02w_per_anonimizacion.sql'), 'utf8'));
+    expect(await objetosAnonimizacion()).toEqual(OBJETOS_ANONIMIZACION);
 
     // El inverso de 01k_idn_cuota deja idn como lo dejó 01j_idn (con el proveedor sembrado) y se puede reaplicar.
     expect(await objetosCuota()).toHaveLength(6);
@@ -2466,9 +2567,11 @@ describeConDb('db/ y supabase/migrations', () => {
     await ejecutar(urlDb, await readFile(rutaDb('02o_aud_incidentes.sql'), 'utf8'));
     await ejecutar(urlDb, await readFile(rutaDb('02q_aud_arco.sql'), 'utf8'));
     await ejecutar(urlDb, await readFile(rutaDb('02s_aud_arco_atencion.sql'), 'utf8'));
+    await ejecutar(urlDb, await readFile(rutaDb('02x_aud_arco_cancelacion.sql'), 'utf8'));
     expect(await objetosIncidentes()).toEqual(OBJETOS_INCIDENTES);
     expect(await objetosArco()).toEqual(OBJETOS_ARCO);
     expect(await objetosAtencionArco()).toEqual(OBJETOS_ATENCION_ARCO);
+    expect(await objetosCancelacionArco()).toEqual(OBJETOS_CANCELACION_ARCO);
 
     // El inverso de 01f_cat_tablas_fe borra las definiciones vacías, deja la que tiene ítems y se puede reaplicar.
     // Va antes que el de 01f_cat_importacion: consulta cat.importacion.

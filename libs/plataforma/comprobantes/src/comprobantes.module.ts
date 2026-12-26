@@ -39,6 +39,9 @@ import { EmitirComprobante } from './application/emitir-comprobante.js';
 import { EmitirComprobanteAuditado } from './application/emitir-comprobante-auditado.js';
 import { EmitirNota } from './application/emitir-nota.js';
 import { COMPROBANTE_PORT, type ComprobantePort } from './application/ports/comprobante.port.js';
+import { ContarComprobantesDeAdquirente } from './application/contar-comprobantes-de-adquirente.js';
+import { CONTEO_COMPROBANTES_PORT, type ConteoComprobantesPort } from './application/ports/conteo-comprobantes.port.js';
+import { ComprobantesDeAdquirenteTypeOrm } from './infrastructure/typeorm/comprobantes-de-adquirente.typeorm.js';
 import type { DependenciasEmisor, ReglasEntornoFe } from './application/dependencias-fe.js';
 import { EjecutarPruebaEmisor } from './application/ejecutar-prueba-emisor.js';
 import { EncolarEnvioComprobante } from './application/encolar-envio-comprobante.js';
@@ -580,6 +583,12 @@ export class ComprobantesModule {
           ],
         },
         {
+          provide: CONTEO_COMPROBANTES_PORT,
+          useFactory: (unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext): ConteoComprobantesPort =>
+            new ContarComprobantesDeAdquirente({ unidadDeTrabajo, lectura: new ComprobantesDeAdquirenteTypeOrm(unidadDeTrabajo, contexto) }),
+          inject: [TypeOrmUnitOfWork, TENANT_CONTEXT],
+        },
+        {
           provide: EmitirComprobanteAuditado,
           useFactory: (unidadDeTrabajo: TypeOrmUnitOfWork, auditoria: AuditoriaPort, emision: ComprobantePort) =>
             new EmitirComprobanteAuditado({ unidadDeTrabajo, auditoria, emision }),
@@ -638,7 +647,7 @@ export class ComprobantesModule {
         casoDeUsoDelEmisor(HabilitarProduccion),
       ],
       // COMPROBANTE_PORT: la emisión y las notas en proceso para los productos del monorepo, en su transacción (specs 51 y 54).
-      exports: [COMPROBANTE_PORT],
+      exports: [COMPROBANTE_PORT, CONTEO_COMPROBANTES_PORT],
     };
   }
 

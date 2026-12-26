@@ -1,4 +1,4 @@
-import type { Canal, Decision, Finalidad } from '../../domain/consentimiento.js';
+import type { Canal, CanalRevocacion, Decision, Finalidad } from '../../domain/consentimiento.js';
 
 export const CONSENTIMIENTO_PORT = Symbol('ConsentimientoPort');
 
@@ -49,7 +49,7 @@ export interface DecisionRegistrada {
   registradoEn: Date;
   revocadoEn?: Date;
   revocadoPor?: string;
-  canalRevocacion?: Canal;
+  canalRevocacion?: CanalRevocacion;
 }
 
 /** TR-RF-043. Tenant y usuario salen del TenantContext; no evalúa permisos (los evalúa HTTP). */

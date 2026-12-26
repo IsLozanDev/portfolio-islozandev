@@ -1,6 +1,6 @@
 import { ConflictError, type TenantContext } from '@vitrina/plataforma/kernel';
 import type { TypeOrmUnitOfWork } from '@vitrina/plataforma/kernel-infra';
-import { In, QueryFailedError, type EntityManager, type FindOptionsWhere } from 'typeorm';
+import { In, IsNull, QueryFailedError, type EntityManager, type FindOptionsWhere } from 'typeorm';
 import type { RepositorioPersonas } from '../../application/ports/repositorio-personas.js';
 import type { Contacto } from '../../domain/contacto.js';
 import type { Direccion } from '../../domain/direccion.js';
@@ -47,8 +47,9 @@ export class RepositorioPersonasTypeOrm implements RepositorioPersonas {
     private readonly contexto: TenantContext,
   ) {}
 
+  /** Una anonimizada (spec 68) no se encuentra por documento, aunque alguien conozca el de reemplazo. */
   buscarPorDocumento(tipo: TipoDocumentoPersona, numero: string): Promise<Persona | null> {
-    return this.buscar({ tipoDocumento: tipo, numeroDocumento: numero });
+    return this.buscar({ tipoDocumento: tipo, numeroDocumento: numero, anonimizadaEn: IsNull() });
   }
 
   obtener(personaId: string): Promise<Persona | null> {

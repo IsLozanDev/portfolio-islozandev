@@ -14,6 +14,7 @@ import {
   DocumentosMemoria,
   PlazosMemoria,
   RepositorioAportesMemoria,
+  RepositorioCancelacionMemoria,
   RepositorioSolicitudesArcoMemoria,
   TitularesMemoria,
 } from './support/arco-memoria.js';
@@ -172,7 +173,7 @@ describe('solicitudes ARCO: casos de uso (spec 64)', () => {
       ]);
 
       repositorio.cambiarEstado(SOLICITUD, 'CERRADA');
-      expect(await new ConsultarSolicitudArco({ ...dependencias(), calendario, aportes: new RepositorioAportesMemoria() }).ejecutar(SOLICITUD)).toMatchObject({ diasHabilesRestantes: null, vencida: false });
+      expect(await new ConsultarSolicitudArco({ ...dependencias(), calendario, aportes: new RepositorioAportesMemoria(), cancelaciones: new RepositorioCancelacionMemoria() }).ejecutar(SOLICITUD)).toMatchObject({ diasHabilesRestantes: null, vencida: false });
     });
 
     it('cada fecha se consulta una vez al calendario aunque varias solicitudes la compartan', async () => {
@@ -187,7 +188,7 @@ describe('solicitudes ARCO: casos de uso (spec 64)', () => {
     });
 
     it('una solicitud que no está en el tenant responde 404', async () => {
-      await expect(new ConsultarSolicitudArco({ ...dependencias(), calendario, aportes: new RepositorioAportesMemoria() }).ejecutar(SOLICITUD)).rejects.toBeInstanceOf(SolicitudArcoNoEncontradaError);
+      await expect(new ConsultarSolicitudArco({ ...dependencias(), calendario, aportes: new RepositorioAportesMemoria(), cancelaciones: new RepositorioCancelacionMemoria() }).ejecutar(SOLICITUD)).rejects.toBeInstanceOf(SolicitudArcoNoEncontradaError);
     });
   });
 

@@ -9,6 +9,11 @@ export type Decision = (typeof DECISIONES)[number];
 export const CANALES = ['PRESENCIAL', 'WEB', 'WHATSAPP', 'KIOSCO'] as const;
 export type Canal = (typeof CANALES)[number];
 
+/** Además de los de otorgamiento, ARCO: la revocación por una cancelación ARCO (spec 68, TR-RN-030). */
+export const CANALES_REVOCACION = [...CANALES, 'ARCO'] as const;
+export type CanalRevocacion = (typeof CANALES_REVOCACION)[number];
+export const CANAL_REVOCACION_ARCO: CanalRevocacion = 'ARCO';
+
 const DECISION_QUE_CONSIENTE: Decision = 'ACEPTA';
 
 function esDeLaLista<Valor extends string>(lista: readonly Valor[], valor: string | undefined): valor is Valor {
@@ -34,7 +39,7 @@ function exigirDecision(valor: string | undefined): Decision {
 export interface Revocacion {
   revocadoEn: Date;
   revocadoPor: string;
-  canal: Canal;
+  canal: CanalRevocacion;
 }
 
 export interface DatosConsentimiento {
@@ -120,7 +125,7 @@ export class Consentimiento {
     return this.datos.decision === DECISION_QUE_CONSIENTE && this.datos.revocacion === null;
   }
 
-  revocar(usuarioId: string, canal: Canal, ahora: Date): Consentimiento {
+  revocar(usuarioId: string, canal: CanalRevocacion, ahora: Date): Consentimiento {
     if (!this.consiente) throw new SinConsentimientoVigenteError();
     return new Consentimiento({ ...this.datos, revocacion: { revocadoEn: ahora, revocadoPor: usuarioId, canal } });
   }

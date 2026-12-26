@@ -1,6 +1,7 @@
 import { CuotaAgotadaError, DocumentoNoEncontradoError, ProveedorNoDisponibleError } from '@vitrina/plataforma/identidad';
 import { AgregarContacto } from '../src/application/agregar-contacto.js';
 import { AgregarDireccion } from '../src/application/agregar-direccion.js';
+import { AnonimizarPersona } from '../src/application/anonimizar-persona.js';
 import { AsignarRolPersona } from '../src/application/asignar-rol.js';
 import { BuscarPersonaPorDocumento } from '../src/application/buscar-persona.js';
 import { ObtenerPersona } from '../src/application/obtener-persona.js';
@@ -185,6 +186,7 @@ describe('ServicioPersonas (PersonaPort)', () => {
       asignarRol: new AsignarRolPersona(dobles),
       agregarContacto: new AgregarContacto(dobles),
       agregarDireccion: new AgregarDireccion(dobles),
+      anonimizar: new AnonimizarPersona(dobles),
     });
   });
 

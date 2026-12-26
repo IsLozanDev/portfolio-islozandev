@@ -16,6 +16,7 @@ export {
   type SolicitarBajaComando,
   type TotalesEmitidos,
 } from './application/ports/comprobante.port.js';
+export { CONTEO_COMPROBANTES_PORT, type AdquirenteBuscado, type ConteoComprobantesPort } from './application/ports/conteo-comprobantes.port.js';
 export type { EstadoComprobante, FormaPago, ModoEnvio, Moneda, TipoComprobante, TipoEmision } from './domain/comprobante/tipo-comprobante.js';
 export type {
   BajaRechazadaEvento,
