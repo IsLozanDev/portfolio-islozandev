@@ -1,6 +1,7 @@
 import { InMemoryEventSchemaValidator, OutboxPublisher, uuidV7 } from '@vitrina/plataforma/kernel-infra';
 import { AlertarPlazosArco } from '../src/application/arco/alertar-plazos-arco.js';
 import { AportanteAccesosSensibles } from '../src/application/arco/aportante-accesos-sensibles.js';
+import { ConsultarSolicitudArco } from '../src/application/arco/consultar-solicitud-arco.js';
 import type { DependenciasAtencionConCorreo } from '../src/application/arco/atender-solicitud-arco.js';
 import { ConsultarCumplimientoArco } from '../src/application/arco/consultar-cumplimiento-arco.js';
 import { DecidirSolicitudArco } from '../src/application/arco/decidir-solicitud-arco.js';
@@ -16,6 +17,7 @@ import type { DecisionArco } from '../src/domain/arco/decision-arco.js';
 import { ConflictoVersionArcoError, SolicitudArcoNoEncontradaError } from '../src/domain/arco/errores-arco.js';
 import type { PedidoArco, SolicitudArco } from '../src/domain/arco/solicitud-arco.js';
 import { registrarEsquemasAud } from '../src/infrastructure/event-schemas.js';
+import { solicitudArcoDetalleDto } from '../src/interface/arco.http.js';
 import { ArcoPorAlertarSql } from '../src/infrastructure/typeorm/arco-por-alertar.sql.js';
 import { ContadorArcoTypeOrm } from '../src/infrastructure/typeorm/contador-arco.typeorm.js';
 import { LecturaAuditoriaTypeOrm } from '../src/infrastructure/typeorm/lectura-auditoria.typeorm.js';
@@ -205,6 +207,19 @@ describeConDb('Atención de solicitudes ARCO con PostgreSQL 16 (spec 65)', () =>
 
     const releida = await enTenant(tenant, () => entorno.unidadDeTrabajo.run(() => repositorio().porId(registrada.id)));
     expect(releida?.datos.atencion).toEqual(respondida.datos.atencion);
+  });
+
+  it('el detalle trae los datos de cada aporte leídos de aud.aporte_arco; sin datos, null', async () => {
+    const tenant = uuidV7();
+    aportantes = [new AportanteMemoria('PER', { estado: 'APORTADO', datos: DATOS_PER }), new AportanteMemoria('AUD', { estado: 'SIN_DATOS' })];
+    const iniciada = await iniciar(tenant, await registrar(tenant));
+
+    const detalle = await enTenant(tenant, () => new ConsultarSolicitudArco({ ...dependencias(), calendario, aportes: aportes() }).ejecutar(iniciada.id));
+
+    expect(solicitudArcoDetalleDto(detalle).aportes.map(({ aportante, datos }) => ({ aportante, datos }))).toEqual([
+      { aportante: 'AUD', datos: null },
+      { aportante: 'PER', datos: DATOS_PER },
+    ]);
   });
 
   it('un aportante que rompe una consulta queda en ERROR sin abortar la transacción; el reintento solo lo consulta a él', async () => {

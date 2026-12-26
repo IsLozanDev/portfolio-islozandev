@@ -4,6 +4,7 @@
 @source "./";
 @source "../../../libs/shared";
 @source "../../../libs/plataforma/admin-cliente";
+@source "../../../libs/plataforma/arco-ui";
 @source "../../../libs/plataforma/archivos-ui";
 @source "../../../libs/plataforma/cms-ui";
 @source "../../../libs/plataforma/comprobantes-ui";

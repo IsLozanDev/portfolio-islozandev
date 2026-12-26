@@ -1,0 +1,40 @@
+<section class="flex flex-col gap-4">
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-medium">{{ titulo }}</h1>
+    <a *siPermiso="permisos.registrar" mat-flat-button routerLink="nueva" data-accion="registrar">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      {{ mensajes.registrar }}
+    </a>
+  </header>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <vit-filtros class="min-w-0" [definiciones]="filtros" [conBusqueda]="false" [valorInicial]="valorInicialFiltros" (cambio)="filtrar($event)" />
+    <mat-checkbox data-campo="vencidas" [checked]="filtro().soloVencidas" (change)="cambiarVencidas($event.checked)">
+      {{ mensajes.soloVencidas }}
+    </mat-checkbox>
+  </div>
+
+  @if (error(); as mensajeError) {
+    <p role="alert" class="rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error">{{ mensajeError }}</p>
+  }
+
+  <vit-tabla
+    [columnas]="columnas"
+    [filas]="filas()"
+    [total]="total()"
+    [cargando]="cargando()"
+    [indicePagina]="filtro().pagina - 1"
+    [tamanoPagina]="filtro().tamano"
+    [textoVacio]="mensajes.sinSolicitudes"
+    (pagina)="paginar($event)"
+  >
+    <ng-template vitCeldaTabla="plazo" let-fila>
+      <vit-chip-plazo-arco [solicitud]="fila.datosPlazo" />
+    </ng-template>
+    <ng-template vitAccionesFila let-fila>
+      <a mat-icon-button [routerLink]="fila.id" [attr.aria-label]="mensajes.verDetalle + ': ' + fila.numero">
+        <mat-icon aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    </ng-template>
+  </vit-tabla>
+</section>

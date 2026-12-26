@@ -221,7 +221,22 @@ describe('HTTP /v1/aud/arco (specs 64 y 65)', () => {
 
     expect(listado.status).toBe(200);
     // Del 13/10 al 04/11 con sábado hábil: 20 días.
-    expect(listado.body).toMatchObject({ total: 1, items: [{ numero: 'ARCO-2026-00001', dias_habiles_restantes: 20, vencida: false }] });
+    expect(listado.body).toMatchObject({
+      total: 1,
+      items: [
+        {
+          numero: 'ARCO-2026-00001',
+          dias_habiles_restantes: 20,
+          vencida: false,
+          titular: { tipo_documento: 'DNI', numero_documento: '45678912', nombre: 'Juana Quispe' },
+          prorrogada: false,
+          respondida_en: null,
+        },
+      ],
+    });
+    // La fila no trae el correo del titular ni los aportes: solo el detalle.
+    expect(Object.keys(listado.body.items[0].titular)).not.toContain('correo');
+    expect(listado.body.items[0]).not.toHaveProperty('aportes');
     expect(vacio.body).toEqual({ items: [], total: 0 });
     expect(detalle.body).toMatchObject({
       numero: 'ARCO-2026-00001',
@@ -233,6 +248,17 @@ describe('HTTP /v1/aud/arco (specs 64 y 65)', () => {
       alertas: [],
       version: 1,
     });
+  });
+
+  it('spec 67: abiertas=true filtra las abiertas y abiertas=false las demás; un valor que no es booleano, 400', async () => {
+    await registrar();
+    const [abiertas, cerradas, invalido] = await Promise.all([
+      conSede(http().get('/v1/aud/arco?abiertas=true')),
+      conSede(http().get('/v1/aud/arco?abiertas=false')),
+      conSede(http().get('/v1/aud/arco?abiertas=si')),
+    ]);
+
+    expect([abiertas.body.total, cerradas.body.total, invalido.status]).toEqual([1, 0, 400]);
   });
 
   it('un id que no está en el tenant responde 404; un filtro desconocido, 400', async () => {
@@ -266,7 +292,7 @@ describe('HTTP /v1/aud/arco (specs 64 y 65)', () => {
       expect([repositorio.guardadas.get(SOLICITUD)?.version, aportes.guardados.size]).toEqual([1, 0]);
     });
 
-    it('TR-CA-219: atención, decisión y respuesta devuelven el detalle con aportes sin datos, y el compilado sale adjunto', async () => {
+    it('TR-CA-219: atención, decisión y respuesta devuelven el detalle con los datos de cada aporte, y el compilado sale adjunto', async () => {
       await registrar();
       const iniciada = await paso('atencion', { version: 1 });
       const decidida = await decision(iniciada.body.version);
@@ -274,7 +300,7 @@ describe('HTTP /v1/aud/arco (specs 64 y 65)', () => {
 
       expect([iniciada.status, decidida.status, respondida.status]).toEqual([200, 200, 200]);
       expect(iniciada.body).toMatchObject({ estado: 'EN_ATENCION', atencion_iniciada_en: AHORA.toISOString(), decision: null, prorrogada: false });
-      expect(iniciada.body.aportes).toEqual([{ aportante: 'PER', estado: 'APORTADO', aportado_en: AHORA.toISOString(), intentos: 1 }]);
+      expect(iniciada.body.aportes).toEqual([{ aportante: 'PER', estado: 'APORTADO', aportado_en: AHORA.toISOString(), intentos: 1, datos: { nombres: 'Juana' } }]);
       expect(decidida.body).toMatchObject({ estado: 'EN_ATENCION', decision: 'PROCEDE', fundamento: FUNDAMENTO, decidida_por: ANA, decidida_en: AHORA.toISOString() });
       expect(respondida.body).toMatchObject({ estado: 'RESPONDIDA', respondida_en: '2026-10-12', compilado_archivo_id: COMPILADO, dias_habiles_restantes: null });
       expect([...correo.enviados.values()]).toMatchObject([{ plantilla: 'ARCO_RESPUESTA', adjuntos: [{ archivoId: COMPILADO, nombre: 'ARCO-2026-00001.json' }] }]);
@@ -334,7 +360,7 @@ describe('HTTP /v1/aud/arco (specs 64 y 65)', () => {
       const { version: decidida } = (await decision(iniciada)).body;
       const respuesta = await paso('respuesta', { version: decidida });
 
-      expect(recolectados).toEqual([{ aportante: 'PER', estado: 'ERROR', aportado_en: null, intentos: 1 }]);
+      expect(recolectados).toEqual([{ aportante: 'PER', estado: 'ERROR', aportado_en: null, intentos: 1, datos: null }]);
       expect([respuesta.status, respuesta.body.codigo]).toEqual([409, 'APORTES_CON_ERROR']);
     });
 

@@ -1,0 +1,6 @@
+@if (plazo(); as plazo) {
+  <vit-chip-estado data-chip="plazo" [texto]="plazo.texto" [tono]="plazo.tono" />
+  @if (plazo.prorrogada) {
+    <vit-chip-estado data-chip="prorrogada" [texto]="textoProrrogada" tono="neutro" />
+  }
+}

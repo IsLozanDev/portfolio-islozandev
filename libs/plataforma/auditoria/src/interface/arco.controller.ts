@@ -106,9 +106,10 @@ export class ArcoController {
   @ApiQuery({ name: 'estado', required: false, enum: ESTADOS_ARCO })
   @ApiQuery({ name: 'derecho', required: false, enum: DERECHOS_ARCO })
   @ApiQuery({ name: 'vencidas', required: false, enum: ['true', 'false'], description: 'true: abiertas con el plazo pasado; false: las demás' })
+  @ApiQuery({ name: 'abiertas', required: false, enum: ['true', 'false'], description: 'true: REGISTRADA, EN_ATENCION y EN_EJECUCION, por vencimiento; false: las demás' })
   @ApiQuery({ name: 'pagina', required: false, example: 1 })
   @ApiQuery({ name: 'tamano', required: false, example: 20, description: 'Máximo 100' })
-  @ApiOkResponse({ type: ListadoSolicitudesArcoDto, description: 'De la más reciente a la más antigua, con los días hábiles restantes' })
+  @ApiOkResponse({ type: ListadoSolicitudesArcoDto, description: 'De la más reciente a la más antigua (con abiertas=true, por vencimiento), con titular y días hábiles restantes' })
   async listar(@Query() consulta: unknown): Promise<ListadoSolicitudesArcoDto> {
     return listadoSolicitudesArcoDto(await this.listarSolicitudes.ejecutar(validar(EsquemaListarSolicitudesArco, consulta)));
   }
