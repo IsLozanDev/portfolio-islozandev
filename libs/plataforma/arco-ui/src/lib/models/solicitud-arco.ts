@@ -1,5 +1,5 @@
 import type { CanalArco, DecisionArco, DerechoArco, TipoDocumentoTitular } from './derechos-arco';
-import type { EstadoAporte, EstadoArco } from './estados-arco';
+import type { EstadoAporte, EstadoArco, ResultadoCancelacion } from './estados-arco';
 
 /** Lo que devuelve `POST /v1/aud/arco` (spec 64). */
 export interface SolicitudArcoRegistradaDto {
@@ -53,7 +53,16 @@ export interface AporteArcoDto {
   datos: Record<string, unknown> | null;
 }
 
-/** `GET /v1/aud/arco/:id` y la respuesta de cada paso de la atención (specs 64, 65 y 67). */
+/** Lo que hizo un sistema con los datos del titular en una cancelación (spec 68). `detalle` trae solo conteos. */
+export interface EjecucionCancelacionArcoDto {
+  ejecutor: string;
+  resultado: ResultadoCancelacion;
+  detalle: Record<string, number> | null;
+  ejecutado_en: string | null;
+  intentos: number;
+}
+
+/** `GET /v1/aud/arco/:id` y la respuesta de cada paso de la atención (specs 64, 65, 67 y 68). */
 export interface SolicitudArcoDetalleDto extends Omit<SolicitudArcoListadaDto, 'titular'> {
   descripcion: string;
   titular: TitularDto;
@@ -72,6 +81,8 @@ export interface SolicitudArcoDetalleDto extends Omit<SolicitudArcoListadaDto, '
   vence_original_en: string | null;
   compilado_archivo_id: string | null;
   aportes: AporteArcoDto[];
+  /** Solo la trae la API desde el spec 68. */
+  cancelacion?: EjecucionCancelacionArcoDto[];
   version: number;
 }
 
@@ -123,6 +134,14 @@ export interface AporteArco {
   datos: Record<string, unknown> | null;
 }
 
+export interface EjecucionCancelacionArco {
+  ejecutor: string;
+  resultado: ResultadoCancelacion;
+  detalle: Record<string, number> | null;
+  ejecutadoEn: Date | null;
+  intentos: number;
+}
+
 export interface SolicitudArcoDetalle extends Omit<SolicitudArcoListada, 'titular'> {
   descripcion: string;
   titular: TitularConCorreo;
@@ -139,6 +158,7 @@ export interface SolicitudArcoDetalle extends Omit<SolicitudArcoListada, 'titula
   venceOriginalEn: string | null;
   compiladoArchivoId: string | null;
   aportes: AporteArco[];
+  cancelacion: EjecucionCancelacionArco[];
   version: number;
 }
 
@@ -205,6 +225,10 @@ function aAporteArco(dto: AporteArcoDto): AporteArco {
   return { aportante: dto.aportante, estado: dto.estado, aportadoEn: instante(dto.aportado_en), intentos: dto.intentos, datos: dto.datos };
 }
 
+function aEjecucionCancelacion(dto: EjecucionCancelacionArcoDto): EjecucionCancelacionArco {
+  return { ejecutor: dto.ejecutor, resultado: dto.resultado, detalle: dto.detalle, ejecutadoEn: instante(dto.ejecutado_en), intentos: dto.intentos };
+}
+
 export function aSolicitudArcoDetalle(dto: SolicitudArcoDetalleDto): SolicitudArcoDetalle {
   return {
     ...aPlazoDeSolicitud(dto),
@@ -223,6 +247,7 @@ export function aSolicitudArcoDetalle(dto: SolicitudArcoDetalleDto): SolicitudAr
     venceOriginalEn: dto.vence_original_en,
     compiladoArchivoId: dto.compilado_archivo_id,
     aportes: dto.aportes.map(aAporteArco),
+    cancelacion: (dto.cancelacion ?? []).map(aEjecucionCancelacion),
     version: dto.version,
   };
 }

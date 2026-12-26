@@ -4,12 +4,26 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { ArchivosCliente } from '@vitrina/plataforma/archivos-ui';
-import { CONFIG_AUTH } from '@vitrina/shared/auth';
+import { CONFIG_AUTH, SesionService } from '@vitrina/shared/auth';
+import { AccionSensibleService } from '@vitrina/shared/shell';
 import { AvisosService, PanelLateralService } from '@vitrina/shared/ui';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
+import { aSolicitudArcoDetalle } from '../../models/solicitud-arco';
+import { PERMISOS_ARCO_UI } from '../../models/permisos-arco';
 import { DobleArcoCliente, solicitudDetalle } from '../../../testing/doble-arco';
-import { aporteDePrueba, DATOS_APORTE_AUD, ID_COMPILADO, ID_DOCUMENTO, ID_PERSONA, ID_SOLICITUD } from '../../../testing/solicitudes-de-prueba';
+import { DobleSesion } from '../../../testing/doble-sesion';
+import {
+  aporteDePrueba,
+  cancelacionCompletaDePrueba,
+  cancelacionConErrorDePrueba,
+  cancelacionDePrueba,
+  DATOS_APORTE_AUD,
+  ID_COMPILADO,
+  ID_DOCUMENTO,
+  ID_PERSONA,
+  ID_SOLICITUD,
+} from '../../../testing/solicitudes-de-prueba';
 import { PanelDecidirArcoComponent } from '../../components/panel-decidir-arco/panel-decidir-arco.component';
 import { PanelProrrogarArcoComponent } from '../../components/panel-prorrogar-arco/panel-prorrogar-arco.component';
 import { aErrorArco } from '../../models/error-arco';
@@ -26,8 +40,10 @@ describe('ArcoDetallePage (spec 67)', () => {
   let harness: RouterTestingHarness;
   let cliente: DobleArcoCliente;
   let archivos: { urlDescarga: ReturnType<typeof vi.fn> };
-  let avisos: Record<'confirmar' | 'toast' | 'exito' | 'advertencia', ReturnType<typeof vi.fn>>;
+  let avisos: Record<'confirmar' | 'confirmarDestructiva' | 'toast' | 'exito' | 'advertencia', ReturnType<typeof vi.fn>>;
   let panel: { abrir: ReturnType<typeof vi.fn> };
+  let accionSensible: { exigirMfa: ReturnType<typeof vi.fn> };
+  let sesion: DobleSesion;
 
   /** El panel se cierra en seguida con este resultado. */
   function cerrarPanelCon(resultado: ResultadoPanelArco | undefined): void {
@@ -64,6 +80,8 @@ describe('ArcoDetallePage (spec 67)', () => {
         { provide: ArchivosCliente, useValue: archivos },
         { provide: AvisosService, useValue: avisos },
         { provide: PanelLateralService, useValue: panel },
+        { provide: AccionSensibleService, useValue: accionSensible },
+        { provide: SesionService, useValue: sesion },
         { provide: CONFIG_AUTH, useValue: { apiUrl: 'https://api.test/v1', rutas: { prohibido: '/403' } } },
       ],
     });
@@ -75,8 +93,16 @@ describe('ArcoDetallePage (spec 67)', () => {
   beforeEach(() => {
     cliente = new DobleArcoCliente();
     archivos = { urlDescarga: vi.fn(async () => ({ url: URL_FIRMADA, expiraEn: new Date() })) };
-    avisos = { confirmar: vi.fn(async () => true), toast: vi.fn(), exito: vi.fn(async () => undefined), advertencia: vi.fn(async () => undefined) };
+    avisos = {
+      confirmar: vi.fn(async () => true),
+      confirmarDestructiva: vi.fn(async () => ({ confirmado: true, motivo: null })),
+      toast: vi.fn(),
+      exito: vi.fn(async () => undefined),
+      advertencia: vi.fn(async () => undefined),
+    };
     panel = { abrir: vi.fn() };
+    accionSensible = { exigirMfa: vi.fn(async () => true) };
+    sesion = new DobleSesion().conPermisos(PERMISOS_ARCO_UI.atender, PERMISOS_ARCO_UI.cancelar);
     cerrarPanelCon(undefined);
   });
 
@@ -281,6 +307,137 @@ describe('ArcoDetallePage (spec 67)', () => {
       cerrarPanelCon({ tipo: 'error', error: prohibido });
       await abrir();
       await pulsar('prorrogar');
+      expect(TestBed.inject(Router).url).toBe('/403');
+    });
+  });
+
+  describe('cancelación (spec 68b)', () => {
+    const botonCancelacion = () => elemento().querySelector('[data-accion="ejecutar-cancelacion"]') as HTMLButtonElement | null;
+
+    beforeEach(() => cliente.consultar.mockResolvedValue(aSolicitudArcoDetalle(cancelacionDePrueba())));
+
+    it('una CANCELACION procedente sin ejecutar ofrece «Ejecutar cancelación» con estilo destructivo', async () => {
+      await abrir();
+      expect(accionesVisibles()).toEqual(['ejecutar-cancelacion', 'prorrogar']);
+      expect([botonCancelacion()?.textContent?.trim(), botonCancelacion()?.classList.contains('vit-destructivo')]).toEqual(['Ejecutar cancelación', true]);
+    });
+
+    it('sin plat.arco.cancelar el botón no se ve', async () => {
+      sesion.conPermisos(PERMISOS_ARCO_UI.atender);
+      await abrir();
+      expect(botonCancelacion()).toBeNull();
+    });
+
+    it('sin MFA vigente no abre la confirmación', async () => {
+      accionSensible.exigirMfa.mockResolvedValue(false);
+      await abrir();
+      await pulsar('ejecutar-cancelacion');
+      expect(avisos.confirmarDestructiva).not.toHaveBeenCalled();
+      expect(cliente.ejecutarCancelacion).not.toHaveBeenCalled();
+    });
+
+    it('cancelar la confirmación no envía nada', async () => {
+      avisos.confirmarDestructiva.mockResolvedValue({ confirmado: false });
+      await abrir();
+      await pulsar('ejecutar-cancelacion');
+      expect(cliente.ejecutarCancelacion).not.toHaveBeenCalled();
+    });
+
+    it('confirma qué pasa en cada sistema, envía la versión y, sin errores, avisa que ya se puede responder', async () => {
+      cliente.ejecutarCancelacion.mockResolvedValue(aSolicitudArcoDetalle(cancelacionCompletaDePrueba()));
+      await abrir();
+
+      await pulsar('ejecutar-cancelacion');
+
+      expect(avisos.confirmarDestructiva).toHaveBeenCalledWith({
+        titulo: 'Ejecutar la cancelación de ARCO-2026-00007',
+        texto:
+          'Personas y notificaciones: se anonimizan los datos del titular. Facturación: los comprobantes se conservan por obligación legal. No se puede deshacer.',
+        textoConfirmar: 'Ejecutar cancelación',
+      });
+      expect(cliente.ejecutarCancelacion).toHaveBeenCalledWith(ID_SOLICITUD, 1);
+      expect(avisos.toast).toHaveBeenCalledWith('exito', 'Cancelación ejecutada; ya puedes responder al titular');
+      expect(accionesVisibles()).toEqual(['responder', 'prorrogar']);
+    });
+
+    it('con un sistema en ERROR avisa cuántos fallaron y el botón pasa a «Reintentar cancelación»', async () => {
+      cliente.ejecutarCancelacion.mockResolvedValue(aSolicitudArcoDetalle(cancelacionConErrorDePrueba()));
+      await abrir();
+
+      await pulsar('ejecutar-cancelacion');
+
+      expect(avisos.advertencia).toHaveBeenCalledWith('1 sistema con error. Reintenta la cancelación');
+      expect(botonCancelacion()?.textContent?.trim()).toBe('Reintentar cancelación');
+
+      await pulsar('ejecutar-cancelacion');
+
+      expect(avisos.confirmarDestructiva).toHaveBeenLastCalledWith(
+        expect.objectContaining({ titulo: 'Reintentar la cancelación de ARCO-2026-00007', texto: expect.stringContaining('Solo se vuelven a correr los sistemas con error.') }),
+      );
+      expect(cliente.ejecutarCancelacion).toHaveBeenLastCalledWith(ID_SOLICITUD, 2);
+    });
+
+    it('mientras corre el botón queda deshabilitado y no admite un segundo envío', async () => {
+      let terminar: (detalle: ReturnType<typeof solicitudDetalle>) => void = () => undefined;
+      cliente.ejecutarCancelacion.mockReturnValue(new Promise((resolver) => (terminar = resolver)));
+      await abrir();
+
+      await pulsar('ejecutar-cancelacion');
+      expect([botonCancelacion()?.disabled, botonCancelacion()?.textContent?.trim()]).toEqual([true, 'Ejecutando…']);
+      await pulsar('ejecutar-cancelacion');
+      expect(cliente.ejecutarCancelacion).toHaveBeenCalledTimes(1);
+
+      terminar(aSolicitudArcoDetalle(cancelacionCompletaDePrueba()));
+      await estable();
+    });
+
+    it('un 409 avisa que la solicitud cambió y recarga', async () => {
+      cliente.ejecutarCancelacion.mockRejectedValueOnce(new HttpErrorResponse({ status: 409, error: { codigo: 'TRANSICION_ARCO_INVALIDA', mensaje: 'Cambió' } }));
+      await abrir();
+      await pulsar('ejecutar-cancelacion');
+      expect(avisos.advertencia).toHaveBeenCalledWith('La solicitud cambió. Se cargó la versión actual.');
+      expect(cliente.consultar).toHaveBeenCalledTimes(2);
+    });
+
+    it('la sección «Cancelación» se abre en una cancelación sin ejecutar y dice «Sin ejecutar»', async () => {
+      await abrir();
+      expect(['cancelacion', 'decision'].map(expandida)).toEqual(['true', 'false']);
+      expect(texto('[data-seccion="cancelacion"] [data-prueba="sin-ejecutar"]')).toBe('Sin ejecutar');
+    });
+
+    it('al confirmar, la tabla muestra el resultado de cada sistema', async () => {
+      cliente.ejecutarCancelacion.mockResolvedValue(aSolicitudArcoDetalle(cancelacionCompletaDePrueba()));
+      await abrir();
+      await pulsar('ejecutar-cancelacion');
+      expect(elemento().querySelectorAll('[data-seccion="cancelacion"] tbody tr')).toHaveLength(3);
+      expect(texto('[data-seccion="cancelacion"] tbody tr')).toContain('Personas');
+    });
+
+    it('con un sistema en ERROR la sección se abre; completa se contrae y resume cuándo se ejecutó', async () => {
+      cliente.consultar.mockResolvedValue(aSolicitudArcoDetalle(cancelacionConErrorDePrueba()));
+      await abrir();
+      expect(expandida('cancelacion')).toBe('true');
+
+      TestBed.resetTestingModule();
+      cliente.consultar.mockResolvedValue(aSolicitudArcoDetalle(cancelacionCompletaDePrueba()));
+      await abrir();
+      expect(['cancelacion', 'decision'].map(expandida)).toEqual(['false', 'true']);
+      expect(texto('[data-seccion="cancelacion"] > section > .cabecera')).toContain('Ejecutada el');
+    });
+
+    it('ni una RECTIFICACION ni una cancelación IMPROCEDENTE muestran la sección ni el botón', async () => {
+      for (const cambios of [{ derecho: 'RECTIFICACION' }, { estado: 'IMPROCEDENTE', decision: 'IMPROCEDENTE' }] as const) {
+        cliente.consultar.mockResolvedValue(aSolicitudArcoDetalle(cancelacionDePrueba(cambios)));
+        TestBed.resetTestingModule();
+        await abrir();
+        expect([elemento().querySelector('[data-seccion="cancelacion"]'), botonCancelacion()]).toEqual([null, null]);
+      }
+    });
+
+    it('un 403 va a la página de sin permiso', async () => {
+      cliente.ejecutarCancelacion.mockRejectedValueOnce(new HttpErrorResponse({ status: 403, error: { codigo: 'SIN_PERMISO', mensaje: 'Sin permiso' } }));
+      await abrir();
+      await pulsar('ejecutar-cancelacion');
       expect(TestBed.inject(Router).url).toBe('/403');
     });
   });

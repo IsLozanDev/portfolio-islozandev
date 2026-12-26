@@ -1,11 +1,21 @@
 import { aSolicitudArcoDetalle, type SolicitudArcoDetalleDto } from '../models/solicitud-arco';
-import { aporteDePrueba, detalleDePrueba, ID_COMPILADO } from '../../testing/solicitudes-de-prueba';
+import {
+  aporteDePrueba,
+  CANCELACION_EJECUTADA_EN,
+  cancelacionCompletaDePrueba,
+  cancelacionConErrorDePrueba,
+  cancelacionDePrueba,
+  detalleDePrueba,
+  ID_COMPILADO,
+} from '../../testing/solicitudes-de-prueba';
 import { accionesDe, decisionesPermitidas } from './acciones-arco';
 
-const visibles = (cambios: Partial<SolicitudArcoDetalleDto>) =>
-  Object.entries(accionesDe(aSolicitudArcoDetalle(detalleDePrueba(cambios))))
+const visiblesDe = (dto: SolicitudArcoDetalleDto) =>
+  Object.entries(accionesDe(aSolicitudArcoDetalle(dto)))
     .filter(([, visible]) => visible)
     .map(([accion]) => accion);
+const visibles = (cambios: Partial<SolicitudArcoDetalleDto>) => visiblesDe(detalleDePrueba(cambios));
+const modoCancelacion = (dto: SolicitudArcoDetalleDto) => accionesDe(aSolicitudArcoDetalle(dto)).ejecutarCancelacion;
 
 const DECIDIDA = { decision: 'PROCEDE', fundamento: 'Se verificó la identidad del titular.' } as const;
 const EJECUTADA = '2026-10-20T15:00:00Z';
@@ -35,8 +45,22 @@ describe('acciones de una solicitud ARCO (spec 67)', () => {
     }
   });
 
-  it('una CANCELACION en EN_EJECUCION no ofrece «Marcar ejecutada»: es del spec 68', () => {
-    expect(visibles({ derecho: 'CANCELACION', estado: 'EN_EJECUCION', ...DECIDIDA })).toEqual(['prorrogar']);
+  it('una CANCELACION procedente en EN_EJECUCION se ejecuta en los sistemas, no se marca ejecutada a mano (spec 68b)', () => {
+    expect(visiblesDe(cancelacionDePrueba())).toEqual(['prorrogar', 'ejecutarCancelacion']);
+    expect(modoCancelacion(cancelacionDePrueba())).toBe('ejecutar');
+    expect(modoCancelacion(cancelacionDePrueba({ decision: 'PROCEDE_PARCIAL' }))).toBe('ejecutar');
+  });
+
+  it('la cancelación no se ofrece en IMPROCEDENTE, en otro estado ni en otro derecho', () => {
+    expect(modoCancelacion(cancelacionDePrueba({ estado: 'IMPROCEDENTE', decision: 'IMPROCEDENTE' }))).toBeNull();
+    expect(modoCancelacion(cancelacionDePrueba({ estado: 'EN_ATENCION', decision: null }))).toBeNull();
+    expect(modoCancelacion(cancelacionDePrueba({ derecho: 'RECTIFICACION' }))).toBeNull();
+  });
+
+  it('con un ejecutor en ERROR pasa a reintentar; con `ejecutada_en` desaparece y queda responder', () => {
+    expect(modoCancelacion(cancelacionConErrorDePrueba())).toBe('reintentar');
+    expect(visiblesDe(cancelacionCompletaDePrueba())).toEqual(['prorrogar', 'responder']);
+    expect(modoCancelacion(cancelacionDePrueba({ ejecutada_en: CANCELACION_EJECUTADA_EN }))).toBeNull();
   });
 
   it('vencida no se prorroga; respondida con compilado solo lo descarga', () => {

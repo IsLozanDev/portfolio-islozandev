@@ -30,6 +30,9 @@ export const ETIQUETAS_DECISION_ARCO: Readonly<Record<DecisionArco, string>> = {
   IMPROCEDENTE: 'Improcedente',
 };
 
+/** Las que dejan ejecutar una cancelación (spec 68). */
+export const DECISIONES_PROCEDENTES: readonly DecisionArco[] = ['PROCEDE', 'PROCEDE_PARCIAL'];
+
 /** Con un aporte en ERROR la API no deja responder un PROCEDE: se ofrecen solo estas. */
 export const DECISIONES_CON_APORTE_EN_ERROR: readonly DecisionArco[] = ['PROCEDE_PARCIAL', 'IMPROCEDENTE'];
 

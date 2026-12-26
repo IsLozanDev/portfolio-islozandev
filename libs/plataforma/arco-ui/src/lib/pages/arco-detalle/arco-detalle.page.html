@@ -36,6 +36,23 @@
           @if (permitidas.decidir) {
             <button mat-flat-button type="button" [disabled]="enCurso()" (click)="abrirDecidir(detalle)" data-accion="decidir">{{ textosAcciones.decidir }}</button>
           }
+          @if (permitidas.ejecutarCancelacion; as modo) {
+            <button
+              *siPermiso="permisos.cancelar"
+              mat-stroked-button
+              type="button"
+              class="vit-destructivo"
+              [disabled]="enCurso()"
+              (click)="ejecutarCancelacion(detalle, modo)"
+              data-accion="ejecutar-cancelacion"
+            >
+              @if (enCurso()) {
+                {{ textosCancelacion.ejecutando }}
+              } @else {
+                {{ modo === 'reintentar' ? textosCancelacion.reintentar : textosCancelacion.ejecutar }}
+              }
+            </button>
+          }
           @if (permitidas.marcarEjecutada) {
             <button mat-flat-button type="button" [disabled]="enCurso()" (click)="marcarEjecutada()" data-accion="marcar-ejecutada">{{ textosAcciones.marcarEjecutada }}</button>
           }
@@ -133,6 +150,17 @@
           </vit-grupo-plegable>
         }
       </vit-seccion-plegable>
+
+      @if (conCancelacion()) {
+        <vit-seccion-plegable
+          data-seccion="cancelacion"
+          [titulo]="textosCancelacion.seccion"
+          [resumen]="resumen?.cancelacion ?? ''"
+          [expandida]="seccionAbierta() === 'cancelacion'"
+        >
+          <vit-seccion-cancelacion-arco [cancelacion]="detalle.cancelacion" />
+        </vit-seccion-plegable>
+      }
 
       <vit-seccion-plegable data-seccion="decision" [titulo]="mensajes.seccionDecision" [resumen]="resumen?.decision ?? ''" [expandida]="seccionAbierta() === 'decision'">
         <div class="flex flex-col gap-4">

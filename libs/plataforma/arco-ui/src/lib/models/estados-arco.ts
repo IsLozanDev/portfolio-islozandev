@@ -43,6 +43,26 @@ export const ETIQUETAS_ESTADO_APORTE: Readonly<Record<EstadoAporte, string>> = {
   ERROR: 'Error',
 };
 
+/** Los mismos que el CHECK de aud.cancelacion_arco.resultado (spec 68). */
+export const RESULTADOS_CANCELACION = ['PENDIENTE', 'ANONIMIZADO', 'BLOQUEADO_LEGAL', 'SIN_DATOS', 'ERROR'] as const;
+export type ResultadoCancelacion = (typeof RESULTADOS_CANCELACION)[number];
+
+export const TONOS_RESULTADO_CANCELACION: Readonly<Record<ResultadoCancelacion, TonoEstado>> = {
+  PENDIENTE: 'info',
+  ANONIMIZADO: 'exito',
+  BLOQUEADO_LEGAL: 'advertencia',
+  SIN_DATOS: 'neutro',
+  ERROR: 'error',
+};
+
+export const ETIQUETAS_RESULTADO_CANCELACION: Readonly<Record<ResultadoCancelacion, string>> = {
+  PENDIENTE: 'Pendiente',
+  ANONIMIZADO: 'Anonimizado',
+  BLOQUEADO_LEGAL: 'Bloqueado por ley',
+  SIN_DATOS: 'Sin datos',
+  ERROR: 'Error',
+};
+
 /** Nombre de los aportantes de plataforma (spec 65); los de productos se muestran con su código. */
 const ETIQUETAS_APORTANTE: Readonly<Record<string, string>> = {
   PER: 'Personas (PER)',

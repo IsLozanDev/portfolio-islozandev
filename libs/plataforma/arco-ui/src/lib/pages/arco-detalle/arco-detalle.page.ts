@@ -6,7 +6,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { abrirDescarga, ArchivosCliente } from '@vitrina/plataforma/archivos-ui';
-import { CONFIG_AUTH } from '@vitrina/shared/auth';
+import { CONFIG_AUTH, SiPermisoDirective } from '@vitrina/shared/auth';
+import { AccionSensibleService } from '@vitrina/shared/shell';
 import {
   AvisosService,
   CargandoComponent,
@@ -21,6 +22,7 @@ import {
 import { ChipPlazoArcoComponent } from '../../components/chip-plazo-arco/chip-plazo-arco.component';
 import { PanelDecidirArcoComponent } from '../../components/panel-decidir-arco/panel-decidir-arco.component';
 import { PanelProrrogarArcoComponent } from '../../components/panel-prorrogar-arco/panel-prorrogar-arco.component';
+import { SeccionCancelacionArcoComponent } from '../../components/seccion-cancelacion-arco/seccion-cancelacion-arco.component';
 import { VistaDatosAporteComponent } from '../../components/vista-datos-aporte/vista-datos-aporte.component';
 import { ETIQUETAS_CANAL_ARCO, ETIQUETAS_DECISION_ARCO, ETIQUETAS_DERECHO_ARCO, ETIQUETAS_TIPO_DOCUMENTO, type DerechoArco } from '../../models/derechos-arco';
 import { aErrorArco, type ErrorArco } from '../../models/error-arco';
@@ -28,6 +30,7 @@ import { etiquetaDeAportante, ETIQUETAS_ESTADO_APORTE, ETIQUETAS_ESTADO_ARCO, TO
 import {
   MENSAJE_SOLICITUD_CAMBIADA,
   MENSAJES_ACCIONES_ARCO,
+  MENSAJES_CANCELACION_ARCO,
   MENSAJES_DETALLE_ARCO,
   SIN_DATO,
   textoAlerta,
@@ -36,13 +39,17 @@ import {
   textoPlazoDiasHabiles,
   textoProrrogaEl,
   textoRespuestaPorCorreo,
+  textoSistemasConError,
   textoVenceEl,
 } from '../../models/mensajes-arco';
+import { PERMISOS_ARCO_UI } from '../../models/permisos-arco';
 import type { DatosPanelArco, ResultadoPanelArco } from '../../models/resultado-panel-arco';
 import type { AporteArco, SolicitudArcoDetalle } from '../../models/solicitud-arco';
 import { ArcoCliente } from '../../services/arco.cliente';
-import { accionesDe } from '../../utils/acciones-arco';
+import { accionesDe, type ModoCancelacion } from '../../utils/acciones-arco';
+import { confirmacionCancelacion } from '../../utils/confirmacion-cancelacion';
 import { formatearDia, formatearFechaHora } from '../../utils/formato-arco';
+import { ejecutoresEnError, esCancelacionProcedente } from '../../utils/resumen-cancelacion';
 import { resumenesDe, seccionPendiente } from '../../utils/secciones-detalle';
 
 const PARAMETRO_ID = 'id';
@@ -66,8 +73,10 @@ type ComponentePanelArco = PanelDecidirArcoComponent | PanelProrrogarArcoCompone
     ChipPlazoArcoComponent,
     EstadoVacioComponent,
     GrupoPlegableComponent,
+    SeccionCancelacionArcoComponent,
     SeccionFinDirective,
     SeccionPlegableComponent,
+    SiPermisoDirective,
     VistaDatosAporteComponent,
   ],
   templateUrl: './arco-detalle.page.html',
@@ -79,11 +88,14 @@ export class ArcoDetallePage {
   private readonly ruta = inject(ActivatedRoute);
   private readonly rutaProhibido = inject(CONFIG_AUTH).rutas?.prohibido;
   private readonly avisos = inject(AvisosService);
+  private readonly accionSensible = inject(AccionSensibleService);
   private readonly panelLateral = inject(PanelLateralService);
   private readonly destruccion = inject(DestroyRef);
 
   protected readonly mensajes = MENSAJES_DETALLE_ARCO;
   protected readonly textosAcciones = MENSAJES_ACCIONES_ARCO;
+  protected readonly textosCancelacion = MENSAJES_CANCELACION_ARCO;
+  protected readonly permisos = PERMISOS_ARCO_UI;
   protected readonly sinDato = SIN_DATO;
   protected readonly etiquetasDerecho = ETIQUETAS_DERECHO_ARCO;
   protected readonly etiquetasCanal = ETIQUETAS_CANAL_ARCO;
@@ -132,6 +144,11 @@ export class ArcoDetallePage {
     const derecho = this.solicitud()?.derecho;
     return derecho !== undefined && derecho !== DERECHO_ACCESO;
   });
+  /** Solo una CANCELACION procedente pasa por los sistemas; IMPROCEDENTE y los otros derechos no la muestran. */
+  protected readonly conCancelacion = computed(() => {
+    const solicitud = this.solicitud();
+    return solicitud !== null && esCancelacionProcedente(solicitud);
+  });
   protected readonly prorroga = computed(() => {
     const solicitud = this.solicitud();
     if (!solicitud?.prorrogaJustificacion) return null;
@@ -175,6 +192,31 @@ export class ArcoDetallePage {
   protected marcarEjecutada(): Promise<void> {
     const confirmacion = { titulo: MENSAJES_ACCIONES_ARCO.confirmarEjecucion, texto: MENSAJES_ACCIONES_ARCO.textoEjecucion, textoConfirmar: MENSAJES_ACCIONES_ARCO.marcarEjecutada };
     return this.ejecutarPaso(confirmacion, (actual) => this.arco.marcarEjecutada(actual.id, actual.version), MENSAJES_ACCIONES_ARCO.ejecucionMarcada);
+  }
+
+  /** MFA reciente antes de confirmar, como las demás acciones sensibles; un 401 MFA_REQUERIDA lo atiende el `authInterceptor`. */
+  protected async ejecutarCancelacion(solicitud: SolicitudArcoDetalle, modo: ModoCancelacion): Promise<void> {
+    if (this.enCurso() || !(await this.accionSensible.exigirMfa())) return;
+    const { confirmado } = await this.avisos.confirmarDestructiva(confirmacionCancelacion(solicitud.numero, modo));
+    if (!confirmado) return;
+
+    this.enCurso.set(true);
+    this.error.set(null);
+    try {
+      const ejecutada = await this.arco.ejecutarCancelacion(solicitud.id, solicitud.version);
+      this.solicitud.set(ejecutada);
+      await this.avisarResultadoCancelacion(ejecutada);
+    } catch (error) {
+      await this.mostrarErrorDePaso(aErrorArco(error));
+    } finally {
+      this.enCurso.set(false);
+    }
+  }
+
+  private async avisarResultadoCancelacion({ cancelacion }: SolicitudArcoDetalle): Promise<void> {
+    const conError = ejecutoresEnError(cancelacion);
+    if (conError > 0) await this.avisos.advertencia(textoSistemasConError(conError));
+    else this.avisos.toast('exito', MENSAJES_CANCELACION_ARCO.ejecutada);
   }
 
   /** Sin correo del titular, la respuesta y el compilado se entregan a mano: se avisa antes. */

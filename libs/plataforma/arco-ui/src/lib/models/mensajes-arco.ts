@@ -131,7 +131,7 @@ export const textoAlerta = (umbral: number, fecha: string): string => `${umbral}
 export const textoIntentos = (intentos: number): string => (intentos === 1 ? '1 intento' : `${intentos} intentos`);
 export const textoProrrogaEl = (fecha: string, justificacion: string): string => `${fecha} · ${justificacion}`;
 export const textoCantidadAportes = (cantidad: number): string => (cantidad === 1 ? '1 aporte' : `${cantidad} aportes`);
-export const textoAportesConError = (cantidad: number): string => (cantidad === 1 ? '1 con error' : `${cantidad} con error`);
+export const textoConError = (cantidad: number): string => (cantidad === 1 ? '1 con error' : `${cantidad} con error`);
 export const textoAportesPendientes = (cantidad: number): string => (cantidad === 1 ? '1 pendiente' : `${cantidad} pendientes`);
 export const textoRecibidaVence = (canal: string, recibida: string, vence: string): string => `${canal} · recibida ${recibida} · vence ${vence}`;
 
@@ -223,3 +223,31 @@ export const NOMBRES_MESES = [
 ] as const;
 
 export const textoSinSolicitudesEnAnio = (anio: number): string => `Sin solicitudes recibidas en ${anio}`;
+
+/** Textos de la cancelación ARCO (spec 68b). */
+export const MENSAJES_CANCELACION_ARCO = {
+  ejecutar: 'Ejecutar cancelación',
+  reintentar: 'Reintentar cancelación',
+  ejecutando: 'Ejecutando…',
+  textoConfirmar:
+    'Personas y notificaciones: se anonimizan los datos del titular. Facturación: los comprobantes se conservan por obligación legal. No se puede deshacer.',
+  textoReintento: 'Solo se vuelven a correr los sistemas con error.',
+  ejecutada: 'Cancelación ejecutada; ya puedes responder al titular',
+  pendiente: 'Pendiente',
+  seccion: 'Cancelación',
+  sinEjecutar: 'Sin ejecutar',
+} as const;
+
+export const COLUMNAS_CANCELACION_ARCO = {
+  sistema: 'Sistema',
+  resultado: 'Resultado',
+  detalle: 'Detalle',
+  ejecutadoEn: 'Ejecutado',
+  intentos: 'Intentos',
+} as const;
+
+export const textoEjecutadaEl = (fecha: string): string => `Ejecutada el ${fecha}`;
+export const textoConfirmarCancelacion = (numero: string): string => `Ejecutar la cancelación de ${numero}`;
+export const textoConfirmarReintentoCancelacion = (numero: string): string => `Reintentar la cancelación de ${numero}`;
+export const textoSistemasConError = (cantidad: number): string =>
+  `${cantidad === 1 ? '1 sistema' : `${cantidad} sistemas`} con error. Reintenta la cancelación`;
