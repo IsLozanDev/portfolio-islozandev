@@ -1,4 +1,4 @@
-import { Consentimiento, type Canal, type Decision, type Finalidad } from '../../domain/consentimiento.js';
+import { Consentimiento, type Canal, type CanalRevocacion, type Decision, type Finalidad } from '../../domain/consentimiento.js';
 import { TextoFinalidad } from '../../domain/texto-finalidad.js';
 import type { FilaConsentimiento, FilaTextoFinalidad } from './entidades.js';
 
@@ -37,7 +37,7 @@ export function columnasDeRevocacion(consentimiento: Consentimiento): ColumnasDe
 export function consentimientoDesdeFila(fila: FilaConsentimiento): Consentimiento {
   const revocacion =
     fila.revocadoEn && fila.revocadoPor && fila.canalRevocacion
-      ? { revocadoEn: fila.revocadoEn, revocadoPor: fila.revocadoPor, canal: fila.canalRevocacion as Canal }
+      ? { revocadoEn: fila.revocadoEn, revocadoPor: fila.revocadoPor, canal: fila.canalRevocacion as CanalRevocacion }
       : null;
   return Consentimiento.reconstituir({
     id: fila.id,

@@ -4,6 +4,7 @@ import type { DetalleSolicitudArco } from '../application/arco/consultar-solicit
 import type { ListadoSolicitudesArcoConPlazo } from '../application/arco/listar-solicitudes-arco.js';
 import type { SolicitudArcoConPlazo } from '../application/arco/plazo-restante.js';
 import { ESTADOS_APORTE, type AporteArco } from '../domain/arco/aporte-arco.js';
+import { RESULTADOS_CANCELACION, type EjecucionCancelacion } from '../domain/arco/cancelacion-arco.js';
 import type { CumplimientoMensualArco } from '../domain/arco/cumplimiento-arco.js';
 import {
   DECISIONES_ARCO,
@@ -59,6 +60,12 @@ export const EsquemaPasoArco = z.object({ version: versionLeida });
 export const EsquemaDecidirArco = z.object({
   decision: z.enum(DECISIONES_ARCO),
   fundamento: z.string().max(LONGITUD_MAXIMA_FUNDAMENTO),
+  confirmado: z.boolean().default(false),
+  version: versionLeida,
+});
+
+/** Sin `confirmado` en true el dominio responde 422 CANCELACION_NO_CONFIRMADA. */
+export const EsquemaCancelacionArco = z.object({
   confirmado: z.boolean().default(false),
   version: versionLeida,
 });
@@ -226,6 +233,11 @@ export class DecidirArcoDto extends PasoArcoDto {
   confirmado!: boolean;
 }
 
+export class CancelacionArcoPedidoDto extends PasoArcoDto {
+  @ApiProperty({ description: 'Confirmación explícita de una acción irreversible (TR-RNF-021): debe llegar en true' })
+  confirmado!: boolean;
+}
+
 export class ProrrogarArcoDto extends PasoArcoDto {
   @ApiProperty({ minLength: LONGITUD_MINIMA_JUSTIFICACION_PRORROGA, maxLength: LONGITUD_MAXIMA_JUSTIFICACION_PRORROGA })
   justificacion!: string;
@@ -252,6 +264,30 @@ export class AporteArcoDto {
     description: 'Lo que el aportante entregó sobre el titular; null salvo en APORTADO',
   })
   datos!: Record<string, unknown> | null;
+}
+
+/** Spec 68: lo que un ejecutor de plataforma hizo con los datos del titular, sin los valores borrados. */
+export class CancelacionArcoDto {
+  @ApiProperty({ example: 'PER', description: 'Componente que ejecutó: PER, NOT o FE' })
+  ejecutor!: string;
+
+  @ApiProperty({ enum: RESULTADOS_CANCELACION })
+  resultado!: string;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'number' },
+    nullable: true,
+    example: { contactos: 2, consentimientos_revocados: 3 },
+    description: 'Solo conteos; null en ERROR y SIN_DATOS',
+  })
+  detalle!: Record<string, number> | null;
+
+  @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true, description: 'null mientras está PENDIENTE o en ERROR' })
+  ejecutado_en!: string | null;
+
+  @ApiProperty()
+  intentos!: number;
 }
 
 export class SolicitudArcoDetalleDto extends SolicitudArcoConPlazoDto {
@@ -305,6 +341,9 @@ export class SolicitudArcoDetalleDto extends SolicitudArcoConPlazoDto {
 
   @ApiProperty({ type: [AporteArcoDto] })
   aportes!: AporteArcoDto[];
+
+  @ApiProperty({ type: [CancelacionArcoDto], description: 'Vacío salvo en una CANCELACION ya ejecutada o intentada' })
+  cancelacion!: CancelacionArcoDto[];
 
   @ApiProperty()
   version!: number;
@@ -421,8 +460,12 @@ function aporteArcoDto({ aportante, estado, aportadoEn, intentos, datos }: Aport
   return { aportante, estado, aportado_en: instanteIso(aportadoEn), intentos, datos };
 }
 
+function cancelacionArcoDto({ ejecutor, resultado, detalle, ejecutadoEn, intentos }: EjecucionCancelacion): CancelacionArcoDto {
+  return { ejecutor, resultado, detalle, ejecutado_en: instanteIso(ejecutadoEn), intentos };
+}
+
 export function solicitudArcoDetalleDto(detalle: DetalleSolicitudArco): SolicitudArcoDetalleDto {
-  const { solicitud, aportes, ...plazo } = detalle;
+  const { solicitud, aportes, cancelacion, ...plazo } = detalle;
   const datos = solicitud.datos;
   return {
     ...solicitudArcoConPlazoDto({ solicitud, ...plazo }),
@@ -434,6 +477,7 @@ export function solicitudArcoDetalleDto(detalle: DetalleSolicitudArco): Solicitu
     alertas: datos.alertas.map((alerta) => ({ umbral: alerta.umbral, emitida_en: alerta.emitidaEn.toISOString() })),
     ...atencionArcoDto(datos.atencion),
     aportes: aportes.map(aporteArcoDto),
+    cancelacion: cancelacion.map(cancelacionArcoDto),
     version: solicitud.version,
   };
 }

@@ -98,7 +98,8 @@ export class RepositorioPersonasMemoria implements RepositorioPersonas {
   constructor(private readonly contexto: TenantContext) {}
 
   async buscarPorDocumento(tipo: TipoDocumentoPersona, numero: string): Promise<Persona | null> {
-    return this.delTenant().find(({ documento }) => documento.tipo === tipo && documento.numero === numero) ?? null;
+    const delDocumento = ({ documento, anonimizadaEn }: Persona) => documento.tipo === tipo && documento.numero === numero && anonimizadaEn === null;
+    return this.delTenant().find(delDocumento) ?? null;
   }
 
   async obtener(personaId: string): Promise<Persona | null> {
@@ -140,6 +141,7 @@ export class RepositorioPersonasMemoria implements RepositorioPersonas {
       contactos: [...alias.contactos],
       direcciones: [...alias.direcciones],
       fusion: { conservadaId, fusionadaEn: fusion.fusionadaEn },
+      anonimizadaEn: alias.anonimizadaEn,
     });
     this.guardadas.splice(this.guardadas.indexOf(alias), 1, reapuntada);
   }

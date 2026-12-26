@@ -1,5 +1,6 @@
 import type { AlmacenCompiladoArco, CompiladoPorGuardar } from '../../src/application/ports/almacen-compilado-arco.port.js';
 import type { AportanteArco, PuntoDeRetorno, RepositorioAportesArco, TitularAporte } from '../../src/application/ports/aportes-arco.port.js';
+import type { EjecutorCancelacion, RepositorioCancelacionArco, TitularCancelacion } from '../../src/application/ports/cancelacion-arco.port.js';
 import type { CorreoTitularArco, CorreoTitularComando } from '../../src/application/ports/correo-titular-arco.port.js';
 import type { CalendarioArco, DocumentoIdentidadArco, PlazosArco, TitularPersona } from '../../src/application/ports/dependencias-externas-arco.port.js';
 import type {
@@ -10,6 +11,7 @@ import type {
   UmbralesArcoPendientes,
 } from '../../src/application/ports/solicitudes-arco.port.js';
 import type { AporteArco, ResultadoAporte } from '../../src/domain/arco/aporte-arco.js';
+import type { EjecucionCancelacion, ResultadoIntentoCancelacion } from '../../src/domain/arco/cancelacion-arco.js';
 import { enPlazo, type ConteoMensualArco } from '../../src/domain/arco/cumplimiento-arco.js';
 import type { EstadoArco } from '../../src/domain/arco/derechos-arco.js';
 import { CATEGORIA_DOCUMENTO_IDENTIDAD, ENTIDAD_SOLICITUD_ARCO, type DocumentoArco } from '../../src/domain/arco/documento-identidad.js';
@@ -185,6 +187,38 @@ export class AportanteMemoria implements AportanteArco {
 
   async aportar(titular: TitularAporte): Promise<ResultadoAporte> {
     this.consultas.push(titular);
+    if (this.fallo) throw this.fallo;
+    return this.resultado;
+  }
+}
+
+export class RepositorioCancelacionMemoria implements RepositorioCancelacionArco {
+  readonly guardadas = new Map<string, EjecucionCancelacion>();
+
+  async deSolicitud(solicitudId: string): Promise<EjecucionCancelacion[]> {
+    return [...this.guardadas.values()]
+      .filter((ejecucion) => ejecucion.solicitudId === solicitudId)
+      .sort((una, otra) => una.ejecutor.localeCompare(otra.ejecutor))
+      .map((ejecucion) => structuredClone(ejecucion));
+  }
+
+  async guardar(ejecucion: EjecucionCancelacion): Promise<void> {
+    this.guardadas.set(`${ejecucion.solicitudId}:${ejecucion.ejecutor}`, structuredClone(ejecucion));
+  }
+}
+
+/** Responde `resultado`, o lanza `fallo` mientras esté puesto. Guarda a quién le pidieron ejecutar. */
+export class EjecutorMemoria implements EjecutorCancelacion {
+  readonly titulares: TitularCancelacion[] = [];
+  fallo: Error | null = null;
+
+  constructor(
+    readonly codigo: string,
+    public resultado: ResultadoIntentoCancelacion,
+  ) {}
+
+  async ejecutar(titular: TitularCancelacion): Promise<ResultadoIntentoCancelacion> {
+    this.titulares.push(titular);
     if (this.fallo) throw this.fallo;
     return this.resultado;
   }

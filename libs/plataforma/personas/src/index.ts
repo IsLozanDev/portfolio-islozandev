@@ -4,9 +4,11 @@
 // Solo este archivo es público.
 export {
   CANALES,
+  CANALES_REVOCACION,
   DECISIONES,
   FINALIDADES,
   type Canal,
+  type CanalRevocacion,
   type Decision,
   type Finalidad,
 } from './domain/consentimiento.js';
@@ -25,6 +27,7 @@ export { TIPOS_DOCUMENTO_PERSONA, type TipoDocumentoPersona } from './domain/doc
 export { MOTIVOS_DUPLICADO, type MotivoDuplicado } from './domain/duplicados.js';
 export {
   AccionExpresaRequeridaError,
+  AnonimizacionNoAplicaError,
   CampoElegidoInvalidoError,
   CelularPrincipalObligatorioError,
   ContactoDuplicadoError,
@@ -42,6 +45,7 @@ export {
   MismaPersonaError,
   MOTIVOS_EVIDENCIA_INVALIDA,
   MotivoFusionInvalidoError,
+  PersonaAnonimizadaError,
   PersonaDuplicadaError,
   PersonaNoEncontradaError,
   PersonaYaFusionadaError,
@@ -82,6 +86,7 @@ export {
   type PersonaPort,
   type PersonaResumen,
   type RegistrarPersonaComando,
+  type ResultadoAnonimizacion,
 } from './application/ports/persona.port.js';
 export { DECLARACIONES_PER, registrarEsquemasPer } from './infrastructure/event-schemas.js';
 export { ENTIDADES_PER } from './infrastructure/typeorm/entidades.js';

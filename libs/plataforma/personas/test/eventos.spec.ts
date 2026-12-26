@@ -36,8 +36,13 @@ describe('eventos de personas', () => {
     return dobles.publicador.eventos;
   }
 
-  it('cada evento de EVENTOS_PER tiene esquema registrado', () => {
-    expect(DECLARACIONES_PER.map((declaracion) => declaracion.tipo).sort()).toEqual(Object.values(EVENTOS_PER).sort());
+  it('cada evento de EVENTOS_PER tiene esquema registrado; consentimiento.revocado conserva la 1 y suma la 2 con el canal ARCO (spec 68)', () => {
+    expect([...new Set(DECLARACIONES_PER.map((declaracion) => declaracion.tipo))].sort()).toEqual(Object.values(EVENTOS_PER).sort());
+    const revocado = DECLARACIONES_PER.filter((declaracion) => declaracion.tipo === EVENTOS_PER.consentimientoRevocado);
+    expect(revocado.map(({ version, esquema }) => [version, (esquema as { properties: { canal: { enum: string[] } } }).properties.canal.enum])).toEqual([
+      [1, ['PRESENCIAL', 'WEB', 'WHATSAPP', 'KIOSCO']],
+      [2, ['PRESENCIAL', 'WEB', 'WHATSAPP', 'KIOSCO', 'ARCO']],
+    ]);
   });
 
   it('los eventos que publican los casos de uso cumplen su esquema', async () => {

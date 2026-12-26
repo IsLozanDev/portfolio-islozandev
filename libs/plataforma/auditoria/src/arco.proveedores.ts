@@ -8,6 +8,7 @@ import type { DependenciasAtencionConCorreo } from './application/arco/atender-s
 import { ConsultarCumplimientoArco } from './application/arco/consultar-cumplimiento-arco.js';
 import { ConsultarSolicitudArco } from './application/arco/consultar-solicitud-arco.js';
 import { DecidirSolicitudArco } from './application/arco/decidir-solicitud-arco.js';
+import { EjecutarCancelacionArco } from './application/arco/ejecutar-cancelacion-arco.js';
 import type { DependenciasArco } from './application/arco/dependencias-arco.js';
 import { EnviarConstanciaArco } from './application/arco/enviar-constancia-arco.js';
 import { IniciarAtencionArco } from './application/arco/iniciar-atencion-arco.js';
@@ -21,6 +22,7 @@ import type { Registrar } from './application/incidentes/dependencias-incidentes
 import { ALMACEN_COMPILADO_ARCO, type AlmacenCompiladoArco } from './application/ports/almacen-compilado-arco.port.js';
 import { APORTANTES_ARCO, type AportanteArco, type RepositorioAportesArco } from './application/ports/aportes-arco.port.js';
 import { AUDITORIA, type AuditoriaPort } from './application/ports/auditoria.port.js';
+import { EJECUTORES_CANCELACION, type EjecutorCancelacion, type RepositorioCancelacionArco } from './application/ports/cancelacion-arco.port.js';
 import { CORREO_TITULAR_ARCO, type CorreoTitularArco } from './application/ports/correo-titular-arco.port.js';
 import {
   CALENDARIO_ARCO,
@@ -38,6 +40,7 @@ import { ContadorArcoTypeOrm } from './infrastructure/typeorm/contador-arco.type
 import { LecturaAuditoriaTypeOrm } from './infrastructure/typeorm/lectura-auditoria.typeorm.js';
 import { PuntoDeRetornoTypeOrm } from './infrastructure/typeorm/punto-de-retorno.typeorm.js';
 import { RepositorioAportesArcoTypeOrm } from './infrastructure/typeorm/repositorio-aportes-arco.typeorm.js';
+import { RepositorioCancelacionArcoTypeOrm } from './infrastructure/typeorm/repositorio-cancelacion-arco.typeorm.js';
 import { RepositorioSolicitudesArcoTypeOrm } from './infrastructure/typeorm/repositorio-solicitudes-arco.typeorm.js';
 import { ArcoSolicitadoConsumidor } from './interface/arco-solicitado.consumidor.js';
 
@@ -47,6 +50,7 @@ const DEPENDENCIAS_CONSULTA_ARCO = Symbol('DEPENDENCIAS_CONSULTA_ARCO');
 const DEPENDENCIAS_ATENCION_ARCO = Symbol('DEPENDENCIAS_ATENCION_ARCO');
 const REPOSITORIO_APORTES_ARCO = Symbol('REPOSITORIO_APORTES_ARCO');
 const APORTANTES_EXTERNOS_ARCO = Symbol('APORTANTES_EXTERNOS_ARCO');
+const REPOSITORIO_CANCELACION_ARCO = Symbol('REPOSITORIO_CANCELACION_ARCO');
 
 /** Lo que las solicitudes ARCO necesitan de arc, per, cfg, cat y not: lo arma apps/api (PL-10). */
 export interface ArcoApiOpciones {
@@ -62,6 +66,8 @@ export interface ArcoApiOpciones {
   almacenCompilado: FabricaDe<AlmacenCompiladoArco>;
   /** Spec 65: respuesta, improcedencia y prórroga al titular sobre NOTIFICACION_PORT. */
   correoTitular: FabricaDe<CorreoTitularArco>;
+  /** Spec 68: los ejecutores de la cancelación (`PER`, `NOT`, `FE`) sobre PERSONA_PORT, ANONIMIZACION_MENSAJES_PORT y CONTEO_COMPROBANTES_PORT. */
+  ejecutoresCancelacion: FabricaDe<EjecutorCancelacion[]>;
 }
 
 export interface ArcoWorkerOpciones {
@@ -133,8 +139,8 @@ export function proveedoresArcoApi(opciones: ArcoApiOpciones): Provider[] {
   ];
 }
 
-/** Spec 65: aportes, decisión, ejecución, prórroga, respuesta con compilado y cumplimiento mensual. */
-function proveedoresAtencionArco({ aportantes, almacenCompilado, correoTitular }: ArcoApiOpciones): Provider[] {
+/** Spec 65: aportes, decisión, ejecución, prórroga, respuesta con compilado y cumplimiento mensual. Spec 68: cancelación. */
+function proveedoresAtencionArco({ aportantes, almacenCompilado, correoTitular, ejecutoresCancelacion }: ArcoApiOpciones): Provider[] {
   const logger = new Logger(CONTEXTO_LOG);
   const avisar: Registrar = (mensaje, datos) => logger.warn({ evento: mensaje, ...datos });
   return [
@@ -154,6 +160,13 @@ function proveedoresAtencionArco({ aportantes, almacenCompilado, correoTitular }
       useFactory: (unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext): RepositorioAportesArco => new RepositorioAportesArcoTypeOrm(unidadDeTrabajo, contexto),
       inject: [TypeOrmUnitOfWork, TENANT_CONTEXT],
     },
+    { provide: EJECUTORES_CANCELACION, ...ejecutoresCancelacion },
+    {
+      provide: REPOSITORIO_CANCELACION_ARCO,
+      useFactory: (unidadDeTrabajo: TypeOrmUnitOfWork, contexto: TenantContext): RepositorioCancelacionArco =>
+        new RepositorioCancelacionArcoTypeOrm(unidadDeTrabajo, contexto),
+      inject: [TypeOrmUnitOfWork, TENANT_CONTEXT],
+    },
     {
       provide: DEPENDENCIAS_ATENCION_ARCO,
       useFactory: (dependencias: DependenciasArco, correo: CorreoTitularArco, ids: IdGenerator): DependenciasAtencionConCorreo => ({ ...dependencias, correo, ids }),
@@ -161,8 +174,9 @@ function proveedoresAtencionArco({ aportantes, almacenCompilado, correoTitular }
     },
     {
       provide: ConsultarSolicitudArco,
-      useFactory: (dependencias: DependenciasConsultaArco, aportes: RepositorioAportesArco) => new ConsultarSolicitudArco({ ...dependencias, aportes }),
-      inject: [DEPENDENCIAS_CONSULTA_ARCO, REPOSITORIO_APORTES_ARCO],
+      useFactory: (dependencias: DependenciasConsultaArco, aportes: RepositorioAportesArco, cancelaciones: RepositorioCancelacionArco) =>
+        new ConsultarSolicitudArco({ ...dependencias, aportes, cancelaciones }),
+      inject: [DEPENDENCIAS_CONSULTA_ARCO, REPOSITORIO_APORTES_ARCO, REPOSITORIO_CANCELACION_ARCO],
     },
     casoDeUso(ConsultarCumplimientoArco, DEPENDENCIAS_ARCO),
     {
@@ -177,15 +191,29 @@ function proveedoresAtencionArco({ aportantes, almacenCompilado, correoTitular }
     casoDeUso(DecidirSolicitudArco, DEPENDENCIAS_ATENCION_ARCO),
     casoDeUso(MarcarEjecucionArco, DEPENDENCIAS_ARCO),
     {
+      provide: EjecutarCancelacionArco,
+      useFactory: (
+        dependencias: DependenciasArco,
+        unidadDeTrabajo: TypeOrmUnitOfWork,
+        ejecutores: EjecutorCancelacion[],
+        cancelaciones: RepositorioCancelacionArco,
+      ) => new EjecutarCancelacionArco({ ...dependencias, ejecutores, cancelaciones, puntoDeRetorno: new PuntoDeRetornoTypeOrm(unidadDeTrabajo), avisar }),
+      inject: [DEPENDENCIAS_ARCO, TypeOrmUnitOfWork, EJECUTORES_CANCELACION, REPOSITORIO_CANCELACION_ARCO],
+    },
+    {
       provide: ProrrogarSolicitudArco,
       useFactory: (dependencias: DependenciasAtencionConCorreo, calendario: CalendarioArco) => new ProrrogarSolicitudArco({ ...dependencias, calendario }),
       inject: [DEPENDENCIAS_ATENCION_ARCO, CALENDARIO_ARCO],
     },
     {
       provide: ResponderSolicitudArco,
-      useFactory: (dependencias: DependenciasAtencionConCorreo, aportes: RepositorioAportesArco, almacen: AlmacenCompiladoArco) =>
-        new ResponderSolicitudArco({ ...dependencias, aportes, almacen }),
-      inject: [DEPENDENCIAS_ATENCION_ARCO, REPOSITORIO_APORTES_ARCO, ALMACEN_COMPILADO_ARCO],
+      useFactory: (
+        dependencias: DependenciasAtencionConCorreo,
+        aportes: RepositorioAportesArco,
+        almacen: AlmacenCompiladoArco,
+        cancelaciones: RepositorioCancelacionArco,
+      ) => new ResponderSolicitudArco({ ...dependencias, aportes, almacen, cancelaciones }),
+      inject: [DEPENDENCIAS_ATENCION_ARCO, REPOSITORIO_APORTES_ARCO, ALMACEN_COMPILADO_ARCO, REPOSITORIO_CANCELACION_ARCO],
     },
   ];
 }

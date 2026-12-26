@@ -311,6 +311,7 @@ describe('Persona.marcarFusionada', () => {
       contactos: [],
       direcciones: [],
       fusion: absorbida.fusion,
+      anonimizadaEn: null,
     });
 
     expect(leida.fusion).toEqual({ conservadaId: CONSERVADA_ID, fusionadaEn: AHORA });

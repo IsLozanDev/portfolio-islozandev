@@ -75,3 +75,13 @@ export type { AlmacenCompiladoArco, CompiladoPorGuardar } from './application/po
 export type { AdjuntoCorreoTitular } from './application/ports/correo-titular-arco.port.js';
 export { APORTE_SIN_DATOS, type DatosAporte, type ResultadoAporte } from './domain/arco/aporte-arco.js';
 export { CATEGORIA_COMPILADO_ARCO, MIME_COMPILADO_ARCO } from './domain/arco/compilado-arco.js';
+
+// Cancelación ARCO (spec 68).
+export type { EjecutorCancelacion, TitularCancelacion } from './application/ports/cancelacion-arco.port.js';
+export {
+  CANCELACION_CON_ERROR,
+  CANCELACION_SIN_DATOS,
+  type DetalleCancelacion,
+  type RespuestaEjecutor,
+  type ResultadoIntentoCancelacion,
+} from './domain/arco/cancelacion-arco.js';

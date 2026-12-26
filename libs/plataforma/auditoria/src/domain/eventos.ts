@@ -10,6 +10,7 @@ export const EVENTOS_AUD = {
   arcoRespondida: 'arco.respondida',
   arcoRectificacionAprobada: 'arco.rectificacion_aprobada',
   arcoOposicionAprobada: 'arco.oposicion_aprobada',
+  personaCancelacionAprobada: 'persona.cancelacion_aprobada',
 } as const;
 
 const TIPO_AGREGADO_VERIFICACION = 'verificacion_integridad';
@@ -97,7 +98,8 @@ export interface ArcoRespondida {
 
 /**
  * `arco.rectificacion_aprobada` y `arco.oposicion_aprobada` (spec 65): el responsable aprobó el pedido y cada sistema
- * aplica el cambio. Solo ids: qué se rectifica o a qué se opone el titular se lee en la solicitud.
+ * aplica el cambio. Solo ids: qué se rectifica o a qué se opone el titular se lee en la solicitud. La misma forma lleva
+ * `persona.cancelacion_aprobada` (spec 68), para que cada producto anonimice sus datos del titular.
  */
 export interface ArcoEjecucionAprobada {
   solicitud_id: string;

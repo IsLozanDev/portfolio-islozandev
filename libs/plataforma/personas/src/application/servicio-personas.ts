@@ -1,4 +1,5 @@
 import type { AgregarContacto } from './agregar-contacto.js';
+import type { AnonimizarPersona } from './anonimizar-persona.js';
 import type { AgregarDireccion } from './agregar-direccion.js';
 import type { AsignarRolPersona } from './asignar-rol.js';
 import type { BuscarPersonaPorDocumento } from './buscar-persona.js';
@@ -11,6 +12,7 @@ import type {
   PersonaPort,
   PersonaResumen,
   RegistrarPersonaComando,
+  ResultadoAnonimizacion,
 } from './ports/persona.port.js';
 import type { RegistrarPersona } from './registrar-persona.js';
 
@@ -21,6 +23,7 @@ export interface CasosDeUsoPersonas {
   asignarRol: AsignarRolPersona;
   agregarContacto: AgregarContacto;
   agregarDireccion: AgregarDireccion;
+  anonimizar: AnonimizarPersona;
 }
 
 export class ServicioPersonas implements PersonaPort {
@@ -49,5 +52,9 @@ export class ServicioPersonas implements PersonaPort {
 
   agregarDireccion(comando: AgregarDireccionComando): Promise<PersonaDetalle> {
     return this.casosDeUso.agregarDireccion.ejecutar(comando);
+  }
+
+  anonimizar(personaId: string): Promise<ResultadoAnonimizacion> {
+    return this.casosDeUso.anonimizar.ejecutar(personaId);
   }
 }

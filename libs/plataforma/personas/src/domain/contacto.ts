@@ -5,6 +5,8 @@ export const TIPOS_CONTACTO = ['CELULAR', 'FIJO', 'CORREO', 'WHATSAPP'] as const
 export type TipoContacto = (typeof TIPOS_CONTACTO)[number];
 
 const LONGITUD_MAXIMA_VALOR = 254;
+/** Spec 68: con un número por contacto del mismo tipo, para no chocar con `uq_contacto_valor`. */
+export const VALOR_ANONIMIZADO = 'anonimizado';
 
 interface ReglaDeFormato {
   esValido: (valor: string) => boolean;
@@ -54,6 +56,11 @@ export class Contacto {
 
   conPrincipal(principal: boolean): Contacto {
     return new Contacto(this.id, this.tipo, this.valor, principal);
+  }
+
+  /** Conserva id, tipo y principal; el valor pasa a `anonimizado-<numero>`, sin validar su formato. */
+  anonimizado(numero: number): Contacto {
+    return new Contacto(this.id, this.tipo, `${VALOR_ANONIMIZADO}-${numero}`, this.principal);
   }
 
   esMismoContacto(otro: Contacto): boolean {

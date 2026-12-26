@@ -23,6 +23,7 @@ import { ContadorArcoTypeOrm } from '../src/infrastructure/typeorm/contador-arco
 import { LecturaAuditoriaTypeOrm } from '../src/infrastructure/typeorm/lectura-auditoria.typeorm.js';
 import { PuntoDeRetornoTypeOrm } from '../src/infrastructure/typeorm/punto-de-retorno.typeorm.js';
 import { RepositorioAportesArcoTypeOrm } from '../src/infrastructure/typeorm/repositorio-aportes-arco.typeorm.js';
+import { RepositorioCancelacionArcoTypeOrm } from '../src/infrastructure/typeorm/repositorio-cancelacion-arco.typeorm.js';
 import { RepositorioSolicitudesArcoTypeOrm } from '../src/infrastructure/typeorm/repositorio-solicitudes-arco.typeorm.js';
 import { AportanteMemoria, CalendarioMemoria, CorreoTitularMemoria, DocumentosMemoria, PlazosMemoria, TitularesMemoria } from './support/arco-memoria.js';
 import { crearEntornoAuditoria, type EntornoAuditoria } from './support/entorno.js';
@@ -129,7 +130,7 @@ describeConDb('Atención de solicitudes ARCO con PostgreSQL 16 (spec 65)', () =>
   const decidir = (tenantId: string, solicitud: SolicitudArco, decision: DecisionArco = 'PROCEDE') =>
     enTenant(tenantId, () => new DecidirSolicitudArco(dependencias()).ejecutar({ ...enVersion(solicitud), decision, fundamento: FUNDAMENTO, confirmado: true }));
   const responder = (tenantId: string, solicitud: SolicitudArco) =>
-    enTenant(tenantId, () => new ResponderSolicitudArco({ ...dependencias(), aportes: aportes(), almacen }).ejecutar(enVersion(solicitud)));
+    enTenant(tenantId, () => new ResponderSolicitudArco({ ...dependencias(), aportes: aportes(), almacen, cancelaciones: new RepositorioCancelacionArcoTypeOrm(entorno.unidadDeTrabajo, entorno.contexto) }).ejecutar(enVersion(solicitud)));
   // Con el reloj del sistema: el registro de auditoría del entorno fecha los accesos con SystemClock.
   const aportanteAud = () => new AportanteAccesosSensibles(new LecturaAuditoriaTypeOrm(entorno.unidadDeTrabajo, entorno.contexto), { now: () => new Date() });
 
@@ -214,7 +215,7 @@ describeConDb('Atención de solicitudes ARCO con PostgreSQL 16 (spec 65)', () =>
     aportantes = [new AportanteMemoria('PER', { estado: 'APORTADO', datos: DATOS_PER }), new AportanteMemoria('AUD', { estado: 'SIN_DATOS' })];
     const iniciada = await iniciar(tenant, await registrar(tenant));
 
-    const detalle = await enTenant(tenant, () => new ConsultarSolicitudArco({ ...dependencias(), calendario, aportes: aportes() }).ejecutar(iniciada.id));
+    const detalle = await enTenant(tenant, () => new ConsultarSolicitudArco({ ...dependencias(), calendario, aportes: aportes(), cancelaciones: new RepositorioCancelacionArcoTypeOrm(entorno.unidadDeTrabajo, entorno.contexto) }).ejecutar(iniciada.id));
 
     expect(solicitudArcoDetalleDto(detalle).aportes.map(({ aportante, datos }) => ({ aportante, datos }))).toEqual([
       { aportante: 'AUD', datos: null },

@@ -10,8 +10,11 @@ import type { FilaContacto, FilaDireccion, FilaPersona, FilaPersonaRol } from '.
 type FilaPersonaNueva = Omit<FilaPersona, 'creadoEn' | 'actualizadoEn'>;
 type FilaContactoNuevo = Omit<FilaContacto, 'creadoEn'>;
 type FilaDireccionNueva = Omit<FilaDireccion, 'creadoEn'>;
-/** Lo que una edición puede cambiar en la fila: el resto no cambia nunca. */
-type ColumnasEditablesPersona = Pick<FilaPersona, 'nombres' | 'apellidoPaterno' | 'apellidoMaterno' | 'razonSocial' | 'version'>;
+/** Lo que una edición o la anonimización (spec 68) puede cambiar en la fila: el resto no cambia nunca. */
+type ColumnasEditablesPersona = Pick<
+  FilaPersona,
+  'numeroDocumento' | 'nombres' | 'apellidoPaterno' | 'apellidoMaterno' | 'razonSocial' | 'activo' | 'anonimizadaEn' | 'version'
+>;
 type ColumnasEditablesContacto = Pick<FilaContacto, 'valor' | 'principal'>;
 type ColumnasEditablesDireccion = Omit<FilaDireccionNueva, 'id' | 'personaId' | 'tenantId'>;
 
@@ -21,8 +24,6 @@ export function filaDesdePersona(persona: Persona): FilaPersonaNueva {
     tenantId: persona.tenantId,
     tipoPersona: persona.tipoPersona,
     tipoDocumento: persona.documento.tipo,
-    numeroDocumento: persona.documento.numero,
-    activo: persona.activo,
     fusionadaEnId: persona.fusion?.conservadaId ?? null,
     fusionadaEn: persona.fusion?.fusionadaEn ?? null,
     ...columnasEditablesDePersona(persona),
@@ -31,10 +32,13 @@ export function filaDesdePersona(persona: Persona): FilaPersonaNueva {
 
 export function columnasEditablesDePersona(persona: Persona): ColumnasEditablesPersona {
   return {
+    numeroDocumento: persona.documento.numero,
     nombres: persona.nombres,
     apellidoPaterno: persona.apellidoPaterno,
     apellidoMaterno: persona.apellidoMaterno,
     razonSocial: persona.razonSocial,
+    activo: persona.activo,
+    anonimizadaEn: persona.anonimizadaEn,
     version: persona.version,
   };
 }
@@ -105,6 +109,7 @@ export function personaDesdeFilas({ persona, roles, contactos, direcciones }: Fi
     contactos: contactos.map(contactoDesdeFila),
     direcciones: direcciones.map(direccionDesdeFila),
     fusion: aliasDesdeFila(persona),
+    anonimizadaEn: persona.anonimizadaEn,
   });
 }
 

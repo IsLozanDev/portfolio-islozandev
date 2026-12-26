@@ -242,6 +242,24 @@ export class PersonaYaFusionadaError extends ConflictError {
   }
 }
 
+/** Spec 68: una cancelación ARCO la anonimizó; ya no admite cambios ni otra anonimización. */
+export class PersonaAnonimizadaError extends ConflictError {
+  override readonly code = 'PERSONA_ANONIMIZADA';
+
+  constructor() {
+    super('La persona fue anonimizada por una cancelación ARCO');
+  }
+}
+
+/** La Ley 29733 protege a las personas naturales: una jurídica no se anonimiza. */
+export class AnonimizacionNoAplicaError extends ValidationError {
+  override readonly code = 'ANONIMIZACION_NO_APLICA';
+
+  constructor() {
+    super('Solo se anonimiza una persona natural');
+  }
+}
+
 export class MotivoFusionInvalidoError extends ValidationError {
   override readonly code = 'MOTIVO_INVALIDO';
 

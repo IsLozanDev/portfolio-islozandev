@@ -9,6 +9,7 @@ import { SuscripcionRepositorioTypeOrm } from '@vitrina/plataforma/org';
 import { ActualizarDatosBasicos } from './application/actualizar-datos-basicos.js';
 import { AgregarContacto } from './application/agregar-contacto.js';
 import { AgregarDireccion } from './application/agregar-direccion.js';
+import { AnonimizarPersona } from './application/anonimizar-persona.js';
 import { AsignarRolPersona } from './application/asignar-rol.js';
 import { BuscarPersonaPorDocumento } from './application/buscar-persona.js';
 import { BuscarPersonas } from './application/buscar-personas.js';
@@ -76,6 +77,7 @@ const CASOS_DE_USO: CasoDeUso[] = [
   DescartarPar,
   QuitarDescarte,
   FusionarPersonas,
+  AnonimizarPersona,
 ];
 
 const proveedorDe = (casoDeUso: CasoDeUso): Provider => ({
@@ -152,9 +154,10 @@ export class PersonasModule {
             asignarRol: AsignarRolPersona,
             agregarContacto: AgregarContacto,
             agregarDireccion: AgregarDireccion,
+            anonimizar: AnonimizarPersona,
           ): PersonaPort =>
-            new ServicioPersonas({ buscarPorDocumento, obtener, registrar, asignarRol, agregarContacto, agregarDireccion }),
-          inject: [BuscarPersonaPorDocumento, ObtenerPersona, RegistrarPersona, AsignarRolPersona, AgregarContacto, AgregarDireccion],
+            new ServicioPersonas({ buscarPorDocumento, obtener, registrar, asignarRol, agregarContacto, agregarDireccion, anonimizar }),
+          inject: [BuscarPersonaPorDocumento, ObtenerPersona, RegistrarPersona, AsignarRolPersona, AgregarContacto, AgregarDireccion, AnonimizarPersona],
         },
         {
           provide: CONSENTIMIENTO_PORT,

@@ -1,4 +1,4 @@
-import { Consentimiento, exigirCanal, exigirFinalidad, type Canal, type Finalidad } from './consentimiento.js';
+import { Consentimiento, exigirCanal, exigirFinalidad, FINALIDADES, type Canal, type CanalRevocacion, type Finalidad } from './consentimiento.js';
 import {
   DatosConsentimientoInvalidosError,
   FinalidadRepetidaError,
@@ -63,10 +63,15 @@ export class ConsentimientosDePersona {
     return resultado;
   }
 
-  revocar(finalidad: Finalidad, usuarioId: string, canal: Canal, ahora: Date): Consentimiento {
+  revocar(finalidad: Finalidad, usuarioId: string, canal: CanalRevocacion, ahora: Date): Consentimiento {
     const vigente = this.consentimientoVigente(finalidad);
     if (!vigente) throw new SinConsentimientoVigenteError();
     return vigente.revocar(usuarioId, canal, ahora);
+  }
+
+  /** Revoca el ACEPTA vigente de cada finalidad que lo tenga (TR-RN-030). Sin ninguno, devuelve la lista vacía. */
+  revocarVigentes(usuarioId: string, canal: CanalRevocacion, ahora: Date): Consentimiento[] {
+    return FINALIDADES.flatMap((finalidad) => this.consentimientoVigente(finalidad)?.revocar(usuarioId, canal, ahora) ?? []);
   }
 
   private crearDecision(decision: DecisionDelLote, textosVigentes: readonly TextoFinalidad[], registro: RegistroDelLote): Consentimiento {

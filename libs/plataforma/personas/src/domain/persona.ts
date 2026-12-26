@@ -10,14 +10,16 @@ import {
   type TextoOpcional,
 } from './denominacion.js';
 import type { CambiosDireccion, Direccion } from './direccion.js';
-import type { DocumentoIdentidad } from './documento-identidad.js';
+import { DocumentoIdentidad } from './documento-identidad.js';
 import {
+  AnonimizacionNoAplicaError,
   CampoElegidoInvalidoError,
   CelularPrincipalObligatorioError,
   ContactoDuplicadoError,
   ContactoInvalidoError,
   ContactoNoEncontradoError,
   DireccionNoEncontradaError,
+  PersonaAnonimizadaError,
   PersonaYaFusionadaError,
 } from './errores.js';
 import {
@@ -48,6 +50,10 @@ export type TipoPersona = (typeof TIPOS_PERSONA)[number];
 /** La persona nace en versión 1, como el DEFAULT de `per.persona.version`: la sube `persona.registrada`. */
 const VERSION_SIN_REGISTRAR = 0;
 
+/** Spec 68: reemplazo de nombres y apellido paterno, que el CHECK de `per.persona` exige en una persona natural. */
+export const TEXTO_ANONIMIZADO = 'ANONIMIZADO';
+const PRIMER_NUMERO_DE_CONTACTO = 1;
+
 export interface PersonaProps extends DenominacionPersona {
   tenantId: string;
   tipoPersona: TipoPersona;
@@ -58,6 +64,14 @@ export interface PersonaProps extends DenominacionPersona {
   direcciones: Direccion[];
   /** Nulo salvo en una absorbida, que queda inactiva como alias de su conservada. */
   fusion: AliasFusion | null;
+  /** Cuándo la anonimizó una cancelación ARCO (spec 68); nula en las demás. */
+  anonimizadaEn: Date | null;
+}
+
+/** Cuántos contactos y direcciones se anonimizaron: lo que AUD guarda, sin los valores. */
+export interface ConteoAnonimizacion {
+  contactos: number;
+  direcciones: number;
 }
 
 export interface DatosRegistroPersona extends DenominacionPropuesta {
@@ -117,6 +131,7 @@ export class Persona extends AggregateRoot {
       contactos: [...datos.contactos],
       direcciones: [],
       fusion: null,
+      anonimizadaEn: null,
     });
     const payload: PersonaRegistrada = {
       persona_id: datos.id,
@@ -139,7 +154,7 @@ export class Persona extends AggregateRoot {
 
   /** Devuelve `false` y no registra evento si la persona ya tiene vigente ese rol en el producto. */
   asignarRol(productoCodigo: ProductoCodigo, rol: RolPersona, desde: FechaRol): boolean {
-    this.exigirSinFusionar();
+    this.exigirEditable();
     if (this.tieneRolVigente(productoCodigo, rol)) return false;
     this.props.roles.push({ productoCodigo, rol, desde, hasta: null });
     const payload: PersonaRolAsignado = { persona_id: this.id, producto_codigo: productoCodigo, rol, desde };
@@ -149,7 +164,7 @@ export class Persona extends AggregateRoot {
 
   /** Mismas reglas que el registro, sobre la denominación actual. Documento y tipo de persona no cambian. */
   cambiarDatosBasicos(cambios: CambiosDatosBasicos): boolean {
-    this.exigirSinFusionar();
+    this.exigirEditable();
     const denominacion = denominar(this.props.tipoPersona, { ...this.props, ...sinAusentes(cambios) });
     if (esMismaDenominacion(denominacion, this.props)) return false;
     Object.assign(this.props, denominacion);
@@ -159,7 +174,7 @@ export class Persona extends AggregateRoot {
 
   /** Si llega principal, desmarca el principal anterior de su tipo. */
   agregarContacto(contacto: Contacto): boolean {
-    this.exigirSinFusionar();
+    this.exigirEditable();
     this.exigirContactoSinRepetir(contacto);
     this.ponerContacto(contacto);
     this.publicarActualizada('CONTACTO');
@@ -167,7 +182,7 @@ export class Persona extends AggregateRoot {
   }
 
   editarContacto(contactoId: string, cambios: CambiosContacto): boolean {
-    this.exigirSinFusionar();
+    this.exigirEditable();
     const actual = this.contactoDe(contactoId);
     const conValor = cambios.valor === undefined ? actual : actual.conValor(cambios.valor);
     const editado = conValor.conPrincipal(cambios.principal ?? actual.principal);
@@ -180,7 +195,7 @@ export class Persona extends AggregateRoot {
   }
 
   eliminarContacto(contactoId: string): boolean {
-    this.exigirSinFusionar();
+    this.exigirEditable();
     const contacto = this.contactoDe(contactoId);
     if (esCelularPrincipal(contacto)) throw new CelularPrincipalObligatorioError();
     this.props.contactos = this.props.contactos.filter((otro) => otro !== contacto);
@@ -190,14 +205,14 @@ export class Persona extends AggregateRoot {
 
   /** Si llega principal, desmarca la dirección principal anterior. */
   agregarDireccion(direccion: Direccion): boolean {
-    this.exigirSinFusionar();
+    this.exigirEditable();
     this.ponerDireccion(direccion);
     this.publicarActualizada('DIRECCION');
     return true;
   }
 
   editarDireccion(direccionId: string, cambios: CambiosDireccion): boolean {
-    this.exigirSinFusionar();
+    this.exigirEditable();
     const actual = this.direccionDe(direccionId);
     const editada = actual.con(cambios);
     if (editada.esIgualA(actual)) return false;
@@ -208,7 +223,7 @@ export class Persona extends AggregateRoot {
 
   /** La principal también se puede borrar: una persona puede quedar sin dirección principal. */
   eliminarDireccion(direccionId: string): boolean {
-    this.exigirSinFusionar();
+    this.exigirEditable();
     const direccion = this.direccionDe(direccionId);
     this.props.direcciones = this.props.direcciones.filter((otra) => otra !== direccion);
     this.publicarActualizada('DIRECCION');
@@ -223,6 +238,8 @@ export class Persona extends AggregateRoot {
    */
   absorber(absorbida: Persona, campos: CamposElegidos, fusionId: string): ResultadoAbsorcion {
     exigirFusionable(this, absorbida);
+    this.exigirEditable();
+    absorbida.exigirEditable();
     const denominacion = this.denominacionElegida(absorbida, campos.datosBasicos);
     const principales = this.principalesElegidos(absorbida, campos.principales);
     const roles = this.tomarRoles(absorbida);
@@ -235,9 +252,32 @@ export class Persona extends AggregateRoot {
     return { ...roles, contactosMovidos, direccionesMovidas };
   }
 
+  /**
+   * Spec 68, TR-RF-090: cancelación ARCO de una persona natural, también si es alias. Reemplaza nombres, apellidos,
+   * documento, contactos y direcciones; conserva id, roles y referencias, y la deja inactiva. Sube la versión sin
+   * evento: AUD audita los conteos y publica `persona.cancelacion_aprobada`.
+   */
+  anonimizar(ahora: Date): ConteoAnonimizacion {
+    if (this.props.anonimizadaEn) throw new PersonaAnonimizadaError();
+    if (this.props.tipoPersona !== 'NATURAL') throw new AnonimizacionNoAplicaError();
+    const conteo = { contactos: this.props.contactos.length, direcciones: this.props.direcciones.length };
+    Object.assign(this.props, {
+      nombres: TEXTO_ANONIMIZADO,
+      apellidoPaterno: TEXTO_ANONIMIZADO,
+      apellidoMaterno: null,
+      documento: DocumentoIdentidad.anonimizado(this.props.documento.tipo, this.id),
+      contactos: contactosAnonimizados(this.props.contactos),
+      direcciones: this.props.direcciones.map((direccion) => direccion.anonimizada()),
+      activo: false,
+      anonimizadaEn: ahora,
+    });
+    this.bumpVersion();
+    return conteo;
+  }
+
   /** Inactiva y alias de la conservada. Sube la versión sin evento: `persona.fusionada` es de la conservada. */
   marcarFusionada(conservadaId: string, ahora: Date): void {
-    this.exigirSinFusionar();
+    this.exigirEditable();
     this.props.activo = false;
     this.props.fusion = { conservadaId, fusionadaEn: ahora };
     this.bumpVersion();
@@ -291,8 +331,14 @@ export class Persona extends AggregateRoot {
     return this.props.fusion;
   }
 
-  private exigirSinFusionar(): void {
+  get anonimizadaEn(): Date | null {
+    return this.props.anonimizadaEn;
+  }
+
+  /** Una absorbida o una anonimizada ya no admite cambios. */
+  private exigirEditable(): void {
     if (this.props.fusion) throw new PersonaYaFusionadaError(this.props.fusion.conservadaId);
+    if (this.props.anonimizadaEn) throw new PersonaAnonimizadaError();
   }
 
   private denominacionElegida(absorbida: Persona, elegidos: CamposElegidos['datosBasicos']): DenominacionPersona {
@@ -455,6 +501,16 @@ function denominar(tipoPersona: TipoPersona, propuesta: DenominacionPropuesta): 
 
 function sinAusentes(cambios: CambiosDatosBasicos): CambiosDatosBasicos {
   return Object.fromEntries(Object.entries(cambios).filter(([, valor]) => valor !== undefined));
+}
+
+/** Numera los contactos de cada tipo desde 1: dos correos no quedan con el mismo valor. */
+function contactosAnonimizados(contactos: readonly Contacto[]): Contacto[] {
+  const siguientePorTipo = new Map<Contacto['tipo'], number>();
+  return contactos.map((contacto) => {
+    const numero = siguientePorTipo.get(contacto.tipo) ?? PRIMER_NUMERO_DE_CONTACTO;
+    siguientePorTipo.set(contacto.tipo, numero + 1);
+    return contacto.anonimizado(numero);
+  });
 }
 
 function esCelularPrincipal(contacto: Contacto): boolean {

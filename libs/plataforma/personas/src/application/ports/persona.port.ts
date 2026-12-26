@@ -82,6 +82,16 @@ export interface AgregarDireccionComando {
   principal?: boolean;
 }
 
+/** Spec 68: lo que la cancelación ARCO hizo en PER, sin los valores borrados. `anonimizada: false` en una jurídica. */
+export interface ResultadoAnonimizacion {
+  anonimizada: boolean;
+  /** La persona y sus alias de fusión que se anonimizaron ahora. */
+  personas: number;
+  contactos: number;
+  direcciones: number;
+  consentimientosRevocados: number;
+}
+
 /**
  * TR-RF-039, 040 y 041. Para consumidores en proceso. El tenant sale del TenantContext y no se evalúa permiso.
  * `buscarPorDocumento` solo mira el tenant: no consulta TR-IDN. Editar y borrar contactos o direcciones
@@ -98,4 +108,9 @@ export interface PersonaPort {
   agregarContacto(comando: AgregarContactoComando): Promise<PersonaDetalle>;
   /** `DireccionInvalidaError` por formato y `UbigeoNoVigenteError` si el ubigeo no está vigente en el catálogo. */
   agregarDireccion(comando: AgregarDireccionComando): Promise<PersonaDetalle>;
+  /**
+   * Spec 68: cancelación ARCO de la persona y sus alias, en la transacción de quien llama. `PersonaNoEncontradaError` si
+   * no existe en el tenant. Una ya anonimizada no se vuelve a tocar.
+   */
+  anonimizar(personaId: string): Promise<ResultadoAnonimizacion>;
 }

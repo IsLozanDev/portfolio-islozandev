@@ -17,11 +17,12 @@ import {
 } from '@nestjs/swagger';
 import type { Clock } from '@vitrina/plataforma/kernel';
 import { CLOCK } from '@vitrina/plataforma/kernel-infra';
-import { Permiso } from '@vitrina/plataforma/seguridad';
+import { Permiso, RequiereMfa } from '@vitrina/plataforma/seguridad';
 import type { SolicitudEnVersion } from '../application/arco/atender-solicitud-arco.js';
 import { ConsultarCumplimientoArco } from '../application/arco/consultar-cumplimiento-arco.js';
 import { ConsultarSolicitudArco } from '../application/arco/consultar-solicitud-arco.js';
 import { DecidirSolicitudArco } from '../application/arco/decidir-solicitud-arco.js';
+import { EjecutarCancelacionArco } from '../application/arco/ejecutar-cancelacion-arco.js';
 import { IniciarAtencionArco } from '../application/arco/iniciar-atencion-arco.js';
 import { ListarSolicitudesArco } from '../application/arco/listar-solicitudes-arco.js';
 import { MarcarEjecucionArco } from '../application/arco/marcar-ejecucion-arco.js';
@@ -33,9 +34,11 @@ import { fechaEnPeru } from '../domain/arco/numero-arco.js';
 import { anioEnPeru } from '../domain/incidente/codigo-incidente.js';
 import { PERMISOS_AUD } from '../domain/permisos-aud.js';
 import {
+  CancelacionArcoPedidoDto,
   CumplimientoArcoDto,
   cumplimientoArcoDto,
   DecidirArcoDto,
+  EsquemaCancelacionArco,
   EsquemaCumplimientoArco,
   EsquemaDecidirArco,
   EsquemaIdSolicitudArco,
@@ -67,7 +70,7 @@ const DESCRIPCION_409_VERSION = 'CONFLICTO_VERSION: otro proceso cambió la soli
 @ApiTags('aud')
 @ApiBearerAuth()
 @ApiHeader({ name: 'X-Sucursal-Id', required: true })
-@ApiUnauthorizedResponse({ description: 'TOKEN_INVALIDO o MFA_REQUERIDA (plat.arco.registrar y plat.arco.atender son sensibles)' })
+@ApiUnauthorizedResponse({ description: 'TOKEN_INVALIDO o MFA_REQUERIDA (plat.arco.registrar, plat.arco.atender y plat.arco.cancelar son sensibles)' })
 @ApiForbiddenResponse({ description: 'SIN_PERMISO o SUCURSAL_NO_ASIGNADA' })
 @ApiBadRequestResponse({ description: 'SOLICITUD_INVALIDA' })
 @UseFilters(IncidentesFiltro)
@@ -81,6 +84,7 @@ export class ArcoController {
     @Inject(IniciarAtencionArco) private readonly iniciarAtencionArco: IniciarAtencionArco,
     @Inject(DecidirSolicitudArco) private readonly decidirSolicitud: DecidirSolicitudArco,
     @Inject(MarcarEjecucionArco) private readonly marcarEjecucion: MarcarEjecucionArco,
+    @Inject(EjecutarCancelacionArco) private readonly ejecutarCancelacionArco: EjecutarCancelacionArco,
     @Inject(ProrrogarSolicitudArco) private readonly prorrogarSolicitud: ProrrogarSolicitudArco,
     @Inject(ResponderSolicitudArco) private readonly responderSolicitud: ResponderSolicitudArco,
     @Inject(CLOCK) private readonly reloj: Clock,
@@ -175,12 +179,33 @@ export class ArcoController {
   @Permiso(PERMISOS_AUD.atenderArco)
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiBody({ type: PasoArcoDto })
-  @ApiOkResponse({ type: SolicitudArcoDetalleDto, description: 'Marca que el cambio aprobado ya se hizo en los sistemas' })
+  @ApiOkResponse({ type: SolicitudArcoDetalleDto, description: 'Marca que el cambio aprobado ya se hizo en los sistemas. Una CANCELACION se ejecuta por /cancelacion' })
   @ApiNotFoundResponse({ description: 'SOLICITUD_ARCO_NO_ENCONTRADA' })
-  @ApiConflictResponse({ description: `TRANSICION_ARCO_INVALIDA. ${DESCRIPCION_409_VERSION}` })
+  @ApiConflictResponse({ description: `TRANSICION_ARCO_INVALIDA (también en una CANCELACION). ${DESCRIPCION_409_VERSION}` })
   async ejecutar(@Param() parametros: unknown, @Body() cuerpo: unknown): Promise<SolicitudArcoDetalleDto> {
     const pedido = pedidoDePaso(parametros, validar(EsquemaPasoArco, cuerpo));
     await this.marcarEjecucion.ejecutar(pedido);
+    return this.detalle(pedido.id);
+  }
+
+  @Post(':id/cancelacion')
+  @HttpCode(HttpStatus.OK)
+  @Permiso(PERMISOS_AUD.cancelarArco)
+  @RequiereMfa()
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiBody({ type: CancelacionArcoPedidoDto })
+  @ApiOkResponse({
+    type: SolicitudArcoDetalleDto,
+    description:
+      'TR-RF-090: PER y NOT anonimizan y FE informa su bloqueo legal, cada uno en su punto de retorno. Sin ejecutores en ERROR la solicitud queda ejecutada; repetirlo reintenta solo los que quedaron en ERROR. La primera vez publica persona.cancelacion_aprobada',
+  })
+  @ApiNotFoundResponse({ description: 'SOLICITUD_ARCO_NO_ENCONTRADA' })
+  @ApiConflictResponse({ description: `TRANSICION_ARCO_INVALIDA: no es una CANCELACION procedente en ejecución o ya se ejecutó. ${DESCRIPCION_409_VERSION}` })
+  @ApiUnprocessableEntityResponse({ description: 'CANCELACION_NO_CONFIRMADA' })
+  async ejecutarCancelacion(@Param() parametros: unknown, @Body() cuerpo: unknown): Promise<SolicitudArcoDetalleDto> {
+    const { version, confirmado } = validar(EsquemaCancelacionArco, cuerpo);
+    const pedido = pedidoDePaso(parametros, { version });
+    await this.ejecutarCancelacionArco.ejecutar({ ...pedido, confirmado });
     return this.detalle(pedido.id);
   }
 

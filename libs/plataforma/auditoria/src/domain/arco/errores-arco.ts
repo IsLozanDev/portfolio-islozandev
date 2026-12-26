@@ -154,3 +154,12 @@ export class ConfirmacionRequeridaError extends ValidationError {
     super('La decisión de una solicitud ARCO exige confirmación explícita');
   }
 }
+
+/** HTTP 422. TR-RNF-021: la cancelación borra datos del titular y no se revierte. */
+export class CancelacionNoConfirmadaError extends ValidationError {
+  override readonly code = 'CANCELACION_NO_CONFIRMADA';
+
+  constructor() {
+    super('La ejecución de una cancelación ARCO es irreversible y exige confirmación explícita');
+  }
+}

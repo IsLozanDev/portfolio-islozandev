@@ -1,3 +1,4 @@
+import { VALOR_ANONIMIZADO } from './contacto.js';
 import { DireccionInvalidaError } from './errores.js';
 
 /** Catálogo de TR-CAT con los distritos de INEI. */
@@ -69,6 +70,11 @@ export class Direccion {
 
   conPrincipal(principal: boolean): Direccion {
     return new Direccion(this.id, this.direccion, this.referencia, this.ubigeo, this.ubicacion, principal);
+  }
+
+  /** Spec 68: sin texto ni referencia. El ubigeo y su ubicación se quedan: solos no identifican a nadie. */
+  anonimizada(): Direccion {
+    return new Direccion(this.id, VALOR_ANONIMIZADO, null, this.ubigeo, this.ubicacion, this.principal);
   }
 
   /** Mismo texto (sin distinguir mayúsculas ni espacios repetidos) y mismo ubigeo: al fusionar no se duplica. */

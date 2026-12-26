@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { DecisionPorFinalidad, TextoPublicado } from '../application/consentimientos/vista-consentimiento.js';
 import type { DecisionRegistrada } from '../application/ports/consentimiento.port.js';
-import { CANALES, DECISIONES, FINALIDADES, type Canal, type Decision, type Finalidad } from '../domain/consentimiento.js';
+import { CANALES, CANALES_REVOCACION, DECISIONES, FINALIDADES, type Canal, type CanalRevocacion, type Decision, type Finalidad } from '../domain/consentimiento.js';
 import { MOTIVOS_EVIDENCIA_INVALIDA, type MotivoEvidenciaInvalida } from '../domain/errores.js';
 import { FORMATO_VERSION, LONGITUD_MAXIMA_TEXTO_LEGAL, LONGITUD_MINIMA_TEXTO_LEGAL } from '../domain/texto-finalidad.js';
 
@@ -85,8 +85,8 @@ export class DecisionRegistradaDto {
   @ApiPropertyOptional({ format: 'uuid' })
   revocado_por?: string;
 
-  @ApiPropertyOptional({ enum: CANALES })
-  canal_revocacion?: Canal;
+  @ApiPropertyOptional({ enum: CANALES_REVOCACION })
+  canal_revocacion?: CanalRevocacion;
 }
 
 export class DecisionPorFinalidadDto {

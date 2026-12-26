@@ -184,6 +184,13 @@ describe('semilla 01s_not_avisos_plataforma', () => {
       [CODIGOS_AVISO.arcoRespuesta]: { numero: 'ARCO-2026-00012', derecho: 'acceso', resultado: 'procede', fundamento: 'Se verificó tu identidad.', detalle: 'Adjuntamos el compilado.' },
       [CODIGOS_AVISO.arcoImprocedente]: { numero: 'ARCO-2026-00012', derecho: 'cancelación', fundamento: 'Los datos se conservan por obligación tributaria.' },
       [CODIGOS_AVISO.arcoProrroga]: { numero: 'ARCO-2026-00012', derecho: 'acceso', vence_original_en: '09/11/2026', vence_en: '07/12/2026' },
+      // La arma aud al responder una cancelación ejecutada (spec 68).
+      [CODIGOS_AVISO.arcoCancelacionEjecutada]: {
+        numero: 'ARCO-2026-00012',
+        resultado: 'procede',
+        fundamento: 'Se verificó tu identidad.',
+        sistemas: 'Personas: anonimizado. Facturación: 3 comprobantes conservados por obligación legal.',
+      },
     };
     for (const plantilla of plantillas) {
       expect(saneador.sanear(plantilla.cuerpo)).toBe(plantilla.cuerpo);

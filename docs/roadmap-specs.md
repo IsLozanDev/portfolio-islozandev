@@ -2,7 +2,7 @@
 
 Un spec es un archivo `specs/NN-slug.md`: un componente TR o un slice de uno. Objetivo en una frase, tres áreas como máximo, cabe en 10 h. `/spec` asigna el número según el orden en que se guardan; esta lista fija el orden de construcción y el contenido.
 
-Estado: columna Estado, tomada del encabezado de cada `specs/NN-slug.md` (revisado el 2026-12-20). Se actualiza cuando un spec pasa a Aprobado o Implementado; sin archivo, Pendiente.
+Estado: columna Estado, tomada del encabezado de cada `specs/NN-slug.md` (revisado el 2026-12-26). Se actualiza cuando un spec pasa a Aprobado o Implementado; sin archivo, Pendiente.
 
 Versión 2: partida tras revisar los paquetes de contexto (`docs/spec-context/`). Los specs 03, 04, 06 y 07 originales superaban el tope de 10 h y el alta de tenant dependía de componentes que se construyen después.
 
@@ -128,11 +128,11 @@ Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden
 | 63 | aud-incidentes-datos | R2-17: TR-RF-091 (back) y consumidor de `aud.integridad.rota` | 7 | 20b, 42 | `tr-aud-arco/arco-incidentes-datos.md` | Implementado (PR #80) |
 | 64 | arco-solicitud-plazos | R2-17: TR-RF-088 (registro por el responsable), alertas 50/80 % | 8 | 10, 19c, 20a, 33, 42 | `tr-aud-arco/arco-registro-atencion.md` | Implementado |
 | 65 | arco-atencion-compilado | R2-17: TR-RF-089 | 7 | 64, 33 | `tr-aud-arco/arco-registro-atencion.md` | Implementado |
-| 66 | aud-incidentes-consola-ui | UI de 091 en la consola: lib `consola-incidentes` con lista, chip de plazo de 48 h, detalle, acciones en panel lateral e informe; el detalle de la API suma nombre y RUC de los tenants | 6-7 | 63, 17b, 15b-e | `tr-aud-arco/arco-incidentes-datos.md` | Draft |
-| 67 | arco-admin-ui | UI de 088 y 089 en admin-cliente: lib `arco-ui` con bandeja, registro con documento, detalle con aportes legibles y pasos de atención; el detalle de la API suma `datos` de cada aporte | 9-10 | 64, 65, 36, 17c, 20c, 15b-e | `tr-aud-arco/arco-registro-atencion.md` | Draft |
-| 67b | arco-cumplimiento-ui | UI del cumplimiento mensual de ARCO (TR-RNF-116, `GET /v1/aud/arco/cumplimiento` del 65) en `arco-ui`, recortado del 67 | 2-3 | 67 | `tr-aud-arco/arco-registro-atencion.md` | Draft |
-| 68 | arco-cancelacion-anonimizacion | TR-RF-090 (back): ejecutores en proceso (PER y NOT anonimizan, FE informa el bloqueo legal), MFA, `persona.cancelacion_aprobada` y `ejecutada_en` automático | 9-10 | 65, 31, 37, 39, 42, 51, 05 | `tr-aud-arco/arco-cancelacion-anonimizacion.md` | Draft |
-| 68b | arco-cancelacion-ui | UI de TR-RF-090 en `arco-ui`: botón «Ejecutar cancelación» con advertencia de acción irreversible, MFA y resultado por sistema, recortado del 68 | 2-3 | 67, 68 | `tr-aud-arco/arco-cancelacion-anonimizacion.md` | Draft |
+| 66 | aud-incidentes-consola-ui | UI de 091 en la consola: lib `consola-incidentes` con lista, chip de plazo de 48 h, detalle, acciones en panel lateral e informe; el detalle de la API suma nombre y RUC de los tenants | 6-7 | 63, 17b, 15b-e | `tr-aud-arco/arco-incidentes-datos.md` | Implementado |
+| 67 | arco-admin-ui | UI de 088 y 089 en admin-cliente: lib `arco-ui` con bandeja, registro con documento, detalle con aportes legibles y pasos de atención; el detalle de la API suma `datos` de cada aporte | 9-10 | 64, 65, 36, 17c, 20c, 15b-e | `tr-aud-arco/arco-registro-atencion.md` | Implementado |
+| 67b | arco-cumplimiento-ui | UI del cumplimiento mensual de ARCO (TR-RNF-116, `GET /v1/aud/arco/cumplimiento` del 65) en `arco-ui`, recortado del 67 | 2-3 | 67 | `tr-aud-arco/arco-registro-atencion.md` | Implementado |
+| 68 | arco-cancelacion-anonimizacion | TR-RF-090 (back): ejecutores en proceso (PER y NOT anonimizan, FE informa el bloqueo legal), MFA, `persona.cancelacion_aprobada` y `ejecutada_en` automático | 9-10 | 65, 31, 37, 39, 42, 51, 05 | `tr-aud-arco/arco-cancelacion-anonimizacion.md` | Aprobado |
+| 68b | arco-cancelacion-ui | UI de TR-RF-090 en `arco-ui`: botón «Ejecutar cancelación» con advertencia de acción irreversible, MFA y resultado por sistema, recortado del 68 | 2-3 | 67, 68 | `tr-aud-arco/arco-cancelacion-anonimizacion.md` | Aprobado |
 | 69 | arc-retencion-bloqueo-legal | TR-RF-083 (back) | 7 | 33, 35 | `tr-arc/arc-retencion-bloqueo-legal.md` | Pendiente |
 | 70 | arc-retencion-ui | UI de 083 | 6 | 69 | `tr-arc/arc-retencion-bloqueo-legal.md` | Pendiente |
 | 71 | cfg-historial-parametros | TR-RF-034 | 4-6 | 09, 11, 20a, 20b, 61 | `tr-pendientes-base/cfg-historial-parametros.md` | Pendiente |
@@ -155,8 +155,8 @@ Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden
 | 84d | cms-cabecera-pie-sitio | Sin historia en el plan: cabecera y pie del sitio (`cms.sitio.marco`: nombre, frase, contacto, horario, redes, navegación de hasta 6 páginas y enlaces legales con libro de reclamaciones). `PUT /sitios/{id}/marco`, sección «Cabecera y pie» en «Sitio web» y componentes en `cms-render`. Canvas «83b · Sitio web», fila «Propuesta: pie de página del sitio» | 10 | 83, 83b, 84, 84b | — | Implementado |
 | 84e | cms-fondo-seccion | Sin historia en el plan: fondo elegible por bloque (ninguno, suave, primario, secundario o un color propio con selector), en el esquema común de bloques, `cms-render` y el editor; e ítems plegables (`vit-seccion-plegable`) en los formularios de testimonios, capas y servicios. Pedidos del usuario al verificar el 84d. Pasa el tope por 1 h por el color propio | 11 | 84, 84b, 84c, 84d | — | Implementado |
 | 84f | cms-galeria-plegable | Sin historia en el plan: ítems plegables en el formulario de la galería, recortados del 84e. Mismo patrón que capas, testimonios y servicios | 2 | 84e | — | Pendiente |
-| 84g | cms-mapa-maplibre | Sin historia en el plan: mapa real en el bloque `mapa` con MapLibre GL JS y teselas de OpenFreeMap (URL configurable), «Cómo llegar», vista previa sin interacción y selector de coordenadas con clic y arrastre en el editor (ubicación del navegador o Lima al empezar). Excepción de la regla 8 para el proveedor de teselas. Sin geocodificación | 9-10 | 84b, 84e | — | Aprobado |
-| 84h | cms-mapa-geocodificacion | Sin historia en el plan: botón «Ubicar en el mapa» en el panel del bloque `mapa`; la API busca la dirección en Nominatim (puerto y adaptador en `cms`, caché común en Redis por 30 días, turno de 1 pedido por segundo y 10 búsquedas por minuto por usuario, Perú por parámetro) y el editor elige entre varios resultados. Pedido del usuario al cerrar el 84g | 9 | 84, 84g | — | Borrador |
+| 84g | cms-mapa-maplibre | Sin historia en el plan: mapa real en el bloque `mapa` con MapLibre GL JS y teselas de OpenFreeMap (URL configurable), «Cómo llegar», vista previa sin interacción y selector de coordenadas con clic y arrastre en el editor (ubicación del navegador o Lima al empezar). Excepción de la regla 8 para el proveedor de teselas. Sin geocodificación | 9-10 | 84b, 84e | — | Implementado |
+| 84h | cms-mapa-geocodificacion | Sin historia en el plan: botón «Ubicar en el mapa» en el panel del bloque `mapa`; la API busca la dirección en Nominatim (puerto y adaptador en `cms`, caché común en Redis por 30 días, turno de 1 pedido por segundo y 10 búsquedas por minuto por usuario, Perú por parámetro) y el editor elige entre varios resultados. Pedido del usuario al cerrar el 84g | 9 | 84, 84g | — | Implementado |
 | 85 | cms-render-ssr | R3-05: TR-RF-120 (render SSR sobre `cms-render` del 84b, CDN, lectura pública de páginas y del marco del sitio del 84d, datos de bloques dinámicos; el mapa del 84g solo en el navegador y la CSP que lo permita) | 8 | 84, 84b, 84d, 84g | `tr-cms/cms-paginas-bloques-render.md` | Pendiente |
 | 86 | cms-seo-sitemap | R3-05: TR-RF-123 | 4 | 84, 85 | `tr-cms/cms-sitio-dominio-seo.md` | Pendiente |
 | 87 | cms-menus-banners-galeria | R3-06: TR-RF-121 | 6 | 83, 85, 33 | `tr-cms/cms-medios-noticias-formularios.md` | Pendiente |
@@ -238,7 +238,7 @@ Specs 22 a 27 (tabla de arriba) y, de R2, CC-06 (personas por tenant, R2-12), CC
 - Ola 6: 12, 15, 18, 19a, 21; luego 19b y 19c en paralelo; 19d tras 19b y 19c, y 19e tras 19d; luego 17a; luego 16a y 17b (solo comparten `plat.manifiesto.json`); luego 16b y 17c (los dos sobre `libs/plataforma/admin-cliente`, que crea el 16a); luego 16c.
 - Bloque transversal (28 a 138) antes que SazónPOS. SazónPOS (22 a 26), 27 y los CC de R2 al final.
 
-### Bloque transversal: olas vigentes (replanificado el 2026-12-07, estado al 2026-12-20)
+### Bloque transversal: olas vigentes (replanificado el 2026-12-07, estado al 2026-12-26)
 
 Las olas 1 a 3 (del 2026-11-25) están cerradas. Respecto al primer cuadro: el 64 va antes que el 65, por eso entra en la ola 4; y el 80 ya está en main, por eso el 119 también entra en la ola 4. «→» son specs en serie dentro del mismo frente; [OK] marca los que ya están en main.
 
@@ -247,8 +247,8 @@ Desde la ola 6, el frente B pasa de facturación a pagos y luego a soporte.
 | Ola | Frente A (ARCO, reportes, observabilidad, WhatsApp) | Frente B (facturación, después pagos y soporte) | Frente C (UI, CMS, portal y sueltos) |
 |---|---|---|---|
 | 4 | 64 arco-solicitud-plazos [OK] | 119 fe-registro-ventas [OK] → 119b fe-registro-ventas-ui [OK] | 58 [OK] → 58b fe-nota-credito-ui [OK] |
-| 5 | 65 arco-atencion-compilado [OK] | 72 evt-registro-esquemas [OK] | 84 [OK] → 84b [OK] → 84c [OK] → 84d [OK] → 84e [OK] → 84f cms-galeria-plegable → 84g cms-mapa-maplibre |
-| 6 | 66 → 67 → 67b → 68 → 68b (ARCO y auditoría) | 73 pag-pasarela | 85 cms-render-ssr → 71 cfg-historial |
+| 5 | 65 arco-atencion-compilado [OK] | 72 evt-registro-esquemas [OK] | 84 [OK] → 84b [OK] → 84c [OK] → 84d [OK] → 84e [OK] → 84f cms-galeria-plegable → 84g [OK] → 84h [OK] |
+| 6 | 66 [OK] → 67 [OK] → 67b [OK] → 68 → 68b (ARCO y auditoría) | 73 pag-pasarela | 85 cms-render-ssr → 71 cfg-historial |
 | 7 | 81 rep-exportacion-asincrona | 74 pag-webhook | 86 cms-seo-sitemap → 69 arc-retencion |
 | 8 | 82 rep-ui-admin → 106 rep-programacion | 75 pag-yape-plin → 78 pag-reembolso | 87 cms-menus-banners → 70 arc-retencion-ui |
 | 9 | 99 obs-indicadores → 100 obs-reglas | 76 pag-configuracion-ui → 77 pag-link-pago | 88 cms-noticias → 89 cms-formularios |

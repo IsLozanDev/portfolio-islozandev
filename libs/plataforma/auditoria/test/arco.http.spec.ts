@@ -9,6 +9,7 @@ import type { DependenciasAtencionConCorreo } from '../src/application/arco/aten
 import { ConsultarCumplimientoArco } from '../src/application/arco/consultar-cumplimiento-arco.js';
 import { ConsultarSolicitudArco } from '../src/application/arco/consultar-solicitud-arco.js';
 import { DecidirSolicitudArco } from '../src/application/arco/decidir-solicitud-arco.js';
+import { EjecutarCancelacionArco } from '../src/application/arco/ejecutar-cancelacion-arco.js';
 import { IniciarAtencionArco } from '../src/application/arco/iniciar-atencion-arco.js';
 import { ListarSolicitudesArco } from '../src/application/arco/listar-solicitudes-arco.js';
 import { MarcarEjecucionArco } from '../src/application/arco/marcar-ejecucion-arco.js';
@@ -23,9 +24,11 @@ import {
   CalendarioMemoria,
   CorreoTitularMemoria,
   DocumentosMemoria,
+  EjecutorMemoria,
   PlazosMemoria,
   PUNTO_DE_RETORNO_DIRECTO,
   RepositorioAportesMemoria,
+  RepositorioCancelacionMemoria,
   RepositorioSolicitudesArcoMemoria,
   TitularesMemoria,
 } from './support/arco-memoria.js';
@@ -41,6 +44,7 @@ const FUNDAMENTO = 'Se verificó la identidad del titular y corresponde atender 
 const JUSTIFICACION = 'El producto de ventas todavía no entrega sus datos y hay que esperarlo.';
 const REGISTRAR = 'plat.arco.registrar';
 const ATENDER = 'plat.arco.atender';
+const CANCELAR = 'plat.arco.cancelar';
 const MFA_MAX_EDAD_SEG = 900;
 const MILISEGUNDOS_POR_SEGUNDO = 1000;
 // Lunes 12/10/2026 a las 10:00 de Lima.
@@ -70,6 +74,8 @@ describe('HTTP /v1/aud/arco (specs 64 y 65)', () => {
   let correo: CorreoTitularMemoria;
   let almacen: AlmacenCompiladoMemoria;
   let aportantePer: AportanteMemoria;
+  let cancelaciones: RepositorioCancelacionMemoria;
+  let ejecutorPer: EjecutorMemoria;
   let siguienteClave: number;
   const calendario = new CalendarioMemoria();
   const reloj = { now: () => AHORA };
@@ -114,18 +120,24 @@ describe('HTTP /v1/aud/arco (specs 64 y 65)', () => {
           ),
         },
         { provide: ListarSolicitudesArco, useValue: conDependencias((d) => new ListarSolicitudesArco({ ...d, calendario })) },
-        { provide: ConsultarSolicitudArco, useValue: conDependencias((d) => new ConsultarSolicitudArco({ ...d, calendario, aportes })) },
+        { provide: ConsultarSolicitudArco, useValue: conDependencias((d) => new ConsultarSolicitudArco({ ...d, calendario, aportes, cancelaciones })) },
         { provide: ConsultarCumplimientoArco, useValue: conDependencias((d) => new ConsultarCumplimientoArco(d)) },
         { provide: IniciarAtencionArco, useValue: conDependencias((d) => new IniciarAtencionArco({ ...d, recolector: recolector() })) },
         { provide: DecidirSolicitudArco, useValue: conDependencias((d) => new DecidirSolicitudArco(d)) },
         { provide: MarcarEjecucionArco, useValue: conDependencias((d) => new MarcarEjecucionArco(d)) },
+        {
+          provide: EjecutarCancelacionArco,
+          useValue: conDependencias(
+            (d) => new EjecutarCancelacionArco({ ...d, ejecutores: [ejecutorPer], cancelaciones, puntoDeRetorno: PUNTO_DE_RETORNO_DIRECTO, avisar: () => undefined }),
+          ),
+        },
         { provide: ProrrogarSolicitudArco, useValue: conDependencias((d) => new ProrrogarSolicitudArco({ ...d, calendario })) },
-        { provide: ResponderSolicitudArco, useValue: conDependencias((d) => new ResponderSolicitudArco({ ...d, aportes, almacen })) },
+        { provide: ResponderSolicitudArco, useValue: conDependencias((d) => new ResponderSolicitudArco({ ...d, aportes, almacen, cancelaciones })) },
       ],
     }).compile();
     app = modulo.createNestApplication({ logger: false });
     const resolver = { ejecutar: async () => ({ permisos: permisosDelActor }) } as unknown as DependenciasGuard[1];
-    const catalogo = { sensible: async (codigo: string) => codigo === REGISTRAR || codigo === ATENDER } as unknown as DependenciasGuard[2];
+    const catalogo = { sensible: async (codigo: string) => [REGISTRAR, ATENDER, CANCELAR].includes(codigo) } as unknown as DependenciasGuard[2];
     const bitacora = { registrar: async () => undefined } as unknown as DependenciasGuard[3];
     const unidadDeTrabajo: DependenciasGuard[4] = { run: (trabajo) => trabajo() };
     const contexto: DependenciasGuard[5] = { current: () => ({ tenantId: TENANT }), run: (_alcance, trabajo) => trabajo() };
@@ -148,6 +160,8 @@ describe('HTTP /v1/aud/arco (specs 64 y 65)', () => {
     correo = new CorreoTitularMemoria();
     almacen = new AlmacenCompiladoMemoria([COMPILADO]);
     aportantePer = new AportanteMemoria('PER', { estado: 'APORTADO', datos: { nombres: 'Juana' } });
+    cancelaciones = new RepositorioCancelacionMemoria();
+    ejecutorPer = new EjecutorMemoria('PER', { resultado: 'ANONIMIZADO', detalle: { contactos: 2 } });
     siguienteClave = 0;
   });
 
@@ -376,6 +390,49 @@ describe('HTTP /v1/aud/arco (specs 64 y 65)', () => {
       expect(actual.body.meses[9]).toEqual({ mes: 10, total: 1, en_plazo: 0, fuera_de_plazo: 0, en_curso: 1, porcentaje_en_plazo: null });
       expect([pedido.body.anio, pedido.body.meses.every((mes: { total: number }) => mes.total === 0)]).toEqual([2025, true]);
       expect([invalido.status, invalido.body.codigo]).toEqual([400, 'SOLICITUD_INVALIDA']);
+    });
+  });
+
+  describe('cancelación (spec 68)', () => {
+    const paso = (ruta: string, cuerpoDelPaso: Record<string, unknown>) => conSede(http().post(`/v1/aud/arco/${SOLICITUD}/${ruta}`).send(cuerpoDelPaso));
+
+    /** Una CANCELACION procedente en EN_EJECUCION; devuelve su versión. */
+    async function cancelacionEnEjecucion(): Promise<number> {
+      await registrar({ derecho: 'CANCELACION' });
+      const iniciada = await paso('atencion', { version: 1 });
+      const decidida = await paso('decision', { decision: 'PROCEDE', fundamento: FUNDAMENTO, confirmado: true, version: iniciada.body.version });
+      return decidida.body.version;
+    }
+
+    it('con plat.arco.cancelar y confirmado ejecuta y el detalle trae el resultado por ejecutor', async () => {
+      permisosDelActor = [REGISTRAR, ATENDER, CANCELAR];
+      const version = await cancelacionEnEjecucion();
+
+      const respuesta = await paso('cancelacion', { version, confirmado: true });
+
+      expect(respuesta.status).toBe(200);
+      expect(respuesta.body).toMatchObject({ estado: 'EN_EJECUCION', ejecutada_en: AHORA.toISOString() });
+      expect(respuesta.body.cancelacion).toEqual([{ ejecutor: 'PER', resultado: 'ANONIMIZADO', detalle: { contactos: 2 }, ejecutado_en: AHORA.toISOString(), intentos: 1 }]);
+      expect((await conSede(http().get(`/v1/aud/arco/${SOLICITUD}`))).body.cancelacion).toHaveLength(1);
+    });
+
+    it('sin plat.arco.cancelar 403; sin aal2 401; sin confirmado 422; con otra versión, de nuevo o por /ejecucion, 409', async () => {
+      const version = await cancelacionEnEjecucion();
+      expect([(await paso('cancelacion', { version, confirmado: true })).status]).toEqual([403]);
+
+      permisosDelActor = [REGISTRAR, ATENDER, CANCELAR];
+      expect((await paso('cancelacion', { version, confirmado: true }).set('x-prueba-aal', 'aal1')).status).toBe(401);
+      const sinConfirmar = await paso('cancelacion', { version });
+      expect([sinConfirmar.status, sinConfirmar.body.codigo]).toEqual([422, 'CANCELACION_NO_CONFIRMADA']);
+      const vieja = await paso('cancelacion', { version: version - 1, confirmado: true });
+      expect([vieja.status, vieja.body.codigo]).toEqual([409, 'CONFLICTO_VERSION']);
+      const manual = await paso('ejecucion', { version });
+      expect([manual.status, manual.body.codigo]).toEqual([409, 'TRANSICION_ARCO_INVALIDA']);
+      expect(ejecutorPer.titulares).toEqual([]);
+
+      const ejecutada = await paso('cancelacion', { version, confirmado: true });
+      const repetida = await paso('cancelacion', { version: ejecutada.body.version, confirmado: true });
+      expect([repetida.status, repetida.body.codigo]).toEqual([409, 'TRANSICION_ARCO_INVALIDA']);
     });
   });
 });

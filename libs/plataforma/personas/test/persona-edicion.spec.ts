@@ -379,6 +379,7 @@ describe('Persona: direcciones', () => {
       contactos,
       direcciones,
       fusion: null,
+      anonimizadaEn: null,
     });
 
     persona.agregarDireccion(direccion('Calle Mercaderes 120'));
