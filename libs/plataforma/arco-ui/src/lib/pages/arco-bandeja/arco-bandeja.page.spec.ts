@@ -97,6 +97,12 @@ describe('ArcoBandejaPage (spec 67)', () => {
     expect(elemento().querySelector('[data-accion="registrar"]')?.getAttribute('href')).toBe(`${RUTA_BANDEJA}/nueva`);
   });
 
+  it('«Cumplimiento» lleva a la página del cumplimiento mensual (spec 67b)', async () => {
+    sesion.conPermisos(PERMISOS_ARCO_UI.atender);
+    await abrir();
+    expect(elemento().querySelector('[data-accion="cumplimiento"]')?.getAttribute('href')).toBe(`${RUTA_BANDEJA}/cumplimiento`);
+  });
+
   it('un error de la API se muestra arriba de la tabla', async () => {
     cliente.listar.mockRejectedValue(new Error('caída'));
     await abrir();
