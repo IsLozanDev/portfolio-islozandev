@@ -1,0 +1,28 @@
+<form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+  <vit-panel-lateral [titulo]="mensajes.tituloRegistrar">
+    <div class="flex flex-col gap-1">
+      @if (franja(); as mensajeError) {
+        <p role="alert" class="m-0 mb-4 flex items-start gap-3 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="panel">
+          <mat-icon class="shrink-0" aria-hidden="true">error</mat-icon>{{ mensajeError }}
+        </p>
+      }
+      <vit-campo-fecha-hora
+        nombre="conocimiento"
+        [grupo]="formulario.controls.conocimiento"
+        [etiquetaFecha]="mensajes.fechaConocimiento"
+        [etiquetaHora]="mensajes.horaConocimiento"
+        [ayuda]="mensajes.ayudaConocimiento"
+      />
+      <mat-form-field appearance="outline">
+        <mat-label>{{ mensajes.descripcion }}</mat-label>
+        <textarea matInput rows="4" formControlName="descripcion" data-campo="descripcion" [maxlength]="maximoDescripcion" required></textarea>
+        <mat-error>{{ mensajeDeError(formulario.controls.descripcion.errors) }}</mat-error>
+      </mat-form-field>
+      <vit-campo-tenants [control]="formulario.controls.tenants" />
+      <vit-campos-medidas [grupo]="formulario.controls.medidas" />
+    </div>
+    <div accionesPanel>
+      <vit-acciones-formulario [textoGuardar]="mensajes.registrar" [guardando]="guardando()" (cancelar)="cerrar()" />
+    </div>
+  </vit-panel-lateral>
+</form>

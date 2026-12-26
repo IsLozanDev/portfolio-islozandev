@@ -13,9 +13,12 @@ import {
   type ColumnaTabla,
   type DefinicionFiltro,
   type TonoEstado,
+  PanelLateralService,
   type ValorFiltros,
 } from '@vitrina/shared/ui';
-import { map } from 'rxjs';
+import { CONFIG_AUTH } from '@vitrina/shared/auth';
+import { firstValueFrom, map } from 'rxjs';
+import { PanelRegistrarIncidenteComponent } from '../../components/panel-registrar-incidente/panel-registrar-incidente.component';
 import { ChipPlazoIncidenteComponent } from '../../components/chip-plazo-incidente/chip-plazo-incidente.component';
 import { aErrorIncidente } from '../../models/error-incidente';
 import {
@@ -28,6 +31,7 @@ import {
 import type { IncidenteListado } from '../../models/incidente';
 import { COLUMNAS_INCIDENTES, MENSAJES_LISTA_INCIDENTES } from '../../models/mensajes-incidentes';
 import { IncidentesCliente } from '../../services/incidentes.cliente';
+import type { ResultadoPanelIncidente } from '../../utils/envio-de-panel';
 import {
   estadoDeVista,
   filtroDesdeUrl,
@@ -59,9 +63,9 @@ export interface FilaIncidente {
 const COLUMNAS: ColumnaTabla<FilaIncidente>[] = [
   { clave: 'codigo', titulo: COLUMNAS_INCIDENTES.codigo, movil: 'titulo', ordenable: false },
   { clave: 'estado', titulo: COLUMNAS_INCIDENTES.estado, movil: 'estado', tono: (fila) => fila.tonoEstado, ordenable: false },
+  { clave: 'plazo', titulo: COLUMNAS_INCIDENTES.plazo, movil: 'detalle', ordenable: false },
   { clave: 'origen', titulo: COLUMNAS_INCIDENTES.origen, ordenable: false },
   { clave: 'fechaConocimiento', titulo: COLUMNAS_INCIDENTES.fechaConocimiento, ordenable: false },
-  { clave: 'plazo', titulo: COLUMNAS_INCIDENTES.plazo, movil: 'detalle', ordenable: false },
   { clave: 'tenantsAfectados', titulo: COLUMNAS_INCIDENTES.tenantsAfectados, ordenable: false },
   { clave: 'creadoEn', titulo: COLUMNAS_INCIDENTES.creadoEn, ordenable: false },
 ];
@@ -91,6 +95,8 @@ export class IncidentesListaPage {
   private readonly incidentes = inject(IncidentesCliente);
   private readonly router = inject(Router);
   private readonly ruta = inject(ActivatedRoute);
+  private readonly panelLateral = inject(PanelLateralService);
+  private readonly rutaProhibido = inject(CONFIG_AUTH).rutas.prohibido;
 
   protected readonly mensajes = MENSAJES_LISTA_INCIDENTES;
   protected readonly columnas = COLUMNAS;
@@ -124,6 +130,14 @@ export class IncidentesListaPage {
 
   protected paginar({ indice, tamano }: CambioPagina): void {
     this.navegar({ ...this.filtro(), pagina: indice + 1, tamano });
+  }
+
+  /** Registrado, se va a su detalle: ahí está el paso siguiente. */
+  protected async registrar(): Promise<void> {
+    const referencia = this.panelLateral.abrir<PanelRegistrarIncidenteComponent, undefined, ResultadoPanelIncidente>(PanelRegistrarIncidenteComponent, { datos: undefined });
+    const resultado = await firstValueFrom(referencia.afterClosed());
+    if (resultado?.tipo === 'guardado') await this.router.navigate([resultado.incidente.id], { relativeTo: this.ruta });
+    if (resultado?.tipo === 'prohibido') await this.router.navigateByUrl(this.rutaProhibido);
   }
 
   private navegar(filtro: FiltroLista): void {

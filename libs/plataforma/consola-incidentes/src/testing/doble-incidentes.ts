@@ -1,8 +1,9 @@
 import { vi } from 'vitest';
 import type { IncidenteDetalle, IncidenteListado, PaginaIncidentes } from '../lib/models/incidente';
+import { MILISEGUNDOS_POR_HORA, PLAZO_NOTIFICACION_HORAS } from '../lib/models/plazo-incidente';
 import type { IncidentesCliente } from '../lib/services/incidentes.cliente';
 
-const HORA = 3_600_000;
+const CONOCIDO = new Date('2026-10-10T14:00:00Z');
 
 /** Fila de la lista con lo mínimo; cada prueba pisa lo que le importa. */
 export function incidenteListado(cambios: Partial<IncidenteListado> = {}): IncidenteListado {
@@ -11,8 +12,8 @@ export function incidenteListado(cambios: Partial<IncidenteListado> = {}): Incid
     codigo: 'INC-2026-0001',
     estado: 'ABIERTO',
     origen: 'MANUAL',
-    fechaConocimiento: new Date('2026-10-10T14:00:00Z'),
-    venceEn: new Date(new Date('2026-10-10T14:00:00Z').getTime() + 48 * HORA),
+    fechaConocimiento: CONOCIDO,
+    venceEn: new Date(CONOCIDO.getTime() + PLAZO_NOTIFICACION_HORAS * MILISEGUNDOS_POR_HORA),
     tenantsAfectados: 1,
     creadoEn: new Date('2026-10-10T15:00:00Z'),
     ...cambios,

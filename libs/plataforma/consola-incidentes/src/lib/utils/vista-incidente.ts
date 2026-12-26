@@ -51,6 +51,8 @@ export interface VistaIncidente {
 export function vistaDe(incidente: IncidenteDetalle): VistaIncidente {
   const tenants = incidente.tenants.map(tenantVista);
   const alertas = incidente.alertas.map((alerta) => ({ umbral: textoUmbralAlerta(alerta.umbralHoras), emitidaEn: formatearFechaHora(alerta.emitidaEn) }));
+  const medidas = incidente.medidas ?? MENSAJES_DETALLE_INCIDENTE.sinMedidas;
+  const notificadoEn = textoNotificacion(incidente);
   return {
     codigo: incidente.codigo,
     estadoIncidente: incidente.estado,
@@ -68,14 +70,14 @@ export function vistaDe(incidente: IncidenteDetalle): VistaIncidente {
       motivoDescarte: incidente.motivoDescarte,
     },
     tenants,
-    medidas: incidente.medidas ?? MENSAJES_DETALLE_INCIDENTE.sinMedidas,
-    notificacion: { notificadoEn: textoNotificacion(incidente), justificacionTardia: incidente.justificacionTardia },
+    medidas,
+    notificacion: { notificadoEn, justificacionTardia: incidente.justificacionTardia },
     alertas,
     resumenes: {
       datos: resumenDatos(incidente),
       tenants: textoResumenTenants(tenants.length, tenants.map((tenant) => tenant.razonSocial).join(SEPARADOR_LISTA)),
-      medidas: recortar(incidente.medidas ?? MENSAJES_DETALLE_INCIDENTE.sinMedidas),
-      notificacion: textoNotificacion(incidente),
+      medidas: recortar(medidas),
+      notificacion: notificadoEn,
       alertas: alertas.length ? textoResumenAlertas(alertas.map((alerta) => alerta.umbral).join(SEPARADOR_LISTA)) : MENSAJES_DETALLE_INCIDENTE.sinAlertas,
     },
     acciones: accionesDe(incidente.estado),
@@ -92,9 +94,10 @@ function textoNotificacion(incidente: IncidenteDetalle): string {
 }
 
 function resumenDatos(incidente: IncidenteDetalle): string {
-  const partes = [incidente.fechaConocimiento ? textoConocidoEl(formatearFechaHora(incidente.fechaConocimiento)) : null];
+  const partes: string[] = [];
+  if (incidente.fechaConocimiento) partes.push(textoConocidoEl(formatearFechaHora(incidente.fechaConocimiento)));
   if (incidente.titularesEstimados !== null) partes.push(textoResumenTitulares(incidente.titularesEstimados));
-  return partes.filter((parte) => parte !== null).join(SEPARADOR_RESUMEN) || recortar(incidente.descripcion);
+  return partes.join(SEPARADOR_RESUMEN) || recortar(incidente.descripcion);
 }
 
 function recortar(texto: string): string {

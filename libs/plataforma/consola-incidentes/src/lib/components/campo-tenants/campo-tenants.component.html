@@ -1,0 +1,31 @@
+<mat-form-field appearance="outline" class="w-full">
+  <mat-label>{{ mensajes.tenants }}</mat-label>
+  <mat-chip-grid #chips [formControl]="control()" data-campo="tenants">
+    @for (tenant of control().value; track tenant.id) {
+      <mat-chip-row [value]="tenant" (removed)="quitar(tenant)" [attr.data-tenant]="tenant.id">
+        {{ tenant.nombre }} <span class="text-sobre-superficie-variante">({{ tenant.codigo }})</span>
+        <button matChipRemove type="button" [attr.aria-label]="mensajes.quitar + ' ' + tenant.nombre">
+          <mat-icon>cancel</mat-icon>
+        </button>
+      </mat-chip-row>
+    }
+    <input
+      #entrada
+      [placeholder]="mensajes.buscarTenant"
+      [formControl]="busqueda"
+      [matChipInputFor]="chips"
+      [matAutocomplete]="autocompletado"
+      autocomplete="off"
+      data-campo="buscar-tenant"
+    />
+  </mat-chip-grid>
+  <mat-autocomplete #autocompletado (optionSelected)="elegir($event)">
+    @for (tenant of opciones(); track tenant.id) {
+      <mat-option [value]="tenant">{{ tenant.nombre }} ({{ tenant.codigo }})</mat-option>
+    }
+    @if (buscado() && opciones().length === 0) {
+      <mat-option disabled>{{ mensajes.sinTenants }}</mat-option>
+    }
+  </mat-autocomplete>
+  <mat-error>{{ mensajeDeError(control().errors) }}</mat-error>
+</mat-form-field>

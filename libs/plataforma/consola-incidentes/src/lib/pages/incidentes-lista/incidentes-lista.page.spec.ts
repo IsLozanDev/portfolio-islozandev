@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { CONFIG_AUTH } from '@vitrina/shared/auth';
 import { DobleIncidentesCliente, incidenteListado } from '../../../testing/doble-incidentes';
 import { MILISEGUNDOS_POR_HORA, MILISEGUNDOS_POR_MINUTO } from '../../models/plazo-incidente';
 import { IncidentesCliente } from '../../services/incidentes.cliente';
@@ -25,7 +26,11 @@ describe('IncidentesListaPage', () => {
 
   async function abrir(ruta = RUTA_LISTA): Promise<void> {
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: 'consola/incidentes', component: IncidentesListaPage }]), { provide: IncidentesCliente, useValue: cliente }],
+      providers: [
+        provideRouter([{ path: 'consola/incidentes', component: IncidentesListaPage }]),
+        { provide: IncidentesCliente, useValue: cliente },
+        { provide: CONFIG_AUTH, useValue: { apiUrl: 'https://api.test/v1', rutas: { prohibido: '/403' } } },
+      ],
     });
     harness = await RouterTestingHarness.create(ruta);
     await estable();

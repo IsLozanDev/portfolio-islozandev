@@ -1,0 +1,13 @@
+<div class="flex flex-col gap-1" [formGroup]="grupo()">
+  <vit-campo-categorias [control]="grupo().controls.categorias" />
+  <mat-form-field appearance="outline">
+    <mat-label>{{ mensajes.titulares }}</mat-label>
+    <input matInput type="number" min="0" step="1" formControlName="titulares" data-campo="titulares" />
+    <mat-error>{{ mensajeDeError(grupo().controls.titulares.errors) }}</mat-error>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>{{ mensajes.medidas }}</mat-label>
+    <textarea matInput rows="4" formControlName="medidas" data-campo="medidas" [maxlength]="maximoMedidas"></textarea>
+    <mat-error>{{ mensajeDeError(grupo().controls.medidas.errors) }}</mat-error>
+  </mat-form-field>
+</div>

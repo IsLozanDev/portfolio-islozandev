@@ -22,32 +22,32 @@
 
       <div class="flex flex-wrap items-center gap-2" data-barra="acciones">
         @if (vista.acciones.confirmar) {
-          <button mat-flat-button type="button" data-accion="confirmar">
+          <button mat-flat-button type="button" data-accion="confirmar" [disabled]="ocupado()" (click)="confirmar()">
             <mat-icon aria-hidden="true">check_circle</mat-icon>{{ mensajes.confirmar }}
           </button>
         }
         @if (vista.acciones.descartar) {
-          <button mat-stroked-button type="button" class="vit-destructivo" data-accion="descartar">
+          <button mat-stroked-button type="button" class="vit-destructivo" data-accion="descartar" [disabled]="ocupado()" (click)="descartar()">
             <mat-icon aria-hidden="true">block</mat-icon>{{ mensajes.descartar }}
           </button>
         }
         @if (vista.acciones.notificarAnpd) {
-          <button mat-flat-button type="button" data-accion="notificar">
+          <button mat-flat-button type="button" data-accion="notificar" [disabled]="ocupado()" (click)="notificarAnpd()">
             <mat-icon aria-hidden="true">send</mat-icon>{{ mensajes.notificarAnpd }}
           </button>
         }
         @if (vista.acciones.actualizarMedidas) {
-          <button mat-stroked-button type="button" data-accion="medidas">
+          <button mat-stroked-button type="button" data-accion="medidas" [disabled]="ocupado()" (click)="actualizarMedidas()">
             <mat-icon aria-hidden="true">edit_note</mat-icon>{{ mensajes.actualizarMedidas }}
           </button>
         }
         @if (vista.acciones.cerrar) {
-          <button mat-flat-button type="button" data-accion="cerrar">
+          <button mat-flat-button type="button" data-accion="cerrar" [disabled]="ocupado()" (click)="cerrar()">
             <mat-icon aria-hidden="true">task_alt</mat-icon>{{ mensajes.cerrar }}
           </button>
         }
         @if (vista.acciones.descargarInforme) {
-          <button mat-button type="button" data-accion="informe">
+          <button mat-button type="button" data-accion="informe" [disabled]="ocupado()" (click)="descargarInforme()">
             <mat-icon aria-hidden="true">download</mat-icon>{{ mensajes.descargarInforme }}
           </button>
         }

@@ -1,6 +1,6 @@
 # SPEC 66 — Auditoría: incidentes de seguridad de datos en la consola, con plazo de 48 h, registro, confirmación, notificación a la ANPD e informe
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 63, SPEC 17b, SPEC 15, SPEC 15b, SPEC 15c, SPEC 15d, SPEC 15e
 > **Date:** 2026-12-20
 > **Objective:** Dar al operador de plataforma, en la lib nueva `consola-incidentes` de `plataforma-consola`, la lista de incidentes de seguridad de datos con el plazo de 48 h a la vista y un detalle desde el que registra, confirma o descarta, actualiza medidas, anota la notificación a la ANPD, cierra y descarga el informe, sobre la API del spec 63 (UI de TR-RF-091).

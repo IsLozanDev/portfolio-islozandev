@@ -1,6 +1,10 @@
 <section class="flex flex-col gap-4">
   <header class="flex flex-wrap items-center justify-between gap-3">
     <h1 class="text-2xl font-medium">{{ mensajes.titulo }}</h1>
+    <button mat-flat-button type="button" data-accion="registrar" (click)="registrar()">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      {{ mensajes.registrar }}
+    </button>
   </header>
 
   <vit-filtros [definiciones]="filtros" [conBusqueda]="false" [valorInicial]="valorInicialFiltros" (cambio)="filtrar($event)" />
