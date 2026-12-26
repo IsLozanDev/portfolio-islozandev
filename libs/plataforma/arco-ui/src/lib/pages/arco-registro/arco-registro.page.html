@@ -1,0 +1,107 @@
+<section class="flex max-w-3xl flex-col gap-4">
+  <h1 class="text-2xl font-medium">{{ titulo }}</h1>
+
+  @if (error(); as mensajeError) {
+    <p role="alert" class="rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="api">{{ mensajeError }}</p>
+  }
+
+  <form class="flex flex-col gap-4" [formGroup]="grupo" (ngSubmit)="registrar()" novalidate>
+    <section class="flex flex-col gap-3 rounded-tarjeta border border-borde bg-superficie p-4" data-tarjeta="solicitud">
+      <h2 class="text-lg font-medium">{{ mensajes.seccionSolicitud }}</h2>
+      <div class="grid items-start gap-x-4 gap-y-3 sm:grid-cols-2">
+        <mat-form-field subscriptSizing="dynamic" appearance="outline">
+          <mat-label>{{ mensajes.derecho }}</mat-label>
+          <mat-select formControlName="derecho" data-campo="derecho" required>
+            @for (opcion of derechos; track opcion.valor) {
+              <mat-option [value]="opcion.valor">{{ opcion.etiqueta }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>{{ mensajeDe(grupo.controls.derecho.errors) }}</mat-error>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic" appearance="outline">
+          <mat-label>{{ mensajes.canal }}</mat-label>
+          <mat-select formControlName="canal" data-campo="canal" required>
+            @for (opcion of canales; track opcion.valor) {
+              <mat-option [value]="opcion.valor">{{ opcion.etiqueta }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic" appearance="outline">
+          <mat-label>{{ mensajes.recibidaEn }}</mat-label>
+          <input matInput [matDatepicker]="calendarioRecepcion" [max]="hoy" formControlName="recibidaEn" data-campo="recibidaEn" required />
+          <mat-datepicker-toggle matIconSuffix [for]="calendarioRecepcion" />
+          <mat-datepicker #calendarioRecepcion />
+          <mat-hint>{{ mensajes.ayudaRecibidaEn }}</mat-hint>
+          <mat-error data-error="recibidaEn">{{ mensajeDe(grupo.controls.recibidaEn.errors) }}</mat-error>
+        </mat-form-field>
+      </div>
+      <mat-form-field subscriptSizing="dynamic" appearance="outline">
+        <mat-label>{{ mensajes.descripcion }}</mat-label>
+        <textarea matInput rows="4" formControlName="descripcion" data-campo="descripcion" [maxlength]="maximoDescripcion" required></textarea>
+        <mat-hint align="end">{{ grupo.controls.descripcion.value.length }} / {{ maximoDescripcion }}</mat-hint>
+        <mat-error data-error="descripcion">{{ mensajeDe(grupo.controls.descripcion.errors) }}</mat-error>
+      </mat-form-field>
+    </section>
+
+    <section class="flex flex-col gap-3 rounded-tarjeta border border-borde bg-superficie p-4" data-tarjeta="titular" formGroupName="titular">
+      <h2 class="text-lg font-medium">{{ mensajes.seccionTitular }}</h2>
+      <div class="grid items-start gap-x-4 gap-y-3 sm:grid-cols-2">
+        <mat-form-field subscriptSizing="dynamic" appearance="outline">
+          <mat-label>{{ mensajes.tipoDocumento }}</mat-label>
+          <mat-select formControlName="tipoDocumento" data-campo="tipoDocumento" required>
+            @for (opcion of tiposDocumento; track opcion.valor) {
+              <mat-option [value]="opcion.valor">{{ opcion.etiqueta }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic" appearance="outline">
+          <mat-label>{{ mensajes.numeroDocumento }}</mat-label>
+          <input matInput formControlName="numeroDocumento" data-campo="numeroDocumento" autocomplete="off" required />
+          <mat-error>{{ mensajeDe(grupo.controls.titular.controls.numeroDocumento.errors) }}</mat-error>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic" appearance="outline">
+          <mat-label>{{ mensajes.nombre }}</mat-label>
+          <input matInput formControlName="nombre" data-campo="nombre" autocomplete="off" required />
+          <mat-error>{{ mensajeDe(grupo.controls.titular.controls.nombre.errors) }}</mat-error>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic" appearance="outline">
+          <mat-label>{{ mensajes.correo }}</mat-label>
+          <input matInput type="email" formControlName="correo" data-campo="correo" autocomplete="off" [required]="canal() === 'CORREO'" />
+          <mat-hint>{{ canal() === 'CORREO' ? mensajes.ayudaCorreoObligatorio : mensajes.ayudaCorreoOpcional }}</mat-hint>
+          <mat-error data-error="correo">{{ mensajeDe(grupo.controls.titular.controls.correo.errors) }}</mat-error>
+        </mat-form-field>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-3 rounded-tarjeta border border-borde bg-superficie p-4" data-tarjeta="documento">
+      <h2 class="text-lg font-medium">{{ mensajes.seccionDocumento }}</h2>
+      <vit-archivo-carga
+        [categoria]="categoriaDocumento"
+        [entidadTipo]="entidadDocumento"
+        [entidadId]="id"
+        [etiqueta]="mensajes.zonaDocumento"
+        (disponible)="alQuedarDisponible($event)"
+        (rechazado)="alRechazarse()"
+      />
+      @if (errorDocumento(); as mensajeDocumento) {
+        <p role="alert" class="flex items-center gap-1 text-sm text-error" data-error="documento">
+          <mat-icon aria-hidden="true">error</mat-icon>
+          {{ mensajeDocumento }}
+        </p>
+      } @else if (!documentoArchivoId()) {
+        <p class="flex items-center gap-1 text-sm text-sobre-superficie-variante" data-ayuda="documento">
+          <mat-icon aria-hidden="true">info</mat-icon>
+          {{ mensajes.ayudaDocumento }}
+        </p>
+      }
+    </section>
+
+    <vit-acciones-formulario
+      [guardando]="guardando()"
+      [deshabilitado]="!documentoArchivoId()"
+      [textoGuardar]="mensajes.registrar"
+      [textoGuardando]="mensajes.registrando"
+      (cancelar)="cancelar()"
+    />
+  </form>
+</section>

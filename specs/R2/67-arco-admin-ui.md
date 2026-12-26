@@ -1,6 +1,6 @@
 # SPEC 67 — Auditoría: bandeja de solicitudes ARCO en admin-cliente, con registro, plazo en días hábiles, aportes legibles y pasos de atención
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 64, SPEC 65, SPEC 36, SPEC 17c, SPEC 20c, SPEC 15, SPEC 15b, SPEC 15c, SPEC 15d, SPEC 15e
 > **Date:** 2026-12-20
 > **Objective:** Dar al responsable de datos del tenant, en la lib nueva `arco-ui` de `admin-cliente`, la bandeja de solicitudes ARCO con su plazo en días hábiles, el registro con documento de identidad y un detalle desde el que inicia la atención, revisa los aportes de cada sistema, decide, prorroga, marca la ejecución, responde y descarga el compilado, sobre la API de los specs 64 y 65 (UI de TR-RF-088 y TR-RF-089).
@@ -9,7 +9,7 @@
 
 Fila 67 de `docs/roadmap-specs.md` (R2-17, parte «c» de ARCO). Contexto en `docs/spec-context/tr-aud-arco/arco-registro-atencion.md`. El 64 dejó el registro, la lista y el detalle; el 65, la atención completa y el cumplimiento mensual. Hoy no hay pantalla: el responsable no puede usar nada de eso.
 
-Estimado: 9 a 10 h (0,5 h back y manifiesto, 1 h lib y cliente, 1,5 h bandeja, 2 h registro con documento, 2 h detalle y aportes, 2 h acciones, 1 h verificación y cierre).
+Estimado: 9,5 a 10 h (1 h back y manifiesto, 1 h lib y cliente, 1,5 h bandeja, 2 h registro con documento, 2 h detalle y aportes, 2 h acciones, 1 h verificación y cierre).
 
 Lo que hay en el código hoy (revisado al redactar):
 
@@ -65,7 +65,9 @@ Lo que hay en el código hoy (revisado al redactar):
   | Descargar compilado | `compilado_archivo_id` presente | Descarga por ARC (auditada) |
 
   La ejecución de una `CANCELACION` no se ofrece aquí: es el spec 68 (back) y el 68b (botón).
-- **Back, único cambio**: `AporteArcoDto` suma `datos` (objeto o nulo) en el detalle de `GET /v1/aud/arco/:id`. Ya está detrás de `plat.arco.atender` con aal2; no entra en la lista ni en eventos ni en logs.
+- **Back**, dos cambios detrás de `plat.arco.atender` con aal2, sin tocar eventos ni logs:
+  - `AporteArcoDto` suma `datos` (objeto o nulo) en el detalle de `GET /v1/aud/arco/:id`. No entra en la lista.
+  - La fila de `GET /v1/aud/arco` suma `titular { tipo_documento, numero_documento, nombre }` (sin correo), `prorrogada` y `respondida_en`, y la consulta acepta `abiertas=true|false`. Con `abiertas=true` ordena por `vence_en` ascendente; si no, sigue por `creado_en` descendente. Decisión del usuario al implementar: la bandeja pide titular, abiertas por defecto ordenadas por vencimiento y el chip de las respondidas, y la lista no los daba.
 - **Errores**: 409 por `version` o transición avisa «La solicitud cambió» y recarga; 422 marca el campo; 403 va a la página de sin permiso.
 - **Diseño UI**: parte de las pantallas tipo «lista», «detalle» y «formulario» del canvas «Vitrina · Diseño UI», sin páginas nuevas en el canvas. Cambia en el chip de plazo y en la vista genérica de aportes. Se verifica en tema claro y oscuro y a 600 px (`ColumnaTabla.movil`: número, titular, estado y plazo).
 
@@ -94,8 +96,9 @@ Sin tablas ni migraciones. Cambios de contrato:
 
 ### Back: `libs/plataforma/auditoria/src/`
 
-- `interface/arco.http.ts`: `AporteArcoDto.datos: Record<string, unknown> | null` en el detalle.
-- Lectura del detalle: el repositorio de aportes devuelve `datos`.
+- `interface/arco.http.ts`: `AporteArcoDto.datos: Record<string, unknown> | null` en el detalle; base común `SolicitudArcoConPlazoDto` con `prorrogada` y `respondida_en`; la fila suma `TitularListadoArcoDto` y el detalle sigue con `TitularArcoDto` (con correo); filtro `abiertas`.
+- Lectura del detalle: el repositorio de aportes ya devolvía `datos`.
+- `FiltroSolicitudesArco.abiertas` y el orden por `vence_en` en el repositorio TypeORM y en el doble de memoria.
 
 ### Manifiesto PLAT
 
@@ -113,7 +116,7 @@ Sin tablas ni migraciones. Cambios de contrato:
 
 ## Plan de implementación
 
-1. **Back.** `datos` en el detalle con prueba de integración; opción de menú en el manifiesto. `npx nx run-many -t lint test -p auditoria api`.
+1. **Back.** `datos` en el detalle, y titular, `prorrogada`, `respondida_en` y `abiertas` en la lista, con pruebas HTTP y de integración; opción de menú en el manifiesto. `npx nx run-many -t lint test -p auditoria api`.
 2. **Lib.** Generar `arco-ui`, etiquetas, `loadChildren` en `admin-cliente`, modelos, cliente y utilidades con pruebas: `acciones-arco` para cada estado y derecho (una `CANCELACION` en `EN_EJECUCION` no ofrece «Marcar ejecutada»); `plazo-arco` en 50 % y 80 % (rectificación con 2 de 10 días restantes en tono `error`, TR-CA-220).
 3. **Bandeja.** Tabla, filtros, paginado, chip de plazo, vacío y carga.
 4. **Registro.** Formulario, id en el navegador, `vit-archivo-carga`, validaciones (correo por canal, fecha no futura) y guard de cambios sin guardar.
@@ -148,6 +151,7 @@ Con `plataforma-admin` levantada y la sesión falsa con `PLAT_RESPONSABLE_DATOS`
 - [ ] Responder avisa cuando el titular no tiene correo; el compilado se descarga desde el detalle.
 - [ ] Un 409 avisa y recarga; un 422 marca el campo.
 - [ ] `GET /v1/aud/arco/:id` trae `datos` en cada aporte; la lista no los trae.
+- [ ] La fila de `GET /v1/aud/arco` trae titular sin correo, `prorrogada` y `respondida_en`; `abiertas=true` filtra las abiertas ordenadas por `vence_en`.
 - [ ] Solo tokens de color; verificado con Playwright en tema claro y oscuro y a 600 px; consola sin errores.
 - [ ] El código nuevo sigue la sección «Código limpio» y la estructura de libs Angular de `CLAUDE.md`; componentes y páginas con `templateUrl` y `styleUrl`.
 - [ ] `npx nx run-many -t lint test -p arco-ui auditoria api admin-cliente plataforma-admin` verde; `nx affected` verde en el CI del PR.
@@ -158,6 +162,7 @@ Con `plataforma-admin` levantada y la sesión falsa con `PLAT_RESPONSABLE_DATOS`
 - **Sí:** pantallas tipo, sin diseño previo en el canvas. Decisión del usuario.
 - **Sí:** chip de plazo con tono por porcentaje consumido, con el dato de la API. Decisión del usuario. Los días hábiles dependen de feriados y del sábado del tenant: el front no los recalcula.
 - **Sí:** aportes como resumen legible con un renderizador genérico. Decisión del usuario. Un renderizador por aportante obligaría a tocar la UI con cada producto nuevo.
+- **Sí:** la lista suma titular (sin correo), `prorrogada`, `respondida_en` y el filtro `abiertas` con orden por vencimiento. Decisión del usuario al implementar (opción A): sin eso la bandeja no muestra titular ni abre por defecto en las abiertas por vencimiento.
 - **Sí:** el detalle devuelve `datos` de cada aporte. Sin eso el responsable no ve qué decide. Va detrás del mismo permiso sensible y aal2 que ya ve titular y documento.
 - **Sí:** registro en página propia y no en el panel lateral. La regla de `CLAUDE.md` pide panel para diálogos con formulario; este es el alta principal de la pantalla, con un archivo que subir y diez campos, como el alta de empresa con logo (17d).
 - **Sí:** opción de menú en el grupo «Seguridad», junto a «Auditoría».

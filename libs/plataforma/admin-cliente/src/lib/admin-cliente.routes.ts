@@ -236,6 +236,12 @@ export const ADMIN_CLIENTE_ROUTES: Routes = [
     path: 'paginas',
     loadChildren: () => import('@vitrina/plataforma/cms-ui').then((modulo) => modulo.CMS_PAGINAS_ROUTES),
   },
+  // Solicitudes ARCO (spec 67): plat.arco.atender y plat.arco.registrar son sensibles; cada ruta de la lib exige el suyo.
+  {
+    path: 'arco',
+    canActivate: [aal2Guard],
+    loadChildren: () => import('@vitrina/plataforma/arco-ui').then((modulo) => modulo.ARCO_ROUTES),
+  },
   // Las asignaciones se gestionan en el detalle del miembro (D5 del spec 16a); la opción del menú sigue en el manifiesto.
   // Angular no admite canMatch junto a redirectTo: el permiso lo decide la ruta de destino.
   { path: 'asignaciones', redirectTo: 'usuarios' },

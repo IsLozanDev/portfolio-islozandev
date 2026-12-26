@@ -29,13 +29,15 @@ export class RepositorioSolicitudesArcoMemoria implements RepositorioSolicitudes
     return solicitud ? copia(solicitud) : null;
   }
 
-  async listar({ estado, derecho, vencidas, pagina, tamano }: FiltroSolicitudesArco, hoy: string): Promise<ListadoSolicitudesArco> {
+  async listar({ estado, derecho, vencidas, abiertas, pagina, tamano }: FiltroSolicitudesArco, hoy: string): Promise<ListadoSolicitudesArco> {
     const todas = [...this.guardadas.values()].filter(
       (solicitud) =>
         (!estado || solicitud.datos.estado === estado) &&
         (!derecho || solicitud.datos.derecho === derecho) &&
-        (vencidas === undefined || solicitud.vencidaAl(hoy) === vencidas),
+        (vencidas === undefined || solicitud.vencidaAl(hoy) === vencidas) &&
+        (abiertas === undefined || solicitud.estaAbierta === abiertas),
     );
+    if (abiertas) todas.sort((una, otra) => una.datos.plazo.venceEn.localeCompare(otra.datos.plazo.venceEn));
     return { items: todas.slice((pagina - 1) * tamano, pagina * tamano).map(copia), total: todas.length };
   }
 

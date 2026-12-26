@@ -24,7 +24,7 @@ import {
   TIPOS_DOCUMENTO_TITULAR,
   UMBRALES_ALERTA_ARCO,
 } from '../domain/arco/derechos-arco.js';
-import type { AtencionArco, PedidoArco, SolicitudArco } from '../domain/arco/solicitud-arco.js';
+import type { AtencionArco, PedidoArco, SolicitudArco, TitularArco } from '../domain/arco/solicitud-arco.js';
 
 const TAMANO_PAGINA_DEFECTO = 20;
 const TAMANO_PAGINA_MAXIMO = 100;
@@ -34,13 +34,16 @@ const VERSION_MINIMA = 1;
 const ANIO_MINIMO = 2000;
 const ANIO_MAXIMO = 9999;
 
+const booleanoDeConsulta = z
+  .enum(['true', 'false'])
+  .transform((texto) => BOOLEANOS_DE_CONSULTA[texto])
+  .optional();
+
 export const EsquemaListarSolicitudesArco = z.object({
   estado: z.enum(ESTADOS_ARCO).optional(),
   derecho: z.enum(DERECHOS_ARCO).optional(),
-  vencidas: z
-    .enum(['true', 'false'])
-    .transform((texto) => BOOLEANOS_DE_CONSULTA[texto])
-    .optional(),
+  vencidas: booleanoDeConsulta,
+  abiertas: booleanoDeConsulta,
   pagina: z.coerce.number().int().min(1).default(1),
   tamano: z.coerce.number().int().min(1).max(TAMANO_PAGINA_MAXIMO).default(TAMANO_PAGINA_DEFECTO),
 });
@@ -103,7 +106,8 @@ export function pedidoArcoDesde(cuerpo: CuerpoRegistrarSolicitudArco, recibidaEn
   };
 }
 
-export class TitularArcoDto {
+/** Lo que la bandeja muestra del titular: sin el correo, que solo va en el detalle. */
+export class TitularListadoArcoDto {
   @ApiProperty({ enum: TIPOS_DOCUMENTO_TITULAR })
   tipo_documento!: string;
 
@@ -112,7 +116,9 @@ export class TitularArcoDto {
 
   @ApiProperty({ maxLength: LONGITUD_MAXIMA_NOMBRE_TITULAR })
   nombre!: string;
+}
 
+export class TitularArcoDto extends TitularListadoArcoDto {
   @ApiPropertyOptional({ type: String, format: 'email', nullable: true, description: 'Obligatorio en canal CORREO' })
   correo!: string | null;
 }
@@ -184,12 +190,24 @@ export class SolicitudArcoRegistradaDto {
   creado_en!: string;
 }
 
-export class SolicitudArcoListadaDto extends SolicitudArcoRegistradaDto {
+/** Lo que comparten la fila de la bandeja y el detalle, sin el titular: cada uno lleva el suyo. */
+export class SolicitudArcoConPlazoDto extends SolicitudArcoRegistradaDto {
   @ApiPropertyOptional({ type: Number, nullable: true, description: 'Días hábiles después de hoy hasta vence_en; 0 si venció; null si ya no está abierta' })
   dias_habiles_restantes!: number | null;
 
   @ApiProperty({ description: 'Abierta y con vence_en antes de hoy' })
   vencida!: boolean;
+
+  @ApiProperty()
+  prorrogada!: boolean;
+
+  @ApiPropertyOptional({ type: String, format: 'date', nullable: true, description: 'Fecha de la respuesta en hora de Perú' })
+  respondida_en!: string | null;
+}
+
+export class SolicitudArcoListadaDto extends SolicitudArcoConPlazoDto {
+  @ApiProperty({ type: TitularListadoArcoDto })
+  titular!: TitularListadoArcoDto;
 }
 
 export class PasoArcoDto {
@@ -213,7 +231,7 @@ export class ProrrogarArcoDto extends PasoArcoDto {
   justificacion!: string;
 }
 
-/** Sin los datos aportados: el titular los recibe en el compilado, que se descarga por ARC con auditoría. */
+/** Con los datos aportados solo en el detalle, detrás del mismo permiso sensible y aal2 que el titular y el documento. */
 export class AporteArcoDto {
   @ApiProperty({ example: 'PER', description: 'Código del componente o producto que aporta' })
   aportante!: string;
@@ -226,9 +244,17 @@ export class AporteArcoDto {
 
   @ApiProperty()
   intentos!: number;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    nullable: true,
+    description: 'Lo que el aportante entregó sobre el titular; null salvo en APORTADO',
+  })
+  datos!: Record<string, unknown> | null;
 }
 
-export class SolicitudArcoDetalleDto extends SolicitudArcoListadaDto {
+export class SolicitudArcoDetalleDto extends SolicitudArcoConPlazoDto {
   @ApiProperty()
   descripcion!: string;
 
@@ -265,9 +291,6 @@ export class SolicitudArcoDetalleDto extends SolicitudArcoListadaDto {
   @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true, description: 'Cuándo se marcó que el cambio se hizo en los sistemas' })
   ejecutada_en!: string | null;
 
-  @ApiProperty()
-  prorrogada!: boolean;
-
   @ApiPropertyOptional({ type: String, nullable: true })
   prorroga_justificacion!: string | null;
 
@@ -276,9 +299,6 @@ export class SolicitudArcoDetalleDto extends SolicitudArcoListadaDto {
 
   @ApiPropertyOptional({ type: String, format: 'date', nullable: true, description: 'El vencimiento antes de la prórroga' })
   vence_original_en!: string | null;
-
-  @ApiPropertyOptional({ type: String, format: 'date', nullable: true, description: 'Fecha de la respuesta en hora de Perú' })
-  respondida_en!: string | null;
 
   @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true, description: 'El compilado de un ACCESO: se descarga por /v1/arc con plat.arco.atender; ARC audita la descarga' })
   compilado_archivo_id!: string | null;
@@ -343,8 +363,23 @@ export function solicitudArcoRegistradaDto(solicitud: SolicitudArco): SolicitudA
   };
 }
 
-function solicitudArcoListadaDto({ solicitud, diasHabilesRestantes, vencida }: SolicitudArcoConPlazo): SolicitudArcoListadaDto {
-  return { ...solicitudArcoRegistradaDto(solicitud), dias_habiles_restantes: diasHabilesRestantes, vencida };
+function solicitudArcoConPlazoDto({ solicitud, diasHabilesRestantes, vencida }: SolicitudArcoConPlazo): SolicitudArcoConPlazoDto {
+  const { atencion } = solicitud.datos;
+  return {
+    ...solicitudArcoRegistradaDto(solicitud),
+    dias_habiles_restantes: diasHabilesRestantes,
+    vencida,
+    prorrogada: atencion.prorroga !== null,
+    respondida_en: atencion.respondidaEn,
+  };
+}
+
+function titularListadoArcoDto({ tipoDocumento, numeroDocumento, nombre }: TitularArco): TitularListadoArcoDto {
+  return { tipo_documento: tipoDocumento, numero_documento: numeroDocumento, nombre };
+}
+
+function solicitudArcoListadaDto(conPlazo: SolicitudArcoConPlazo): SolicitudArcoListadaDto {
+  return { ...solicitudArcoConPlazoDto(conPlazo), titular: titularListadoArcoDto(conPlazo.solicitud.datos.titular) };
 }
 
 type AtencionArcoDto = Pick<
@@ -382,22 +417,17 @@ function atencionArcoDto({ iniciadaEn, decision, ejecutadaEn, prorroga, respondi
   };
 }
 
-function aporteArcoDto({ aportante, estado, aportadoEn, intentos }: AporteArco): AporteArcoDto {
-  return { aportante, estado, aportado_en: instanteIso(aportadoEn), intentos };
+function aporteArcoDto({ aportante, estado, aportadoEn, intentos, datos }: AporteArco): AporteArcoDto {
+  return { aportante, estado, aportado_en: instanteIso(aportadoEn), intentos, datos };
 }
 
 export function solicitudArcoDetalleDto(detalle: DetalleSolicitudArco): SolicitudArcoDetalleDto {
   const { solicitud, aportes, ...plazo } = detalle;
   const datos = solicitud.datos;
   return {
-    ...solicitudArcoListadaDto({ solicitud, ...plazo }),
+    ...solicitudArcoConPlazoDto({ solicitud, ...plazo }),
     descripcion: datos.descripcion,
-    titular: {
-      tipo_documento: datos.titular.tipoDocumento,
-      numero_documento: datos.titular.numeroDocumento,
-      nombre: datos.titular.nombre,
-      correo: datos.titular.correo,
-    },
+    titular: { ...titularListadoArcoDto(datos.titular), correo: datos.titular.correo },
     persona_titular_id: datos.personaTitularId,
     documento_archivo_id: datos.documentoArchivoId,
     registrada_por: datos.registradaPor,

@@ -7,6 +7,8 @@ export interface FiltroSolicitudesArco {
   derecho?: DerechoArco;
   /** true: solo abiertas con el plazo pasado; false: todas menos esas. */
   vencidas?: boolean;
+  /** true: solo REGISTRADA, EN_ATENCION y EN_EJECUCION, de la que vence antes a la que vence después; false: las demás. */
+  abiertas?: boolean;
   pagina: number;
   tamano: number;
 }

@@ -30,6 +30,12 @@ interface FilaCumplimiento {
   enCurso: string;
 }
 
+/** Las abiertas, de la que vence antes a la que vence después; las demás vistas, de la más reciente a la más antigua. */
+function ordenada(consulta: SelectQueryBuilder<FilaSolicitudArco>, { abiertas }: FiltroSolicitudesArco): SelectQueryBuilder<FilaSolicitudArco> {
+  if (abiertas) return consulta.orderBy(`${ALIAS}.venceEn`, 'ASC').addOrderBy(`${ALIAS}.numero`, 'ASC');
+  return consulta.orderBy(`${ALIAS}.creadoEn`, 'DESC').addOrderBy(`${ALIAS}.numero`, 'DESC');
+}
+
 /** Tablas de solicitudes ARCO sobre el EntityManager de la transacción activa; la RLS las limita al tenant del contexto. */
 export class RepositorioSolicitudesArcoTypeOrm implements RepositorioSolicitudesArco {
   constructor(
@@ -43,9 +49,7 @@ export class RepositorioSolicitudesArcoTypeOrm implements RepositorioSolicitudes
   }
 
   async listar(filtro: FiltroSolicitudesArco, hoy: string): Promise<ListadoSolicitudesArco> {
-    const [filas, total] = await this.consultaFiltrada(filtro, hoy)
-      .orderBy(`${ALIAS}.creadoEn`, 'DESC')
-      .addOrderBy(`${ALIAS}.numero`, 'DESC')
+    const [filas, total] = await ordenada(this.consultaFiltrada(filtro, hoy), filtro)
       .skip((filtro.pagina - 1) * filtro.tamano)
       .take(filtro.tamano)
       .getManyAndCount();
@@ -94,13 +98,14 @@ export class RepositorioSolicitudesArcoTypeOrm implements RepositorioSolicitudes
     }));
   }
 
-  private consultaFiltrada({ estado, derecho, vencidas }: FiltroSolicitudesArco, hoy: string): SelectQueryBuilder<FilaSolicitudArco> {
+  private consultaFiltrada({ estado, derecho, vencidas, abiertas }: FiltroSolicitudesArco, hoy: string): SelectQueryBuilder<FilaSolicitudArco> {
     const consulta = this.manager
       .getRepository(SolicitudArcoEntidad)
       .createQueryBuilder(ALIAS)
       .where(`${ALIAS}.tenantId = :tenantId`, { tenantId: this.tenantId });
     if (estado) consulta.andWhere(`${ALIAS}.estado = :estado`, { estado });
     if (derecho) consulta.andWhere(`${ALIAS}.derecho = :derecho`, { derecho });
+    if (abiertas !== undefined) consulta.andWhere(`${ALIAS}.estado ${abiertas ? 'IN' : 'NOT IN'} (:...abiertos)`, { abiertos: [...ESTADOS_ARCO_ABIERTOS] });
     if (vencidas === undefined) return consulta;
     const condicion = vencidas ? `(${CONDICION_VENCIDA})` : `NOT (${CONDICION_VENCIDA})`;
     return consulta.andWhere(condicion, { abiertos: [...ESTADOS_ARCO_ABIERTOS], hoy });

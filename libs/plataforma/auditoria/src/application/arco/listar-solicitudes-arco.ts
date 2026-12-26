@@ -13,7 +13,7 @@ export interface ListadoSolicitudesArcoConPlazo {
   total: number;
 }
 
-/** Bandeja del tenant, de la más reciente a la más antigua, con los días hábiles que le quedan a cada una. */
+/** Bandeja del tenant, de la más reciente a la más antigua (las abiertas, por vencimiento), con los días hábiles que le quedan a cada una. */
 export class ListarSolicitudesArco {
   constructor(private readonly dependencias: DependenciasConsultaArco) {}
 

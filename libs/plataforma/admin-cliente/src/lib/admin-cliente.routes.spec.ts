@@ -20,6 +20,9 @@ class Prohibido {}
 /** `comprobantes-ui` es lazy: no se importa estático ni en la prueba (spec 62). */
 const PERMISOS_FE = { consultar: 'plat.fe.consultar', configurar: 'plat.fe.configurar', monitorear: 'plat.fe.monitorear' };
 
+/** `arco-ui` también es lazy (spec 67). */
+const PERMISOS_ARCO = { atender: 'plat.arco.atender', registrar: 'plat.arco.registrar' };
+
 const RUTA_MFA = '/auth/mfa';
 
 /** La primera carga lazy transforma Material entero; con la máquina ocupada pasa los 5 s por defecto. */
@@ -131,6 +134,28 @@ describe('ADMIN_CLIENTE_ROUTES', () => {
     conMfa = false;
 
     expect((await navegar('/admin/series')).url).toBe(`${RUTA_MFA}?returnUrl=%2Fadmin%2Fseries`);
+  });
+
+  it('/admin/arco abre la bandeja con plat.arco.atender y aal2; sin aal2 pide MFA (spec 67)', async () => {
+    sesion.conPermisos(PERMISOS_ARCO.atender);
+    expect(await navegar('/admin/arco')).toEqual({ url: '/admin/arco', titulo: 'Solicitudes ARCO' });
+
+    TestBed.resetTestingModule();
+    conMfa = false;
+    expect((await navegar('/admin/arco')).url).toBe(`${RUTA_MFA}?returnUrl=%2Fadmin%2Farco`);
+  });
+
+  it('/admin/arco sin plat.arco.atender va a /403; /admin/arco/nueva pide plat.arco.registrar (spec 67)', async () => {
+    sesion.conPermisos(PERMISOS_ADMIN.usuarioInvitar);
+    expect((await navegar('/admin/arco')).url).toBe(RUTA_PROHIBIDO);
+
+    TestBed.resetTestingModule();
+    sesion = new DobleSesion().conPermisos(PERMISOS_ARCO.atender);
+    expect((await navegar('/admin/arco/nueva')).url).toBe(RUTA_PROHIBIDO);
+
+    TestBed.resetTestingModule();
+    sesion = new DobleSesion().conPermisos(PERMISOS_ARCO.registrar);
+    expect((await navegar('/admin/arco/nueva')).url).toBe('/admin/arco/nueva');
   });
 
   it('/admin/usuarios sin el permiso va a /403', async () => {

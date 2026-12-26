@@ -20,8 +20,8 @@ describe('Manifiesto PLAT 1.27.0: parte de aud (spec 20b)', () => {
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.51.0', () => {
-    expect(manifiesto.version).toBe('1.51.0');
+  it('está en la versión 1.52.0', () => {
+    expect(manifiesto.version).toBe('1.52.0');
   });
 
   it('declara PERMISOS_AUD con alcance mínimo SUCURSAL; exportar es sensible (TR-RN-009)', () => {
@@ -77,6 +77,22 @@ describe('Manifiesto PLAT 1.27.0: parte de aud (spec 20b)', () => {
     expect(manifiesto.roles_predefinidos.filter((rol) => rol.permisos.includes(PERMISOS_AUD.registrarArco)).map((rol) => rol.codigo).sort()).toEqual([
       'PLAT_PROPIETARIO',
       'PLAT_RESPONSABLE_DATOS',
+    ]);
+  });
+
+  it('spec 67: la opción «Seguridad > Solicitudes ARCO» abre /admin/arco con plat.arco.atender', () => {
+    const opciones = (manifiesto.opciones as unknown as Record<string, unknown>[]).filter((opcion) => opcion['codigo'] === 'plat.seguridad.arco');
+    expect(opciones).toEqual([
+      {
+        codigo: 'plat.seguridad.arco',
+        modulo: 'seguridad',
+        padre: 'plat.seguridad',
+        nombre: 'Solicitudes ARCO',
+        ruta: '/admin/arco',
+        icono: 'privacy_tip',
+        orden: 8,
+        permisos: [PERMISOS_AUD.atenderArco],
+      },
     ]);
   });
 

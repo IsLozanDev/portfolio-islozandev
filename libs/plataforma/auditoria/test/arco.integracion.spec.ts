@@ -192,6 +192,28 @@ describeConDb('Solicitudes ARCO con PostgreSQL 16 (spec 64)', () => {
     ]);
   });
 
+  it('spec 67: abiertas=true trae las abiertas de la que vence antes a la que vence después; false, las demás', async () => {
+    const tenant = uuidV7();
+    await enTenant(tenant, () => registrador().ejecutar(pedidoNuevo({ derecho: 'RECTIFICACION' })));
+    await enTenant(tenant, () => registrador().ejecutar(pedidoNuevo()));
+    const oposicion = await enTenant(tenant, () => registrador().ejecutar(pedidoNuevo({ derecho: 'OPOSICION' })));
+    await consultar(
+      `UPDATE aud.solicitud_arco
+          SET estado = 'RESPONDIDA', decision = 'PROCEDE', fundamento = 'Se dejó de usar el dato para publicidad.', respondida_en = '2026-10-13', version = version + 1
+        WHERE id = $1`,
+      [oposicion.id],
+    );
+    const derechos = (filtro: Parameters<RepositorioSolicitudesArcoTypeOrm['listar']>[0]) =>
+      enTenant(tenant, () => entorno.unidadDeTrabajo.run(() => repositorio().listar(filtro, '2026-10-13'))).then((listado) =>
+        listado.items.map((solicitud) => solicitud.datos.derecho),
+      );
+
+    // RECTIFICACION vence el 23/10 y ACCESO el 04/11; sin el filtro, la más reciente primero.
+    expect(await derechos({ abiertas: true, pagina: 1, tamano: 20 })).toEqual(['RECTIFICACION', 'ACCESO']);
+    expect(await derechos({ abiertas: false, pagina: 1, tamano: 20 })).toEqual(['OPOSICION']);
+    expect(await derechos({ pagina: 1, tamano: 20 })).toEqual(['OPOSICION', 'ACCESO', 'RECTIFICACION']);
+  });
+
   it('el listado filtra vencidas, estado y derecho con QueryBuilder', async () => {
     const tenant = uuidV7();
     const rectificacion = await enTenant(tenant, () => registrador().ejecutar(pedidoNuevo({ derecho: 'RECTIFICACION' })));
