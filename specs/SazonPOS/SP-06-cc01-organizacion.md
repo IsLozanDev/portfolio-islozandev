@@ -1,6 +1,6 @@
 # SPEC SP-06 — SazónPOS: el restaurante es una sucursal de la plataforma
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC SP-04, SPEC SP-05
 > **Date:** 2026-12-28
 > **Objective:** Enlazar cada restaurante con su sucursal (mismo UUID) y cada terminal POS con su unidad CAJA, y dar al backend el tenant y la empresa de cada sucursal.
@@ -212,52 +212,52 @@ RNF propios: RNF-010 (aislamiento), RNF-011 (secretos), RNF-012 (privilegio mín
 
 Contrato (PostgreSQL 16, CI del monorepo):
 
-- [ ] `contexto_sucursal` devuelve tenant, empresa, código, establecimiento, zona y estado de una sucursal con REST, sin `app.tenant_id` fijado.
-- [ ] `contexto_sucursal` devuelve cero filas con un id inexistente, con NULL y con una sucursal cuyo tenant solo tiene GYM.
-- [ ] `cajas_sucursal` devuelve solo unidades `CAJA` de esa sucursal, y cero filas sin tenant o con otro tenant.
-- [ ] `cajas_sucursal` marca `activo = false` si la caja o su sucursal están inactivas.
-- [ ] `sazonpos_app` alcanza exactamente 11 funciones y ninguna tabla de plataforma; `anon` y `authenticated`, ninguna.
-- [ ] La reversión de `03a` deja las 9 funciones de SP-04 y la migración se puede volver a aplicar.
+- [x] `contexto_sucursal` devuelve tenant, empresa, código, establecimiento, zona y estado de una sucursal con REST, sin `app.tenant_id` fijado.
+- [x] `contexto_sucursal` devuelve cero filas con un id inexistente, con NULL y con una sucursal cuyo tenant solo tiene GYM.
+- [x] `cajas_sucursal` devuelve solo unidades `CAJA` de esa sucursal, y cero filas sin tenant o con otro tenant.
+- [x] `cajas_sucursal` marca `activo = false` si la caja o su sucursal están inactivas.
+- [x] `sazonpos_app` alcanza exactamente 11 funciones y ninguna tabla de plataforma; `anon` y `authenticated`, ninguna.
+- [x] La reversión de `03a` deja las 9 funciones de SP-04 y la migración se puede volver a aplicar.
 
 Migración del restaurante (CI):
 
-- [ ] `migration:run`, revertir todo y volver a aplicar termina sin error.
-- [ ] Insertar un restaurante sin sucursal falla con `23503`.
-- [ ] Insertar un terminal `main` sin `unidad_id` falla con `23514`; uno `online` sin ella se acepta.
-- [ ] Dos terminales con la misma `unidad_id` fallan con `23505`.
-- [ ] Sin el esquema `org`, la migración se detiene y el mensaje nombra el requisito.
+- [x] `migration:run`, revertir todo y volver a aplicar termina sin error.
+- [x] Insertar un restaurante sin sucursal falla con `23503`.
+- [x] Insertar un terminal `main` sin `unidad_id` falla con `23514`; uno `online` sin ella se acepta.
+- [x] Dos terminales con la misma `unidad_id` fallan con `23505`.
+- [x] Sin el esquema `org`, la migración se detiene y el mensaje nombra el requisito.
 
 API (E2E, como `sazonpos_app`):
 
-- [ ] `POST /restaurants` con una sucursal válida responde 201 y el restaurante tiene el id de la sucursal.
-- [ ] `POST /restaurants` responde 400, 404 y 409 en los casos de la tabla.
-- [ ] `PATCH /restaurants/:id` con `id`, `timezone` o `is_active` responde 400 y no cambia la fila.
-- [ ] Los tres endpoints retirados responden 404.
-- [ ] Al cambiar la zona horaria o el estado de la sucursal, `GET /public/restaurant/:id` devuelve el valor nuevo.
-- [ ] `POST /pos/terminals` responde 404 con una caja de otra sucursal, y 409 con una inactiva o ya usada.
-- [ ] Con la caja inactiva, abrir una sesión responde 409, y una sesión ya abierta se puede cerrar.
-- [ ] Un pedido web crea el terminal `online` sin caja.
+- [x] `POST /restaurants` con una sucursal válida responde 201 y el restaurante tiene el id de la sucursal.
+- [x] `POST /restaurants` responde 400, 404 y 409 en los casos de la tabla.
+- [x] `PATCH /restaurants/:id` con `id`, `timezone` o `is_active` responde 400 y no cambia la fila.
+- [x] Los tres endpoints retirados responden 404.
+- [x] Al cambiar la zona horaria o el estado de la sucursal, `GET /public/restaurant/:id` devuelve el valor nuevo.
+- [x] `POST /pos/terminals` responde 404 con una caja de otra sucursal, y 409 con una inactiva o ya usada.
+- [x] Con la caja inactiva, abrir una sesión responde 409, y una sesión ya abierta se puede cerrar.
+- [x] Un pedido web crea el terminal `online` sin caja.
 
 Copia (E2E):
 
-- [ ] El restaurante copiado tiene el id de la sucursal, y ninguna fila del destino conserva el id de origen en `restaurant_id`.
-- [ ] Los conteos por tabla coinciden con el origen, salvo `pos.pos_terminals`, que no cuenta el terminal `online`.
-- [ ] El script se detiene sin escribir si falta la caja de un terminal, si la caja es de otra sucursal, o si la sucursal no existe o está inactiva.
-- [ ] Una segunda copia sobre la misma sucursal se detiene sin cambiar filas.
+- [x] El restaurante copiado tiene el id de la sucursal, y ninguna fila del destino conserva el id de origen en `restaurant_id`.
+- [x] Los conteos por tabla coinciden con el origen, salvo `pos.pos_terminals`, que no cuenta el terminal `online`.
+- [x] El script se detiene sin escribir si falta la caja de un terminal, si la caja es de otra sucursal, o si la sucursal no existe o está inactiva.
+- [x] Una segunda copia sobre la misma sucursal se detiene sin cambiar filas.
 
 Dev:
 
-- [ ] `core.restaurants` tiene una fila, con el id de la sucursal `PRINCIPAL` del tenant nuevo, y `TERM-001` apunta a `CAJA-01`.
-- [ ] `contexto_sucursal` devuelve el establecimiento `0000` para ese restaurante, consultada como `sazonpos_app`.
-- [ ] El humo del paso 11 termina sin errores `42501` en el log ni errores nuevos en la consola.
-- [ ] La zona horaria se ve de solo lectura, y guardar «Información General» funciona. Se revisa a 600 px de ancho; la aplicación no tiene tema oscuro propio que verificar.
-- [ ] `get_advisors` de seguridad no muestra avisos nuevos.
+- [x] `core.restaurants` tiene una fila, con el id de la sucursal `PRINCIPAL` del tenant nuevo, y `TERM-001` apunta a `CAJA-01`.
+- [x] `contexto_sucursal` devuelve el establecimiento `0000` para ese restaurante, consultada como `sazonpos_app`.
+- [x] El humo del paso 11 termina sin errores `42501` en el log ni errores nuevos en la consola.
+- [x] La zona horaria se ve de solo lectura, y guardar «Información General» funciona. Se revisa a 600 px de ancho; la aplicación no tiene tema oscuro propio que verificar.
+- [x] `get_advisors` de seguridad no muestra avisos nuevos.
 
 Cierre:
 
-- [ ] El CI de los dos PR termina en verde.
-- [ ] Ninguna credencial queda en los repos ni en los logs.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
+- [x] El CI de los dos PR termina en verde.
+- [x] Ninguna credencial queda en los repos ni en los logs.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
 
 ## Decisiones
 

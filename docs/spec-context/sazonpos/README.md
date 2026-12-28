@@ -45,7 +45,7 @@ Fuentes comunes, fuera del repo:
 | [x] | 03 | plat-manifiesto-rest | sp-base-compartida-org | Implementado el 2026-12-28 (`specs/SazonPOS/SP-03-plat-manifiesto-rest.md`, redactado sin el paquete de contexto; aplicado en Supabase dev; PR #100) |
 | [x] | 04 | plat-contrato-bd-producto | sp-base-compartida-org | Implementado el 2026-12-28 (`specs/SazonPOS/SP-04-plat-contrato-bd-producto.md`, redactado sin el paquete de contexto; aplicado en Supabase dev con humo por el pooler; PR #101) |
 | [x] | 05 | bd-en-proyecto-plataforma | sp-base-compartida-org | Implementado el 2026-12-28 (`specs/SazonPOS/SP-05-bd-en-proyecto-plataforma.md`; PR #3 de `project-restaurant`; aplicado en Supabase dev con humo en el navegador) |
-| [ ] | 06 | cc01-organizacion | sp-base-compartida-org | Pendiente |
+| [x] | 06 | cc01-organizacion | sp-base-compartida-org | Implementado el 2026-12-28 (`specs/SazonPOS/SP-06-cc01-organizacion.md`, redactado sin el paquete de contexto; PR #103 y PR #4 de `project-restaurant`; aplicado en Supabase dev con humo en el navegador) |
 | [ ] | 07 | cc10-auth-supabase-back | sp-auth-supabase | Pendiente |
 | [ ] | 08 | cc10-auth-supabase-front | sp-auth-supabase | Pendiente |
 | [ ] | 09 | cc02-contexto-y-guard | sp-permisos-y-shell | Pendiente |
@@ -79,7 +79,7 @@ Fuentes comunes, fuera del repo:
 | | RFC | Cambio | Specs | En el mínimo |
 |---|---|---|---|---|
 | [x] | CC-00 | Parche de seguridad | SP-02 | Sí |
-| [ ] | CC-01 | Organización: restaurante = sucursal | SP-05, SP-06 | Sí, sin almacenes |
+| [x] | CC-01 | Organización: restaurante = sucursal | SP-05, SP-06 | Sí, sin almacenes |
 | [ ] | CC-02 | Seguridad y contexto | SP-03, SP-09 a SP-11 | Sí |
 | [ ] | CC-03 | Correlativos | SP-13 | Sí |
 | [ ] | CC-04 | Catálogos | SP-16 | Solo códigos SUNAT; vistas diferidas |
