@@ -147,7 +147,91 @@ const CASOS = [
   { migracion: '02w_per_anonimizacion.sql', esquema: 'per', prueba: 'tests/02w_per_anonimizacion.test.sql' },
   { migracion: '02x_aud_arco_cancelacion.sql', esquema: 'aud', prueba: 'tests/02x_aud_arco_cancelacion.test.sql' },
   { migracion: '02y_seg_menu_por_producto.sql', esquema: 'seg', prueba: 'tests/02y_seg_menu_por_producto.test.sql' },
+  { migracion: '02z_contrato_rest.sql', esquema: 'contrato_rest', prueba: 'tests/02z_contrato_rest.test.sql' },
 ];
+
+// Privilegios en la base de los dos roles de 02z_contrato_rest (spec SP-04): esquemas, tablas, columnas, secuencias y funciones.
+const privilegiosContratoRest = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT count(*)::int AS total
+         FROM pg_shdepend d JOIN pg_roles r ON r.oid = d.refobjid
+        WHERE d.refclassid = 'pg_authid'::regclass AND r.rolname IN ('contrato_rest_dueno', 'sazonpos_app')
+          AND d.dbid = (SELECT oid FROM pg_database WHERE datname = current_database())`,
+    )
+  ).rows[0].total;
+
+// Todo lo que alcanza sazonpos_app, leído del catálogo y no de una lista de esquemas: una migración futura que conceda de más
+// a PUBLIC o al rol cambia este resultado. has_*_privilege cuenta también lo heredado y lo de PUBLIC.
+const ALCANCE_SAZONPOS = {
+  atributos: [
+    { rol: 'contrato_rest_dueno', login: false, bypassrls: false, superusuario: false, crea_roles: false },
+    { rol: 'sazonpos_app', login: false, bypassrls: false, superusuario: false, crea_roles: false },
+  ],
+  miembro_de: [],
+  esquemas: ['contrato_rest', 'public'],
+  esquemas_donde_crea: [],
+  relaciones: [],
+  funciones: [
+    'contrato_rest.catalogo_items',
+    'contrato_rest.parametro',
+    'contrato_rest.permisos_efectivos',
+    'contrato_rest.publicar_evento',
+    'contrato_rest.registrar_acceso_denegado',
+    'contrato_rest.registrar_auditoria',
+    'contrato_rest.siguiente_numero',
+    'contrato_rest.sucursales_accesibles',
+    'contrato_rest.versiones',
+  ],
+  data_api: [],
+};
+const alcanceSazonpos = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `WITH esquema AS (
+         SELECT oid, nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg\\_%' AND nspname <> 'information_schema'
+       ), relacion AS (
+         SELECT e.nspname || '.' || c.relname AS nombre, c.oid, c.relkind FROM pg_class c JOIN esquema e ON e.oid = c.relnamespace
+          WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
+       )
+       SELECT (SELECT json_agg(json_build_object('rol', rolname, 'login', rolcanlogin, 'bypassrls', rolbypassrls,
+                                                 'superusuario', rolsuper, 'crea_roles', rolcreaterole) ORDER BY rolname)
+                 FROM pg_roles WHERE rolname IN ('contrato_rest_dueno', 'sazonpos_app')) AS atributos,
+              ARRAY(SELECT roleid::regrole::text FROM pg_auth_members WHERE member = 'sazonpos_app'::regrole) AS miembro_de,
+              ARRAY(SELECT nspname::text FROM esquema WHERE has_schema_privilege('sazonpos_app', oid, 'USAGE') ORDER BY 1) AS esquemas,
+              ARRAY(SELECT nspname::text FROM esquema WHERE has_schema_privilege('sazonpos_app', oid, 'CREATE') ORDER BY 1)
+                AS esquemas_donde_crea,
+              ARRAY(SELECT nombre FROM relacion
+                     WHERE CASE relkind
+                             WHEN 'S' THEN has_sequence_privilege('sazonpos_app', oid, 'USAGE, SELECT, UPDATE')
+                             ELSE has_table_privilege('sazonpos_app', oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+                                  OR has_any_column_privilege('sazonpos_app', oid, 'SELECT, INSERT, UPDATE, REFERENCES')
+                           END
+                     ORDER BY 1) AS relaciones,
+              ARRAY(SELECT e.nspname || '.' || p.proname FROM pg_proc p JOIN esquema e ON e.oid = p.pronamespace
+                     WHERE has_schema_privilege('sazonpos_app', e.oid, 'USAGE') AND has_function_privilege('sazonpos_app', p.oid, 'EXECUTE')
+                     ORDER BY 1) AS funciones,
+              ARRAY(SELECT rol || ':' || p.proname FROM unnest(ARRAY['anon', 'authenticated']) rol
+                      JOIN pg_proc p ON p.pronamespace = 'contrato_rest'::regnamespace
+                     WHERE has_function_privilege(rol, p.oid, 'EXECUTE') OR has_schema_privilege(rol, 'contrato_rest', 'USAGE')) AS data_api`,
+    )
+  ).rows[0];
+
+// SET SESSION AUTHORIZATION y no SET ROLE: así SET ROLE se evalúa como si sazonpos_app fuera quien se conectó.
+const SENTENCIAS_PROHIBIDAS_SAZONPOS = [
+  'SELECT email FROM seg.usuario',
+  'UPDATE seq.serie SET ultimo_numero = 0',
+  'INSERT INTO sync.outbox DEFAULT VALUES',
+  'SELECT contrato_rest.tenant_actual()',
+  'SET ROLE contrato_rest_dueno',
+];
+const errorComoSazonpos = (sentencia) =>
+  ejecutar(urlDb, `SET SESSION AUTHORIZATION sazonpos_app; ${sentencia}`).then(
+    () => null,
+    (error) => error.code,
+  );
 
 // Columnas que devuelve seg.menu_usuario; 02y_seg_menu_por_producto (spec SP-03) agrega producto_codigo.
 const COLUMNAS_MENU = ['opcion_id', 'padre_id', 'codigo', 'nombre', 'ruta', 'icono', 'orden'];
@@ -2047,7 +2131,22 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
-    // El inverso de 02y_seg_menu_por_producto quita el producto de cada opción y se puede reaplicar. Va primero: es la última.
+    // Privilegio mínimo de SazónPOS (spec SP-04, RNF-012).
+    expect(await alcanceSazonpos()).toEqual(ALCANCE_SAZONPOS);
+    for (const sentencia of SENTENCIAS_PROHIBIDAS_SAZONPOS) {
+      expect([sentencia, await errorComoSazonpos(sentencia)]).toEqual([sentencia, '42501']);
+    }
+
+    // El inverso de 02z_contrato_rest borra el esquema, deja a sus dos roles sin privilegios en la base y se puede reaplicar. Va
+    // primero: es la última.
+    expect(await privilegiosContratoRest()).toBeGreaterThan(0);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02z_contrato_rest.sql'), 'utf8'));
+    expect(await existeEsquema('contrato_rest')).toBe(false);
+    expect(await privilegiosContratoRest()).toBe(0);
+    await ejecutar(urlDb, await readFile(rutaDb('02z_contrato_rest.sql'), 'utf8'));
+    expect(await existeEsquema('contrato_rest')).toBe(true);
+
+    // El inverso de 02y_seg_menu_por_producto quita el producto de cada opción y se puede reaplicar. Va después del de 02z.
     expect(await columnasDelMenu()).toEqual([...COLUMNAS_MENU, 'producto_codigo']);
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02y_seg_menu_por_producto.sql'), 'utf8'));
     expect(await columnasDelMenu()).toEqual(COLUMNAS_MENU);
@@ -2746,5 +2845,7 @@ describeConDb('db/ y supabase/migrations', () => {
     expect(await subir({ url: urlDb, dir: dirSupabase })).toEqual(MIGRACIONES_SUPABASE);
     expect(await triggersAuth()).toEqual(['trg_auth_usuario_correo', 'trg_auth_usuario_creado']);
     expect(await bucketArchivos()).toBeDefined();
+    // También con los esquemas de Supabase y sus migraciones.
+    expect(await alcanceSazonpos()).toEqual(ALCANCE_SAZONPOS);
   }, TIMEOUT_MS);
 });

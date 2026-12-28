@@ -354,6 +354,20 @@ Orden:
 - [ ] (dev) Humo por HTTP de `/v1/rep/reportes` con un token real y medición de TR-RNF-125 (página con 10 000 filas en el filtro, menos de 10 s).
 - [ ] (prod) Migración y manifiesto cuando exista el proyecto.
 
+### 24. Contrato de base de datos para SazónPOS (SPEC SP-04)
+
+El backend de SazónPOS se conecta con el rol `sazonpos_app`, que solo ejecuta las 9 funciones de `contrato_rest`. La migración lo crea sin login; se activa a mano en cada ambiente. Funciones, errores, activación y rotación: `docs/ops/contrato-bd-producto.md`. Sin variables nuevas en este repo: la cadena de conexión vive en el entorno del backend del restaurante.
+
+Orden:
+1. `corepack pnpm db:up:remoto` (aplica `02z_contrato_rest.sql`).
+2. Activar `sazonpos_app` con `\password` y `LOGIN`, según la guía. La contraseña no pasa por el repo ni por el chat.
+3. Humo por el pooler (puerto 6543, usuario `sazonpos_app.<project_ref>`) con el tenant `humo-14`. Las escrituras van en una transacción que termina en `ROLLBACK`: `sync.outbox` y `aud.evento_auditoria` no admiten borrado.
+
+- [x] (dev) `02z_contrato_rest.sql` aplicada; asesores de seguridad sin avisos nuevos.
+- [x] (dev) `sazonpos_app` con login y humo por el pooler. Falta un `siguiente_numero` con éxito: `humo-14` no tiene series internas. Ver Evidencia.
+- [ ] (staging) Migración y activación del rol (SP-27).
+- [ ] (prod) Migración y activación del rol (SP-29).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
@@ -423,6 +437,8 @@ Orden:
 | 2026-11-25 | dev | SPEC 45: humo de recordatorio con worker local de la rama consolidada 44-45-51 (base de dev, Redis local, `NOT_REMITENTE` `onboarding@resend.dev`) | `notificaciones:programar --en 1m` a `humo-14` con `PRUEBA_CORREO` al dueño de la cuenta de Resend: `enviar_en` 13:49:58, mensaje `ENVIADO` con `id_externo` a las 13:50:06 y programación `ENVIADA`. Tres mensajes de humo viejos (a `humo-45…`, dirección inventada) dan `validation_error` de Resend, como se espera sin dominio verificado |
 | 2026-11-25 | dev | SPEC 44: humo de avisos de plataforma (mismo worker) | Sin eventos nuevos en el outbox: los últimos `suscripcion.por_vencer`, `tenant.suspendido` y `soporte.solicitado` reales de `humo-12-mvp8yvmy` se encolaron solo en `evt-not-avisos-plataforma` (así auditoría no registra una suspensión falsa), más un `aud.integridad.rota` sintético de `humo-14` encolado directo, sin outbox. Al dueño de la cuenta: los cuatro `ENVIADO` con `id_externo` («Tu suscripción a REST vence en 3 días», «La cuenta de Humo spec 12 fue suspendida», «Soporte pide acceso a Humo spec 12 (ticket SOP-180016)», «Integridad de auditoría rota en el tenant …» a `NOT_CORREO_OPERACION`). El otro propietario de `humo-12` (`humo18-c…`) da `validation_error` (sin dominio). Reencolar los mismos eventos: 0 mensajes nuevos y 4 filas en `sync.evento_procesado` del consumidor |
 | 2026-11-25 | dev | SPEC 51: humo por HTTP con API local de la rama consolidada (puerto 3051, base y `SUPABASE_URL` de dev, Redis local) | Usuario temporal por Admin API; tenant `humo-51` sembrado por SQL con empresa RUC 20605051511, sucursal `0000`, `PLAT_PROPIETARIO` alcance TENANT, emisor `SIMULADO` `BETA` `VERIFICADO` y series `B001`/`F001`. Token `aal1` con el `tenant_id` de `humo-51`. Factura a RUC 20512345671: 201 `F001-00000001`, 100 + 18 = 118; misma `Idempotency-Key` y cuerpo: 200 `repetido true`; misma clave con otro cuerpo: 409 `IDEMPOTENCIA_CONFLICTO`; boleta sin adquirente S/ 59: 201; boleta S/ 850 sin adquirente: 422 `BOLETA_REQUIERE_ADQUIRENTE`; sin clave: 400; `GET` 200 con líneas y `tasa_igv 0.1800`. Emisor pasado a `REDUCIDO_RESTAURANTES`: boleta 100 → IGV 10,50 (0,105) y total 110,50; de vuelta a `GENERAL`, el mismo `total_esperado` da 422 `TOTAL_NO_COINCIDE`. `B001` 1..22 y `F001` 1 sin huecos (los 422 no consumen número); 23 `cpe.emitido` y 23 `fe.comprobante.emitir` en `aud.evento_auditoria`; `UPDATE` sobre `fe.comprobante` rechazado (23001). TR-RNF-001 no medible en local: `GET /seg/mi-contexto` ya tarda p50 2,8 s (API local contra el pooler de us-west-2); `POST` p50 4,9 s y `GET` p50 3,0 s. Se mide en staging. Limpieza: asignación revocada y membresía `FINALIZADO` («Fin del humo del spec 51»), usuario bloqueado en Auth; `humo-51` queda en `PRUEBA` con su emisor y sus 23 comprobantes (inmutables) para el spec 52 |
+| 2026-12-28 | dev | SPEC SP-04 paso 12: `db:up:remoto` y activación de `sazonpos_app` | Aplica solo `02z_contrato_rest.sql`. MCP: `sazonpos_app` ejecuta las 9 funciones públicas y ninguna interna, con `USAGE` solo en `contrato_rest` y `public`; `anon`, `authenticated` y `service_role` sin acceso; los dos roles sin `BYPASSRLS` ni superusuario. Asesores de seguridad: los mismos 3 avisos de antes. Login activado con autorización del usuario por un script local que generó la contraseña, envió a la base solo su hash SCRAM y guardó la cadena en `.env` (`DATABASE_SAZONPOS_URL`), sin mostrarla |
+| 2026-12-28 | dev | SPEC SP-04 paso 13: humo por el pooler (6543) como `sazonpos_app` con `humo-14` | Lecturas: 3 sucursales, 65 permisos, versiones, un parámetro (`DEFECTO`) y 4 medios de pago. Escrituras en `ROLLBACK`: evento, auditoría y acceso denegado responden; evento repetido `23505`, `tenant.suspendido` `EVENTO_NO_PERMITIDO`, sucursal de otro tenant `SUCURSAL_AJENA`, `BOLETA` `SERIE_SUNAT_NO_PERMITIDA`, serie inexistente `SERIE_NO_DISPONIBLE`. Sin tenant: 0 sucursales y `TENANT_SIN_REST`. Con `42501`: leer `seg.usuario`, cambiar `seq.serie`, insertar en `sync.outbox`, llamar a una función interna y `SET ROLE` al dueño o a `postgres`. Después, los mismos conteos que antes: 356 en `sync.outbox`, 163 en `aud.evento_auditoria` y 115 en `seg.evento_seguridad` |
 
 _Las filas de los pasos 1 a 8 que faltan se agregan al ejecutarlos, con fecha, ambiente y resultado._
 

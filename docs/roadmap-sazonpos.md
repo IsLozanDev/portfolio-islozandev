@@ -75,7 +75,7 @@ Cierre de SP-02 (2026-12-28): PR #2 de `project-restaurant` con el CI en verde y
 | SP | Slug | Cubre | Repo | h | Depende de |
 |---|---|---|---|---|---|
 | 03 ✅ | plat-manifiesto-rest | Producto REST en TR-SEG: manifiesto `rest.manifiesto.json` (103 permisos en 21 recursos, 7 roles predefinidos `REST_*`, 3 módulos y 14 pantallas, desde `datos/matriz.json`), carga con el CLI del manifiesto, equivalencias de roles legados (`rest.roles-legados.json`), rol `PLAT_CAJA` para emitir comprobantes y consultar RUC, menú de `mi-contexto` por producto (`?producto=`) y `REST_ADMIN_LOCAL` para el propietario en el alta de un tenant REST | P | 10 | 06, 07, 12 |
-| 04 | plat-contrato-bd-producto | Contrato para backends de producto que comparten la base (PL-08): rol `sazonpos_app` con privilegio mínimo, lectura de permisos efectivos y sucursales accesibles, `cfg.valor`, `seq.siguiente`, inserción en `sync.outbox`, RLS con `app.tenant_id`; probado en CI contra PostgreSQL 16. Define qué va por SQL (permisos, correlativos, outbox) y qué por HTTP (FE, IDN) | P | 8 | 07, 09, 10, 11 |
+| 04 | plat-contrato-bd-producto | Contrato para el backend de SazónPOS, que comparte la base (PL-08): rol `sazonpos_app`, que solo ejecuta 9 funciones del esquema `contrato_rest`, aisladas por `app.tenant_id`. Lecturas: permisos efectivos, sucursales accesibles, parámetros, catálogos y versiones para la caché. Escrituras: correlativo interno, evento `rest.*` al outbox, auditoría y acceso denegado. Privilegio mínimo probado en CI contra PostgreSQL 16. Define qué va por SQL y qué por HTTP (FE, IDN) | P | 10 | 07, 09, 10, 11, 19a, 20a |
 | 05 | bd-en-proyecto-plataforma | Esquemas del restaurante sobre el proyecto Supabase dev de la plataforma con la migración baseline; copia de carta, recetas, insumos, mesas y configuración desde la base actual; se descartan usuarios, clientes y ventas | R | 9 | 01, 04 |
 | 06 | cc01-organizacion | CC-01 (C-01): restaurante = sucursal con el mismo UUID, FK diferida `core.restaurants` → `org.sucursal`, alta en dos pasos (sucursal en plataforma y luego restaurante), terminal POS = unidad CAJA, código de establecimiento SUNAT, tenant resuelto desde la sucursal. RF-001, 003, 051. `almacen_id` queda fuera | R | 8 | 04, 05 |
 
@@ -85,6 +85,14 @@ Cierre de SP-03 (2026-12-28): migración `02y` y manifiestos PLAT `1.54.0` y RES
 - SP-09 y SP-23: siete permisos `rest.*` son sensibles y los tienen cajero y cocina; falta decidir si el restaurante exige aal2 o PIN de supervisor.
 - SP-12: pedir el menú con `?producto=REST`; sin el parámetro llega el de PLAT.
 - SP-27 y SP-29: aplicar los dos manifiestos en staging y producción antes de dar de alta un tenant REST; sin `REST_ADMIN_LOCAL` el alta falla y revierte.
+
+Cierre de SP-04 (2026-12-28): migración `02z` aplicada y rol `sazonpos_app` activo en Supabase dev, con humo por el pooler. Guía: `docs/ops/contrato-bd-producto.md`. Falta el CI del PR. Horas reales: pendiente de registrar (estimado 10 h). Lo que deja para los siguientes:
+
+- SP-05: la cadena de conexión de dev está en el `.env` local del monorepo (`DATABASE_SAZONPOS_URL`); falta dar a `sazonpos_app` permisos sobre los esquemas del restaurante y decidir con qué rol corren sus migraciones. La prueba de privilegio mínimo recorre toda la base: si esos esquemas se crean con `db/`, hay que ampliar su lista.
+- SP-09: la caché de permisos necesita una vigencia corta además de `versiones()`, que no sube al llegar una fecha de fin, bloquear un usuario o editar una sucursal.
+- SP-13: probar en dev `siguiente_numero` con una serie interna; `humo-14` no tiene ninguna.
+- SP-14: un `event_id` repetido da `23505` y aborta la transacción, así que hace falta un `SAVEPOINT`. El contrato solo enmascara 8 claves en la auditoría y nada en los eventos.
+- SP-27 y SP-29: aplicar `02z` y activar el rol en staging y producción.
 
 ### Fase 2 · Identidad y permisos
 
