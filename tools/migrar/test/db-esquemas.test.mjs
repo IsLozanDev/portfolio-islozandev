@@ -2157,7 +2157,8 @@ describeConDb('db/ y supabase/migrations', () => {
     expect(await productosSitio()).toEqual(['PSI=PsicoAgenda', 'REST=SazónPOS']);
 
     // El inverso de 02m_cms se niega con archivos CMS_LOGO o CMS_FAVICON; sin ellos borra cms y las dos categorías, y
-    // se puede reaplicar. Va después del de 02n; antes se quita 02u_cms_paginas, que vive en cms, y se repone después.
+    // se puede reaplicar. Va después del de 02n; antes se quita 02u_cms_paginas, que vive en cms, y se repone después,
+    // igual que la columna de 02v_cms_marco_sitio, que se va con la tabla.
     await ejecutar(urlDb, await readFile(rutaDb('rollback/02u_cms_paginas.sql'), 'utf8'));
     expect(await objetosCms()).toEqual(OBJETOS_CMS);
     expect(await inversoCmsConLogo()).toBe('55006');
@@ -2166,6 +2167,7 @@ describeConDb('db/ y supabase/migrations', () => {
     await ejecutar(urlDb, await readFile(rutaDb('02m_cms.sql'), 'utf8'));
     expect(await objetosCms()).toEqual(OBJETOS_CMS);
     await ejecutar(urlDb, await readFile(rutaDb('02u_cms_paginas.sql'), 'utf8'));
+    await ejecutar(urlDb, await readFile(rutaDb('02v_cms_marco_sitio.sql'), 'utf8'));
 
     // El inverso de 02l_rep borra la vista, la tabla y los dos esquemas. Va después del de 02m_cms: la vista depende
     // de fe.comprobante, que los inversos de fe de más abajo tocan. Queda revertida hasta reaplicar 02j_fe_resumen_baja.
