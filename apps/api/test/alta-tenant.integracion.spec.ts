@@ -29,6 +29,7 @@ import { crearBaseTemporal, describeConDb, type BaseTemporal } from './support/t
 const DIAS_PRUEBA = 15;
 const PARAMETRO_DIAS_PRUEBA = 'plat.suscripcion.dias_prueba';
 const RUTA_MANIFIESTO = new URL('../../../libs/plataforma/seguridad/manifiesto/plat.manifiesto.json', import.meta.url);
+const RUTA_MANIFIESTO_REST = new URL('../../../libs/plataforma/seguridad/manifiesto/rest.manifiesto.json', import.meta.url);
 
 /** Doble de Supabase Admin: al invitar inserta `seg.usuario` como lo haría el trigger de `auth.users`. */
 class ProveedorFalso implements ProveedorIdentidad {
@@ -144,7 +145,9 @@ describeConDb('AltaTenant contra PostgreSQL 16 (TR-RF-001)', () => {
       tenantOperador: 'plataforma',
     };
 
-    await new AplicarManifiesto(new ManifiestoRepositorioTypeOrm(dataSource, { next: uuidV7 })).ejecutar(manifiesto);
+    const aplicarManifiesto = new AplicarManifiesto(new ManifiestoRepositorioTypeOrm(dataSource, { next: uuidV7 }));
+    await aplicarManifiesto.ejecutar(manifiesto);
+    await aplicarManifiesto.ejecutar(JSON.parse(await readFile(RUTA_MANIFIESTO_REST, 'utf8')));
     await consultar(`INSERT INTO org.tenant (id, codigo, nombre, estado, version) VALUES ($1, 'plataforma', 'Plataforma', 'ACTIVO', 1), ($2, 'cliente-x', 'Cliente X', 'ACTIVO', 1)`, [
       operador,
       cliente,
@@ -185,15 +188,18 @@ describeConDb('AltaTenant contra PostgreSQL 16 (TR-RF-001)', () => {
     expect(
       await consultar(
         `SELECT m.estado, m.es_propietario, r.codigo AS rol, a.alcance FROM seg.membresia m
-           JOIN seg.asignacion a ON a.membresia_id = m.id JOIN seg.rol r ON r.id = a.rol_id WHERE m.tenant_id = $1`,
+           JOIN seg.asignacion a ON a.membresia_id = m.id JOIN seg.rol r ON r.id = a.rol_id WHERE m.tenant_id = $1 ORDER BY r.codigo`,
         [tenantId],
       ),
-    ).toEqual([{ estado: 'INVITADO', es_propietario: true, rol: 'PLAT_PROPIETARIO', alcance: 'TENANT' }]);
+    ).toEqual([
+      { estado: 'INVITADO', es_propietario: true, rol: 'PLAT_PROPIETARIO', alcance: 'TENANT' },
+      { estado: 'INVITADO', es_propietario: true, rol: 'REST_ADMIN_LOCAL', alcance: 'TENANT' },
+    ]);
     expect(await contar('SELECT count(*) AS n FROM seg.invitacion WHERE tenant_id = $1 AND usada_en IS NULL', [tenantId])).toBe(1);
 
     const eventos = (await consultar('SELECT event_type FROM sync.outbox WHERE tenant_id = $1 ORDER BY seq', [tenantId])).map((fila: { event_type: string }) => fila.event_type);
     expect(eventos.sort()).toEqual(
-      ['tenant.creado', 'suscripcion.cambiada', 'empresa.creada', 'sucursal.creada', 'serie.creada', 'serie.creada', 'membresia.invitada', 'asignacion.otorgada'].sort(),
+      ['tenant.creado', 'suscripcion.cambiada', 'empresa.creada', 'sucursal.creada', 'serie.creada', 'serie.creada', 'membresia.invitada', 'asignacion.otorgada', 'asignacion.otorgada'].sort(),
     );
   });
 
@@ -217,6 +223,24 @@ describeConDb('AltaTenant contra PostgreSQL 16 (TR-RF-001)', () => {
     expect(await contar('SELECT count(*) AS n FROM org.tenant WHERE codigo = $1', ['series-rotas'])).toBe(0);
     expect(await filasDe('series-rotas')).toBe(0);
     expect(await contar(`SELECT count(*) AS n FROM seg.membresia m JOIN seg.usuario u ON u.id = m.usuario_id WHERE u.email = 'series@vitrina.pe'`)).toBe(0);
+  });
+
+  it('spec SP-03: con producto PSI el propietario queda solo con PLAT_PROPIETARIO', async () => {
+    const { tenantId } = await alta().ejecutar(comando({ codigo: 'psico-sur', productoCodigo: 'PSI', correoPropietario: 'psico@vitrina.pe' }));
+
+    expect(await consultar('SELECT r.codigo FROM seg.asignacion a JOIN seg.rol r ON r.id = a.rol_id WHERE a.tenant_id = $1', [tenantId])).toEqual([{ codigo: 'PLAT_PROPIETARIO' }]);
+  });
+
+  it('spec SP-03: si REST_ADMIN_LOCAL no existe (manifiesto REST sin aplicar), el alta REST revierte completa', async () => {
+    await consultar(`UPDATE seg.rol SET codigo = 'REST_OCULTO' WHERE codigo = 'REST_ADMIN_LOCAL' AND tenant_id IS NULL`);
+    try {
+      await expect(alta().ejecutar(comando({ codigo: 'sin-manifiesto', correoPropietario: 'sin-manifiesto@vitrina.pe' }))).rejects.toThrow('REST_ADMIN_LOCAL no existe');
+    } finally {
+      await consultar(`UPDATE seg.rol SET codigo = 'REST_ADMIN_LOCAL' WHERE codigo = 'REST_OCULTO' AND tenant_id IS NULL`);
+    }
+
+    expect(await contar('SELECT count(*) AS n FROM org.tenant WHERE codigo = $1', ['sin-manifiesto'])).toBe(0);
+    expect(await contar(`SELECT count(*) AS n FROM seg.membresia m JOIN seg.usuario u ON u.id = m.usuario_id WHERE u.email = 'sin-manifiesto@vitrina.pe'`)).toBe(0);
   });
 
   it('con Supabase caído no hay filas', async () => {

@@ -67,6 +67,7 @@ afterAll(async () => {
   for (const rol of ['fe_consulta_cdr_test_app', 'fe_consulta_cdr_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   await ejecutar(ADMIN_URL, 'DROP ROLE IF EXISTS rep_test_app');
   await ejecutar(ADMIN_URL, 'DROP ROLE IF EXISTS cms_test_app');
+  await ejecutar(ADMIN_URL, 'DROP ROLE IF EXISTS seg_menu_test_app');
   for (const rol of ['aud_incidentes_test_app', 'aud_incidentes_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   for (const rol of ['aud_arco_test_app', 'aud_arco_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   for (const rol of ['per_anonimizacion_test_app', 'aud_cancelacion_test_app', 'aud_cancelacion_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
@@ -145,7 +146,13 @@ const CASOS = [
   { migracion: '02v_cms_marco_sitio.sql', esquema: 'cms', prueba: 'tests/02v_cms_marco_sitio.test.sql' },
   { migracion: '02w_per_anonimizacion.sql', esquema: 'per', prueba: 'tests/02w_per_anonimizacion.test.sql' },
   { migracion: '02x_aud_arco_cancelacion.sql', esquema: 'aud', prueba: 'tests/02x_aud_arco_cancelacion.test.sql' },
+  { migracion: '02y_seg_menu_por_producto.sql', esquema: 'seg', prueba: 'tests/02y_seg_menu_por_producto.test.sql' },
 ];
+
+// Columnas que devuelve seg.menu_usuario; 02y_seg_menu_por_producto (spec SP-03) agrega producto_codigo.
+const COLUMNAS_MENU = ['opcion_id', 'padre_id', 'codigo', 'nombre', 'ruta', 'icono', 'orden'];
+const columnasDelMenu = async () =>
+  (await ejecutar(urlDb, 'SELECT * FROM seg.menu_usuario(NULL, NULL, NULL)')).fields.map((columna) => columna.name);
 
 // Tabla y plantilla base de 02x_aud_arco_cancelacion (spec 68).
 const OBJETOS_CANCELACION_ARCO = ['ARCO_CANCELACION_EJECUTADA', 'cancelacion_arco'];
@@ -2040,8 +2047,15 @@ describeConDb('db/ y supabase/migrations', () => {
 
     for (const { prueba } of CASOS) await ejecutar(urlDb, await readFile(rutaDb(prueba), 'utf8'));
 
+    // El inverso de 02y_seg_menu_por_producto quita el producto de cada opción y se puede reaplicar. Va primero: es la última.
+    expect(await columnasDelMenu()).toEqual([...COLUMNAS_MENU, 'producto_codigo']);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/02y_seg_menu_por_producto.sql'), 'utf8'));
+    expect(await columnasDelMenu()).toEqual(COLUMNAS_MENU);
+    await ejecutar(urlDb, await readFile(rutaDb('02y_seg_menu_por_producto.sql'), 'utf8'));
+    expect(await columnasDelMenu()).toEqual([...COLUMNAS_MENU, 'producto_codigo']);
+
     // El inverso de 02x_aud_arco_cancelacion se niega con resultados; sin ellos borra la tabla y la plantilla base, y
-    // se puede reaplicar. Va primero: es la última. Queda revertida hasta reaplicar 02s más abajo: su tabla apunta a
+    // se puede reaplicar. Va después del de 02y. Queda revertida hasta reaplicar 02s más abajo: su tabla apunta a
     // aud.solicitud_arco y su plantilla vive en ntf.plantilla, que se revierten después.
     expect(await objetosCancelacionArco()).toEqual(OBJETOS_CANCELACION_ARCO);
     expect(await inversoCancelacionConResultado()).toBe('55006');

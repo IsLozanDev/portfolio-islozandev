@@ -126,6 +126,23 @@ describe('AltaTenant (TR-RF-001)', () => {
     });
   });
 
+  it.each([
+    ['REST', ['REST_ADMIN_LOCAL']],
+    ['PSI', []],
+  ] as const)('spec SP-03: con producto %s, el propietario recibe %j además de PLAT_PROPIETARIO', async (productoCodigo, rolesEsperados) => {
+    const e = escenario();
+    let rolesAdicionales: readonly string[] | undefined;
+    const registrar = e.dependencias.invitarPropietario.registrar;
+    e.dependencias.invitarPropietario.registrar = async (identidad, invitadoPor, roles) => {
+      rolesAdicionales = roles;
+      return registrar(identidad, invitadoPor, roles);
+    };
+
+    await new AltaTenant(e.dependencias).ejecutar(comando({ productoCodigo }));
+
+    expect(rolesAdicionales).toEqual(rolesEsperados);
+  });
+
   it('PRUEBA sin fecha dura plat.suscripcion.dias_prueba desde hoy en Lima', async () => {
     const e = escenario();
     let suscripcion: unknown;

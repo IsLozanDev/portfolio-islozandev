@@ -92,7 +92,7 @@ H4 (30/06/2027) y H5 (05/10/2027) no caben sin replanificar o recortar alcance.
 
 ## Pendientes no transversales del R1
 
-Specs 22 a 27 (integración SazónPOS, E2E, UAT y producción) siguen pendientes y no son componentes TR; no tienen paquete aquí.
+Los specs 22 a 27 (integración SazónPOS, E2E, UAT y producción) se reemplazaron el 2026-12-27 por `docs/roadmap-sazonpos.md`; su checklist de contexto está en `docs/spec-context/sazonpos/README.md`.
 
 ## Brechas del plan frente al SRS
 

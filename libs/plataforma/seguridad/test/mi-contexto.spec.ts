@@ -27,6 +27,7 @@ describeConDb('GET /seg/mi-contexto (TR-CA-044 a 046, parte back)', () => {
   const pedir = async (usuarioId: string, sucursal?: string, extra: Record<string, unknown> = {}) => {
     const req = request(app.getHttpServer())
       .get('/seg/mi-contexto')
+      .query({ producto: 'REST' })
       .set('Authorization', `Bearer ${await firmar(llave, claimsBase({ sub: usuarioId, tenant_id: tenant, ...extra }))}`);
     return sucursal ? req.set('X-Sucursal-Id', sucursal) : req;
   };

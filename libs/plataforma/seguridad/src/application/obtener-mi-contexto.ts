@@ -7,11 +7,15 @@ import type { MembresiasLectura, PreferenciaSucursal } from './ports/repositorio
 import type { ResolverAccesoSoporteVigente } from './resolver-acceso-soporte.js';
 import type { Aviso, ResolverPermisos } from './resolver-permisos.js';
 
+export const PRODUCTO_MENU_POR_DEFECTO = 'PLAT';
+
 export interface MiContextoConsulta {
   usuarioId: string;
   tenantId: string;
   /** `X-Sucursal-Id`, ya validado como UUID. */
   sucursalSolicitada?: string;
+  /** Producto cuyo menú se pide; los permisos no se filtran (spec SP-03). */
+  productoMenu?: string;
 }
 
 export interface MiContexto {
@@ -45,7 +49,7 @@ export class ObtenerMiContexto {
   ) {}
 
   /** SucursalNoAsignadaError si la sucursal solicitada no está entre las accesibles. */
-  async ejecutar({ usuarioId, tenantId, sucursalSolicitada }: MiContextoConsulta): Promise<MiContexto> {
+  async ejecutar({ usuarioId, tenantId, sucursalSolicitada, productoMenu = PRODUCTO_MENU_POR_DEFECTO }: MiContextoConsulta): Promise<MiContexto> {
     const { sucursales, membresia } = await this.enTenant(tenantId, async () => ({
       sucursales: await this.permisos.sucursalesAccesibles(usuarioId, tenantId),
       membresia: await this.membresias.deUsuario(usuarioId),
@@ -66,7 +70,8 @@ export class ObtenerMiContexto {
     if (actual === null) return { ...base, permisos: [], menu: [] };
 
     if (sucursalSolicitada !== undefined && membresia && ultima !== actual) this.recordar(tenantId, membresia.id, actual);
-    const resueltos = await this.resolver.ejecutar({ usuarioId, tenantId, sucursalId: actual });
+    const deTodosLosProductos = await this.resolver.ejecutar({ usuarioId, tenantId, sucursalId: actual });
+    const resueltos = { ...deTodosLosProductos, menu: menuDelProducto(deTodosLosProductos.menu, productoMenu) };
     const { permisos, menu } = sesionSoporte ? await this.paraSoporte(tenantId, resueltos) : resueltos;
     return { ...base, permisos, menu };
   }
@@ -87,4 +92,9 @@ export class ObtenerMiContexto {
   private enTenant<T>(tenantId: string, fn: () => Promise<T>): Promise<T> {
     return this.contexto.run({ tenantId }, () => this.uow.run(fn));
   }
+}
+
+/** Una entrada de caché anterior al spec SP-03 no trae `producto`: entonces solo había opciones de PLAT. */
+function menuDelProducto(menu: readonly OpcionMenu[], producto: string): OpcionMenu[] {
+  return menu.filter((opcion) => (opcion.producto ?? PRODUCTO_MENU_POR_DEFECTO) === producto);
 }

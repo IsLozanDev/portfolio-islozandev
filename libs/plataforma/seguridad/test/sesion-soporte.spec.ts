@@ -16,7 +16,7 @@ const unidadDeTrabajo = { run: <T>(trabajo: () => Promise<T>) => trabajo() } as 
 const contexto = { run: <T>(_valor: unknown, trabajo: () => T) => trabajo() } as unknown as TenantContext;
 const relojEn = (instante: { valor: Date }): Clock => ({ now: () => instante.valor });
 
-const opcion = (codigo: string, padre: string | null, ruta: string | null): OpcionMenu => ({ codigo, padre, nombre: codigo, ruta, icono: null, orden: 1 });
+const opcion = (codigo: string, padre: string | null, ruta: string | null): OpcionMenu => ({ producto: 'PLAT', codigo, padre, nombre: codigo, ruta, icono: null, orden: 1 });
 
 describe('contextoDeSoporte: lo que no ve el agente', () => {
   const menu = [

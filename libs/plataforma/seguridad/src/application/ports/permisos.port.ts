@@ -7,6 +7,8 @@ export interface ConsultaPermisos {
 }
 
 export interface OpcionMenu {
+  /** Producto que declara la opción (`PLAT`, `REST`...). */
+  producto: string;
   codigo: string;
   /** Código de la opción padre. */
   padre: string | null;

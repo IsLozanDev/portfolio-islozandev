@@ -46,12 +46,12 @@ Versión 2: partida tras revisar los paquetes de contexto (`docs/spec-context/`)
 | 20b | aud-consulta-integridad | E-01 (RF 086, TR-RNF-112): consulta paginada con alcance (TR-CA-213, 214), detalle, exportación XLSX auditada con aal2, permisos `plat.auditoria.consultar` y `plat.auditoria.exportar`, rol `PLAT_AUDITOR`, `VerificarIntegridad` incremental y tarea diaria en el worker | 6-7 | 06, 11, 18b, 20a | 20 | Implementado |
 | 20c | aud-visor-ui | UI de RF 086 en `admin-cliente`: lista de auditoría con filtros y detalle con diferencias antes/después; exportar | 6-7 | 20b, 15, 15b, 15c, 15d, 17c | 20 | Implementado (PR #38) |
 | 21 | obs-y-staging | E-03, E-04 | 8 | 11 | 21 | Implementado |
-| 22 | sazonpos-org-seq-cfg | C-01, C-02: CC-01, CC-03, CC-05. Restaurante = sucursal: coordenadas de la sucursal, parámetros de delivery como CFG `rest.*` (costo, pedido mínimo, radio), `slug` y descripción (producto o CMS, a decidir). Análisis de `core.restaurants` del 2026-11-27 | 10 | 03, 09, 10 | — | Pendiente |
-| 23 | sazonpos-auth | C-03: CC-10 | 8 | 05, 08 | — | Pendiente |
-| 24 | sazonpos-permisos-sombra | C-04, Q-02, P-03: CC-02 | 13 | 07, 23 | — | Pendiente |
-| 25 | sazonpos-catalogos-eventos | C-05, C-06, C-08: CC-04, CC-07 | 12 | 11, 19a, 19b, 20a | — | Pendiente |
-| 26 | sazonpos-shell | C-07: CC-08 | 7 | 15, 24 | — | Pendiente |
-| 27 | e2e-uat-produccion-r1 | Q-01, Q-03, P-01, Q-04, P-02, P-04 | 29 | todos | — | Pendiente |
+| 22 | sazonpos-org-seq-cfg | C-01, C-02: CC-01, CC-03, CC-05. Restaurante = sucursal: coordenadas de la sucursal, parámetros de delivery como CFG `rest.*` (costo, pedido mínimo, radio), `slug` y descripción (producto o CMS, a decidir). Análisis de `core.restaurants` del 2026-11-27 | 10 | 03, 09, 10 | — | Reemplazado: `roadmap-sazonpos.md` |
+| 23 | sazonpos-auth | C-03: CC-10 | 8 | 05, 08 | — | Reemplazado: `roadmap-sazonpos.md` |
+| 24 | sazonpos-permisos-sombra | C-04, Q-02, P-03: CC-02 | 13 | 07, 23 | — | Reemplazado: `roadmap-sazonpos.md` |
+| 25 | sazonpos-catalogos-eventos | C-05, C-06, C-08: CC-04, CC-07 | 12 | 11, 19a, 19b, 20a | — | Reemplazado: `roadmap-sazonpos.md` |
+| 26 | sazonpos-shell | C-07: CC-08 | 7 | 15, 24 | — | Reemplazado: `roadmap-sazonpos.md` |
+| 27 | e2e-uat-produccion-r1 | Q-01, Q-03, P-01, Q-04, P-02, P-04 | 29 | todos | — | Reemplazado: `roadmap-sazonpos.md` |
 
 Paquetes de contexto nuevos (9, 10, 11, 15, 18, 19, 20, 21): `docs/spec-context/NN-slug.md`. Pendientes de decidir al redactar: la UI de 09 y 10 depende de 13 y 15 (hoy declaran solo 07); RF-094 (registro de esquemas) sin spec; formato de número de SEQ (8 dígitos vs "A-001").
 
@@ -79,6 +79,10 @@ Primero se terminan todos los componentes transversales (specs 28 a 138: R2, R3 
 Mapa y checklist: `docs/mapa-componentes-transversales.md`. Contexto: `docs/spec-context/tr-*/` (una carpeta por componente, con `README.md`). Las horas salen de los paquetes y superan las del plan; las fechas H4 y H5 se replanifican.
 
 Migraciones: la letra `db/01<letra>_*.sql` se asigna al implementar, en el orden de esta tabla (el runner ordena alfabéticamente). Las letras que proponen los paquetes son indicativas.
+
+## Decisión de orden (2026-12-27): SazónPOS primero
+
+Cambia la decisión del 2026-11-16. La integración de SazónPOS pasa delante del resto del bloque transversal, con el mínimo necesario para producción. Hoja propia: `docs/roadmap-sazonpos.md` (serie `SP-01` a `SP-31`, en `specs/SazonPOS/`); checklist de contexto: `docs/spec-context/sazonpos/README.md`. Los specs 22 a 27 quedan reemplazados por esa serie y sus números no se reutilizan. De TR-EDGE se adelantan 132 y 133. El bloque transversal sigue como tercer frente y es el que se pausa si falta capacidad.
 
 ## Componentes transversales pendientes: specs 28 en adelante
 
@@ -226,7 +230,7 @@ Opcionales sin número (se numeran solo si se deciden): `per-textos-finalidad-ui
 
 ### Al final: SazónPOS
 
-Specs 22 a 27 (tabla de arriba) y, de R2, CC-06 (personas por tenant, R2-12), CC-09 (facturación desde la caja, R2-13), homologación con el PSE (R2-14), E2E de emisión (R2-15) y pases a producción. Se reordenan y parten al terminar el bloque transversal.
+Reordenado y partido el 2026-12-27 en `docs/roadmap-sazonpos.md`, que ya no va al final. Incluye CC-09 (R2-13), la habilitación del emisor (R2-14), el E2E de emisión (R2-15) y los pases a producción. CC-06 (personas por tenant, R2-12) queda para después del piloto.
 
 ## Olas de implementación en paralelo (worktrees)
 
@@ -236,7 +240,7 @@ Specs 22 a 27 (tabla de arriba) y, de R2, CC-06 (personas por tenant, R2-12), CC
 - Ola 4: 07, luego 08 y 13.
 - Ola 5: 09, 10, 14, 20a; luego 20b; luego 20c.
 - Ola 6: 12, 15, 18, 19a, 21; luego 19b y 19c en paralelo; 19d tras 19b y 19c, y 19e tras 19d; luego 17a; luego 16a y 17b (solo comparten `plat.manifiesto.json`); luego 16b y 17c (los dos sobre `libs/plataforma/admin-cliente`, que crea el 16a); luego 16c.
-- Bloque transversal (28 a 138) antes que SazónPOS. SazónPOS (22 a 26), 27 y los CC de R2 al final.
+- Desde el 2026-12-27: SazónPOS (`roadmap-sazonpos.md`, con 132 y 133) va primero, en dos frentes; el bloque transversal (28 a 138) sigue como tercer frente.
 
 ### Bloque transversal: olas vigentes (replanificado el 2026-12-07, estado al 2026-12-26)
 

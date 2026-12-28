@@ -18,7 +18,7 @@ describe('Manifiesto PLAT 1.28.0: parte de per (specs 31, 32, 37, 38 y 39)', () 
   });
 
   it('está en la versión 1.28.0 y declara los siete permisos con alcance TENANT; solo fusionar es sensible', () => {
-    expect(manifiesto.version).toBe('1.53.0');
+    expect(manifiesto.version).toBe('1.54.0');
     const dePersonas = manifiesto.permisos.filter((permiso) => esDePersonas(permiso.codigo));
     expect(dePersonas.map((permiso) => [permiso.codigo, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_PER.leer, 'TENANT', false],
@@ -36,10 +36,11 @@ describe('Manifiesto PLAT 1.28.0: parte de per (specs 31, 32, 37, 38 y 39)', () 
     expect(dePersonas[6].descripcion).toBe('Descartar duplicados y fusionar personas del tenant');
   });
 
-  it('1.47.0: solo PLAT_PROPIETARIO los incluye, los siete; los demás roles de PLAT no', () => {
+  it('PLAT_PROPIETARIO incluye los siete y PLAT_CAJA solo leer y registrar (spec SP-03); los demás roles de PLAT, ninguno', () => {
     const rolesConPersonas = manifiesto.roles_predefinidos.filter((rol) => rol.permisos.some(esDePersonas));
-    expect(rolesConPersonas.map((rol) => rol.codigo)).toEqual(['PLAT_PROPIETARIO']);
+    expect(rolesConPersonas.map((rol) => rol.codigo)).toEqual(['PLAT_PROPIETARIO', 'PLAT_CAJA']);
     expect(rolesConPersonas[0].permisos.filter(esDePersonas)).toEqual(Object.values(PERMISOS_PER));
+    expect(rolesConPersonas[1].permisos.filter(esDePersonas)).toEqual([PERMISOS_PER.leer, PERMISOS_PER.registrar]);
   });
 
   it('spec 38: la opción «Personas» de Organización lleva a /admin/personas con plat.persona.leer, y es la única de personas', () => {

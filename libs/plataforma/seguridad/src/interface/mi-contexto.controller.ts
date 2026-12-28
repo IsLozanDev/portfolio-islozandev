@@ -1,4 +1,4 @@
-import { Controller, Get, Headers, HttpException, Inject } from '@nestjs/common';
+import { Controller, Get, Headers, HttpException, Inject, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -7,14 +7,16 @@ import {
   ApiOkResponse,
   ApiProperty,
   ApiPropertyOptional,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { ObtenerMiContexto } from '../application/obtener-mi-contexto.js';
+import { ObtenerMiContexto, PRODUCTO_MENU_POR_DEFECTO } from '../application/obtener-mi-contexto.js';
 import { SucursalNoAsignadaError } from '../domain/errores.js';
 import { mfaEn, mfaVigente, type Principal } from '../domain/principal.js';
 import { PrincipalActual } from './decoradores.js';
 import { UUID } from './respuestas.js';
+import { codigoProducto } from './roles.http.js';
 
 export const MFA_MAX_EDAD_SEG = Symbol('MFA_MAX_EDAD_SEG');
 
@@ -119,17 +121,23 @@ export class MiContextoController {
 
   @Get()
   @ApiHeader({ name: 'X-Sucursal-Id', required: false, description: 'Sucursal a usar como actual; se recuerda para la próxima vez' })
+  @ApiQuery({ name: 'producto', required: false, description: `Producto cuyo menú se devuelve; por defecto ${PRODUCTO_MENU_POR_DEFECTO}. No filtra los permisos`, example: 'REST' })
   @ApiOkResponse({ type: MiContextoDto })
-  @ApiBadRequestResponse({ description: 'SIN_SUCURSAL: X-Sucursal-Id no es UUID' })
+  @ApiBadRequestResponse({ description: 'SIN_SUCURSAL: X-Sucursal-Id no es UUID. PRODUCTO_INVALIDO: producto no es un código de 2 a 5 mayúsculas' })
   @ApiUnauthorizedResponse({ description: 'TOKEN_INVALIDO' })
   @ApiForbiddenResponse({ description: 'SIN_TENANT o SUCURSAL_NO_ASIGNADA' })
-  async consultar(@PrincipalActual() p: Principal, @Headers('x-sucursal-id') sucursal?: string): Promise<MiContextoDto> {
+  async consultar(
+    @PrincipalActual() p: Principal,
+    @Headers('x-sucursal-id') sucursal?: string,
+    @Query('producto') producto?: string,
+  ): Promise<MiContextoDto> {
     if (!p.tenantId) throw new HttpException({ codigo: 'SIN_TENANT' }, 403);
     if (sucursal !== undefined && !UUID.test(sucursal)) throw new HttpException({ codigo: 'SIN_SUCURSAL' }, 400);
+    if (producto !== undefined && !codigoProducto.safeParse(producto).success) throw new HttpException({ codigo: 'PRODUCTO_INVALIDO' }, 400);
 
     let c;
     try {
-      c = await this.obtener.ejecutar({ usuarioId: p.usuarioId, tenantId: p.tenantId, sucursalSolicitada: sucursal });
+      c = await this.obtener.ejecutar({ usuarioId: p.usuarioId, tenantId: p.tenantId, sucursalSolicitada: sucursal, productoMenu: producto });
     } catch (e) {
       if (e instanceof SucursalNoAsignadaError) throw new HttpException({ codigo: e.code }, 403);
       throw e;
@@ -147,7 +155,7 @@ export class MiContextoController {
       requiere_seleccion: c.requiereSeleccion,
       sin_accesos: c.sinAccesos,
       permisos: c.permisos,
-      menu: c.menu,
+      menu: c.menu.map(({ codigo, padre, nombre, ruta, icono, orden }) => ({ codigo, padre, nombre, ruta, icono, orden })),
       soporte: c.soporte ? { acceso_id: c.soporte.accesoId, ticket: c.soporte.ticket, modo: c.soporte.modo, hasta: c.soporte.hasta.toISOString() } : null,
     };
   }

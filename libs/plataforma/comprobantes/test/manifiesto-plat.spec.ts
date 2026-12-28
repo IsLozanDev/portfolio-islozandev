@@ -14,7 +14,7 @@ import { PLAZO_ENVIO_DIAS_POR_DEFECTO } from '../src/domain/reintento/plazo-envi
 
 const RUTA_MANIFIESTO = new URL('../../seguridad/manifiesto/plat.manifiesto.json', import.meta.url);
 
-describe('Manifiesto PLAT 1.53.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56, 55, 57, 58, 58b y 119)', () => {
+describe('Manifiesto PLAT 1.54.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56, 55, 57, 58, 58b y 119)', () => {
   interface Manifiesto {
     version: string;
     permisos: { codigo: string; descripcion: string; alcance_minimo: string; sensible: boolean }[];
@@ -32,8 +32,8 @@ describe('Manifiesto PLAT 1.53.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56,
     manifiesto = JSON.parse(await readFile(RUTA_MANIFIESTO, 'utf8'));
   });
 
-  it('está en la versión 1.53.0; sensibles plat.fe.configurar, plat.fe.nota_credito, plat.fe.baja, plat.fe.exportar y plat.fe.registro_ventas; los del monitor con alcance SUCURSAL', () => {
-    expect(manifiesto.version).toBe('1.53.0');
+  it('está en la versión 1.54.0; sensibles plat.fe.configurar, plat.fe.nota_credito, plat.fe.baja, plat.fe.exportar y plat.fe.registro_ventas; los del monitor con alcance SUCURSAL', () => {
+    expect(manifiesto.version).toBe('1.54.0');
     const deFe = manifiesto.permisos.filter((permiso) => esDeFe(permiso.codigo));
     expect(deFe.map((permiso) => [permiso.codigo, permiso.descripcion, permiso.alcance_minimo, permiso.sensible])).toEqual([
       [PERMISOS_FE.configurar, 'Configurar el emisor electrónico', 'TENANT', true],
@@ -51,7 +51,7 @@ describe('Manifiesto PLAT 1.53.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56,
     ]);
   });
 
-  it('PLAT_PROPIETARIO tiene los doce (las notas, spec 54, plat.fe.entregar, spec 59, plat.fe.baja, spec 55, los del monitor, spec 57, y el registro de ventas, spec 119); PLAT_ENCARGADO_FACTURACION configura, consulta, imprime (spec 53), opera el monitor (spec 57), exporta el registro de ventas (spec 119), emite notas de crédito desde él (spec 58b) y lee PROVEEDOR_FE (spec 62); ningún otro rol', () => {
+  it('PLAT_PROPIETARIO tiene los doce (las notas, spec 54, plat.fe.entregar, spec 59, plat.fe.baja, spec 55, los del monitor, spec 57, y el registro de ventas, spec 119); PLAT_ENCARGADO_FACTURACION configura, consulta, imprime (spec 53), opera el monitor (spec 57), exporta el registro de ventas (spec 119), emite notas de crédito desde él (spec 58b) y lee PROVEEDOR_FE (spec 62); PLAT_CAJA emite, consulta, imprime y entrega (spec SP-03); ningún otro rol', () => {
     expect(permisosDe('PLAT_PROPIETARIO').filter(esDeFe)).toEqual(Object.values(PERMISOS_FE));
     expect(permisosDe('PLAT_ENCARGADO_FACTURACION')).toEqual([
       PERMISOS_FE.configurar,
@@ -65,7 +65,9 @@ describe('Manifiesto PLAT 1.53.0: parte de fe (specs 49, 51, 62, 53, 54, 59, 56,
       'plat.sesion.contexto',
       'plat.catalogo.leer',
     ]);
-    const otros = manifiesto.roles_predefinidos.filter((rol) => !['PLAT_ENCARGADO_FACTURACION', 'PLAT_PROPIETARIO'].includes(rol.codigo));
+    expect(permisosDe('PLAT_CAJA').filter(esDeFe)).toEqual([PERMISOS_FE.emitir, PERMISOS_FE.consultar, PERMISOS_FE.pdf, PERMISOS_FE.entregar]);
+    const conFacturacion = ['PLAT_ENCARGADO_FACTURACION', 'PLAT_PROPIETARIO', 'PLAT_CAJA'];
+    const otros = manifiesto.roles_predefinidos.filter((rol) => !conFacturacion.includes(rol.codigo));
     expect(otros.flatMap((rol) => rol.permisos).filter(esDeFe)).toEqual([]);
   });
 

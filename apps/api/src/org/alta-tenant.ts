@@ -15,6 +15,7 @@ import type { ParametroPort } from '@vitrina/plataforma/parametros';
 import type { IdentidadPropietario, InvitarPropietario } from '@vitrina/plataforma/seguridad';
 import { validarRuc } from '@vitrina/shared/util';
 import { ExigirOperador, type Actor, type DependenciasOperador } from './operador.js';
+import { rolesInicialesDe } from './rol-inicial-por-producto.js';
 
 const PARAMETRO_DIAS_PRUEBA = 'plat.suscripcion.dias_prueba';
 export const MENSAJE_TENANT_DUPLICADO = 'El código de tenant ya existe';
@@ -151,7 +152,7 @@ export class AltaTenant {
           sitioWeb: null,
         });
         await sembrarSeries.ejecutar({ empresaId, sucursalId: sucursalPrincipalId, creadoPor: comando.actor.usuarioId });
-        const propietario = await invitarPropietario.registrar(identidad, comando.actor.usuarioId);
+        const propietario = await invitarPropietario.registrar(identidad, comando.actor.usuarioId, rolesInicialesDe(comando.productoCodigo));
         return { tenantId, estado: comando.modalidad, suscripcionId, vigenteHasta, empresaId, sucursalId: sucursalPrincipalId, advertencias, ...propietario };
       });
     } catch (error) {
