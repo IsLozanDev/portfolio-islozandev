@@ -172,9 +172,10 @@ BEGIN
     RAISE EXCEPTION 'parametro no respeta el orden de niveles';
   END IF;
 
-  medios_pago := ARRAY(SELECT codigo || ':' || propio || ':' || estado FROM contrato_rest.catalogo_items('MEDIO_PAGO'));
-  IF medios_pago IS DISTINCT FROM ARRAY['EFECTIVO:false:VISIBLE', 'YAPE:false:VISIBLE', 'PLIN:false:VISIBLE',
-                                        'TARJETA:false:VISIBLE', 'VALE_A:true:FUERA_DE_VIGENCIA'] THEN
+  -- Solo estos códigos: otras pruebas SQL dejan ítems globales de más en la misma base.
+  medios_pago := ARRAY(SELECT codigo || ':' || propio || ':' || estado FROM contrato_rest.catalogo_items('MEDIO_PAGO')
+                        WHERE codigo IN ('EFECTIVO', 'VALE_A', 'VALE_B'));
+  IF medios_pago IS DISTINCT FROM ARRAY['EFECTIVO:false:VISIBLE', 'VALE_A:true:FUERA_DE_VIGENCIA'] THEN
     RAISE EXCEPTION 'catalogo_items: llegó %', medios_pago;
   END IF;
   IF (SELECT estado FROM contrato_rest.catalogo_items('MEDIO_PAGO', current_date + 1) WHERE codigo = 'VALE_A') <> 'VISIBLE' THEN
