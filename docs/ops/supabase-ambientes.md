@@ -376,7 +376,6 @@ Orden, desde `backend/` de `project-restaurant` (variables en su `.env.example`)
 1. Guardar el certificado raíz de Supabase (Project Settings → Database → SSL Configuration) y apuntar `DB_CA_CERT` a él. Es el mismo para todos los proyectos.
 2. `npm run migration:run`, con `postgres` por el session pooler (5432).
 3. `npm run datos:copiar -- --restaurante <uuid> --simular` y, revisados los conteos, sin `--simular`.
-4. Solo en dev: `npm run datos:sembrar-admin -- --restaurante <uuid>`.
 
 **`migration:revert` sobre el baseline borra los 12 esquemas con sus datos.** No se ejecuta en una base compartida.
 
@@ -399,6 +398,23 @@ Para revertir `01a_org.sql` o el esquema `org`, primero se revierten las migraci
 - [x] (dev) Contrato, tenant, migración y copia.
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29 y SP-30).
+
+### 27. El backend de SazónPOS usa la sesión de la plataforma (SPEC SP-07)
+
+El backend verifica los tokens de Supabase Auth y lee los roles con `contrato_rest.roles_usuario`. Sin esa función, toda petición con sesión falla: el contrato va siempre antes que el backend.
+
+Para aplicar:
+1. `pnpm db:up:remoto` en este repo: crea `03b_contrato_rest_roles.sql`.
+2. En la consola de plataforma, cada usuario del restaurante con un rol `REST_*` predefinido en su sucursal.
+3. En el entorno del backend de `project-restaurant`, `SUPABASE_URL` con la URL del proyecto. Sale `JWT_SECRET`. No lleva la secret key.
+4. En `backend/` de `project-restaurant`, `npm run migration:run`: borra las credenciales y las asignaciones de rol locales. No se recuperan al revertir.
+5. Desplegar el backend.
+
+Para revertir `03b`, primero se vuelve al backend anterior.
+
+- [ ] (dev) Contrato, migración y humo.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
 
 ## Evidencia
 

@@ -149,6 +149,7 @@ const CASOS = [
   { migracion: '02y_seg_menu_por_producto.sql', esquema: 'seg', prueba: 'tests/02y_seg_menu_por_producto.test.sql' },
   { migracion: '02z_contrato_rest.sql', esquema: 'contrato_rest', prueba: 'tests/02z_contrato_rest.test.sql' },
   { migracion: '03a_contrato_rest_organizacion.sql', esquema: 'contrato_rest', prueba: 'tests/03a_contrato_rest_organizacion.test.sql' },
+  { migracion: '03b_contrato_rest_roles.sql', esquema: 'contrato_rest', prueba: 'tests/03b_contrato_rest_roles.test.sql' },
 ];
 
 // Privilegios en la base de los dos roles de 02z_contrato_rest (spec SP-04): esquemas, tablas, columnas, secuencias y funciones.
@@ -183,6 +184,7 @@ const ALCANCE_SAZONPOS = {
     'contrato_rest.publicar_evento',
     'contrato_rest.registrar_acceso_denegado',
     'contrato_rest.registrar_auditoria',
+    'contrato_rest.roles_usuario',
     'contrato_rest.siguiente_numero',
     'contrato_rest.sucursales_accesibles',
     'contrato_rest.versiones',
@@ -191,10 +193,12 @@ const ALCANCE_SAZONPOS = {
 };
 // Las dos que agrega 03a_contrato_rest_organizacion (spec SP-06).
 const FUNCIONES_ORGANIZACION = ['contrato_rest.cajas_sucursal', 'contrato_rest.contexto_sucursal'];
-const ALCANCE_SAZONPOS_SIN_ORGANIZACION = {
+// La que agrega 03b_contrato_rest_roles (spec SP-07).
+const FUNCION_ROLES = 'contrato_rest.roles_usuario';
+const alcanceSazonposSin = (...retiradas) => ({
   ...ALCANCE_SAZONPOS,
-  funciones: ALCANCE_SAZONPOS.funciones.filter((funcion) => !FUNCIONES_ORGANIZACION.includes(funcion)),
-};
+  funciones: ALCANCE_SAZONPOS.funciones.filter((funcion) => !retiradas.includes(funcion)),
+});
 const lectorUsaContratoRest = async () =>
   (await ejecutar(urlDb, `SELECT has_schema_privilege('org_lector', 'contrato_rest', 'USAGE, CREATE') AS usa`)).rows[0].usa;
 const alcanceSazonpos = async () =>
@@ -2148,10 +2152,15 @@ describeConDb('db/ y supabase/migrations', () => {
       expect([sentencia, await errorComoSazonpos(sentencia)]).toEqual([sentencia, '42501']);
     }
 
-    // El inverso de 03a_contrato_rest_organizacion deja las nueve funciones de 02z y se puede reaplicar. Va primero: es la
-    // última. Queda revertida hasta después del inverso de 02z.
+    // El inverso de 03b_contrato_rest_roles deja las once funciones de 03a y se puede reaplicar. Va primero: es la última.
+    // Queda revertida hasta después del inverso de 02z.
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/03b_contrato_rest_roles.sql'), 'utf8'));
+    expect(await alcanceSazonpos()).toEqual(alcanceSazonposSin(FUNCION_ROLES));
+
+    // El inverso de 03a_contrato_rest_organizacion deja las nueve funciones de 02z y se puede reaplicar. También queda
+    // revertida hasta después del inverso de 02z.
     await ejecutar(urlDb, await readFile(rutaDb('rollback/03a_contrato_rest_organizacion.sql'), 'utf8'));
-    expect(await alcanceSazonpos()).toEqual(ALCANCE_SAZONPOS_SIN_ORGANIZACION);
+    expect(await alcanceSazonpos()).toEqual(alcanceSazonposSin(FUNCION_ROLES, ...FUNCIONES_ORGANIZACION));
     expect(await lectorUsaContratoRest()).toBe(false);
 
     // El inverso de 02z_contrato_rest borra el esquema, deja a sus dos roles sin privilegios en la base y se puede reaplicar.
@@ -2162,6 +2171,7 @@ describeConDb('db/ y supabase/migrations', () => {
     await ejecutar(urlDb, await readFile(rutaDb('02z_contrato_rest.sql'), 'utf8'));
     expect(await existeEsquema('contrato_rest')).toBe(true);
     await ejecutar(urlDb, await readFile(rutaDb('03a_contrato_rest_organizacion.sql'), 'utf8'));
+    await ejecutar(urlDb, await readFile(rutaDb('03b_contrato_rest_roles.sql'), 'utf8'));
     expect(await alcanceSazonpos()).toEqual(ALCANCE_SAZONPOS);
 
     // El inverso de 02y_seg_menu_por_producto quita el producto de cada opción y se puede reaplicar. Va después del de 02z.
