@@ -1,6 +1,6 @@
-# Contrato de base de datos para SazónPOS (SPEC SP-04)
+# Contrato de base de datos para SazónPOS (SPEC SP-04 y SP-06)
 
-El backend de SazónPOS comparte la base con la plataforma y se conecta con su propio rol, `sazonpos_app`. Ese rol solo puede ejecutar las 9 funciones del esquema `contrato_rest`: no lee ni escribe ninguna tabla de plataforma. Las firmas exactas están en `db/02z_contrato_rest.sql`.
+El backend de SazónPOS comparte la base con la plataforma y se conecta con su propio rol, `sazonpos_app`. Ese rol solo puede ejecutar las 11 funciones del esquema `contrato_rest`: no lee ni escribe ninguna tabla de plataforma. Las firmas exactas están en `db/02z_contrato_rest.sql` y `db/03a_contrato_rest_organizacion.sql`.
 
 **Ninguna contraseña ni cadena de conexión va en este documento, en el repo ni en un chat** (regla 9 de `CLAUDE.md`).
 
@@ -17,7 +17,7 @@ El backend de SazónPOS comparte la base con la plataforma y se conecta con su p
 
 ## Uso por transacción
 
-Toda llamada va dentro de una transacción que empieza fijando el tenant:
+Toda llamada va dentro de una transacción que empieza fijando el tenant. La única excepción es `contexto_sucursal`, que sirve para averiguarlo:
 
 ```ts
 await dataSource.transaction(async (manager) => {
@@ -43,11 +43,17 @@ Sin `app.tenant_id`, o con un tenant que no tiene suscripción REST, devuelven c
 | --- | --- | --- |
 | `sucursales_accesibles(usuario)` | `sucursal_id, empresa_id, codigo, nombre` | Las sucursales donde el usuario tiene alguna asignación |
 | `permisos_efectivos(usuario, sucursal, unidad?)` | `permiso_codigo` | `rest.*` y `plat.*`. Con la suscripción vencida no devuelve los `rest.*` |
+| `contexto_sucursal(sucursal)` | `tenant_id, empresa_id, codigo, codigo_establecimiento_sunat, zona_horaria, activo` | **No usa `app.tenant_id`.** Cero filas si la sucursal no existe o su tenant no tiene suscripción REST |
+| `cajas_sucursal(sucursal)` | `unidad_id, codigo, nombre, activo` | Solo unidades `CAJA` de esa sucursal. `activo` es falso si la caja o la sucursal están inactivas |
 | `versiones()` | `seguridad_tenant, seguridad_catalogo, parametros_tenant, parametros_definiciones` | Una fila. Va en la clave de la caché |
 | `parametro(codigo, sucursal?)` | `valor` (jsonb), `origen` | Primero sucursal, después empresa, tenant y defecto. Una sucursal ajena se ignora: responde el valor del tenant propio |
 | `catalogo_items(codigo, fecha?)` | `item_id, codigo, codigo_externo, nombre, atributos, orden, propio, estado` | Sin fecha usa la de hoy en `America/Lima`. Trae también los ítems que no están vigentes: filtre por `estado = 'VISIBLE'` para ofrecerlos |
 
 **Caché.** Incluya en la clave el tenant y sus versiones: `seguridad_tenant` y `seguridad_catalogo` para permisos y sucursales, `parametros_tenant` y `parametros_definiciones` para parámetros. Si una versión sube, la clave cambia y lo guardado deja de usarse. Las versiones no suben cuando una asignación o la suscripción llega a su fecha de fin, se bloquea un usuario o se edita una sucursal: la caché necesita también una vigencia corta. `catalogo_items` no tiene versión en este contrato; si guarda sus resultados, use solo la vigencia.
+
+**Restaurante y sucursal.** Un restaurante tiene el mismo UUID que su sucursal (ADR-21), así que su id sirve de argumento para `contexto_sucursal` y `cajas_sucursal`. `contexto_sucursal` responde a cualquiera que conozca el UUID: no prueba que quien llama pertenezca a ese tenant. Con sesión, el tenant sale del token.
+
+El repo `project-restaurant` tiene una copia mínima de estas dos funciones para sus pruebas (`backend/test/plataforma-minima.sql`). Si cambia una firma aquí, se cambia también allá.
 
 ## Escrituras
 
