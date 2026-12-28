@@ -384,6 +384,22 @@ Orden, desde `backend/` de `project-restaurant` (variables en su `.env.example`)
 - [ ] (staging) Migraciones y copia, tras limpiar los esquemas viejos del restaurante (SP-27).
 - [ ] (prod) Migraciones y copia (SP-29).
 
+### 26. El restaurante es una sucursal (SPEC SP-06)
+
+Las tablas del restaurante tienen llaves foráneas a `org.sucursal` y `org.unidad_operativa`. Eso fija el orden en los dos sentidos. Sin variables nuevas en este repo.
+
+Para aplicar:
+1. `pnpm db:up:remoto` en este repo: crea `03a_contrato_rest_organizacion.sql`.
+2. En la consola de plataforma, el tenant con suscripción REST y, en su sucursal, una unidad `CAJA` por terminal físico.
+3. En `backend/` de `project-restaurant`, `npm run migration:run`. Con restaurantes ya cargados que no sean sucursales, falla con `23503`: hay que volver a copiarlos.
+4. `npm run datos:copiar -- --restaurante <uuid origen> --sucursal <uuid> --caja TERM-001=<uuid unidad> --simular` y, revisados los conteos, sin `--simular`.
+
+Para revertir `01a_org.sql` o el esquema `org`, primero se revierten las migraciones del restaurante.
+
+- [ ] (dev) Contrato, tenant, migración y copia.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29 y SP-30).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
