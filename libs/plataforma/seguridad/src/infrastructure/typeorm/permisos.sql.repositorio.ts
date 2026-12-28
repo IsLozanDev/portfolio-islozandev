@@ -3,6 +3,17 @@ import type { TypeOrmUnitOfWork } from '@vitrina/plataforma/kernel-infra';
 import type { ConsultaPermisos, OpcionMenu, PermisosRepositorio, SucursalAccesible, VersionesSeguridad } from '../../application/ports/permisos.port.js';
 import { RepositorioBase } from './repositorio-base.js';
 
+interface FilaMenu {
+  opcion_id: string;
+  padre_id: string | null;
+  producto_codigo: string;
+  codigo: string;
+  nombre: string;
+  ruta: string | null;
+  icono: string | null;
+  orden: number;
+}
+
 /** Llama a las funciones de seg (SECURITY INVOKER): corren con la RLS y el app.tenant_id de la UoW. */
 export class PermisosSqlRepositorio extends RepositorioBase implements PermisosRepositorio {
   constructor(uow: TypeOrmUnitOfWork, tenants: TenantContext) {
@@ -27,13 +38,14 @@ export class PermisosSqlRepositorio extends RepositorioBase implements PermisosR
   }
 
   async menu({ usuarioId, tenantId, sucursalId, unidadId }: ConsultaPermisos): Promise<OpcionMenu[]> {
-    const filas = await this.consultar<{ opcion_id: string; padre_id: string | null; codigo: string; nombre: string; ruta: string | null; icono: string | null; orden: number }>(
+    const filas = await this.consultar<FilaMenu>(
       'SELECT * FROM seg.menu_usuario($1, $2, $3, $4) ORDER BY orden, codigo',
       [usuarioId, tenantId, sucursalId, unidadId ?? null],
     );
     // menu_usuario trae los ancestros: todo padre está en las mismas filas.
     const codigoDe = new Map(filas.map((f) => [f.opcion_id, f.codigo]));
     return filas.map((f) => ({
+      producto: f.producto_codigo,
       codigo: f.codigo,
       padre: f.padre_id === null ? null : (codigoDe.get(f.padre_id) ?? null),
       nombre: f.nombre,

@@ -45,10 +45,10 @@ describeConDb('AplicarManifiesto (TR-RF-008, PostgreSQL 16)', () => {
     const plat = JSON.parse(await readFile(new URL('../manifiesto/plat.manifiesto.json', import.meta.url), 'utf8'));
 
     const primera = await aplicar.ejecutar(plat);
-    expect(primera).toMatchObject({ producto: 'PLAT', version: '1.53.0', yaAplicado: false });
-    // Por lib: 12 de seg, 3 de cfg, 2 de seq, 2 de evt, 7 de org, 7 de cat, 5 de aud (auditoría, incidentes y ARCO), 5 de idn,
-    // 7 de per, 3 de arc, 12 de fe, 2 de not (plantillas), 2 de rep y 2 de cms.
-    expect(primera.cambios.permisos.insertados).toBe(71);
+    expect(primera).toMatchObject({ producto: 'PLAT', version: '1.54.0', yaAplicado: false });
+    // Por lib: 12 de seg, 3 de cfg, 2 de seq, 3 de evt, 7 de org, 7 de cat, 6 de aud (auditoría, incidentes y ARCO), 5 de idn,
+    // 7 de per, 3 de arc, 12 de fe, 2 de not (plantillas), 2 de rep y 4 de cms (sitio y páginas).
+    expect(primera.cambios.permisos.insertados).toBe(75);
     const filas = await contar("SELECT count(*) AS n FROM seg.manifiesto_aplicado WHERE producto_codigo = 'PLAT'");
 
     const segunda = await aplicar.ejecutar(plat);
@@ -63,11 +63,11 @@ describeConDb('AplicarManifiesto (TR-RF-008, PostgreSQL 16)', () => {
   });
 
   // Los plat.parametro.* son de cfg, los plat.serie.* de seq, los plat.evento.* de evt, los plat.catalogo.* y plat.feriado.* de cat, los plat.auditoria.* de aud,
-  // los plat.identidad.* de idn, los plat.persona.* de per, los plat.archivo.* de arc, los plat.sitio.* de cms, los plat.incidente.* y plat.arco.* de aud,
+  // los plat.identidad.* de idn, los plat.persona.* de per, los plat.archivo.* de arc, los plat.sitio.* y plat.pagina.* de cms, los plat.incidente.* y plat.arco.* de aud,
   // los plat.fe.* de fe, los plat.plantilla_notificacion.* de not, los plat.reporte.* de rep y los de tenants y organización de org: los verifican sus libs.
   it('PERMISOS_SEG son exactamente los permisos de seg del manifiesto PLAT', async () => {
     const plat = JSON.parse(await readFile(new URL('../manifiesto/plat.manifiesto.json', import.meta.url), 'utf8'));
-    const deOtrasLibs = ['plat.parametro.', 'plat.serie.', 'plat.evento.', 'plat.catalogo.', 'plat.feriado.', 'plat.auditoria.', 'plat.identidad.', 'plat.persona.', 'plat.archivo.', 'plat.tenant.', 'plat.organizacion.', 'plat.empresa.', 'plat.sucursal.', 'plat.unidad.', 'plat.reporte.', 'plat.sitio.', 'plat.incidente.', 'plat.arco.', 'plat.fe.', 'plat.plantilla_notificacion.'];
+    const deOtrasLibs = ['plat.parametro.', 'plat.serie.', 'plat.evento.', 'plat.catalogo.', 'plat.feriado.', 'plat.auditoria.', 'plat.identidad.', 'plat.persona.', 'plat.archivo.', 'plat.tenant.', 'plat.organizacion.', 'plat.empresa.', 'plat.sucursal.', 'plat.unidad.', 'plat.reporte.', 'plat.sitio.', 'plat.pagina.', 'plat.incidente.', 'plat.arco.', 'plat.fe.', 'plat.plantilla_notificacion.'];
     const deSeg = plat.permisos.map((p: { codigo: string }) => p.codigo).filter((codigo: string) => !deOtrasLibs.some((prefijo) => codigo.startsWith(prefijo)));
     expect(deSeg.sort()).toEqual(Object.values(PERMISOS_SEG).sort());
   });

@@ -1,7 +1,10 @@
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DataSource } from 'typeorm';
 import { aplicarManifiestoCli } from '../src/cli/manifiesto.cli.js';
+import { crearBaseTemporal, describeConDb, type BaseTemporal } from './support/temp-db.js';
 
 // La conexión se abre después de validar: estos casos no necesitan base y la URL no se usa.
 const ENV = { DATABASE_URL: 'postgres://nadie:nada@127.0.0.1:1/ninguna' };
@@ -149,5 +152,48 @@ describe('CLI manifiesto:aplicar', () => {
       'DEFINICION_REPORTE_INVALIDA: Definición de reporte inválida: reportes[0].permiso: plat.reporte.ventas no está declarado en los permisos del manifiesto',
     ]);
     expect(s.logs).toEqual([]);
+  });
+});
+
+describeConDb('CLI manifiesto:aplicar con el manifiesto REST real (spec SP-03, PostgreSQL 16)', () => {
+  const RUTA_REST = fileURLToPath(new URL('../../../libs/plataforma/seguridad/manifiesto/rest.manifiesto.json', import.meta.url));
+  let base: BaseTemporal;
+  let dataSource: DataSource;
+
+  const aplicarRest = async () => {
+    const logs: string[] = [];
+    const errores: string[] = [];
+    const codigo = await aplicarManifiestoCli([RUTA_REST], { DATABASE_URL: base.url }, { log: (mensaje) => logs.push(mensaje), error: (mensaje) => errores.push(mensaje) });
+    return { codigo, errores, resultado: JSON.parse(logs[0] ?? 'null') };
+  };
+  const catalogoRest = async () =>
+    (
+      await dataSource.query(
+        `SELECT (SELECT count(*)::int FROM seg.permiso WHERE producto_codigo = 'REST') AS permisos,
+                (SELECT count(*)::int FROM seg.rol WHERE producto_codigo = 'REST' AND tenant_id IS NULL) AS roles,
+                (SELECT count(*)::int FROM seg.opcion o JOIN seg.modulo m ON m.id = o.modulo_id WHERE m.producto_codigo = 'REST') AS opciones,
+                (SELECT array_agg(version ORDER BY id) FROM seg.manifiesto_aplicado WHERE producto_codigo = 'REST') AS versiones`,
+      )
+    )[0];
+
+  beforeAll(async () => {
+    base = await crearBaseTemporal();
+    dataSource = await new DataSource({ type: 'postgres', url: base.url }).initialize();
+  });
+
+  afterAll(async () => {
+    await dataSource?.destroy();
+    await base?.borrar();
+  });
+
+  it('TR-CA-023: la primera corrida carga el catálogo y la segunda sale con 0 sin escribir', async () => {
+    const primera = await aplicarRest();
+    expect(primera).toMatchObject({ codigo: 0, errores: [], resultado: { producto: 'REST', version: '1.0.0', yaAplicado: false } });
+    const catalogo = await catalogoRest();
+    expect(catalogo).toEqual({ permisos: 103, roles: 7, opciones: 17, versiones: ['1.0.0'] });
+
+    const segunda = await aplicarRest();
+    expect(segunda).toMatchObject({ codigo: 0, errores: [], resultado: { yaAplicado: true, total: 0 } });
+    expect(await catalogoRest()).toEqual(catalogo);
   });
 });

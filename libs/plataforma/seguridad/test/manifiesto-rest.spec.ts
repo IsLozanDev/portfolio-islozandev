@@ -1,0 +1,104 @@
+import { readFile } from 'node:fs/promises';
+import { Manifiesto } from '../src/domain/manifiesto.js';
+
+const PERMISOS_SENSIBLES = [
+  'rest.caja.reembolsar',
+  'rest.empleado.editar_remuneracion',
+  'rest.inventario.ajustar_stock',
+  'rest.pago.anular',
+  'rest.pago.reembolsar',
+  'rest.pedido.anular',
+  'rest.pedido.eliminar',
+];
+
+const PERMISOS_POR_ROL = {
+  REST_ADMIN_LOCAL: 103,
+  REST_ENCARGADO: 101,
+  REST_CAJERO: 41,
+  REST_MOZO: 13,
+  REST_COCINA: 19,
+  REST_REPARTIDOR: 4,
+  REST_PERSONAL: 1,
+};
+
+interface RolesLegados {
+  equivalencias: Record<string, string>;
+  sin_rol_rest: string[];
+}
+
+const leerJson = async (archivo: string): Promise<unknown> => JSON.parse(await readFile(new URL(`../manifiesto/${archivo}`, import.meta.url), 'utf8'));
+
+describe('Manifiesto REST 1.0.0 (spec SP-03)', () => {
+  let manifiesto: Manifiesto;
+
+  beforeAll(async () => {
+    manifiesto = Manifiesto.leer(await leerJson('rest.manifiesto.json'));
+  });
+
+  it('es del producto REST en su primera versión', () => {
+    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.0.0']);
+  });
+
+  it('declara 103 permisos rest.* en 21 recursos, todos con alcance mínimo SUCURSAL', () => {
+    const recursos = new Set(manifiesto.permisos.map((permiso) => permiso.codigo.split('.')[1]));
+    expect(manifiesto.permisos).toHaveLength(103);
+    expect(recursos.size).toBe(21);
+    expect(manifiesto.permisos.every((permiso) => permiso.codigo.startsWith('rest.') && permiso.alcanceMinimo === 'SUCURSAL')).toBe(true);
+  });
+
+  it('marca como sensibles solo los siete de la matriz', () => {
+    const sensibles = manifiesto.permisos.filter((permiso) => permiso.sensible).map((permiso) => permiso.codigo);
+    expect(sensibles.sort()).toEqual(PERMISOS_SENSIBLES);
+  });
+
+  it('declara los siete roles con sus conteos y sin permisos de plataforma', () => {
+    const conteos = Object.fromEntries(manifiesto.roles.map((rol) => [rol.codigo, rol.permisos.length]));
+    expect(conteos).toEqual(PERMISOS_POR_ROL);
+    expect(manifiesto.roles.flatMap((rol) => rol.permisos).some((codigo) => codigo.startsWith('plat.'))).toBe(false);
+  });
+
+  it('los permisos nuevos heredan los roles del plat.* que reemplazan', () => {
+    const rolesCon = (codigo: string) => manifiesto.roles.filter((rol) => rol.permisos.includes(codigo)).map((rol) => rol.codigo);
+    expect(rolesCon('rest.restaurante.editar')).toEqual(['REST_ADMIN_LOCAL', 'REST_ENCARGADO']);
+    expect(rolesCon('rest.maestro.ver')).toHaveLength(7);
+  });
+
+  it('tiene 3 módulos y 17 opciones: 3 raíces sin ruta ni permisos y 14 pantallas con ruta y un permiso', () => {
+    const raices = manifiesto.opciones.filter((opcion) => opcion.padre === null);
+    const pantallas = manifiesto.opciones.filter((opcion) => opcion.padre !== null);
+    expect(manifiesto.modulos.map((modulo) => modulo.codigo)).toEqual(['general', 'operaciones', 'administracion']);
+    expect(raices.map((raiz) => [raiz.codigo, raiz.ruta, raiz.permisos])).toEqual([
+      ['rest.general', null, []],
+      ['rest.operaciones', null, []],
+      ['rest.administracion', null, []],
+    ]);
+    expect(pantallas).toHaveLength(14);
+    expect(pantallas.every((pantalla) => pantalla.ruta !== null && pantalla.permisos.length === 1)).toBe(true);
+  });
+
+  it('no trae las pantallas de usuarios ni de roles: viven en plataforma-admin', () => {
+    const codigos = manifiesto.opciones.map((opcion) => opcion.codigo);
+    expect(codigos).not.toContain('rest.usuarios');
+    expect(codigos).not.toContain('rest.roles');
+  });
+
+  describe('roles legados del restaurante (rest.roles-legados.json)', () => {
+    let legados: RolesLegados;
+
+    beforeAll(async () => {
+      legados = (await leerJson('rest.roles-legados.json')) as RolesLegados;
+    });
+
+    it('cada rol legado apunta a un rol predefinido del manifiesto y todos los roles REST tienen origen', () => {
+      const predefinidos = manifiesto.roles.map((rol) => rol.codigo);
+      const destinos = new Set(Object.values(legados.equivalencias));
+      expect([...destinos].filter((destino) => !predefinidos.includes(destino))).toEqual([]);
+      expect([...destinos].sort()).toEqual([...predefinidos].sort());
+    });
+
+    it('ningún rol legado tiene equivalencia y a la vez está marcado sin rol REST', () => {
+      expect(legados.sin_rol_rest).toEqual(['customer', 'super_admin']);
+      expect(legados.sin_rol_rest.filter((legado) => legado in legados.equivalencias)).toEqual([]);
+    });
+  });
+});

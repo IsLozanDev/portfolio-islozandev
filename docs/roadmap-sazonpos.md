@@ -1,0 +1,216 @@
+# Hoja de ruta de SazónPOS: integración mínima para producción
+
+Estado: **Draft** (2026-12-27), pendiente de aprobación. Reemplaza a los specs 22 a 27 de `docs/roadmap-specs.md` y a la sección «Al final: SazónPOS».
+
+Objetivo: llevar a producción el sistema de restaurante que ya existe (`D:\Proyecto\_isLozanDev\restaurant`, repo `project-restaurant`) integrado con los componentes transversales ya implementados, con lo mínimo necesario. No se reescribe: se integra por los bordes (ADR-22, PL-08).
+
+Checklist de contexto y match de RF: `docs/spec-context/sazonpos/README.md`.
+
+## Fuentes
+
+| Fuente | Qué aporta |
+|---|---|
+| `SazonPOS_Informe_Brechas.docx` (2026-10-08) | 23 RF de alto nivel, hallazgos P0/P1/P2, plan de 6 sprints |
+| `SazonPOS_Control_Cambios_Integracion_Transversal.docx` (2026-10-09) | RFC CC-00 a CC-09, ADR-21 a 24, Anexo A (321 endpoints) |
+| `SazonPOS_Control_Cambios_SQL_Codigo_y_Mermaid.zip` | SQL `10_cc01` a `16_cc07`, `codigo/src/plataforma` (guard, decoradores, adaptadores), `datos/endpoints.tsv`, `datos/matriz.json` |
+| `SRS_REST_SazonPOS.xlsx` (2026-10-10) | 137 RF (90 MVP), 306 criterios GWT, 34 reglas, 30 RNF propios, hoja Componentes |
+| `3_plan.json`, PL-07, PL-08 | Historias F-01, C-01 a C-08, Q-01 a Q-04, P-01 a P-04, R2-12 a R2-16; CC-10 |
+| Repo `restaurant` | Sin cambios desde el informe: último commit `b0300eb` (2026-06-25), 37 archivos sin commit |
+
+Si chocan: manda el plan (PL-08 y ADR-22) sobre el SRS. El SRS describe cinco apps Nx y backend hexagonal; eso es el destino, no el mínimo.
+
+## Decisiones tomadas (2026-12-27)
+
+1. **Cambia el orden del 2026-11-16.** SazónPOS pasa delante del resto del bloque transversal. Los componentes que necesita ya están en main; el único que falta es TR-EDGE.
+2. **Datos:** de la base actual solo se conserva carta, recetas, insumos, mesas y configuración. Usuarios, clientes y ventas de prueba se descartan. Los usuarios se invitan desde la plataforma (spec 08): no hay script de migración con bcrypt (PL-07 se simplifica) ni fusión de personas.
+3. **Impresión:** se adelanta TR-EDGE mínimo (specs 132 y 133), porque lo reutilizan los demás productos. El resto de TR-EDGE (134 a 138) sigue en R4.
+4. **Brechas de producto que entran:** arqueo por medio de pago, autorización de supervisor, comandas por estación, transferir mesa y reportes de ventas.
+5. **Arquitectura (del plan, no se reabre):** el restaurante sigue en su repo, NestJS 11 y Angular 19, con un módulo `src/plataforma`. Comparte el proyecto Supabase de cada ambiente con la plataforma: sus esquemas (`core`, `menu`, `orders`, `inventory`, `pos`, `payments`, `restaurant`, `customers`, `maestros`, `employees`, `delivery`) conviven con los de plataforma. El restaurante es la sucursal con el mismo UUID (ADR-21).
+
+## Qué da cada componente transversal
+
+| TR | Estado en plataforma | En el mínimo | Cómo lo usa el restaurante |
+|---|---|---|---|
+| TR-ORG | Implementado | Sí | Tenant, empresa (RUC) y sucursal = restaurante; terminal POS = unidad CAJA. Alta y edición en `plataforma-admin` |
+| TR-SEG | Implementado (faltan 018 y 021, R4) | Sí | Supabase Auth, manifiesto `rest.*`, permisos efectivos por sucursal. Usuarios, roles y perfiles en `plataforma-admin` |
+| TR-CFG | Implementado | Sí, 8 parámetros | IGV, precios con IGV, moneda, zona horaria, delivery |
+| TR-SEQ | Implementado | Sí | Pedido (reinicio diario en hora local), orden de compra, series B y F por establecimiento |
+| TR-CAT | Implementado | Parcial | Solo códigos SUNAT (catálogos 03, 06, 07) y medios de pago. `maestros` no se migra todavía |
+| TR-IDN | Implementado | Sí | Consulta de RUC y DNI al facturar |
+| TR-FE | Implementado (SUNAT directo) | Sí | `POST /v1/fe/comprobantes` desde la caja; notas de crédito, resumen, baja, reintentos, monitor y entrega ya resueltos en plataforma |
+| TR-NOT | Correo implementado | Indirecto | Envío del comprobante al cliente (spec 59) e invitaciones |
+| TR-ARC | Implementado | Indirecto | XML, CDR y PDF de comprobantes. Las imágenes de la carta siguen en su bucket actual |
+| TR-EVT, TR-AUD | Implementados | Sí | Triggers al outbox y auditoría de anulaciones, descuentos, reembolsos y cierres |
+| TR-EDGE | **Pendiente (R4)** | Sí: 132 y 133 | Enrolamiento, impresión ESC/POS y cajón |
+| TR-OBS | Base técnica | Indirecto | Sentry y Grafana en el despliegue |
+| TR-PER | Implementado | No | Los clientes siguen en `customers.personas` por restaurante; CC-06 se difiere |
+| TR-PAG, TR-REP, TR-CMS, TR-POR, TR-IA | Pendientes o parciales | No | Diferidos; ver «Fuera del mínimo» |
+
+## Specs
+
+Serie propia `SP-NN`, en orden de construcción. Archivos en `specs/SazonPOS/SP-NN-slug.md`. Columna Repo: R = `restaurant`, P = monorepo `portfolio`. Cada spec cabe en 10 h y toca tres áreas como máximo. 132 y 133 conservan su número del roadmap transversal.
+
+### Fase 0 · Línea base y parche de seguridad
+
+| SP | Slug | Cubre | Repo | h | Depende de |
+|---|---|---|---|---|---|
+| 01 ✅ | linea-base-repo | Commit de los 37 archivos pendientes, etiqueta `v1.0-pre-integracion`, migración baseline del esquema real y retiro de los `fix-*.js`, eliminar `restaurant-new.entity.ts`, entornos sin devtunnels ni `defaultRestaurantId` fijo, PEN y es-PE, CI mínimo (lint, build, test). Hallazgos P1 de repositorio y configuración, P2 de deriva y entidad duplicada | R | 6 | — |
+| 02 ✅ | cc00-parche-seguridad | CC-00 (F-01): guard global con `@Public` (ya empezado sin commit), roles en users, roles, menu, maestros y tables, `assign-role` restringido, validación de `restaurantId` contra los del usuario, Socket.IO con handshake autenticado y salas por restaurante, helmet, throttler, Swagger fuera de producción. Cierra los P0 de seguridad | R | 9 | 01 |
+
+Cierre de SP-01 (2026-12-28): PR #1 de `project-restaurant` integrado con el CI en verde; línea base previa en la etiqueta `v1.0-pre-integracion`. Horas reales: pendiente de registrar (estimado 6 h). Lo que deja para los siguientes:
+
+- SP-02: el login devuelve `password_hash` y el frontend lo guarda en `localStorage`; `orders.gateway.ts` acepta cualquier origen; `backend/src/config/database.config.ts` es código muerto con una contraseña por defecto.
+- SP-05: la base actual del restaurante vive en el proyecto Supabase de staging (`cswftpxqkuxgtzfmqhzl`), junto a los esquemas de la plataforma; el destino es el proyecto dev. El baseline deja fuera `public.person`.
+- Sin número: `backend/fix-database-direct.js` y `backend/script/customers.sql` se conservan porque sus vistas, funciones y 9 índices no están en la base; ningún código los usa.
+
+Cierre de SP-02 (2026-12-28): PR #2 de `project-restaurant` con el CI en verde y la prueba E2E de seguridad (25 casos) en `baseline`; abierto, sin integrar al escribir esto. Falta el humo manual contra la base actual. Horas reales: pendiente de registrar (estimado 9 h). Lo que deja para los siguientes:
+
+- SP-09: un `customer` con rol en el restaurante puede leer por id cualquier pedido de ese restaurante; el guard de pertenencia no cubre recursos por id.
+- SP-07: retirar la administración local de usuarios y roles, y reemplazar `?token=` del SSE.
+- SP-27: `trust proxy`, o el límite de tasa por IP cuenta a todos como uno detrás de un proxy.
+- Sin número: el frontend usa `environment.defaultRestaurantId` fijo (un usuario de otro restaurante recibe 403 en mesas, y `waiter.component.ts` filtra `order:ready` con ese id); `GET /tables/reservations/my` lee `req.user.id`, que el token no trae; `POST /customers/guest` con cuerpo vacío responde 500; `menu/services/menu.service.ts` quedó sin uso.
+
+### Fase 1 · Base compartida y organización
+
+| SP | Slug | Cubre | Repo | h | Depende de |
+|---|---|---|---|---|---|
+| 03 ✅ | plat-manifiesto-rest | Producto REST en TR-SEG: manifiesto `rest.manifiesto.json` (103 permisos en 21 recursos, 7 roles predefinidos `REST_*`, 3 módulos y 14 pantallas, desde `datos/matriz.json`), carga con el CLI del manifiesto, equivalencias de roles legados (`rest.roles-legados.json`), rol `PLAT_CAJA` para emitir comprobantes y consultar RUC, menú de `mi-contexto` por producto (`?producto=`) y `REST_ADMIN_LOCAL` para el propietario en el alta de un tenant REST | P | 10 | 06, 07, 12 |
+| 04 | plat-contrato-bd-producto | Contrato para backends de producto que comparten la base (PL-08): rol `sazonpos_app` con privilegio mínimo, lectura de permisos efectivos y sucursales accesibles, `cfg.valor`, `seq.siguiente`, inserción en `sync.outbox`, RLS con `app.tenant_id`; probado en CI contra PostgreSQL 16. Define qué va por SQL (permisos, correlativos, outbox) y qué por HTTP (FE, IDN) | P | 8 | 07, 09, 10, 11 |
+| 05 | bd-en-proyecto-plataforma | Esquemas del restaurante sobre el proyecto Supabase dev de la plataforma con la migración baseline; copia de carta, recetas, insumos, mesas y configuración desde la base actual; se descartan usuarios, clientes y ventas | R | 9 | 01, 04 |
+| 06 | cc01-organizacion | CC-01 (C-01): restaurante = sucursal con el mismo UUID, FK diferida `core.restaurants` → `org.sucursal`, alta en dos pasos (sucursal en plataforma y luego restaurante), terminal POS = unidad CAJA, código de establecimiento SUNAT, tenant resuelto desde la sucursal. RF-001, 003, 051. `almacen_id` queda fuera | R | 8 | 04, 05 |
+
+Cierre de SP-03 (2026-12-28): migración `02y` y manifiestos PLAT `1.54.0` y REST `1.0.0` aplicados en Supabase dev. Falta el CI del PR. Horas reales: pendiente de registrar (estimado 10 h). Lo que deja para los siguientes:
+
+- SP-06 y SP-07: asignar los roles en pareja; un cajero necesita `REST_CAJERO` en su sucursal y `PLAT_CAJA` en el tenant. Contrastar `rest.roles-legados.json` con los roles de la base real antes de migrar usuarios; `customer` y `super_admin` no tienen rol REST.
+- SP-09 y SP-23: siete permisos `rest.*` son sensibles y los tienen cajero y cocina; falta decidir si el restaurante exige aal2 o PIN de supervisor.
+- SP-12: pedir el menú con `?producto=REST`; sin el parámetro llega el de PLAT.
+- SP-27 y SP-29: aplicar los dos manifiestos en staging y producción antes de dar de alta un tenant REST; sin `REST_ADMIN_LOCAL` el alta falla y revierte.
+
+### Fase 2 · Identidad y permisos
+
+| SP | Slug | Cubre | Repo | h | Depende de |
+|---|---|---|---|---|---|
+| 07 | cc10-auth-supabase-back | CC-10 (C-03): el backend verifica el JWT ES256 de Supabase por JWKS (`jwks-rsa` ya es dependencia), lee `tenant_id` y `tipo_usuario`, retira el emisor propio, `/auth/login` y la administración local de usuarios. Carta QR e invitado quedan públicos; el OAuth propio del comensal sale del MVP. RF-007, 008, 012 | R | 7 | 02, 06 |
+| 08 | cc10-auth-supabase-front | Ingreso del frontend con Supabase Auth (correo, Google), sesión compartida con `plataforma-admin` (U-06), recuperar clave, MFA e invitación delegados a `/auth` de la plataforma, interceptor con el token nuevo | R | 8 | 07 |
+| 09 | cc02-contexto-y-guard | CC-02 (C-04), parte 1: `src/plataforma` con contexto, `ContextoSucursalGuard`, `@Permiso`, `@SucursalActiva`, `@Propio`, cabecera `X-Sucursal-Id`, caché de permisos, `SEGURIDAD_MODO` (sombra o permisos) y registro de denegaciones. Base: `codigo/src/plataforma` del zip | R | 8 | 03, 04, 07 |
+| 10 | cc02-permisos-controladores-a | CC-02, parte 2: reemplazo mecánico de `@Roles` y de `@Query('restaurantId')` según el Anexo A en auth, core, customers, delivery, employees, maestros y tables (157 endpoints) | R | 8 | 09 |
+| 11 | cc02-permisos-controladores-b | CC-02, parte 3: inventory, menu, orders, payments y pos (164 endpoints), rutas duplicadas de `ProductController` y customers, retiro de `RolesGuard` | R | 9 | 10 |
+| 12 | cc08-shell-minimo | CC-08 (C-07): selector de sucursal, interceptor `X-Sucursal-Id`, menú y botones por permiso (`*siPermiso` adaptado a Angular 19), moneda e idioma desde parámetros, enlace «Administración» a `plataforma-admin` (usuarios, roles, sucursales, series, emisor, monitor de comprobantes); se retiran las pantallas propias de usuarios y roles. RF-009, 010 | R | 9 | 08, 11 |
+
+### Fase 3 · Numeración, parámetros y eventos
+
+| SP | Slug | Cubre | Repo | h | Depende de |
+|---|---|---|---|---|---|
+| 13 | cc03-cc05-correlativos-parametros | CC-03 y CC-05 (C-02): series PEDIDO (diaria, zona de la sucursal) y ORDEN_COMPRA, `UNIQUE (restaurant_id, order_number)`, `CorrelativoService`; definiciones `rest.*` en CFG y `ParametrosService` con lectura dual de las columnas actuales. RF-004, 038, 082, 095 | R y P | 9 | 06, 09 |
+| 14 | cc07-eventos-auditoria | CC-07 (C-08): triggers a `sync.outbox` (pedido, pago, inventario) sin datos personales, esquemas en el registro de eventos (spec 72), auditoría de anulaciones, reembolsos, ajustes y cierres con `app.usuario_id`. RF-134, 040, 088 | R y P | 7 | 06, 09 |
+
+### Fase 4 · Caja y facturación electrónica
+
+| SP | Slug | Cubre | Repo | h | Depende de |
+|---|---|---|---|---|---|
+| 15 | caja-multipago-arqueo | Varios medios en una misma venta, total por medio en la sesión de caja y arqueo por medio (hoy `total_card_sales` mezcla tarjeta, Yape, Plin y transferencia). RF-054, 055, 056, 058. Hallazgo P1 de caja | R | 10 | 11 |
+| 16 | cc04-codigos-sunat | CC-04 mínimo, sin vistas de compatibilidad: código SUNAT de unidad de medida (catálogo 03) y afectación de IGV (07) en productos, tipo de documento del cliente (06), ICBPER. RF-015, 086 | R | 6 | 13 |
+| 17 | cc09-fe-emision-caja | CC-09 (R2-13), back: al cobrar arma la solicitud y llama a `POST /v1/fe/comprobantes` con el token del usuario y `Idempotency-Key` = id de la venta; guarda comprobante, número y estado; boleta o factura; la venta se cobra aunque SUNAT no responda y el comprobante queda pendiente (reintentos del spec 56). RF-005, 067, 068, 070 | R | 10 | 13, 15, 16 |
+| 18 | cc09-fe-caja-ui | En el cobro: boleta o factura, búsqueda de RUC y DNI (TR-IDN), estado del comprobante, reimpresión, envío por correo (spec 59) y enlace al monitor (spec 58). RF-067, 068, 071, 072 | R | 8 | 17 |
+| 19 | cc09-nota-credito-reembolso | Reembolso o anulación de una venta facturada: nota de crédito o baja por la API de FE, con motivo y auditoría. RF-066, 069 | R | 7 | 17, 14 |
+| 20 | fe-habilitacion-emisor-piloto | R2-14: certificado digital y usuario SOL secundario del piloto, casos del restaurante en la beta de SUNAT (boleta, factura, nota de crédito, ICBPER), pase del emisor a producción. Empieza en la ola 1: el certificado tarda días | P | 5 | 17, 19 |
+
+### Fase 5 · Estaciones e impresión
+
+| SP | Slug | Cubre | Repo | h | Depende de |
+|---|---|---|---|---|---|
+| 132 | edge-enrolamiento | TR-RF-134: `edge.agente`, código de activación, `apps/edge`, UI en admin-cliente | P | 9-10 | 07, 17a, 17c, 21 |
+| 133 | edge-impresion-cajon | TR-RF-135: destinos lógicos, trabajo de impresión ESC/POS, cajón, reporte y reintento | P | 8-9 | 132 |
+| 21 | estaciones-y-kds | Estación de producción por producto o categoría y pantalla de producción filtrada por estación. RF-022, 046 | R | 8 | 11 |
+| 22 | impresion-edge | Destinos CAJA, COCINA y BARRA; comanda al confirmar el pedido, precuenta y comprobante con apertura de cajón, alerta y reimpresión; sin agente, impresión por el navegador. RF-045, 049, 136 | R | 9 | 133, 21, 18 |
+
+### Fase 6 · Brechas de producto
+
+| SP | Slug | Cubre | Repo | h | Depende de |
+|---|---|---|---|---|---|
+| 23 | supervisor-pin-anulaciones | PIN de supervisor por sucursal y anulación de ítem o pedido con motivo y autorización. RF-011, 039, 040 | R | 9 | 11, 14 |
+| 24 | descuentos-cortesias | Descuentos y cortesías con límite por parámetro, autorización de supervisor sobre el límite y auditoría. RF-063 | R | 6 | 23, 13 |
+| 25 | transferir-mesa | Transferir la sesión completa o ítems entre mesas, con auditoría. RF-032 | R | 6 | 11 |
+| 26 | reportes-ventas | Ventas por periodo, canal y medio de pago; por producto y categoría; exportación a Excel. RF-104, 105 | R | 8 | 15 |
+
+### Fase 7 · Salida a producción
+
+| SP | Slug | Cubre | Repo | h | Depende de |
+|---|---|---|---|---|---|
+| 27 | despliegue-staging | Backend del restaurante en Railway y frontend en Vercel junto a la plataforma de staging, dominios con sesión compartida, Socket.IO, migraciones en el pipeline | R y P | 8 | 12 |
+| 28 | e2e-y-pruebas-dominio | Q-01, R2-15: Playwright de ingreso, apertura de caja, pedido en mesa, cocina, cobro con varios medios y boleta, nota de crédito y cierre; pruebas de dominio de caja y de recetas y stock. Hallazgo P1 de calidad | R | 10 | 19, 22, 27 |
+| 29 | produccion-infra | P-01, Q-04: proyecto Supabase de producción con respaldos, api, worker, Redis y antivirus, dominio de correo, Sentry y Grafana, runbook de despliegue y reversión, simulacro de restauración. Incluye los pendientes de staging de la plataforma | P | 10 | spec 21 |
+| 30 | alta-piloto-uat | Q-02, Q-03, P-03: alta del tenant piloto, emisor, series, carga de carta e insumos, usuarios invitados, agente enrolado; UAT con el piloto en modo sombra y corte a modo permisos | R y P | 8 | 20, 28, 29 |
+| 31 | pase-produccion | P-02, P-04: pase, lista de verificación de despliegue del control de cambios y hipercuidado | R y P | 10 | 30 |
+
+Total: 31 specs propios (unas 250 h) más 132 y 133 (17 a 19 h). El plan original asignaba a todo esto unas 104 h (F-01, C-01 a C-08, Q-01 a Q-04, P-01 a P-04 y R2-13 a R2-15); la diferencia viene de las brechas de producto, la base compartida, el corte de CC-02 en tres y TR-EDGE.
+
+## Olas en paralelo
+
+Dos repos dan dos frentes naturales. Los specs 10 y 11 tocan los 25 controladores: mientras corren, nadie más edita controladores en el repo del restaurante.
+
+| Ola | Frente R (repo restaurant) | Frente P (monorepo) |
+|---|---|---|
+| 1 | SP-01 → SP-02 | SP-03, SP-04; trámite del certificado (SP-20) |
+| 2 | SP-05 → SP-06 | 132 edge-enrolamiento |
+| 3 | SP-07 → SP-09 → SP-10 → SP-11; SP-08 en el frontend | 133 edge-impresion-cajon |
+| 4 | SP-12; SP-13 → SP-14 | parte P de SP-13 y SP-14 |
+| 5 | SP-15 → SP-16 → SP-17 → SP-19; SP-18 tras el 17 | SP-20 (beta de SUNAT) |
+| 6 | SP-21 → SP-22; SP-23 → SP-24; SP-25; SP-26 | SP-29 |
+| 7 | SP-27 → SP-28 | — |
+| 8 | SP-30 → SP-31 | — |
+
+El bloque transversal (olas 6 a 13 de `roadmap-specs.md`) sigue solo en lo que quepa como tercer frente; si la revisión de diffs se atrasa, es el que se pausa.
+
+## Fuera del mínimo
+
+Must del MVP según el SRS que **no** entran y conviene confirmar con el piloto:
+
+| RF | Qué falta | Por qué queda fuera |
+|---|---|---|
+| 018 | Grupos de modificadores (parcial) | Variantes y opciones ya cubren el uso actual |
+| 020 | Importación de carta desde Excel (parcial) | Ya importa; faltan validaciones del SRS |
+| 029 | Plano del salón (parcial) | Las mesas funcionan sin plano |
+| 035 | Estados de la reserva (parcial) | Reservas operan con los estados actuales |
+| 053 | Ingresos y egresos manuales de caja (parcial) | Si el piloto los usa a diario, se suma a SP-15 |
+| 115, 118 | Carta digital publicada (parcial) | La carta QR ya funciona; lo que falta depende de TR-CMS |
+
+Diferido para después del piloto:
+
+- CC-04 completo (maestros a catálogos con vistas) y CC-06 (personas por tenant, R2-12).
+- TR-PAG: Yape y Plin verificados, tarjeta con pasarela, pago en línea (RF-059, 060, 121).
+- División de cuenta, propinas, combos, listas de precio, unir mesas, pedidos sin conexión, reapertura de caja.
+- Kardex valorizado y costo promedio, toma de inventario, sugerencia de compra, reportes de mozos, márgenes y mermas, panel del dueño, consolidado.
+- Sitio público (TR-CMS), cuenta del cliente (TR-POR), asistentes de IA.
+- TR-EDGE 134 a 138 (latido, offline, actualización remota).
+- RLS en las tablas operativas del restaurante (el control de cambios lo deja para después de CC-02). Hasta entonces el aislamiento es de aplicación: sucursal validada por el guard.
+
+Dos puntos legales que el mínimo no cubre con software:
+
+- Libro de Reclamaciones (RF-117, 126; Must en R2): el piloto usa el libro físico hasta entonces.
+- Consentimientos de datos personales (RF-080; Must en R2): la carta QR registra invitados. Revisar qué datos pide antes de producción.
+
+## Riesgos
+
+| Riesgo | Mitigación |
+|---|---|
+| Un permiso mal mapeado bloquea la caja | Modo sombra durante staging y UAT; vuelta a sombra sin desplegar |
+| La base real difiere de las entidades (correcciones manuales) | SP-01 genera el baseline desde la base real y SP-05 lo ensaya sobre una copia |
+| El rol de base del restaurante ve más de lo debido en esquemas de plataforma | SP-04 lo limita y lo prueba en CI; sin acceso por la Data API (regla 8) |
+| TR-EDGE se atrasa | SP-22 deja la impresión por navegador como respaldo; no bloquea el pase |
+| Habilitación en SUNAT | SP-20 arranca en la ola 1 |
+| Angular 19 y NestJS 11 frente a 21 y 12 de la plataforma | No se comparten librerías: el restaurante copia lo mínimo (`*siPermiso`, interceptor). Subir versiones es un spec posterior |
+
+## Por verificar al redactar
+
+- Que `seq.siguiente` cubre el reinicio diario en hora local (existen `seq.zona_de` y `seq.periodo_de`); el control de cambios lo pedía como mejora.
+- Colisión de nombres de esquema o de extensiones entre las dos bases.
+- Cómo se comparte la sesión entre `pos.` y `admin.` (U-06) con Supabase Auth.
+- Formato del ticket de 80 mm de TR-FE (spec 53) para la térmica por TR-EDGE.
+
+## Reglas de esta hoja
+
+- El código del restaurante no sigue la constitución hexagonal ni la estructura de libs Angular; sí aplican seguridad, secretos, aislamiento por sucursal, migraciones reversibles y código limpio en lo nuevo. Lo que se construye en el monorepo (SP-03, SP-04, 132, 133) sigue `CLAUDE.md` completo.
+- Cada RFC del control de cambios conserva su script de reversión y su interruptor.
+- Los SQL y el código del zip son base probada sobre una réplica, no se copian a ciegas: el modelo real de plataforma cambió desde octubre.
+- El estado de cada spec se actualiza aquí y en el checklist de contexto.

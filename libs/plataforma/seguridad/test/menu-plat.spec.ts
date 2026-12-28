@@ -31,12 +31,17 @@ describeConDb('Menú del manifiesto PLAT (specs 17a, 18, 19d y 19e, PostgreSQL 1
 
   afterAll(() => e?.cerrar());
 
-  it('el propietario ve «Organización» con empresas, sucursales y unidades, y de «Consola» solo Catálogos y Feriados', async () => {
+  it('el propietario ve «Organización» con empresas, sucursales y unidades, y de «Consola» solo Catálogos, Feriados e Incidentes de datos', async () => {
     const menu = await menuCon('PLAT_PROPIETARIO');
 
     expect(menu).toEqual(expect.arrayContaining(['plat.organizacion', 'plat.organizacion.empresas', 'plat.organizacion.sucursales', 'plat.organizacion.unidades']));
-    // Tiene item_gestionar (spec 19d): la consola se lo muestra, pero fuera del operador la API responde 403 OPERADOR_REQUERIDO.
-    expect(menu.filter((codigo) => codigo.startsWith('plat.consola')).sort()).toEqual(['plat.consola', 'plat.consola.catalogos', 'plat.consola.feriados']);
+    // Tiene item_gestionar (spec 19d) e incidente.gestionar (spec 63): la consola se los muestra, pero fuera del operador la API responde 403 OPERADOR_REQUERIDO.
+    expect(menu.filter((codigo) => codigo.startsWith('plat.consola')).sort()).toEqual([
+      'plat.consola',
+      'plat.consola.catalogos',
+      'plat.consola.feriados',
+      'plat.consola.incidentes',
+    ]);
   });
 
   it('el propietario ve «Bitácora» y «Soporte» en Seguridad (spec 18)', async () => {

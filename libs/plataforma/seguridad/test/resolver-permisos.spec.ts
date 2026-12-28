@@ -80,8 +80,8 @@ describeConDb('ResolverPermisos con Redis 7 y PostgreSQL 16 (TR-RF-015, TR-RNF-1
     const r = await resolver.ejecutar(consulta());
     expect(r.permisos).toEqual(['rest.caja.abrir']);
     expect(r.menu).toEqual([
-      { codigo: 'rest.caja', padre: null, nombre: 'Caja', ruta: null, icono: 'point_of_sale', orden: 1 },
-      { codigo: 'rest.caja.apertura', padre: 'rest.caja', nombre: 'Apertura', ruta: '/caja/apertura', icono: null, orden: 1 },
+      { producto: 'REST', codigo: 'rest.caja', padre: null, nombre: 'Caja', ruta: null, icono: 'point_of_sale', orden: 1 },
+      { producto: 'REST', codigo: 'rest.caja.apertura', padre: 'rest.caja', nombre: 'Apertura', ruta: '/caja/apertura', icono: null, orden: 1 },
     ]);
   });
 

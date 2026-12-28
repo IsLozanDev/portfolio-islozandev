@@ -1,0 +1,21 @@
+{
+  "equivalencias": {
+    "admin": "REST_ADMIN_LOCAL",
+    "restaurant_admin": "REST_ADMIN_LOCAL",
+    "ADMIN_RESTAURANTE": "REST_ADMIN_LOCAL",
+    "manager": "REST_ENCARGADO",
+    "GERENTE": "REST_ENCARGADO",
+    "cashier": "REST_CAJERO",
+    "CAJERO": "REST_CAJERO",
+    "waiter": "REST_MOZO",
+    "mesero": "REST_MOZO",
+    "kitchen_staff": "REST_COCINA",
+    "kitchen": "REST_COCINA",
+    "PERSONAL_COCINA": "REST_COCINA",
+    "driver": "REST_REPARTIDOR",
+    "delivery_driver": "REST_REPARTIDOR",
+    "REPARTIDOR": "REST_REPARTIDOR",
+    "employee": "REST_PERSONAL"
+  },
+  "sin_rol_rest": ["customer", "super_admin"]
+}

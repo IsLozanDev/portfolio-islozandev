@@ -141,7 +141,7 @@ export class InvitarPropietario {
 
   private async asignarRol(codigoRol: string, tenantId: string, membresiaId: string, otorgadoPor: string, ahora: Date): Promise<Asignacion> {
     const rol = await this.repos.roles.buscarPorCodigo(codigoRol);
-    if (!rol?.activo || !rol.esPredefinido) throw new ConflictError(`El rol ${codigoRol} no existe; aplique el manifiesto PLAT`);
+    if (!rol?.activo || !rol.esPredefinido) throw new ConflictError(`El rol ${codigoRol} no existe; aplique el manifiesto de su producto`);
     const asignacion = Asignacion.otorgar(
       this.ids.next(),
       tenantId,
