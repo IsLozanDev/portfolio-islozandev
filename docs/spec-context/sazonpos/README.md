@@ -42,7 +42,7 @@ Fuentes comunes, fuera del repo:
 |---|---|---|---|---|
 | [x] | 01 | linea-base-repo | sp-linea-base-y-cc00 | Implementado el 2026-12-28 (`specs/SazonPOS/SP-01-linea-base-repo.md`; PR #1 de `project-restaurant`) |
 | [x] | 02 | cc00-parche-seguridad | sp-linea-base-y-cc00 | Implementado el 2026-12-28 (`specs/SazonPOS/SP-02-cc00-parche-seguridad.md`; PR #2 de `project-restaurant`, abierto con el CI en verde; falta el humo manual) |
-| [ ] | 03 | plat-manifiesto-rest | sp-base-compartida-org | Pendiente |
+| [x] | 03 | plat-manifiesto-rest | sp-base-compartida-org | Implementado el 2026-12-28 (`specs/SazonPOS/SP-03-plat-manifiesto-rest.md`, redactado sin el paquete de contexto; aplicado en Supabase dev; falta el CI del PR) |
 | [ ] | 04 | plat-contrato-bd-producto | sp-base-compartida-org | Pendiente |
 | [ ] | 05 | bd-en-proyecto-plataforma | sp-base-compartida-org | Pendiente |
 | [ ] | 06 | cc01-organizacion | sp-base-compartida-org | Pendiente |

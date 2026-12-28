@@ -74,10 +74,17 @@ Cierre de SP-02 (2026-12-28): PR #2 de `project-restaurant` con el CI en verde y
 
 | SP | Slug | Cubre | Repo | h | Depende de |
 |---|---|---|---|---|---|
-| 03 | plat-manifiesto-rest | Producto REST en TR-SEG: manifiesto `rest.manifiesto.json` (127 permisos en 24 recursos, 7 roles predefinidos, 4 módulos y 16 opciones de menú, desde `datos/matriz.json`), carga con el CLI del manifiesto, suscripción REST en el alta de tenant, permisos de plataforma que los roles REST necesitan (emitir comprobante, consultar RUC) | P | 8 | 06, 07, 12 |
+| 03 ✅ | plat-manifiesto-rest | Producto REST en TR-SEG: manifiesto `rest.manifiesto.json` (103 permisos en 21 recursos, 7 roles predefinidos `REST_*`, 3 módulos y 14 pantallas, desde `datos/matriz.json`), carga con el CLI del manifiesto, equivalencias de roles legados (`rest.roles-legados.json`), rol `PLAT_CAJA` para emitir comprobantes y consultar RUC, menú de `mi-contexto` por producto (`?producto=`) y `REST_ADMIN_LOCAL` para el propietario en el alta de un tenant REST | P | 10 | 06, 07, 12 |
 | 04 | plat-contrato-bd-producto | Contrato para backends de producto que comparten la base (PL-08): rol `sazonpos_app` con privilegio mínimo, lectura de permisos efectivos y sucursales accesibles, `cfg.valor`, `seq.siguiente`, inserción en `sync.outbox`, RLS con `app.tenant_id`; probado en CI contra PostgreSQL 16. Define qué va por SQL (permisos, correlativos, outbox) y qué por HTTP (FE, IDN) | P | 8 | 07, 09, 10, 11 |
 | 05 | bd-en-proyecto-plataforma | Esquemas del restaurante sobre el proyecto Supabase dev de la plataforma con la migración baseline; copia de carta, recetas, insumos, mesas y configuración desde la base actual; se descartan usuarios, clientes y ventas | R | 9 | 01, 04 |
 | 06 | cc01-organizacion | CC-01 (C-01): restaurante = sucursal con el mismo UUID, FK diferida `core.restaurants` → `org.sucursal`, alta en dos pasos (sucursal en plataforma y luego restaurante), terminal POS = unidad CAJA, código de establecimiento SUNAT, tenant resuelto desde la sucursal. RF-001, 003, 051. `almacen_id` queda fuera | R | 8 | 04, 05 |
+
+Cierre de SP-03 (2026-12-28): migración `02y` y manifiestos PLAT `1.54.0` y REST `1.0.0` aplicados en Supabase dev. Falta el CI del PR. Horas reales: pendiente de registrar (estimado 10 h). Lo que deja para los siguientes:
+
+- SP-06 y SP-07: asignar los roles en pareja; un cajero necesita `REST_CAJERO` en su sucursal y `PLAT_CAJA` en el tenant. Contrastar `rest.roles-legados.json` con los roles de la base real antes de migrar usuarios; `customer` y `super_admin` no tienen rol REST.
+- SP-09 y SP-23: siete permisos `rest.*` son sensibles y los tienen cajero y cocina; falta decidir si el restaurante exige aal2 o PIN de supervisor.
+- SP-12: pedir el menú con `?producto=REST`; sin el parámetro llega el de PLAT.
+- SP-27 y SP-29: aplicar los dos manifiestos en staging y producción antes de dar de alta un tenant REST; sin `REST_ADMIN_LOCAL` el alta falla y revierte.
 
 ### Fase 2 · Identidad y permisos
 
@@ -196,7 +203,6 @@ Dos puntos legales que el mínimo no cubre con software:
 
 ## Por verificar al redactar
 
-- Que el manifiesto de TR-SEG admite un segundo producto tal como está (hoy solo existe `plat.manifiesto.json`). Si no, SP-03 crece.
 - Que `seq.siguiente` cubre el reinicio diario en hora local (existen `seq.zona_de` y `seq.periodo_de`); el control de cambios lo pedía como mejora.
 - Colisión de nombres de esquema o de extensiones entre las dos bases.
 - Cómo se comparte la sesión entre `pos.` y `admin.` (U-06) con Supabase Auth.

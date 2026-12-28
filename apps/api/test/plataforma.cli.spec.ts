@@ -97,9 +97,9 @@ describe('CLI plataforma:sembrar', () => {
 
   it('un error de dominio sale con 1, muestra código y mensaje, y cierra la conexión', async () => {
     const s = salida();
-    resultado = new ConflictError('El rol PLAT_PROPIETARIO no existe; aplique el manifiesto PLAT');
+    resultado = new ConflictError('El rol PLAT_PROPIETARIO no existe; aplique el manifiesto de su producto');
     expect(await sembrarPlataformaCli(['ana@vitrina.pe'], ENV, s, abrir)).toBe(1);
-    expect(s.errores).toEqual(['conflict: El rol PLAT_PROPIETARIO no existe; aplique el manifiesto PLAT']);
+    expect(s.errores).toEqual(['conflict: El rol PLAT_PROPIETARIO no existe; aplique el manifiesto de su producto']);
     expect(cerrados).toBe(1);
   });
 });

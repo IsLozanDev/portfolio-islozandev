@@ -1,6 +1,6 @@
 # SPEC SP-03 — Plataforma: manifiesto del producto REST en TR-SEG
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 06, SPEC 07 (fila del roadmap; no tiene archivo en `specs/R0-R1`), SPEC 12
 > **Date:** 2026-12-28
 > **Objective:** Dejar el producto REST declarado en TR-SEG (permisos, roles predefinidos y menú de SazónPOS cargados con el CLI del manifiesto), con el menú de `mi-contexto` separado por producto y el propietario de un tenant REST habilitado desde el alta.
@@ -216,45 +216,45 @@ Cambios en `libs/plataforma/seguridad`:
 
 Manifiesto REST:
 
-- [ ] `Manifiesto.leer(rest.manifiesto.json)` no lanza error.
-- [ ] Tiene 103 permisos en 21 recursos, todos con prefijo `rest.` y `alcance_minimo` SUCURSAL.
-- [ ] Exactamente 7 permisos son sensibles: `rest.caja.reembolsar`, `rest.empleado.editar_remuneracion`, `rest.inventario.ajustar_stock`, `rest.pago.anular`, `rest.pago.reembolsar`, `rest.pedido.anular`, `rest.pedido.eliminar`.
-- [ ] Tiene 7 roles con los conteos de la tabla (103, 101, 41, 13, 19, 4, 1) y ninguno referencia `plat.*`.
-- [ ] Tiene 3 módulos y 17 opciones; las 14 pantallas tienen ruta y exactamente un permiso, y las 3 raíces no tienen ruta ni permisos.
-- [ ] No existen las opciones `rest.usuarios` ni `rest.roles`.
-- [ ] Dado el manifiesto REST ya aplicado, cuando el CLI lo aplica otra vez, entonces sale con 0 y no escribe cambios (TR-CA-023).
-- [ ] Cada valor de `equivalencias` en `rest.roles-legados.json` es un código de `roles_predefinidos`.
+- [x] `Manifiesto.leer(rest.manifiesto.json)` no lanza error.
+- [x] Tiene 103 permisos en 21 recursos, todos con prefijo `rest.` y `alcance_minimo` SUCURSAL.
+- [x] Exactamente 7 permisos son sensibles: `rest.caja.reembolsar`, `rest.empleado.editar_remuneracion`, `rest.inventario.ajustar_stock`, `rest.pago.anular`, `rest.pago.reembolsar`, `rest.pedido.anular`, `rest.pedido.eliminar`.
+- [x] Tiene 7 roles con los conteos de la tabla (103, 101, 41, 13, 19, 4, 1) y ninguno referencia `plat.*`.
+- [x] Tiene 3 módulos y 17 opciones; las 14 pantallas tienen ruta y exactamente un permiso, y las 3 raíces no tienen ruta ni permisos.
+- [x] No existen las opciones `rest.usuarios` ni `rest.roles`.
+- [x] Dado el manifiesto REST ya aplicado, cuando el CLI lo aplica otra vez, entonces sale con 0 y no escribe cambios (TR-CA-023).
+- [x] Cada valor de `equivalencias` en `rest.roles-legados.json` es un código de `roles_predefinidos`.
 
 `PLAT_CAJA`:
 
-- [ ] `plat.manifiesto.json` está en `1.54.0` y `PLAT_CAJA` tiene exactamente los 10 permisos de la tabla.
-- [ ] `PLAT_CAJA` no tiene `plat.fe.nota_credito`, `plat.fe.baja` ni `plat.fe.configurar`.
-- [ ] Dado un miembro con `PLAT_CAJA` en alcance TENANT, sus permisos efectivos incluyen `plat.fe.emitir`.
+- [x] `plat.manifiesto.json` está en `1.54.0` y `PLAT_CAJA` tiene exactamente los 10 permisos de la tabla.
+- [x] `PLAT_CAJA` no tiene `plat.fe.nota_credito`, `plat.fe.baja` ni `plat.fe.configurar`.
+- [x] Dado un miembro con `PLAT_CAJA` en alcance TENANT, sus permisos efectivos incluyen `plat.fe.emitir`.
 
 Menú por producto:
 
-- [ ] Dado un usuario con `REST_MOZO` en una sucursal de un tenant con suscripción REST activa, cuando pide `GET /v1/seg/mi-contexto?producto=REST`, entonces `menu` trae solo opciones `rest.*`, incluidas `rest.pedidos` y la raíz `rest.general`.
-- [ ] Dado el mismo usuario, cuando pide `mi-contexto` sin parámetro, entonces `menu` no trae ninguna opción `rest.*`.
-- [ ] Dado un usuario con `PLAT_PROPIETARIO` y `REST_ADMIN_LOCAL`, cuando pide `mi-contexto` sin parámetro, entonces `menu` es el mismo que antes de este spec (solo opciones `plat.*`).
-- [ ] Dado el mismo usuario, con `?producto=REST` el `menu` trae las 17 opciones REST y ninguna `plat.*`.
-- [ ] En los dos casos anteriores `permisos` trae tanto `plat.*` como `rest.*`.
-- [ ] `?producto=rest` y `?producto=TOOLONG` responden 400 `PRODUCTO_INVALIDO`.
-- [ ] Dado un tenant sin suscripción REST vigente y un usuario con `REST_MOZO`, sus permisos efectivos no incluyen ningún `rest.*` y su menú REST está vacío.
-- [ ] Un usuario del tenant A no recibe en su menú ni en sus permisos nada derivado de asignaciones del tenant B (RNF-010).
+- [x] Dado un usuario con `REST_MOZO` en una sucursal de un tenant con suscripción REST activa, cuando pide `GET /v1/seg/mi-contexto?producto=REST`, entonces `menu` trae solo opciones `rest.*`, incluidas `rest.pedidos` y la raíz `rest.general`.
+- [x] Dado el mismo usuario, cuando pide `mi-contexto` sin parámetro, entonces `menu` no trae ninguna opción `rest.*`.
+- [x] Dado un usuario con `PLAT_PROPIETARIO` y `REST_ADMIN_LOCAL`, cuando pide `mi-contexto` sin parámetro, entonces `menu` es el mismo que antes de este spec (solo opciones `plat.*`).
+- [x] Dado el mismo usuario, con `?producto=REST` el `menu` trae las 17 opciones REST y ninguna `plat.*`.
+- [x] En los dos casos anteriores `permisos` trae tanto `plat.*` como `rest.*`.
+- [x] `?producto=rest` y `?producto=TOOLONG` responden 400 `PRODUCTO_INVALIDO`.
+- [x] Dado un tenant sin suscripción REST vigente y un usuario con `REST_MOZO`, sus permisos efectivos no incluyen ningún `rest.*` y su menú REST está vacío.
+- [x] Un usuario del tenant A no recibe en su menú ni en sus permisos nada derivado de asignaciones del tenant B (RNF-010).
 - [ ] La migración `02y` se aplica y se revierte en PostgreSQL 16; tras el rollback, `seg.menu_usuario` devuelve las 7 columnas originales.
 
 Alta:
 
-- [ ] Dada un alta con `producto_codigo = REST`, el propietario queda con dos asignaciones de alcance TENANT: `PLAT_PROPIETARIO` y `REST_ADMIN_LOCAL`.
-- [ ] Dada un alta con `producto_codigo = PSI`, el propietario queda solo con `PLAT_PROPIETARIO`.
-- [ ] Dada un alta REST cuando `REST_ADMIN_LOCAL` no existe en `seg.rol`, el alta falla y no queda tenant, suscripción ni membresía.
+- [x] Dada un alta con `producto_codigo = REST`, el propietario queda con dos asignaciones de alcance TENANT: `PLAT_PROPIETARIO` y `REST_ADMIN_LOCAL`.
+- [x] Dada un alta con `producto_codigo = PSI`, el propietario queda solo con `PLAT_PROPIETARIO`.
+- [x] Dada un alta REST cuando `REST_ADMIN_LOCAL` no existe en `seg.rol`, el alta falla y no queda tenant, suscripción ni membresía.
 
 Cierre:
 
-- [ ] En Supabase dev, `seg.manifiesto_aplicado` tiene `REST 1.0.0` y `PLAT 1.54.0` como vigentes, y `seg.rol` tiene los 7 roles `REST_*` y `PLAT_CAJA` con `tenant_id` nulo.
-- [ ] `npx nx run-many -t lint test` de los proyectos tocados termina en verde.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
-- [ ] `docs/roadmap-sazonpos.md` y el checklist reflejan los conteos reales y el estado de SP-03.
+- [x] En Supabase dev, `seg.manifiesto_aplicado` tiene `REST 1.0.0` y `PLAT 1.54.0` como vigentes, y `seg.rol` tiene los 7 roles `REST_*` y `PLAT_CAJA` con `tenant_id` nulo.
+- [x] `npx nx run-many -t lint test` de los proyectos tocados termina en verde.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
+- [x] `docs/roadmap-sazonpos.md` y el checklist reflejan los conteos reales y el estado de SP-03.
 
 Sin verificación con Playwright: este spec no toca ninguna app Angular.
 

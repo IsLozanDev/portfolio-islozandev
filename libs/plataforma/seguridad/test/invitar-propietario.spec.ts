@@ -110,7 +110,7 @@ describeConDb('InvitarPropietario (alta de tenant, spec 12, PostgreSQL 16)', () 
     const tenant = await e.sembrar.tenant();
     await e.dataSource.query(`UPDATE seg.rol SET activo = false WHERE codigo = $1 AND tenant_id IS NULL`, [ROL_PROPIETARIO]);
     try {
-      await expect(invitar(tenant, 'sin.rol@vitrina.pe')).rejects.toThrow(`El rol ${ROL_PROPIETARIO} no existe; aplique el manifiesto PLAT`);
+      await expect(invitar(tenant, 'sin.rol@vitrina.pe')).rejects.toThrow(`El rol ${ROL_PROPIETARIO} no existe; aplique el manifiesto de su producto`);
       expect(await contar('SELECT count(*) AS n FROM seg.membresia WHERE tenant_id = $1', [tenant])).toBe(0);
     } finally {
       await e.dataSource.query(`UPDATE seg.rol SET activo = true WHERE codigo = $1 AND tenant_id IS NULL`, [ROL_PROPIETARIO]);
