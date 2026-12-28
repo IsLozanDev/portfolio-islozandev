@@ -42,9 +42,9 @@ Fuentes comunes, fuera del repo:
 |---|---|---|---|---|
 | [x] | 01 | linea-base-repo | sp-linea-base-y-cc00 | Implementado el 2026-12-28 (`specs/SazonPOS/SP-01-linea-base-repo.md`; PR #1 de `project-restaurant`) |
 | [x] | 02 | cc00-parche-seguridad | sp-linea-base-y-cc00 | Implementado el 2026-12-28 (`specs/SazonPOS/SP-02-cc00-parche-seguridad.md`; PR #2 de `project-restaurant`, abierto con el CI en verde; falta el humo manual) |
-| [x] | 03 | plat-manifiesto-rest | sp-base-compartida-org | Implementado el 2026-12-28 (`specs/SazonPOS/SP-03-plat-manifiesto-rest.md`, redactado sin el paquete de contexto; aplicado en Supabase dev; falta el CI del PR) |
-| [x] | 04 | plat-contrato-bd-producto | sp-base-compartida-org | Implementado el 2026-12-28 (`specs/SazonPOS/SP-04-plat-contrato-bd-producto.md`, redactado sin el paquete de contexto; aplicado en Supabase dev con humo por el pooler; falta el CI del PR) |
-| [ ] | 05 | bd-en-proyecto-plataforma | sp-base-compartida-org | Pendiente |
+| [x] | 03 | plat-manifiesto-rest | sp-base-compartida-org | Implementado el 2026-12-28 (`specs/SazonPOS/SP-03-plat-manifiesto-rest.md`, redactado sin el paquete de contexto; aplicado en Supabase dev; PR #100) |
+| [x] | 04 | plat-contrato-bd-producto | sp-base-compartida-org | Implementado el 2026-12-28 (`specs/SazonPOS/SP-04-plat-contrato-bd-producto.md`, redactado sin el paquete de contexto; aplicado en Supabase dev con humo por el pooler; PR #101) |
+| [x] | 05 | bd-en-proyecto-plataforma | sp-base-compartida-org | Implementado el 2026-12-28 (`specs/SazonPOS/SP-05-bd-en-proyecto-plataforma.md`; PR #3 de `project-restaurant`; aplicado en Supabase dev con humo en el navegador) |
 | [ ] | 06 | cc01-organizacion | sp-base-compartida-org | Pendiente |
 | [ ] | 07 | cc10-auth-supabase-back | sp-auth-supabase | Pendiente |
 | [ ] | 08 | cc10-auth-supabase-front | sp-auth-supabase | Pendiente |
