@@ -120,7 +120,7 @@ Cierre de SP-06 (2026-12-28): PR #103 del monorepo y PR #4 de `project-restauran
 | 08 ✅ | cc10-auth-supabase-front | Ingreso del frontend con Supabase Auth (correo, Google), sesión compartida con `plataforma-admin` (U-06), recuperar clave, MFA e invitación delegados a `/auth` de la plataforma, interceptor con el token nuevo | R y P | 10 | 07 |
 | 09 ✅ | cc02-contexto-y-guard | CC-02 (C-04), parte 1: función `contrato_rest.accesos_usuario`, `ContextoSucursalGuard`, `@Permiso`, `@SoloSucursal`, `@Propio`, `@PermiteTerminar`, `@SucursalActiva`, cabecera `X-Sucursal-Id`, caché de accesos, `SEGURIDAD_MODO` (sombra o permisos), registro de denegaciones, `/restaurants` migrado y terminar lo abierto con la suscripción vencida o la sucursal inactiva | R y P | 12 | 03, 04, 06, 07 |
 | 10 ✅ | cc02-permisos-controladores-a | CC-02, parte 2: `@Permiso` junto a `@Roles` y recursos buscados dentro de la sucursal activa en customers, delivery, employees, maestros y tables (79 rutas; se retiran 15), sueldo con su permiso sensible y repartidor limitado a sus entregas | R | 10 | 09 |
-| 11 | cc02-permisos-controladores-b | CC-02, parte 3: inventory, menu, orders, payments y pos (145 rutas contadas al cerrar SP-10, incluidas las públicas), rutas duplicadas de `ProductController` y customers; agrega `@Permiso` sin quitar `@Roles` y retira `contrato_rest.roles_usuario` | R | 9 | 10 |
+| 11 ✅ | cc02-permisos-controladores-b | CC-02, parte 3: inventory, menu, orders, payments y pos (145 rutas contadas al cerrar SP-10, incluidas las públicas), rutas duplicadas de `ProductController` y customers; agrega `@Permiso` sin quitar `@Roles` y retira `contrato_rest.roles_usuario` | R | 9 | 10 |
 | 12 | cc08-shell-minimo | CC-08 (C-07): selector de sucursal, interceptor `X-Sucursal-Id`, menú y botones por permiso (`*siPermiso` adaptado a Angular 19), moneda e idioma desde parámetros, enlace «Administración» a `plataforma-admin` (usuarios, roles, sucursales, series, emisor, monitor de comprobantes); se retiran las pantallas propias de usuarios y roles. RF-009, 010 | R | 9 | 08, 11 |
 
 El retiro de `RolesGuard`, `@Roles` y las tablas `app_auth.roles` va después del corte de SP-30 y no tiene spec: el modo sombra los necesita hasta entonces. Con él, quien solo tiene roles propios del tenant podrá entrar.
@@ -142,10 +142,12 @@ Cierre de SP-09 (2026-12-30): PR #109 del monorepo y PR #8 de `project-restauran
 - SP-10 o SP-11: con la sucursal no operativa, `GET /pos/terminals` responde 403 y el selector de caja dice «No hay terminales disponibles». El navegador que abrió la caja la recuerda y la cierra; desde otro equipo no se puede retomar. `GET /pos/terminals/active` sí responde.
 - SP-12: el diálogo de cierre de caja muestra las ventas y el efectivo esperado de cuando se cargó la página. Tras cobrar una mesa quedan desactualizados; el backend guarda los correctos.
 
-Pendientes que deja SP-11 (implementado en local; falta el CI, Supabase dev y el humo):
+Cierre de SP-11 (2026-12-30): PR #112 y #113 del monorepo y PR #10 y #11 de `project-restaurant` (el #11 corrige las órdenes de compra) con el CI en verde, y humo en Supabase dev en `SOMBRA` y `PERMISOS`. Horas reales: pendiente de registrar (estimado 10 h). Lo que deja para los siguientes:
 
 - **Antes del piloto, sin spec:** el pedido acepta el `unitPrice` que envía el navegador, también por la carta QR sin sesión.
-- SP-12: enviar `X-Sucursal-Id`, ocultar botones por permiso y que el mozo no vea «cancelar».
+- SP-12: enviar `X-Sucursal-Id`, ocultar botones por permiso y que el mozo no vea «cancelar». El cajero ve «Vista Mozo» en el menú, pero no puede entrar.
+- Sin spec, compras: la pantalla muestra la fecha de la orden con un día menos.
+- **SP-13, antes de tener dos sucursales o tenants vendiendo:** el primer pedido del día de la segunda responde 500. El número se calcula por sucursal y `orders_order_number_key` lo exige único en toda la base. Las semillas E2E lo esquivan con números al azar: quitar ese arreglo en SP-13.
 - SP-15: cobrar una mesa no escribe en `payments.payments`. SP-11 retiró las rutas de `/payments`, que nadie usaba.
 - SP-23: PIN de supervisor para anular. `POST /tables/sessions/:id/cancel` anula los pedidos de la mesa con `rest.atencion_mesa.anular`, sin pedir `rest.pedido.anular` ni devolver las cuotas del día.
 - Sin spec, caja: por el código, el efectivo esperado de `GET /pos/reports/cash-drawer/:sessionId` suma columnas que llegan como texto. No se reprodujo.
