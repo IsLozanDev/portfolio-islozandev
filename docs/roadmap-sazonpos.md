@@ -121,8 +121,8 @@ Cierre de SP-06 (2026-12-28): PR #103 del monorepo y PR #4 de `project-restauran
 | 09 ✅ | cc02-contexto-y-guard | CC-02 (C-04), parte 1: función `contrato_rest.accesos_usuario`, `ContextoSucursalGuard`, `@Permiso`, `@SoloSucursal`, `@Propio`, `@PermiteTerminar`, `@SucursalActiva`, cabecera `X-Sucursal-Id`, caché de accesos, `SEGURIDAD_MODO` (sombra o permisos), registro de denegaciones, `/restaurants` migrado y terminar lo abierto con la suscripción vencida o la sucursal inactiva | R y P | 12 | 03, 04, 06, 07 |
 | 10 ✅ | cc02-permisos-controladores-a | CC-02, parte 2: `@Permiso` junto a `@Roles` y recursos buscados dentro de la sucursal activa en customers, delivery, employees, maestros y tables (79 rutas; se retiran 15), sueldo con su permiso sensible y repartidor limitado a sus entregas | R | 10 | 09 |
 | 11 ✅ | cc02-permisos-controladores-b | CC-02, parte 3: inventory, menu, orders, payments y pos (145 rutas contadas al cerrar SP-10, incluidas las públicas), rutas duplicadas de `ProductController` y customers; agrega `@Permiso` sin quitar `@Roles` y retira `contrato_rest.roles_usuario` | R | 9 | 10 |
-| 12 | cc08-shell-minimo | CC-08 (C-07), primera parte: sucursal activa con selector y cabecera `X-Sucursal-Id`, menú, guards y portada por permiso, moneda del restaurante activo, enlaces a `plataforma-admin` según permisos `plat.*` (usuarios, roles, sucursales, series, emisor, monitor de comprobantes), última actividad común entre apps; se retiran las pantallas propias de usuarios y roles. RF-009, 010 | R y P | 10 | 08, 09, 11 |
-| 12b | cc08-acciones-por-permiso | CC-08 (C-07), segunda parte: botones por permiso (`*siPermiso` adaptado a Angular 19), alta y edición de empleados con `contrato_rest.usuarios_sucursal`, disponibilidad de la carta para cocina, cierre de caja con cifras actuales, maestros y delivery en solo lectura. RF-010, 099 | R y P | 10 | 04, 10, 11, 12 |
+| 12 ✅ | cc08-shell-minimo | CC-08 (C-07), primera parte: sucursal activa con selector y cabecera `X-Sucursal-Id`, menú, guards y portada por permiso, moneda del restaurante activo, enlaces a `plataforma-admin` según permisos `plat.*` (usuarios, roles, sucursales, series, emisor, monitor de comprobantes), última actividad común entre apps; se retiran las pantallas propias de usuarios y roles. RF-009, 010 | R y P | 10 | 08, 09, 11 |
+| 12b ✅ | cc08-acciones-por-permiso | CC-08 (C-07), segunda parte: botones por permiso (`*siPermiso` adaptado a Angular 19), alta y edición de empleados con `contrato_rest.usuarios_sucursal`, disponibilidad de la carta para cocina, cierre de caja con cifras actuales, maestros y delivery en solo lectura. RF-010, 099 | R y P | 10 | 04, 10, 11, 12 |
 
 El retiro de `RolesGuard`, `@Roles` y las tablas `app_auth.roles` va después del corte de SP-30 y no tiene spec: el modo sombra los necesita hasta entonces. Con él, quien solo tiene roles propios del tenant podrá entrar.
 
@@ -143,12 +143,13 @@ Cierre de SP-09 (2026-12-30): PR #109 del monorepo y PR #8 de `project-restauran
 - SP-10 o SP-11: con la sucursal no operativa, `GET /pos/terminals` responde 403 y el selector de caja dice «No hay terminales disponibles». El navegador que abrió la caja la recuerda y la cierra; desde otro equipo no se puede retomar. `GET /pos/terminals/active` sí responde.
 - SP-12b: el diálogo de cierre de caja muestra las ventas y el efectivo esperado de cuando se cargó la página. Tras cobrar una mesa quedan desactualizados; el backend guarda los correctos.
 
-Lo que deja SP-12b para los siguientes (en curso; falta el humo en dev y el cierre con horas reales):
+Cierre de SP-12b (2026-12-30): PR #116 del monorepo y PR #13 de `project-restaurant` integrados con el CI en verde, y humo en Supabase dev con administrador, mozo, cajero y cocina. Cierra los pendientes que los cierres anteriores dirigen a SP-12b, salvo el de los empaques. Guía: `docs/ops/supabase-ambientes.md`, sección 33. Horas reales: pendiente de registrar (estimado 10 h). Lo que deja para los siguientes:
 
 - **Antes del segundo tenant, sin spec:** el número de empleado es único en toda la base, no por tenant.
 - Sin spec, empleados: `PATCH /employees/:id` acepta `status` con `rest.empleado.editar`, en vez de `rest.empleado.activar`.
 - Sin spec, empleados: el campo que ahora dice «Sueldo anual» decía «Salario Mensual». Revisar los sueldos ya cargados antes de usarlos.
 - Sin spec, empleados: «Departamento» solo ofrece los que ya usa otro empleado; en un restaurante nuevo la lista sale vacía.
+- Sin spec, exportaciones: por el código, el Excel de empleados muestra las fechas un día antes si el servidor corre en hora de Lima. No se reprodujo.
 - Sin spec, delivery: la pantalla queda en solo lectura. Sus filtros ofrecen estados que el backend no tiene (`preparing`, `ready`) y el buscador no filtra.
 - Sin spec, caja: con la sucursal no operativa, el punto de venta pide los empaques y recibe `SUCURSAL_NO_OPERATIVA`. SP-12b no lo cambió.
 
