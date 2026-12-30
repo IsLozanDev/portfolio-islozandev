@@ -1,6 +1,6 @@
 # SPEC SP-08 — SazónPOS: el frontend ingresa con la sesión de la plataforma
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC SP-07, SPEC 13, SPEC 14, SPEC 18b
 > **Date:** 2026-12-30
 > **Objective:** Que el personal del restaurante ingrese a SazónPOS con su cuenta de la plataforma, con correo o Google, y comparta la sesión con `plataforma-admin`.
@@ -287,7 +287,7 @@ Navegador (Playwright, dev):
 
 Cierre:
 
-- [ ] El CI de los dos PR termina en verde.
+- [x] El CI de los dos PR termina en verde.
 - [x] `git grep` no encuentra `restaurant_token` fuera del borrado al arrancar, ni `atob(`, `msal` o `social-login` en `restaurant-frontend/src`.
 - [x] Ninguna credencial, token ni secret key queda en los repos.
 - [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
