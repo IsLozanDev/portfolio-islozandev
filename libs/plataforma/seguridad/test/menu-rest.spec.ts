@@ -8,7 +8,7 @@ import { crearEntorno, type Entorno } from './support/entorno.js';
 import { describeConDb } from './support/temp-db.js';
 
 const OPCIONES_REST = 17;
-const PERMISOS_DEL_MOZO = 13;
+const PERMISOS_DEL_MOZO = 15;
 const esDe = (producto: string) => (codigo: string) => codigo.startsWith(`${producto.toLowerCase()}.`);
 
 /** Los dos manifiestos reales aplicados y el contexto resuelto contra seg; sin caché, para leer siempre la base. */

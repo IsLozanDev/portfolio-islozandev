@@ -188,9 +188,9 @@ describeConDb('CLI manifiesto:aplicar con el manifiesto REST real (spec SP-03, P
 
   it('TR-CA-023: la primera corrida carga el catálogo y la segunda sale con 0 sin escribir', async () => {
     const primera = await aplicarRest();
-    expect(primera).toMatchObject({ codigo: 0, errores: [], resultado: { producto: 'REST', version: '1.0.0', yaAplicado: false } });
+    expect(primera).toMatchObject({ codigo: 0, errores: [], resultado: { producto: 'REST', version: '1.1.0', yaAplicado: false } });
     const catalogo = await catalogoRest();
-    expect(catalogo).toEqual({ permisos: 103, roles: 7, opciones: 17, versiones: ['1.0.0'] });
+    expect(catalogo).toEqual({ permisos: 103, roles: 7, opciones: 17, versiones: ['1.1.0'] });
 
     const segunda = await aplicarRest();
     expect(segunda).toMatchObject({ codigo: 0, errores: [], resultado: { yaAplicado: true, total: 0 } });

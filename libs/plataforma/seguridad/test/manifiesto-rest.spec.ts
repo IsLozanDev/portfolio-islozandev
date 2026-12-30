@@ -15,7 +15,7 @@ const PERMISOS_POR_ROL = {
   REST_ADMIN_LOCAL: 103,
   REST_ENCARGADO: 101,
   REST_CAJERO: 41,
-  REST_MOZO: 13,
+  REST_MOZO: 15,
   REST_COCINA: 19,
   REST_REPARTIDOR: 4,
   REST_PERSONAL: 1,
@@ -28,15 +28,15 @@ interface RolesLegados {
 
 const leerJson = async (archivo: string): Promise<unknown> => JSON.parse(await readFile(new URL(`../manifiesto/${archivo}`, import.meta.url), 'utf8'));
 
-describe('Manifiesto REST 1.0.0 (spec SP-03)', () => {
+describe('Manifiesto REST 1.1.0 (specs SP-03 y SP-11)', () => {
   let manifiesto: Manifiesto;
 
   beforeAll(async () => {
     manifiesto = Manifiesto.leer(await leerJson('rest.manifiesto.json'));
   });
 
-  it('es del producto REST en su primera versión', () => {
-    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.0.0']);
+  it('es del producto REST en su versión 1.1.0', () => {
+    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.1.0']);
   });
 
   it('declara 103 permisos rest.* en 21 recursos, todos con alcance mínimo SUCURSAL', () => {
@@ -61,6 +61,11 @@ describe('Manifiesto REST 1.0.0 (spec SP-03)', () => {
     const rolesCon = (codigo: string) => manifiesto.roles.filter((rol) => rol.permisos.includes(codigo)).map((rol) => rol.codigo);
     expect(rolesCon('rest.restaurante.editar')).toEqual(['REST_ADMIN_LOCAL', 'REST_ENCARGADO']);
     expect(rolesCon('rest.maestro.ver')).toHaveLength(7);
+  });
+
+  it('SP-11: el mozo crea pedidos y cambia su estado, pero no los anula', () => {
+    const permisosDePedido = manifiesto.roles.find((rol) => rol.codigo === 'REST_MOZO')?.permisos.filter((codigo) => codigo.startsWith('rest.pedido.'));
+    expect(permisosDePedido).toEqual(['rest.pedido.cambiar_estado', 'rest.pedido.crear', 'rest.pedido.ver']);
   });
 
   it('tiene 3 módulos y 17 opciones: 3 raíces sin ruta ni permisos y 14 pantallas con ruta y un permiso', () => {

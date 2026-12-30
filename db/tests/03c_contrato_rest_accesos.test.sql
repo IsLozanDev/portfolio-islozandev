@@ -188,8 +188,8 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------
--- 3. Donde la sucursal opera coincide con las funciones que usa el resto de la plataforma. accesos_usuario repite sus
---    condiciones: si una cambia y la otra no, falla aquí.
+-- 3. Donde la sucursal opera, los permisos coinciden con la función que usa el resto de la plataforma. accesos_usuario
+--    repite sus condiciones: si una cambia y la otra no, falla aquí. Los roles se comparan con lo esperado en el punto 1.
 -- ---------------------------------------------------------------------
 DO $$
 DECLARE
@@ -200,17 +200,6 @@ BEGIN
   FOR fila IN SELECT * FROM caso ORDER BY numero LOOP
     PERFORM set_config('app.tenant_id', pg_temp.id(fila.tenant)::text, true);
     usuario := pg_temp.id('90' || fila.numero);
-
-    SELECT * INTO diferencia FROM (
-      (SELECT a.sucursal_id, unnest(a.roles) AS codigo FROM contrato_rest.accesos_usuario(usuario) a WHERE a.operativa
-       EXCEPT SELECT r.sucursal_id, r.rol_codigo FROM contrato_rest.roles_usuario(usuario) r)
-      UNION ALL
-      (SELECT r.sucursal_id, r.rol_codigo FROM contrato_rest.roles_usuario(usuario) r
-       EXCEPT SELECT a.sucursal_id, unnest(a.roles) FROM contrato_rest.accesos_usuario(usuario) a WHERE a.operativa)
-    ) roles;
-    IF FOUND THEN
-      RAISE EXCEPTION 'accesos_usuario, %: roles distintos de roles_usuario: %', fila.nombre, diferencia;
-    END IF;
 
     SELECT * INTO diferencia FROM (
       (SELECT a.sucursal_id, unnest(a.permisos) AS codigo FROM contrato_rest.accesos_usuario(usuario) a WHERE a.operativa
