@@ -296,52 +296,52 @@ RNF propios: RNF-010 (aislamiento), RNF-012 (OWASP ASVS 2) y RNF-026 (registros 
 
 Monorepo (CI, PostgreSQL 16):
 
-- [ ] El manifiesto REST es 1.1.0, `REST_MOZO` tiene 15 permisos con `rest.pedido.crear` y `rest.pedido.cambiar_estado`, y no tiene `rest.pedido.anular`. Los demás roles no cambian.
-- [ ] `sazonpos_app` alcanza exactamente 12 funciones; `anon` y `authenticated`, ninguna.
-- [ ] La reversión de `03d` deja las 13 funciones de SP-09 y la migración se puede volver a aplicar.
-- [ ] La prueba de `accesos_usuario` sigue comprobando los roles sin `roles_usuario`.
+- [x] El manifiesto REST es 1.1.0, `REST_MOZO` tiene 15 permisos con `rest.pedido.crear` y `rest.pedido.cambiar_estado`, y no tiene `rest.pedido.anular`. Los demás roles no cambian.
+- [x] `sazonpos_app` alcanza exactamente 12 funciones; `anon` y `authenticated`, ninguna.
+- [x] La reversión de `03d` deja las 13 funciones de SP-09 y la migración se puede volver a aplicar.
+- [x] La prueba de `accesos_usuario` sigue comprobando los roles sin `roles_usuario`.
 
 Rutas (E2E, desde los metadatos):
 
-- [ ] Toda ruta del backend es pública o tiene `@Permiso`, `@SoloSucursal` o `@Propio`.
-- [ ] Las 96 rutas exigen exactamente el permiso de las tablas de este spec.
-- [ ] Las 45 rutas retiradas responden 404 con un token válido, salvo las tres que responden 400.
-- [ ] La lista de rutas públicas no cambia, y la de `@PermiteTerminar` es la de SP-09 más `GET /pos/terminals`.
+- [x] Toda ruta del backend es pública o tiene `@Permiso`, `@SoloSucursal` o `@Propio`.
+- [x] Las 96 rutas exigen exactamente el permiso de las tablas de este spec.
+- [x] Las 45 rutas retiradas responden 404 con un token válido, salvo las tres que responden 400.
+- [x] La lista de rutas públicas no cambia, y la de `@PermiteTerminar` es la de SP-09 más `GET /pos/terminals`.
 
 Permisos (E2E):
 
-- [ ] En `PERMISOS`, por cada uno de los 5 roles distintos del administrador local y del encargado (que tiene permiso en todas estas rutas), una ruta no admitida de estos módulos responde 403 `SIN_PERMISO` y queda registrada. Al encargado y a los demás que tienen permisos en ellos, una admitida les pasa.
-- [ ] En `PERMISOS`, cocina marca agotado un producto y recibe 403 al cambiar su precio.
-- [ ] En los dos modos, el mozo crea un pedido en su mesa y lo marca entregado.
-- [ ] En los dos modos, el mozo recibe 403 al cancelar por `status` y por `/cancel`, y el pedido no cambia.
-- [ ] Con `rest.pedido.editar` y sin `rest.pedido.anular` (rol propio), `PUT /orders/:id` con `status: cancelled` responde 403.
-- [ ] El cajero cancela por `/cancel` un pedido confirmado: queda el motivo, vuelven las cuotas y, si era el último activo, se cierra la atención.
+- [x] En `PERMISOS`, por cada uno de los 5 roles distintos del administrador local y del encargado (que tiene permiso en todas estas rutas), una ruta no admitida de estos módulos responde 403 `SIN_PERMISO` y queda registrada. Al encargado y a los demás que tienen permisos en ellos, una admitida les pasa.
+- [x] En `PERMISOS`, cocina marca agotado un producto y recibe 403 al cambiar su precio.
+- [x] En los dos modos, el mozo crea un pedido en su mesa y lo marca entregado.
+- [x] En los dos modos, el mozo recibe 403 al cancelar por `status` y por `/cancel`, y el pedido no cambia.
+- [x] Con `rest.pedido.editar` y sin `rest.pedido.anular` (rol propio), `PUT /orders/:id` con `status: cancelled` responde 403.
+- [x] El cajero cancela por `/cancel` un pedido confirmado: queda el motivo, vuelven las cuotas y, si era el último activo, se cierra la atención.
 
 Aislamiento (E2E, con B del mismo tenant y con una sucursal de otro tenant):
 
-- [ ] El administrador de A recibe 404 en cada ruta por id con un recurso ajeno, y el recurso no cambia.
-- [ ] Cada id de la tabla del cuerpo, si es ajeno, responde 404 y no se crea ni cambia nada.
-- [ ] `POST /orders/public/qr` con la atención de mesa o el cliente de otro restaurante responde 404.
-- [ ] Los listados y reportes de los cuatro módulos, sin nombrar restaurante, traen solo lo de la sucursal activa.
-- [ ] Un cuerpo con otro `restaurantId`, `restaurant_id` o `id` no mueve un producto, categoría, variante, insumo, proveedor ni pedido.
-- [ ] El flujo de importación de A responde 404 a un usuario de B.
+- [x] El administrador de A recibe 404 en cada ruta por id con un recurso ajeno, y el recurso no cambia.
+- [x] Cada id de la tabla del cuerpo, si es ajeno, responde 404 y no se crea ni cambia nada.
+- [x] `POST /orders/public/qr` con la atención de mesa o el cliente de otro restaurante responde 404.
+- [x] Los listados y reportes de los cuatro módulos, sin nombrar restaurante, traen solo lo de la sucursal activa.
+- [x] Un cuerpo con otro `restaurantId`, `restaurant_id` o `id` no mueve un producto, categoría, variante, insumo, proveedor ni pedido.
+- [x] El flujo de importación de A responde 404 a un usuario de B.
 
 Funcionamiento (E2E):
 
-- [ ] Las ocho rutas de `/inventory/purchase-orders` responden 2xx al administrador con datos válidos.
-- [ ] Abrir caja con el `user_id` de otro guarda al usuario de la sesión. Ajustar stock y recibir una compra también.
-- [ ] Un pedido con `personaId` y total 25.90 de un cliente que tenía 100.00 y 1 pedido lo deja en 125.90 y 2. `orders.user_id` queda nulo.
-- [ ] Con la suscripción vencida, `GET /pos/terminals` responde 200 y `POST /pos/sessions/start`, 403 `SUCURSAL_NO_OPERATIVA`.
-- [ ] `GET /customers?sortBy=x` responde 400; con `totalSpent`, 200. Un id que no es UUID en mesas o inventario responde 400.
+- [x] Las ocho rutas de `/inventory/purchase-orders` responden 2xx al administrador con datos válidos.
+- [x] Abrir caja con el `user_id` de otro guarda al usuario de la sesión. Ajustar stock y recibir una compra también.
+- [x] Un pedido con `personaId` y total 25.90 de un cliente que tenía 100.00 y 1 pedido lo deja en 125.90 y 2. `orders.user_id` queda nulo.
+- [x] Con la suscripción vencida, `GET /pos/terminals` responde 200 y `POST /pos/sessions/start`, 403 `SUCURSAL_NO_OPERATIVA`.
+- [x] `GET /customers?sortBy=x` responde 400; con `totalSpent`, 200. Un id que no es UUID en mesas o inventario responde 400.
 
 Regresión y cierre:
 
-- [ ] Las pruebas de SP-09 y SP-10 siguen en verde.
-- [ ] `git grep -nE "user\.restaurantId|user\??\.restaurants|req\.user\.(id|userId)" -- src/modules` no encuentra nada en los controladores de estos módulos.
-- [ ] En dev, `sazonpos_app` ejecuta 12 funciones, el manifiesto REST vigente es 1.1.0 y `get_advisors` de seguridad no muestra avisos nuevos.
-- [ ] El humo del paso 11 termina en los dos modos sin errores 500 en el log.
+- [x] Las pruebas de SP-09 y SP-10 siguen en verde.
+- [x] `git grep -nE "user\.restaurantId|user\??\.restaurants|req\.user\.(id|userId)" -- src/modules` no encuentra nada en los controladores de estos módulos.
+- [x] En dev, `sazonpos_app` ejecuta 12 funciones, el manifiesto REST vigente es 1.1.0 y `get_advisors` de seguridad no muestra avisos nuevos.
+- [x] El humo del paso 11 termina en los dos modos sin errores 500 en el log. Hubo uno al avanzar una compra, porque la pantalla enviaba un estado que la base no admite; se corrigió en este spec y se repitió desde la pantalla en `PERMISOS`, sin errores.
 - [ ] El CI de los dos PR termina en verde.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
 
 Este spec no cambia pantallas. El frontend solo se usa para el humo.
 

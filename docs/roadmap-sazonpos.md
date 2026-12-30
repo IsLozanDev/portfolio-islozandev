@@ -142,10 +142,12 @@ Cierre de SP-09 (2026-12-30): PR #109 del monorepo y PR #8 de `project-restauran
 - SP-10 o SP-11: con la sucursal no operativa, `GET /pos/terminals` responde 403 y el selector de caja dice «No hay terminales disponibles». El navegador que abrió la caja la recuerda y la cierra; desde otro equipo no se puede retomar. `GET /pos/terminals/active` sí responde.
 - SP-12: el diálogo de cierre de caja muestra las ventas y el efectivo esperado de cuando se cargó la página. Tras cobrar una mesa quedan desactualizados; el backend guarda los correctos.
 
-Pendientes que deja SP-11 (implementado en local; falta el CI, Supabase dev y el humo):
+Cierre de SP-11 (2026-12-30): PR #112 del monorepo y PR #10 de `project-restaurant`, y humo en Supabase dev en `SOMBRA` y `PERMISOS`. Lo que deja para los siguientes:
 
 - **Antes del piloto, sin spec:** el pedido acepta el `unitPrice` que envía el navegador, también por la carta QR sin sesión.
-- SP-12: enviar `X-Sucursal-Id`, ocultar botones por permiso y que el mozo no vea «cancelar».
+- SP-12: enviar `X-Sucursal-Id`, ocultar botones por permiso y que el mozo no vea «cancelar». El cajero ve «Vista Mozo» en el menú, pero no puede entrar.
+- Sin spec, compras: la pantalla muestra la fecha de la orden con un día menos.
+- **SP-13, antes de tener dos sucursales o tenants vendiendo:** el primer pedido del día de la segunda responde 500. El número se calcula por sucursal y `orders_order_number_key` lo exige único en toda la base. Las semillas E2E lo esquivan con números al azar: quitar ese arreglo en SP-13.
 - SP-15: cobrar una mesa no escribe en `payments.payments`. SP-11 retiró las rutas de `/payments`, que nadie usaba.
 - SP-23: PIN de supervisor para anular. `POST /tables/sessions/:id/cancel` anula los pedidos de la mesa con `rest.atencion_mesa.anular`, sin pedir `rest.pedido.anular` ni devolver las cuotas del día.
 - Sin spec, caja: por el código, el efectivo esperado de `GET /pos/reports/cash-drawer/:sessionId` suma columnas que llegan como texto. No se reprodujo.
