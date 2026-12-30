@@ -482,6 +482,19 @@ Desde aquí se puede desplegar a usuarios con varias sucursales: se levanta el a
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
+### 33. SazónPOS muestra las acciones por permiso (SPEC SP-12b)
+
+Para aplicar, en este orden:
+1. `pnpm db:up:remoto` en este repo: `03e_contrato_rest_usuarios.sql` crea `contrato_rest.usuarios_sucursal`. El backend anterior no la usa.
+2. Desplegar el backend. No tiene migraciones ni variables nuevas. El frontend anterior sigue funcionando con él.
+3. Desplegar el frontend. Con un backend anterior no se puede registrar a un empleado: falta `GET /employees/candidates`.
+
+Para revertir `03e`, primero se vuelve al backend anterior.
+
+- [ ] (dev) Contrato y humo en el navegador.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
