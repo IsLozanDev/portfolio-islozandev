@@ -116,12 +116,24 @@ Cierre de SP-06 (2026-12-28): PR #103 del monorepo y PR #4 de `project-restauran
 
 | SP | Slug | Cubre | Repo | h | Depende de |
 |---|---|---|---|---|---|
-| 07 | cc10-auth-supabase-back | CC-10 (C-03): el backend verifica el JWT ES256 de Supabase por JWKS (`jwks-rsa` ya es dependencia), lee `tenant_id` y `tipo_usuario`, retira el emisor propio, `/auth/login` y la administración local de usuarios. Carta QR e invitado quedan públicos; el OAuth propio del comensal sale del MVP. RF-007, 008, 012 | R | 7 | 02, 06 |
+| 07 ✅ | cc10-auth-supabase-back | CC-10 (C-03): el backend verifica el JWT ES256 de Supabase por JWKS (`jwks-rsa` ya es dependencia), lee `tenant_id` y `tipo_usuario`, retira el emisor propio, `/auth/login` y la administración local de usuarios. Carta QR e invitado quedan públicos; el OAuth propio del comensal sale del MVP. RF-007, 008, 012 | R y P | 10 | 02, 04, 06 |
 | 08 | cc10-auth-supabase-front | Ingreso del frontend con Supabase Auth (correo, Google), sesión compartida con `plataforma-admin` (U-06), recuperar clave, MFA e invitación delegados a `/auth` de la plataforma, interceptor con el token nuevo | R | 8 | 07 |
 | 09 | cc02-contexto-y-guard | CC-02 (C-04), parte 1: `src/plataforma` con contexto, `ContextoSucursalGuard`, `@Permiso`, `@SucursalActiva`, `@Propio`, cabecera `X-Sucursal-Id`, caché de permisos, `SEGURIDAD_MODO` (sombra o permisos) y registro de denegaciones. Base: `codigo/src/plataforma` del zip | R | 8 | 03, 04, 07 |
 | 10 | cc02-permisos-controladores-a | CC-02, parte 2: reemplazo mecánico de `@Roles` y de `@Query('restaurantId')` según el Anexo A en auth, core, customers, delivery, employees, maestros y tables (157 endpoints) | R | 8 | 09 |
 | 11 | cc02-permisos-controladores-b | CC-02, parte 3: inventory, menu, orders, payments y pos (164 endpoints), rutas duplicadas de `ProductController` y customers, retiro de `RolesGuard` | R | 9 | 10 |
 | 12 | cc08-shell-minimo | CC-08 (C-07): selector de sucursal, interceptor `X-Sucursal-Id`, menú y botones por permiso (`*siPermiso` adaptado a Angular 19), moneda e idioma desde parámetros, enlace «Administración» a `plataforma-admin` (usuarios, roles, sucursales, series, emisor, monitor de comprobantes); se retiran las pantallas propias de usuarios y roles. RF-009, 010 | R | 9 | 08, 11 |
+
+Cierre de SP-07 (2026-12-30): PR #105 del monorepo y PR #6 de `project-restaurant` integrados con el CI en verde. En Supabase dev, el backend acepta solo el token de la plataforma, y un cajero invitado abrió caja, cobró y cerró. Guía: `docs/ops/supabase-ambientes.md`, sección 27. Horas reales: pendiente de registrar (estimado 10 h). Lo que deja para los siguientes:
+
+- SP-08: el frontend del restaurante no permite ingresar en dev hasta este spec.
+- SP-09: con la sucursal inactiva o la suscripción vencida, el usuario recibe 403 y no puede cerrar una caja abierta. Para la sucursal, choca con lo que dejó SP-06.
+- SP-09 o SP-10: `GET /restaurants` responde 500 (ordena por `createdAt`) y no filtra por tenant. Corregir las dos cosas juntas.
+- SP-10: `GET /deliveries` responde 500 (relación `user` inexistente).
+- SP-11: `POST /payments` sin `payment_type` responde 500: el DTO lo marca opcional y la base lo exige.
+- SP-12: `POST /employees` ya no recibe `firstName`, `lastName` ni `phone`; el formulario debe elegir a un usuario que ya ingresó.
+- SP-27: medir la latencia en staging. En dev, con la API local y la base en `us-west-2`, varias peticiones tardaron entre 3 y 19 s; no se midió la causa.
+- **Antes del piloto, sin spec:** verificar un dominio en Resend; sin él no se puede invitar a nadie más que al dueño de la cuenta. Además, si el correo falla, la invitación muestra «El proveedor de identidad no respondió (sin_usuario)» y oculta la causa.
+- La suscripción REST de `rincon-del-blady` está en `PRUEBA` hasta el 2027-01-12. Si vence, todos sus usuarios reciben 403.
 
 ### Fase 3 · Numeración, parámetros y eventos
 

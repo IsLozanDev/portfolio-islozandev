@@ -1,6 +1,6 @@
 # SPEC SP-07 — SazónPOS: el backend acepta solo la sesión de la plataforma
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC SP-02, SPEC SP-04, SPEC SP-06
 > **Date:** 2026-12-28
 > **Objective:** Que el backend del restaurante autentique únicamente con el token de Supabase Auth, tome los roles de la plataforma y deje de emitir tokens y administrar usuarios.
@@ -271,63 +271,63 @@ RNF propios: TR-RNF-009 (autenticación), RNF-010 (aislamiento), RNF-011 (secret
 
 Contrato (PostgreSQL 16, CI del monorepo):
 
-- [ ] `roles_usuario` devuelve una fila por sucursal y rol, con asignaciones de tenant, empresa, sucursal y unidad, directas y por perfil.
-- [ ] Devuelve cero filas sin `app.tenant_id`, con otro tenant, con el usuario bloqueado, con la membresía suspendida, con la asignación revocada o vencida, y con la suscripción REST vencida.
-- [ ] No devuelve roles `PLAT_*` ni un rol propio del tenant con código `REST_ADMIN_LOCAL`.
-- [ ] `sazonpos_app` alcanza exactamente 12 funciones y ninguna tabla de plataforma; `anon` y `authenticated`, ninguna.
-- [ ] La reversión de `03b` deja las 11 funciones de SP-06 y la migración se puede volver a aplicar.
+- [x] `roles_usuario` devuelve una fila por sucursal y rol, con asignaciones de tenant, empresa, sucursal y unidad, directas y por perfil.
+- [x] Devuelve cero filas sin `app.tenant_id`, con otro tenant, con el usuario bloqueado, con la membresía suspendida, con la asignación revocada o vencida, y con la suscripción REST vencida.
+- [x] No devuelve roles `PLAT_*` ni un rol propio del tenant con código `REST_ADMIN_LOCAL`.
+- [x] `sazonpos_app` alcanza exactamente 12 funciones y ninguna tabla de plataforma; `anon` y `authenticated`, ninguna.
+- [x] La reversión de `03b` deja las 11 funciones de SP-06 y la migración se puede volver a aplicar.
 
 Verificador (unitarias, con JWKS local):
 
-- [ ] Acepta un token ES256 con los claims exigidos.
-- [ ] Rechaza un token vencido, con otra firma, otro `iss`, otra `aud`, `kid` desconocido, algoritmo HS256 o `none`, anónimo, o sin `session_id`.
-- [ ] Con el JWKS caído distingue el error y la API responde 503.
+- [x] Acepta un token ES256 con los claims exigidos.
+- [x] Rechaza un token vencido, con otra firma, otro `iss`, otra `aud`, `kid` desconocido, algoritmo HS256 o `none`, anónimo, o sin `session_id`.
+- [x] Con el JWKS caído distingue el error y la API responde 503.
 
 API (E2E, como `sazonpos_app`):
 
-- [ ] Toda ruta no pública responde 401 sin token, y también con un token HS256 firmado con el antiguo `JWT_SECRET`.
-- [ ] La lista de rutas públicas es la de SP-02 menos `POST /auth/login` y las dos de OAuth.
-- [ ] Los 42 endpoints retirados responden 404 con un token válido.
-- [ ] Un token sin `tenant_id` y uno de un usuario sin rol REST responden 403 con «No tiene acceso a este restaurante», y no crean fila en el espejo.
-- [ ] Cada rol de la tabla de traducción entra a una ruta que lo admite y recibe 403 en una que no.
-- [ ] El cajero de A recibe 403 al nombrar el restaurante B.
-- [ ] La primera petición crea la fila en `app_auth.users` con id = `sub`. Diez primeras peticiones simultáneas crean una sola y ninguna falla.
-- [ ] Si cambian el correo o el nombre del token, la fila se actualiza; si no cambian, `updated_at` tampoco.
-- [ ] Al quitar la asignación, la siguiente petición con el mismo token responde 403.
-- [ ] `GET /auth/profile` devuelve los campos del spec y ninguno de credenciales.
-- [ ] `POST /employees` responde 201 con un usuario del restaurante, 404 con uno que no ingresó o es de otro restaurante, y 400 con `email`, `password` o `roleId`.
-- [ ] `POST /restaurants` responde 404 con una sucursal de otro tenant.
-- [ ] Un pedido web sin usuarios en la base abre la sesión ONLINE con `user_id` nulo.
-- [ ] El SSE responde 401 con `?token=` y entrega eventos con la cabecera.
-- [ ] `POST /maestros/categorias` y `POST /maestros/valores` responden 403 a un `REST_ADMIN_LOCAL`.
+- [x] Toda ruta no pública responde 401 sin token, y también con un token HS256 firmado con el antiguo `JWT_SECRET`.
+- [x] La lista de rutas públicas es la de SP-02 menos `POST /auth/login` y las dos de OAuth.
+- [x] Los 42 endpoints retirados responden 404 con un token válido.
+- [x] Un token sin `tenant_id` y uno de un usuario sin rol REST responden 403 con «No tiene acceso a este restaurante», y no crean fila en el espejo.
+- [x] Cada rol de la tabla de traducción entra a una ruta que lo admite y recibe 403 en una que no.
+- [x] El cajero de A recibe 403 al nombrar el restaurante B.
+- [x] La primera petición crea la fila en `app_auth.users` con id = `sub`. Diez primeras peticiones simultáneas crean una sola y ninguna falla.
+- [x] Si cambian el correo o el nombre del token, la fila se actualiza; si no cambian, `updated_at` tampoco.
+- [x] Al quitar la asignación, la siguiente petición con el mismo token responde 403.
+- [x] `GET /auth/profile` devuelve los campos del spec y ninguno de credenciales.
+- [x] `POST /employees` responde 201 con un usuario del restaurante, 404 con uno que no ingresó o es de otro restaurante, y 400 con `email`, `password` o `roleId`.
+- [x] `POST /restaurants` responde 404 con una sucursal de otro tenant.
+- [x] Un pedido web sin usuarios en la base abre la sesión ONLINE con `user_id` nulo.
+- [x] El SSE responde 401 con `?token=` y entrega eventos con la cabecera.
+- [x] `POST /maestros/categorias` y `POST /maestros/valores` responden 403 a un `REST_ADMIN_LOCAL`.
 
 Socket.IO (E2E):
 
-- [ ] Desconecta sin token, con token inválido y con un usuario sin acceso.
-- [ ] `order:ready` de B llega al socket de B y no al de A.
-- [ ] Un socket cuyo token vence queda desconectado en los 2 s siguientes.
+- [x] Desconecta sin token, con token inválido y con un usuario sin acceso.
+- [x] `order:ready` de B llega al socket de B y no al de A.
+- [x] Un socket cuyo token vence queda desconectado en los 2 s siguientes.
 
 Migración del restaurante (CI):
 
-- [ ] `migration:run`, revertir todo y volver a aplicar termina sin error.
-- [ ] Tras aplicarla no existen las cuatro columnas de credenciales y `user_restaurant_roles` está vacía.
+- [x] `migration:run`, revertir todo y volver a aplicar termina sin error.
+- [x] Tras aplicarla no existen las cuatro columnas de credenciales y `user_restaurant_roles` está vacía.
 
 Frontend:
 
-- [ ] `npm run build` y las pruebas pasan, y hay una prueba unitaria de `watchJobStream` que comprueba la cabecera y los tres eventos.
+- [x] `npm run build` y las pruebas pasan, y hay una prueba unitaria de `watchJobStream` que comprueba la cabecera y los tres eventos.
 
 Dev:
 
-- [ ] `sazonpos_app` ejecuta 12 funciones y `get_advisors` de seguridad no muestra avisos nuevos.
-- [ ] El humo del paso 11 termina sin errores 500 ni `42501` en el log.
-- [ ] La sesión de caja y el pago del humo quedan con el `sub` del cajero.
+- [x] `sazonpos_app` ejecuta 12 funciones y `get_advisors` de seguridad no muestra avisos nuevos.
+- [x] El humo del paso 11 termina sin errores 500 ni `42501` en el log. Nota: el recorrido completo pasó; un primer intento de pago sin `payment_type` dio un 500 anterior a este spec (ver el roadmap, SP-11).
+- [x] La sesión de caja y el pago del humo quedan con el `sub` del cajero.
 
 Cierre:
 
-- [ ] El CI de los dos PR termina en verde.
-- [ ] Ninguna credencial ni token queda en los repos ni en los logs.
-- [ ] `git grep` no encuentra `JWT_SECRET`, `bcrypt` ni `passport` en `backend/src`.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
+- [x] El CI de los dos PR termina en verde.
+- [x] Ninguna credencial ni token queda en los repos ni en los logs.
+- [x] `git grep` no encuentra `JWT_SECRET`, `bcrypt` ni `passport` en `backend/src`.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
 
 La UI no se verifica en el navegador en este spec: sin ingreso no se llega a la pantalla de importación. Queda para SP-08.
 
