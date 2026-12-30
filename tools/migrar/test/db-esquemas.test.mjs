@@ -153,6 +153,7 @@ const CASOS = [
   { migracion: '03b_contrato_rest_roles.sql', esquema: 'contrato_rest' },
   { migracion: '03c_contrato_rest_accesos.sql', esquema: 'contrato_rest', prueba: 'tests/03c_contrato_rest_accesos.test.sql' },
   { migracion: '03d_contrato_rest_retiro_roles.sql', esquema: 'contrato_rest' },
+  { migracion: '03e_contrato_rest_usuarios.sql', esquema: 'contrato_rest', prueba: 'tests/03e_contrato_rest_usuarios.test.sql' },
 ];
 
 // Privilegios en la base de los dos roles de 02z_contrato_rest (spec SP-04): esquemas, tablas, columnas, secuencias y funciones.
@@ -190,6 +191,7 @@ const ALCANCE_SAZONPOS = {
     'contrato_rest.registrar_auditoria',
     'contrato_rest.siguiente_numero',
     'contrato_rest.sucursales_accesibles',
+    'contrato_rest.usuarios_sucursal',
     'contrato_rest.versiones',
   ],
   data_api: [],
@@ -200,7 +202,10 @@ const FUNCIONES_ORGANIZACION = ['contrato_rest.cajas_sucursal', 'contrato_rest.c
 const FUNCION_ROLES = 'contrato_rest.roles_usuario';
 // La que agrega 03c_contrato_rest_accesos (spec SP-09).
 const FUNCION_ACCESOS = 'contrato_rest.accesos_usuario';
-const FUNCIONES_ANTES_DEL_RETIRO = [...ALCANCE_SAZONPOS.funciones, FUNCION_ROLES].sort();
+// La que agrega 03e_contrato_rest_usuarios (spec SP-12b).
+const FUNCION_USUARIOS = 'contrato_rest.usuarios_sucursal';
+const FUNCIONES_ANTES_DE_USUARIOS = ALCANCE_SAZONPOS.funciones.filter((funcion) => funcion !== FUNCION_USUARIOS);
+const FUNCIONES_ANTES_DEL_RETIRO = [...FUNCIONES_ANTES_DE_USUARIOS, FUNCION_ROLES].sort();
 /** El alcance anterior a 03d, sin las funciones retiradas. */
 const alcanceSazonposSin = (...retiradas) => ({
   ...ALCANCE_SAZONPOS,
@@ -2159,8 +2164,13 @@ describeConDb('db/ y supabase/migrations', () => {
       expect([sentencia, await errorComoSazonpos(sentencia)]).toEqual([sentencia, '42501']);
     }
 
-    // El inverso de 03d_contrato_rest_retiro_roles deja las trece funciones de 03c y se puede reaplicar. Va primero: es la
+    // El inverso de 03e_contrato_rest_usuarios deja las doce funciones de 03d y se puede reaplicar. Va primero: es la
     // última. Queda revertida hasta después del inverso de 02z.
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/03e_contrato_rest_usuarios.sql'), 'utf8'));
+    expect(await alcanceSazonpos()).toEqual({ ...ALCANCE_SAZONPOS, funciones: FUNCIONES_ANTES_DE_USUARIOS });
+
+    // El inverso de 03d_contrato_rest_retiro_roles deja las trece funciones de 03c y se puede reaplicar.
+    // Queda revertida hasta después del inverso de 02z.
     await ejecutar(urlDb, await readFile(rutaDb('rollback/03d_contrato_rest_retiro_roles.sql'), 'utf8'));
     expect(await alcanceSazonpos()).toEqual(alcanceSazonposSin());
 
@@ -2191,6 +2201,7 @@ describeConDb('db/ y supabase/migrations', () => {
     await ejecutar(urlDb, await readFile(rutaDb('03b_contrato_rest_roles.sql'), 'utf8'));
     await ejecutar(urlDb, await readFile(rutaDb('03c_contrato_rest_accesos.sql'), 'utf8'));
     await ejecutar(urlDb, await readFile(rutaDb('03d_contrato_rest_retiro_roles.sql'), 'utf8'));
+    await ejecutar(urlDb, await readFile(rutaDb('03e_contrato_rest_usuarios.sql'), 'utf8'));
     expect(await alcanceSazonpos()).toEqual(ALCANCE_SAZONPOS);
 
     // El inverso de 02y_seg_menu_por_producto quita el producto de cada opción y se puede reaplicar. Va después del de 02z.

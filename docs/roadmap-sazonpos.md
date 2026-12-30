@@ -143,6 +143,15 @@ Cierre de SP-09 (2026-12-30): PR #109 del monorepo y PR #8 de `project-restauran
 - SP-10 o SP-11: con la sucursal no operativa, `GET /pos/terminals` responde 403 y el selector de caja dice «No hay terminales disponibles». El navegador que abrió la caja la recuerda y la cierra; desde otro equipo no se puede retomar. `GET /pos/terminals/active` sí responde.
 - SP-12b: el diálogo de cierre de caja muestra las ventas y el efectivo esperado de cuando se cargó la página. Tras cobrar una mesa quedan desactualizados; el backend guarda los correctos.
 
+Lo que deja SP-12b para los siguientes (en curso; falta el humo en dev y el cierre con horas reales):
+
+- **Antes del segundo tenant, sin spec:** el número de empleado es único en toda la base, no por tenant.
+- Sin spec, empleados: `PATCH /employees/:id` acepta `status` con `rest.empleado.editar`, en vez de `rest.empleado.activar`.
+- Sin spec, empleados: el campo que ahora dice «Sueldo anual» decía «Salario Mensual». Revisar los sueldos ya cargados antes de usarlos.
+- Sin spec, empleados: «Departamento» solo ofrece los que ya usa otro empleado; en un restaurante nuevo la lista sale vacía.
+- Sin spec, delivery: la pantalla queda en solo lectura. Sus filtros ofrecen estados que el backend no tiene (`preparing`, `ready`) y el buscador no filtra.
+- Sin spec, caja: con la sucursal no operativa, el punto de venta pide los empaques y recibe `SUCURSAL_NO_OPERATIVA`. SP-12b no lo cambió.
+
 Cierre de SP-12 (2026-12-30): PR #114 del monorepo y PR #12 de `project-restaurant` con el CI en verde, y humo en Supabase dev con dos sucursales. Horas reales: 10 h (estimado 10 h). Lo que deja para los siguientes:
 
 - SP-12b: el cajero abre Inventario con `rest.inventario.ver`, pero las pestañas piden insumos y compras y reciben 403. Una pestaña sin permiso no debe mostrarse ni consultar.
