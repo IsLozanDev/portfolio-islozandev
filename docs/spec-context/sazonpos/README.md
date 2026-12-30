@@ -49,7 +49,7 @@ Fuentes comunes, fuera del repo:
 | [x] | 07 | cc10-auth-supabase-back | sp-auth-supabase | Implementado el 2026-12-30 (`specs/SazonPOS/SP-07-cc10-auth-supabase-back.md`, redactado sin el paquete de contexto; PR #105 y PR #6 de `project-restaurant`; aplicado en Supabase dev con humo contra la API) |
 | [x] | 08 | cc10-auth-supabase-front | sp-auth-supabase | Implementado el 2026-12-30 (`specs/SazonPOS/SP-08-cc10-auth-supabase-front.md`, redactado sin el paquete de contexto; PR #107 y PR #7 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 09 | cc02-contexto-y-guard | sp-permisos-y-shell | Implementado el 2026-12-30 (`specs/SazonPOS/SP-09-cc02-contexto-y-guard.md`, redactado sin el paquete de contexto; PR #109 y PR #8 de `project-restaurant`; probado en Supabase dev) |
-| [ ] | 10 | cc02-permisos-controladores-a | sp-permisos-y-shell | Pendiente |
+| [x] | 10 | cc02-permisos-controladores-a | sp-permisos-y-shell | Implementado el 2026-12-30 (`specs/SazonPOS/SP-10-cc02-permisos-controladores-a.md`, redactado sin el paquete de contexto; PR #9 de `project-restaurant`; probado en Supabase dev) |
 | [ ] | 11 | cc02-permisos-controladores-b | sp-permisos-y-shell | Pendiente |
 | [ ] | 12 | cc08-shell-minimo | sp-permisos-y-shell | Pendiente |
 | [ ] | 13 | cc03-cc05-correlativos-parametros | sp-correlativos-parametros-eventos | Pendiente |

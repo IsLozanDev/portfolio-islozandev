@@ -119,8 +119,8 @@ Cierre de SP-06 (2026-12-28): PR #103 del monorepo y PR #4 de `project-restauran
 | 07 ✅ | cc10-auth-supabase-back | CC-10 (C-03): el backend verifica el JWT ES256 de Supabase por JWKS (`jwks-rsa` ya es dependencia), lee `tenant_id` y `tipo_usuario`, retira el emisor propio, `/auth/login` y la administración local de usuarios. Carta QR e invitado quedan públicos; el OAuth propio del comensal sale del MVP. RF-007, 008, 012 | R y P | 10 | 02, 04, 06 |
 | 08 ✅ | cc10-auth-supabase-front | Ingreso del frontend con Supabase Auth (correo, Google), sesión compartida con `plataforma-admin` (U-06), recuperar clave, MFA e invitación delegados a `/auth` de la plataforma, interceptor con el token nuevo | R y P | 10 | 07 |
 | 09 ✅ | cc02-contexto-y-guard | CC-02 (C-04), parte 1: función `contrato_rest.accesos_usuario`, `ContextoSucursalGuard`, `@Permiso`, `@SoloSucursal`, `@Propio`, `@PermiteTerminar`, `@SucursalActiva`, cabecera `X-Sucursal-Id`, caché de accesos, `SEGURIDAD_MODO` (sombra o permisos), registro de denegaciones, `/restaurants` migrado y terminar lo abierto con la suscripción vencida o la sucursal inactiva | R y P | 12 | 03, 04, 06, 07 |
-| 10 | cc02-permisos-controladores-a | CC-02, parte 2: agregar `@Permiso` junto a `@Roles` y reemplazar `@Query('restaurantId')` según el Anexo A en auth, core, customers, delivery, employees, maestros y tables (157 endpoints) | R | 8 | 09 |
-| 11 | cc02-permisos-controladores-b | CC-02, parte 3: inventory, menu, orders, payments y pos (164 endpoints), rutas duplicadas de `ProductController` y customers; agrega `@Permiso` sin quitar `@Roles` y retira `contrato_rest.roles_usuario` | R | 9 | 10 |
+| 10 ✅ | cc02-permisos-controladores-a | CC-02, parte 2: `@Permiso` junto a `@Roles` y recursos buscados dentro de la sucursal activa en customers, delivery, employees, maestros y tables (79 rutas; se retiran 15), sueldo con su permiso sensible y repartidor limitado a sus entregas | R | 10 | 09 |
+| 11 | cc02-permisos-controladores-b | CC-02, parte 3: inventory, menu, orders, payments y pos (145 rutas contadas al cerrar SP-10, incluidas las públicas), rutas duplicadas de `ProductController` y customers; agrega `@Permiso` sin quitar `@Roles` y retira `contrato_rest.roles_usuario` | R | 9 | 10 |
 | 12 | cc08-shell-minimo | CC-08 (C-07): selector de sucursal, interceptor `X-Sucursal-Id`, menú y botones por permiso (`*siPermiso` adaptado a Angular 19), moneda e idioma desde parámetros, enlace «Administración» a `plataforma-admin` (usuarios, roles, sucursales, series, emisor, monitor de comprobantes); se retiran las pantallas propias de usuarios y roles. RF-009, 010 | R | 9 | 08, 11 |
 
 El retiro de `RolesGuard`, `@Roles` y las tablas `app_auth.roles` va después del corte de SP-30 y no tiene spec: el modo sombra los necesita hasta entonces. Con él, quien solo tiene roles propios del tenant podrá entrar.
@@ -137,10 +137,22 @@ Cierre de SP-07 (2026-12-30): PR #105 del monorepo y PR #6 de `project-restauran
 - **Antes del piloto, sin spec:** verificar un dominio en Resend; sin él no se puede invitar a nadie más que al dueño de la cuenta. Además, si el correo falla, la invitación muestra «El proveedor de identidad no respondió (sin_usuario)» y oculta la causa.
 - La suscripción REST de `rincon-del-blady` está en `PRUEBA` hasta el 2027-01-12. Si vence, todos sus usuarios reciben 403.
 
-Cierre de SP-09 (2026-12-30): PR #109 del monorepo y PR #8 de `project-restaurant` integrados con el CI en verde, y humo en Supabase dev. Guía: `docs/ops/supabase-ambientes.md`, sección 29. Horas reales: por registrar (estimado 12 h). Lo que deja para los siguientes:
+Cierre de SP-09 (2026-12-30): PR #109 del monorepo y PR #8 de `project-restaurant` integrados con el CI en verde, y humo en Supabase dev. Guía: `docs/ops/supabase-ambientes.md`, sección 29. Horas reales: 11 h (estimado 12 h). Lo que deja para los siguientes:
 
 - SP-10 o SP-11: con la sucursal no operativa, `GET /pos/terminals` responde 403 y el selector de caja dice «No hay terminales disponibles». El navegador que abrió la caja la recuerda y la cierra; desde otro equipo no se puede retomar. `GET /pos/terminals/active` sí responde.
 - SP-12: el diálogo de cierre de caja muestra las ventas y el efectivo esperado de cuando se cargó la página. Tras cobrar una mesa quedan desactualizados; el backend guarda los correctos.
+
+Cierre de SP-10 (2026-12-30): PR #9 de `project-restaurant` con el CI en verde, y humo en Supabase dev en `SOMBRA` y `PERMISOS`. Horas reales: 9,5 h (estimado 10 h). Lo que deja para los siguientes:
+
+- **No desplegar a usuarios con varias sucursales antes de SP-12:** las rutas por id les responden 400 `SIN_SUCURSAL` hasta que el frontend envíe `X-Sucursal-Id`.
+- SP-11: `POST /orders` guarda al usuario que atiende como cliente (`customerId`), así que las estadísticas del cliente no se actualizan. Además, `updateCustomerStats` suma `totalSpent`, que llega como texto: por el código, concatenaría.
+- SP-11: `exigirCajaDeLaSucursal` busca la caja y después compara su sucursal; debe filtrar en el `WHERE` al migrar `PosService`.
+- SP-11: revisar el `sortBy` libre de `GET /customers`.
+- SP-11: en mesas, un id que no es UUID responde 500 en vez de 400.
+- SP-12: ocultar los botones de crear, editar y borrar maestros, que ya no tienen ruta. La pantalla de empleados pide `GET /roles`, retirada en SP-07.
+- Sin spec, empleados: `PATCH /employees/:id` responde 200 pero no guarda sueldo, tipo de empleo ni contactos de emergencia (el sueldo sí se guarda por `/compensation`).
+- Sin spec, delivery: la pantalla no usa bien el backend ya corregido. `PATCH /deliveries/:id/status` ignora `notes` y no valida el orden de los estados, `/statistics` ignora las fechas y `/location` no guarda nada.
+- Sin spec: `POST /customers/guest` y `PUT /customers/:personaId/addresses/:id` responden 500 con el cuerpo vacío, y ESLint no está instalado en el backend.
 
 Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restaurant` integrados con el CI en verde. En Supabase dev, el cajero y el propietario ingresan a SazónPOS con su cuenta de la plataforma y comparten la sesión con `plataforma-admin`. Guía: `docs/ops/supabase-ambientes.md`, sección 28. Horas reales: 10 h (estimado 10 h). Lo que deja para los siguientes:
 
