@@ -1,6 +1,6 @@
 # SPEC SP-09 — SazónPOS: permisos de la plataforma por sucursal en el backend
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC SP-03, SPEC SP-04, SPEC SP-06, SPEC SP-07
 > **Date:** 2026-12-30
 > **Objective:** Que el backend del restaurante autorice cada petición con los permisos `rest.*` del usuario en la sucursal activa, y que con la suscripción vencida o la sucursal inactiva solo deje terminar lo que quedó abierto.
@@ -289,55 +289,55 @@ RNF propios: RNF-010 (aislamiento), RNF-012 (OWASP ASVS 2), RNF-026 (registros s
 
 Contrato (PostgreSQL 16, CI del monorepo):
 
-- [ ] En una sucursal operativa, `roles` coincide con `roles_usuario`, y `permisos` con la unión de los `rest.*` de `permisos_efectivos` sin unidad y con cada unidad activa.
-- [ ] Con la suscripción vencida, cancelada o cumplida, y con la sucursal inactiva, devuelve la fila con `operativa = false` y los mismos roles y permisos.
-- [ ] Devuelve cero filas sin `app.tenant_id`, con otro tenant, con el usuario bloqueado, con la membresía suspendida y con la asignación revocada, vencida o futura.
-- [ ] No devuelve ningún `plat.*`. Un rol propio del tenant aporta permisos, pero no aparece en `roles`.
-- [ ] `sazonpos_app` alcanza exactamente 13 funciones y ninguna tabla de plataforma; `anon` y `authenticated`, ninguna.
-- [ ] La reversión de `03c` deja las 12 funciones de SP-07 y la migración se puede volver a aplicar.
+- [x] En una sucursal operativa, `roles` coincide con `roles_usuario`, y `permisos` con la unión de los `rest.*` de `permisos_efectivos` sin unidad y con cada unidad activa.
+- [x] Con la suscripción vencida, cancelada o cumplida, y con la sucursal inactiva, devuelve la fila con `operativa = false` y los mismos roles y permisos.
+- [x] Devuelve cero filas sin `app.tenant_id`, con otro tenant, con el usuario bloqueado, con la membresía suspendida y con la asignación revocada, vencida o futura.
+- [x] No devuelve ningún `plat.*`. Un rol propio del tenant aporta permisos, pero no aparece en `roles`.
+- [x] `sazonpos_app` alcanza exactamente 13 funciones y ninguna tabla de plataforma; `anon` y `authenticated`, ninguna.
+- [x] La reversión de `03c` deja las 12 funciones de SP-07 y la migración se puede volver a aplicar.
 
 Unitarias (restaurante):
 
-- [ ] Diez lecturas simultáneas del mismo usuario hacen una sola consulta; pasados 60 s hacen otra.
-- [ ] Un error o una respuesta sin accesos no se guarda.
-- [ ] Una denegación con lo guardado de más de 5 s relee la base; con menos, no.
-- [ ] Dos tenants con el mismo usuario no comparten entrada.
-- [ ] `SEGURIDAD_MODO=OTRO` y `SEGURIDAD_CACHE_SEGUNDOS=-1` impiden arrancar; sin las variables valen `SOMBRA` y 60.
-- [ ] La misma denegación dos veces en un minuto se registra una vez. Si el registro falla, la respuesta es la misma.
+- [x] Diez lecturas simultáneas del mismo usuario hacen una sola consulta; pasados 60 s hacen otra.
+- [x] Un error o una respuesta sin accesos no se guarda.
+- [x] Una denegación con lo guardado de más de 5 s relee la base; con menos, no.
+- [x] Dos tenants con el mismo usuario no comparten entrada.
+- [x] `SEGURIDAD_MODO=OTRO` y `SEGURIDAD_CACHE_SEGUNDOS=-1` impiden arrancar; sin las variables valen `SOMBRA` y 60.
+- [x] La misma denegación dos veces en un minuto se registra una vez. Si el registro falla, la respuesta es la misma.
 
 API (E2E, como `sazonpos_app`):
 
-- [ ] Cada fila de la tabla «Qué sucursal se usa» responde su estado y su código.
-- [ ] Un usuario administrador en A y cajero en B recibe 200 en `PATCH /restaurants/A` y, en modo `PERMISOS`, 403 `SIN_PERMISO` en `PATCH /restaurants/B`.
-- [ ] En modo `SOMBRA`, esa segunda petición pasa y deja una fila `ACCESO_DENEGADO` con `modo = 'SOMBRA'`.
-- [ ] En los dos modos, el administrador de A recibe 403 en `status`, `location` y `delivery-settings` de B, del mismo tenant y de otro.
-- [ ] En modo `PERMISOS`, el cajero lee `GET /restaurants/A` y una ruta sin migrar sigue decidida por `@Roles`.
-- [ ] `GET /restaurants` responde 200 solo con los restaurantes del usuario.
-- [ ] `GET /restaurants/slug/x` responde 404 y `GET /restaurants/nearby`, 400.
-- [ ] Una petición `OPTIONS` con `X-Sucursal-Id` desde un origen permitido la admite.
-- [ ] La lista de rutas públicas no cambia, y toda ruta no pública responde 401 sin token.
-- [ ] El SSE de importación sigue entregando sus eventos.
+- [x] Cada fila de la tabla «Qué sucursal se usa» responde su estado y su código.
+- [x] Un usuario administrador en A y cajero en B recibe 200 en `PATCH /restaurants/A` y, en modo `PERMISOS`, 403 `SIN_PERMISO` en `PATCH /restaurants/B`.
+- [x] En modo `SOMBRA`, esa segunda petición pasa y deja una fila `ACCESO_DENEGADO` con `modo = 'SOMBRA'`.
+- [x] En los dos modos, el administrador de A recibe 403 en `status`, `location` y `delivery-settings` de B, del mismo tenant y de otro.
+- [x] En modo `PERMISOS`, el cajero lee `GET /restaurants/A` y una ruta sin migrar sigue decidida por `@Roles`.
+- [x] `GET /restaurants` responde 200 solo con los restaurantes del usuario.
+- [x] `GET /restaurants/slug/x` responde 404 y `GET /restaurants/nearby`, 400.
+- [x] Una petición `OPTIONS` con `X-Sucursal-Id` desde un origen permitido la admite.
+- [x] La lista de rutas públicas no cambia, y toda ruta no pública responde 401 sin token.
+- [x] El SSE de importación sigue entregando sus eventos.
 
 Terminar lo abierto (E2E, con suscripción vencida y con sucursal inactiva):
 
-- [ ] Con caja y mesa abiertas, el cajero cobra la mesa, cuenta el efectivo, cierra la caja y descarga su reporte.
-- [ ] Una sesión de caja suspendida se reanuda y se cierra.
-- [ ] Abrir caja, abrir mesa, `POST /orders`, `checkout`, `/sale` y `PATCH /restaurants/A` responden 403 `SUCURSAL_NO_OPERATIVA`.
-- [ ] Recorriendo los metadatos, las rutas con `@PermiteTerminar` son exactamente las 20 del spec.
-- [ ] El mozo sigue recibiendo 403 al cerrar la caja.
-- [ ] `GET /auth/profile` responde 200. Al restaurar la suscripción, abrir caja vuelve a funcionar en 5 s o menos.
+- [x] Con caja y mesa abiertas, el cajero cobra la mesa, cuenta el efectivo, cierra la caja y descarga su reporte.
+- [x] Una sesión de caja suspendida se reanuda y se cierra.
+- [x] Abrir caja, abrir mesa, `POST /orders`, `checkout`, `/sale` y `PATCH /restaurants/A` responden 403 `SUCURSAL_NO_OPERATIVA`.
+- [x] Recorriendo los metadatos, las rutas con `@PermiteTerminar` son exactamente las 20 del spec.
+- [x] El mozo sigue recibiendo 403 al cerrar la caja.
+- [x] `GET /auth/profile` responde 200. Al restaurar la suscripción, abrir caja vuelve a funcionar en 5 s o menos.
 
 Dev:
 
-- [ ] `sazonpos_app` ejecuta 13 funciones y `get_advisors` de seguridad no muestra avisos nuevos.
-- [ ] El humo del paso 10 termina en el navegador, sin errores 500 ni `42501` en el log.
-- [ ] Con el frontend actual, sin `X-Sucursal-Id`, el cajero abre caja, cobra y cierra.
+- [x] `sazonpos_app` ejecuta 13 funciones y `get_advisors` de seguridad no muestra avisos nuevos.
+- [x] El humo del paso 10 termina en el navegador, sin errores 500 ni `42501` en el log.
+- [x] Con el frontend actual, sin `X-Sucursal-Id`, el cajero abre caja, cobra y cierra.
 
 Cierre:
 
-- [ ] El CI de los dos PR termina en verde.
-- [ ] `git grep PertenenciaRestaurante` no encuentra nada en `backend/`.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
+- [x] El CI de los dos PR termina en verde.
+- [x] `git grep PertenenciaRestaurante` no encuentra nada en `backend/`.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
 
 Este spec no cambia pantallas. El frontend solo se usa para el humo.
 
