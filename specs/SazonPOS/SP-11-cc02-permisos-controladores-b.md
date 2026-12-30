@@ -1,6 +1,6 @@
 # SPEC SP-11 — SazónPOS: permisos y aislamiento por sucursal en carta, inventario, pedidos y caja
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC SP-03, SPEC SP-04, SPEC SP-07, SPEC SP-09, SPEC SP-10
 > **Date:** 2026-12-30
 > **Objective:** Que las rutas de carta, inventario, pedidos y caja exijan su permiso `rest.*` y solo alcancen recursos de la sucursal activa.
@@ -340,7 +340,7 @@ Regresión y cierre:
 - [x] `git grep -nE "user\.restaurantId|user\??\.restaurants|req\.user\.(id|userId)" -- src/modules` no encuentra nada en los controladores de estos módulos.
 - [x] En dev, `sazonpos_app` ejecuta 12 funciones, el manifiesto REST vigente es 1.1.0 y `get_advisors` de seguridad no muestra avisos nuevos.
 - [x] El humo del paso 11 termina en los dos modos sin errores 500 en el log. Hubo uno al avanzar una compra, porque la pantalla enviaba un estado que la base no admite; se corrigió en este spec y se repitió desde la pantalla en `PERMISOS`, sin errores.
-- [ ] El CI de los dos PR termina en verde.
+- [x] El CI de los dos PR termina en verde.
 - [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
 
 Este spec no cambia pantallas. El frontend solo se usa para el humo.
