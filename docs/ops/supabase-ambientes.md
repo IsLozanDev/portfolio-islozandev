@@ -469,6 +469,19 @@ No se despliega a usuarios con varias sucursales antes de SP-12. Para volver a u
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
+### 32. SazónPOS elige sucursal y muestra el menú por permiso (SPEC SP-12)
+
+Para aplicar, en este orden:
+1. Desplegar el backend. No tiene migraciones ni variables nuevas. El frontend anterior sigue funcionando con él.
+2. Desplegar el frontend. Con un backend anterior nadie entra: el perfil no trae `sucursales`.
+3. Desplegar `plataforma-admin` y `plataforma-consola`: la última actividad pasa a la cookie `vitrina-ultima-actividad`. Una app sin este cambio sigue midiendo solo su propia actividad.
+
+Desde aquí se puede desplegar a usuarios con varias sucursales: se levanta el aviso de las secciones 30 y 31. SP-12b va antes de staging, porque hasta entonces algunas pantallas muestran botones que responden 403.
+
+- [ ] (dev) Humo en el navegador con dos sucursales.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |

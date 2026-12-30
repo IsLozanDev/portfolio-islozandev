@@ -2,8 +2,10 @@ import { DestroyRef, DOCUMENT, effect, inject, Injectable, untracked } from '@an
 import { Router } from '@angular/router';
 import { CONFIG_AUTH } from '../config/config';
 import { SesionService } from './sesion.service';
+import { opcionesCookie } from './supabase.cliente';
 
-export const CLAVE_ULTIMA_ACTIVIDAD = 'vitrina.auth.ultima-actividad';
+/** La escribe también SazónPOS, desde su propio repo. */
+export const COOKIE_ULTIMA_ACTIVIDAD = 'vitrina-ultima-actividad';
 const EVENTOS_DE_ACTIVIDAD = ['pointerdown', 'keydown'] as const;
 const EVENTO_VISIBILIDAD = 'visibilitychange';
 const MS_POR_MINUTO = 60_000;
@@ -13,8 +15,8 @@ const PARAMETRO_MOTIVO = 'motivo';
 const MOTIVO_INACTIVIDAD = 'inactividad';
 
 /**
- * Cierra la sesión tras `inactividadMinutos` sin actividad en ninguna pestaña (TR-RNF-014).
- * La última actividad va en `localStorage`: la cookie es común a todas las pestañas.
+ * Cierra la sesión tras `inactividadMinutos` sin actividad en ninguna app (TR-RNF-014).
+ * La última actividad va en una cookie, como la sesión: `localStorage` no llega a las apps de otro origen.
  */
 @Injectable({ providedIn: 'root' })
 export class InactividadService {
@@ -65,7 +67,15 @@ export class InactividadService {
     this.ultimaActividadLocal = ahora;
     if (!forzar && ahora - this.ultimaEscritura < MS_ENTRE_ESCRITURAS) return;
     this.ultimaEscritura = ahora;
-    escribirUltimaActividadCompartida(this.documento, ahora);
+    this.compartirActividad(ahora);
+  }
+
+  private compartirActividad(momento: number): void {
+    try {
+      this.documento.cookie = cookieDeUltimaActividad(momento, this.documento.location.protocol, this.config.dominioCookie);
+    } catch {
+      // Con las cookies bloqueadas la vigilancia sigue con la actividad de esta pestaña.
+    }
   }
 
   /** Devuelve `true` si cerró la sesión. */
@@ -83,19 +93,25 @@ export class InactividadService {
   }
 }
 
-/** `localStorage` puede no existir o lanzar (modo privado, bloqueado): se sigue solo con la pestaña actual. */
-function leerUltimaActividadCompartida(documento: Document): number {
-  try {
-    return Number(documento.defaultView?.localStorage.getItem(CLAVE_ULTIMA_ACTIVIDAD)) || 0;
-  } catch {
-    return 0;
-  }
+/** Texto para `document.cookie`, con las opciones de la cookie de sesión. */
+export function cookieDeUltimaActividad(momento: number, protocolo: string, dominioCookie: string | undefined): string {
+  const { path, sameSite, secure, domain } = opcionesCookie(protocolo, dominioCookie);
+  return [
+    `${COOKIE_ULTIMA_ACTIVIDAD}=${momento}`,
+    `path=${path}`,
+    `samesite=${sameSite}`,
+    ...(secure ? ['secure'] : []),
+    ...(domain ? [`domain=${domain}`] : []),
+  ].join('; ');
 }
 
-function escribirUltimaActividadCompartida(documento: Document, momento: number): void {
+/** Sin cookie, o con las cookies bloqueadas, devuelve 0: se sigue solo con la pestaña actual. */
+function leerUltimaActividadCompartida(documento: Document): number {
+  const prefijo = `${COOKIE_ULTIMA_ACTIVIDAD}=`;
   try {
-    documento.defaultView?.localStorage.setItem(CLAVE_ULTIMA_ACTIVIDAD, String(momento));
+    const cookie = documento.cookie.split('; ').find((texto) => texto.startsWith(prefijo));
+    return Number(cookie?.slice(prefijo.length)) || 0;
   } catch {
-    // Sin almacenamiento compartido la vigilancia sigue con la actividad de esta pestaña.
+    return 0;
   }
 }

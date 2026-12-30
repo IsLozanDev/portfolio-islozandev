@@ -5,10 +5,14 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CONFIG_DE_PRUEBA, DobleSupabase, responderMiContexto, sesionDePrueba } from '../../testing/doble-supabase';
 import { CONFIG_AUTH, RUTAS_AUTH_POR_DEFECTO } from './config';
-import { CLAVE_ULTIMA_ACTIVIDAD } from '../services/inactividad.service';
+import { COOKIE_ULTIMA_ACTIVIDAD } from '../services/inactividad.service';
 import { provideAuth } from './provide-auth';
 import { SesionService } from '../services/sesion.service';
 import { SupabaseCliente } from '../services/supabase.cliente';
+
+function borrarActividad(): void {
+  document.cookie = `${COOKIE_ULTIMA_ACTIVIDAD}=; path=/; max-age=0`;
+}
 
 describe('provideAuth', () => {
   let supabase: DobleSupabase;
@@ -27,7 +31,7 @@ describe('provideAuth', () => {
   });
 
   it('arranca la vigilancia de inactividad sin que nadie inyecte el servicio', async () => {
-    localStorage.removeItem(CLAVE_ULTIMA_ACTIVIDAD);
+    borrarActividad();
     supabase.sesionGuardada = sesionDePrueba();
 
     await Promise.all([
@@ -36,8 +40,8 @@ describe('provideAuth', () => {
     ]);
     TestBed.tick();
 
-    expect(localStorage.getItem(CLAVE_ULTIMA_ACTIVIDAD)).not.toBeNull();
-    localStorage.removeItem(CLAVE_ULTIMA_ACTIVIDAD);
+    expect(document.cookie).toContain(`${COOKIE_ULTIMA_ACTIVIDAD}=`);
+    borrarActividad();
   });
 
   it('registra la configuración resuelta', () => {
