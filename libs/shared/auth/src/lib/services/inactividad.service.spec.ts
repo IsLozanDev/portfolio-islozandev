@@ -142,18 +142,17 @@ describe('InactividadService (TR-RNF-014)', () => {
   });
 
   it('con las cookies bloqueadas sigue con la actividad de esta pestaña', async () => {
-    vi.spyOn(document, 'cookie', 'get').mockImplementation(() => {
-      throw new Error('bloqueado');
-    });
-    vi.spyOn(document, 'cookie', 'set').mockImplementation(() => {
-      throw new Error('bloqueado');
-    });
-    await arrancar();
+    bloquearCookies();
+    try {
+      await arrancar();
 
-    pasar(30);
+      pasar(30);
 
-    await vi.waitFor(() => expect(supabase.auth.signOut).toHaveBeenCalled());
-    vi.restoreAllMocks();
+      await vi.waitFor(() => expect(supabase.auth.signOut).toHaveBeenCalled());
+    } finally {
+      desbloquearCookies();
+    }
+    expect(() => document.cookie).not.toThrow();
   });
 });
 
@@ -172,3 +171,16 @@ describe('cookieDeUltimaActividad', () => {
     expect(cookieDeUltimaActividad(1, 'http:', undefined)).toBe(`${COOKIE_ULTIMA_ACTIVIDAD}=1; path=/; samesite=lax`);
   });
 });
+
+/** Sin `vi.spyOn`: con `get` y `set` de la misma propiedad no se restaura, y rompe los archivos siguientes. */
+function bloquearCookies(): void {
+  const rechazar = (): never => {
+    throw new Error('bloqueado');
+  };
+  Object.defineProperty(document, 'cookie', { configurable: true, get: rechazar, set: rechazar });
+}
+
+/** Al borrar la propiedad propia vuelve la de `Document.prototype`. */
+function desbloquearCookies(): void {
+  Reflect.deleteProperty(document, 'cookie');
+}
