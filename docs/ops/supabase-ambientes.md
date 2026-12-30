@@ -447,6 +447,14 @@ Para revertir `03c`, primero se vuelve al backend anterior, que usa `roles_usuar
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
+### 30. SazónPOS aísla por sucursal clientes, delivery, empleados, maestros y mesas (SPEC SP-10)
+
+No tiene migraciones ni variables nuevas: se despliega el backend. No se despliega a usuarios con varias sucursales antes de SP-12.
+
+- [x] (dev) Humo en `SOMBRA` y `PERMISOS` (2026-12-30): el cajero buscó un cliente, cobró una mesa y cerró la caja; el administrador editó un área, una mesa y un empleado.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
