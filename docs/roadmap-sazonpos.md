@@ -143,6 +143,13 @@ Cierre de SP-09 (2026-12-30): PR #109 del monorepo y PR #8 de `project-restauran
 - SP-10 o SP-11: con la sucursal no operativa, `GET /pos/terminals` responde 403 y el selector de caja dice «No hay terminales disponibles». El navegador que abrió la caja la recuerda y la cierra; desde otro equipo no se puede retomar. `GET /pos/terminals/active` sí responde.
 - SP-12b: el diálogo de cierre de caja muestra las ventas y el efectivo esperado de cuando se cargó la página. Tras cobrar una mesa quedan desactualizados; el backend guarda los correctos.
 
+Cierre de SP-12 (2026-12-30): PR #114 del monorepo y PR #12 de `project-restaurant` con el CI en verde, y humo en Supabase dev con dos sucursales. Horas reales: 10 h (estimado 10 h). Lo que deja para los siguientes:
+
+- SP-12b: el cajero abre Inventario con `rest.inventario.ver`, pero las pestañas piden insumos y compras y reciben 403. Una pestaña sin permiso no debe mostrarse ni consultar.
+- SP-12b: con la sucursal no operativa, el punto de venta pide los empaques y recibe `SUCURSAL_NO_OPERATIVA`. No impide cerrar la caja.
+- Sin spec, delivery: con el propietario, la pantalla de Entregas falla con `orders(...).filter is not a function`. Ya pasaba antes de SP-12.
+- Sin spec, inventario: la plantilla de importación pone `kg` de ejemplo, pero el importador exige `KILO`.
+
 Cierre de SP-11 (2026-12-30): PR #112 y #113 del monorepo y PR #10 y #11 de `project-restaurant` (el #11 corrige las órdenes de compra) con el CI en verde, y humo en Supabase dev en `SOMBRA` y `PERMISOS`. Horas reales: 11 h (estimado 10 h). Lo que deja para los siguientes:
 
 - **Antes del piloto, sin spec:** el pedido acepta el `unitPrice` que envía el navegador, también por la carta QR sin sesión.
