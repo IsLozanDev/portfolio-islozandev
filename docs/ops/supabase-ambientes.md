@@ -443,7 +443,7 @@ Para aplicar, en este orden:
 
 Para revertir `03c`, primero se vuelve al backend anterior, que usa `roles_usuario`.
 
-- [ ] (dev) Contrato y humo en el navegador.
+- [x] (dev) Contrato y humo en el navegador (2026-12-30): con la suscripción vencida, el cajero cobró la mesa, cerró la caja y descargó su reporte, y no pudo abrir otra mesa, pedido ni caja. Al restaurarla, la caja abrió unos 4 s después.
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
