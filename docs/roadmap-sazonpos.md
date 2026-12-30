@@ -121,7 +121,8 @@ Cierre de SP-06 (2026-12-28): PR #103 del monorepo y PR #4 de `project-restauran
 | 09 ✅ | cc02-contexto-y-guard | CC-02 (C-04), parte 1: función `contrato_rest.accesos_usuario`, `ContextoSucursalGuard`, `@Permiso`, `@SoloSucursal`, `@Propio`, `@PermiteTerminar`, `@SucursalActiva`, cabecera `X-Sucursal-Id`, caché de accesos, `SEGURIDAD_MODO` (sombra o permisos), registro de denegaciones, `/restaurants` migrado y terminar lo abierto con la suscripción vencida o la sucursal inactiva | R y P | 12 | 03, 04, 06, 07 |
 | 10 ✅ | cc02-permisos-controladores-a | CC-02, parte 2: `@Permiso` junto a `@Roles` y recursos buscados dentro de la sucursal activa en customers, delivery, employees, maestros y tables (79 rutas; se retiran 15), sueldo con su permiso sensible y repartidor limitado a sus entregas | R | 10 | 09 |
 | 11 ✅ | cc02-permisos-controladores-b | CC-02, parte 3: inventory, menu, orders, payments y pos (145 rutas contadas al cerrar SP-10, incluidas las públicas), rutas duplicadas de `ProductController` y customers; agrega `@Permiso` sin quitar `@Roles` y retira `contrato_rest.roles_usuario` | R | 9 | 10 |
-| 12 | cc08-shell-minimo | CC-08 (C-07): selector de sucursal, interceptor `X-Sucursal-Id`, menú y botones por permiso (`*siPermiso` adaptado a Angular 19), moneda e idioma desde parámetros, enlace «Administración» a `plataforma-admin` (usuarios, roles, sucursales, series, emisor, monitor de comprobantes); se retiran las pantallas propias de usuarios y roles. RF-009, 010 | R | 9 | 08, 11 |
+| 12 | cc08-shell-minimo | CC-08 (C-07), primera parte: sucursal activa con selector y cabecera `X-Sucursal-Id`, menú, guards y portada por permiso, moneda del restaurante activo, enlaces a `plataforma-admin` según permisos `plat.*` (usuarios, roles, sucursales, series, emisor, monitor de comprobantes), última actividad común entre apps; se retiran las pantallas propias de usuarios y roles. RF-009, 010 | R y P | 10 | 08, 09, 11 |
+| 12b | cc08-acciones-por-permiso | CC-08 (C-07), segunda parte: botones por permiso (`*siPermiso` adaptado a Angular 19), alta y edición de empleados con `contrato_rest.usuarios_sucursal`, disponibilidad de la carta para cocina, cierre de caja con cifras actuales, maestros y delivery en solo lectura. RF-010, 099 | R y P | 10 | 04, 10, 11, 12 |
 
 El retiro de `RolesGuard`, `@Roles` y las tablas `app_auth.roles` va después del corte de SP-30 y no tiene spec: el modo sombra los necesita hasta entonces. Con él, quien solo tiene roles propios del tenant podrá entrar.
 
@@ -132,7 +133,7 @@ Cierre de SP-07 (2026-12-30): PR #105 del monorepo y PR #6 de `project-restauran
 - SP-09 o SP-10: `GET /restaurants` responde 500 (ordena por `createdAt`) y no filtra por tenant. Corregir las dos cosas juntas.
 - SP-10: `GET /deliveries` responde 500 (relación `user` inexistente).
 - SP-11: `POST /payments` sin `payment_type` responde 500: el DTO lo marca opcional y la base lo exige.
-- SP-12: `POST /employees` ya no recibe `firstName`, `lastName` ni `phone`; el formulario debe elegir a un usuario que ya ingresó.
+- SP-12b: `POST /employees` ya no recibe `firstName`, `lastName` ni `phone`; el formulario debe elegir a un usuario que ya ingresó.
 - SP-27: medir la latencia en staging. En dev, con la API local y la base en `us-west-2`, varias peticiones tardaron entre 3 y 19 s; no se midió la causa.
 - **Antes del piloto, sin spec:** verificar un dominio en Resend; sin él no se puede invitar a nadie más que al dueño de la cuenta. Además, si el correo falla, la invitación muestra «El proveedor de identidad no respondió (sin_usuario)» y oculta la causa.
 - La suscripción REST de `rincon-del-blady` está en `PRUEBA` hasta el 2027-01-12. Si vence, todos sus usuarios reciben 403.
@@ -140,12 +141,12 @@ Cierre de SP-07 (2026-12-30): PR #105 del monorepo y PR #6 de `project-restauran
 Cierre de SP-09 (2026-12-30): PR #109 del monorepo y PR #8 de `project-restaurant` integrados con el CI en verde, y humo en Supabase dev. Guía: `docs/ops/supabase-ambientes.md`, sección 29. Horas reales: 11 h (estimado 12 h). Lo que deja para los siguientes:
 
 - SP-10 o SP-11: con la sucursal no operativa, `GET /pos/terminals` responde 403 y el selector de caja dice «No hay terminales disponibles». El navegador que abrió la caja la recuerda y la cierra; desde otro equipo no se puede retomar. `GET /pos/terminals/active` sí responde.
-- SP-12: el diálogo de cierre de caja muestra las ventas y el efectivo esperado de cuando se cargó la página. Tras cobrar una mesa quedan desactualizados; el backend guarda los correctos.
+- SP-12b: el diálogo de cierre de caja muestra las ventas y el efectivo esperado de cuando se cargó la página. Tras cobrar una mesa quedan desactualizados; el backend guarda los correctos.
 
-Cierre de SP-11 (2026-12-30): PR #112 y #113 del monorepo y PR #10 y #11 de `project-restaurant` (el #11 corrige las órdenes de compra) con el CI en verde, y humo en Supabase dev en `SOMBRA` y `PERMISOS`. Horas reales: pendiente de registrar (estimado 10 h). Lo que deja para los siguientes:
+Cierre de SP-11 (2026-12-30): PR #112 y #113 del monorepo y PR #10 y #11 de `project-restaurant` (el #11 corrige las órdenes de compra) con el CI en verde, y humo en Supabase dev en `SOMBRA` y `PERMISOS`. Horas reales: 11 h (estimado 10 h). Lo que deja para los siguientes:
 
 - **Antes del piloto, sin spec:** el pedido acepta el `unitPrice` que envía el navegador, también por la carta QR sin sesión.
-- SP-12: enviar `X-Sucursal-Id`, ocultar botones por permiso y que el mozo no vea «cancelar». El cajero ve «Vista Mozo» en el menú, pero no puede entrar.
+- SP-12: enviar `X-Sucursal-Id`. SP-12b: ocultar botones por permiso y que el mozo no vea «cancelar». El cajero ve «Vista Mozo» en el menú, pero no puede entrar.
 - Sin spec, compras: la pantalla muestra la fecha de la orden con un día menos.
 - **SP-13, antes de tener dos sucursales o tenants vendiendo:** el primer pedido del día de la segunda responde 500. El número se calcula por sucursal y `orders_order_number_key` lo exige único en toda la base. Las semillas E2E lo esquivan con números al azar: quitar ese arreglo en SP-13.
 - SP-15: cobrar una mesa no escribe en `payments.payments`. SP-11 retiró las rutas de `/payments`, que nadie usaba.
@@ -159,7 +160,7 @@ Cierre de SP-10 (2026-12-30): PR #9 de `project-restaurant` con el CI en verde, 
 - SP-11: `exigirCajaDeLaSucursal` busca la caja y después compara su sucursal; debe filtrar en el `WHERE` al migrar `PosService`.
 - SP-11: revisar el `sortBy` libre de `GET /customers`.
 - SP-11: en mesas, un id que no es UUID responde 500 en vez de 400.
-- SP-12: ocultar los botones de crear, editar y borrar maestros, que ya no tienen ruta. La pantalla de empleados pide `GET /roles`, retirada en SP-07.
+- SP-12b: ocultar los botones de crear, editar y borrar maestros, que ya no tienen ruta. La pantalla de empleados pide `GET /roles`, retirada en SP-07.
 - Sin spec, empleados: `PATCH /employees/:id` responde 200 pero no guarda sueldo, tipo de empleo ni contactos de emergencia (el sueldo sí se guarda por `/compensation`).
 - Sin spec, delivery: la pantalla no usa bien el backend ya corregido. `PATCH /deliveries/:id/status` ignora `notes` y no valida el orden de los estados, `/statistics` ignora las fechas y `/location` no guarda nada.
 - Sin spec: `POST /customers/guest` y `PUT /customers/:personaId/addresses/:id` responden 500 con el cuerpo vacío, y ESLint no está instalado en el backend.
@@ -212,13 +213,13 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 
 | SP | Slug | Cubre | Repo | h | Depende de |
 |---|---|---|---|---|---|
-| 27 | despliegue-staging | Backend del restaurante en Railway y frontend en Vercel junto a la plataforma de staging, dominios con sesión compartida, Socket.IO, migraciones en el pipeline | R y P | 8 | 12 |
+| 27 | despliegue-staging | Backend del restaurante en Railway y frontend en Vercel junto a la plataforma de staging, dominios con sesión compartida, Socket.IO, migraciones en el pipeline | R y P | 8 | 12, 12b |
 | 28 | e2e-y-pruebas-dominio | Q-01, R2-15: Playwright de ingreso, apertura de caja, pedido en mesa, cocina, cobro con varios medios y boleta, nota de crédito y cierre; pruebas de dominio de caja y de recetas y stock. Hallazgo P1 de calidad | R | 10 | 19, 22, 27 |
 | 29 | produccion-infra | P-01, Q-04: proyecto Supabase de producción con respaldos, api, worker, Redis y antivirus, dominio de correo, Sentry y Grafana, runbook de despliegue y reversión, simulacro de restauración. Incluye los pendientes de staging de la plataforma | P | 10 | spec 21 |
 | 30 | alta-piloto-uat | Q-02, Q-03, P-03: alta del tenant piloto, emisor, series, carga de carta e insumos, usuarios invitados, agente enrolado; UAT con el piloto en modo sombra y corte a modo permisos | R y P | 8 | 20, 28, 29 |
 | 31 | pase-produccion | P-02, P-04: pase, lista de verificación de despliegue del control de cambios y hipercuidado | R y P | 10 | 30 |
 
-Total: 31 specs propios (unas 250 h) más 132 y 133 (17 a 19 h). El plan original asignaba a todo esto unas 104 h (F-01, C-01 a C-08, Q-01 a Q-04, P-01 a P-04 y R2-13 a R2-15); la diferencia viene de las brechas de producto, la base compartida, el corte de CC-02 en tres y TR-EDGE.
+Total: 32 specs propios (unas 261 h) más 132 y 133 (17 a 19 h). El plan original asignaba a todo esto unas 104 h (F-01, C-01 a C-08, Q-01 a Q-04, P-01 a P-04 y R2-13 a R2-15); la diferencia viene de las brechas de producto, la base compartida, el corte de CC-02 en tres y TR-EDGE.
 
 ## Olas en paralelo
 
@@ -229,7 +230,7 @@ Dos repos dan dos frentes naturales. Los specs 10 y 11 tocan los 25 controladore
 | 1 | SP-01 → SP-02 | SP-03, SP-04; trámite del certificado (SP-20) |
 | 2 | SP-05 → SP-06 | 132 edge-enrolamiento |
 | 3 | SP-07 → SP-09 → SP-10 → SP-11; SP-08 en el frontend | 133 edge-impresion-cajon |
-| 4 | SP-12; SP-13 → SP-14 | parte P de SP-13 y SP-14 |
+| 4 | SP-12 → SP-12b; SP-13 → SP-14 | parte P de SP-13 y SP-14 |
 | 5 | SP-15 → SP-16 → SP-17 → SP-19; SP-18 tras el 17 | SP-20 (beta de SUNAT) |
 | 6 | SP-21 → SP-22; SP-23 → SP-24; SP-25; SP-26 | SP-29 |
 | 7 | SP-27 → SP-28 | — |

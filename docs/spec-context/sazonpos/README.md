@@ -52,6 +52,7 @@ Fuentes comunes, fuera del repo:
 | [x] | 10 | cc02-permisos-controladores-a | sp-permisos-y-shell | Implementado el 2026-12-30 (`specs/SazonPOS/SP-10-cc02-permisos-controladores-a.md`, redactado sin el paquete de contexto; PR #9 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 11 | cc02-permisos-controladores-b | sp-permisos-y-shell | Implementado el 2026-12-30 (`specs/SazonPOS/SP-11-cc02-permisos-controladores-b.md`; PR #10 y #11 de `project-restaurant`; probado en Supabase dev) |
 | [ ] | 12 | cc08-shell-minimo | sp-permisos-y-shell | Pendiente |
+| [ ] | 12b | cc08-acciones-por-permiso | sp-permisos-y-shell | Pendiente |
 | [ ] | 13 | cc03-cc05-correlativos-parametros | sp-correlativos-parametros-eventos | Pendiente |
 | [ ] | 14 | cc07-eventos-auditoria | sp-correlativos-parametros-eventos | Pendiente |
 | [ ] | 15 | caja-multipago-arqueo | sp-caja-multipago | Pendiente |
@@ -86,7 +87,7 @@ Fuentes comunes, fuera del repo:
 | [ ] | CC-05 | Parámetros | SP-13 | Sí |
 | [ ] | CC-06 | Personas por tenant | — | No (después del piloto) |
 | [ ] | CC-07 | Eventos y auditoría | SP-14 | Sí |
-| [ ] | CC-08 | Shell del frontend | SP-12 | Sí, sin botón de ayuda |
+| [ ] | CC-08 | Shell del frontend | SP-12, SP-12b | Sí, sin botón de ayuda |
 | [ ] | CC-09 | Facturación electrónica | SP-17 a SP-20 | Sí |
 | [x] | CC-10 | Autenticación con Supabase Auth | SP-07, SP-08 | Sí, sin migrar usuarios |
 
@@ -107,7 +108,7 @@ Resumen: 77 entran, 7 Must quedan fuera, 6 Should quedan fuera. El informe de br
 | 007 | MOD-02 | Iniciar sesión con correo y contraseña | Must | Implementado | CC-00 | TR-SEG, TR-AUD | SP-07, SP-08 | Sí |  |
 | 008 | MOD-02 | Iniciar sesión con Google o Microsoft | Should | Implementado | CC-00 | TR-SEG | SP-07, SP-08 | Sí | Google; Microsoft pendiente en plataforma |
 | 009 | MOD-02 | Administrar usuarios del restaurante | Must | Implementado | CC-02 | TR-SEG, TR-NOT, TR-AUD | SP-12 | Sí | UI de usuarios de plataforma (16a) |
-| 010 | MOD-02 | Administrar roles y permisos por sucursal | Must | Parcial | CC-02 | TR-SEG, TR-AUD | SP-03, SP-09 a 11 | Sí | UI de roles y perfiles de plataforma (16b, 16c) |
+| 010 | MOD-02 | Administrar roles y permisos por sucursal | Must | Parcial | CC-02 | TR-SEG, TR-AUD | SP-03, SP-09 a 12b | Sí | UI de roles y perfiles de plataforma (16b, 16c) |
 | 011 | MOD-02 | Autorizar acciones sensibles con PIN de supervisor | Must | Nuevo | CC-02 | TR-SEG, TR-AUD | SP-23 | Sí |  |
 | 012 | MOD-02 | Revocar sesiones activas de un usuario | Should | Parcial | CC-00 | TR-SEG, TR-AUD | SP-07 | Sí | Cierre de sesión de Supabase; sesiones activas es el 111 (R4) |
 | 014 | MOD-03 | Administrar categorías de la carta | Must | Implementado | — | NU-POS, TR-ARC | SP-10, SP-11 | Sí | Solo permisos |
@@ -176,7 +177,7 @@ Resumen: 77 entran, 7 Must quedan fuera, 6 Should quedan fuera. El informe de br
 | 095 | MOD-14 | Registrar orden de compra | Must | Implementado | CC-03 | NU-POS, TR-SEQ | SP-13 | Sí |  |
 | 096 | MOD-14 | Aprobar y enviar orden de compra | Should | Parcial | — | NU-POS, TR-NOT, TR-REP | — | No |  |
 | 097 | MOD-14 | Recepcionar orden de compra | Must | Implementado | — | NU-POS, TR-ARC | SP-10, SP-11 | Sí | Solo permisos |
-| 099 | MOD-15 | Registrar empleados | Must | Implementado | CC-06 | TR-PER, TR-IDN, TR-SEG | SP-12 | Sí | El usuario del empleado se invita desde plataforma |
+| 099 | MOD-15 | Registrar empleados | Must | Implementado | CC-06 | TR-PER, TR-IDN, TR-SEG | SP-12b | Sí | El usuario del empleado se invita desde plataforma |
 | 100 | MOD-15 | Programar turnos del personal | Must | Implementado | — | TR-NOT, TR-CFG | SP-10, SP-11 | Sí | Solo permisos |
 | 101 | MOD-15 | Registrar licencias y ausencias | Should | Implementado | — | TR-ARC | SP-10, SP-11 | Sí | Solo permisos |
 | 102 | MOD-15 | Registrar compensación del empleado | Could | Implementado | — | TR-AUD | SP-10, SP-11 | Sí | Solo permisos |
