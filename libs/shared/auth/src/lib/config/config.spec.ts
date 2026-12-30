@@ -9,6 +9,7 @@ describe('resolverConfigAuth', () => {
     expect(config.rutas).toEqual(RUTAS_AUTH_POR_DEFECTO);
     expect(config.inactividadMinutos).toBe(INACTIVIDAD_MINUTOS_POR_DEFECTO);
     expect(config.dominioCookie).toBeUndefined();
+    expect(config.origenesDeRetorno).toEqual([]);
   });
 
   it('respeta las rutas e inactividad configuradas sin perder el resto', () => {

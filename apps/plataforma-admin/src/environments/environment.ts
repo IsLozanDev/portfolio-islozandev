@@ -9,6 +9,9 @@ export const environment = {
     supabasePublishableKey: 'sb_publishable_th39-tnzIiqxPklk6TNVTw_VGtjEDMK',
     apiUrl: '/v1',
   } satisfies ConfigAuth,
-  /** Apps a las que vuelve «Volver a …» tras una entrada con `?volverA=` (U-06). */
-  origenesVolverA: { 'http://127.0.0.1:4201': 'Consola de plataforma' } satisfies OrigenesVolverA,
+  /** Apps a las que vuelven «Volver a …», tras una entrada con `?volverA=` (U-06), y `/auth/mfa` (SP-08). */
+  origenesVolverA: {
+    'http://127.0.0.1:4201': 'Consola de plataforma',
+    'http://127.0.0.1:4202': 'SazónPOS',
+  } satisfies OrigenesVolverA,
 };
