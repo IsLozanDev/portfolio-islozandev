@@ -432,6 +432,21 @@ En dev se abre todo con `127.0.0.1`, no con `localhost`: `plataforma-admin` en 4
 - [ ] (staging) Lo mismo, con dominio común (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
+### 29. SazónPOS autoriza con los permisos de la plataforma por sucursal (SPEC SP-09)
+
+Para aplicar, en este orden:
+1. `pnpm db:up:remoto` en este repo: crea `03c_contrato_rest_accesos.sql`. Sin ella, el backend nuevo falla en toda petición con sesión.
+2. Desplegar el backend. No tiene migraciones propias.
+3. Opcional: `SEGURIDAD_MODO` (`SOMBRA` por defecto) y `SEGURIDAD_CACHE_SEGUNDOS` (60 por defecto).
+
+`SOMBRA` registra las faltas de permiso sin bloquearlas. Para revisarlas: `SELECT detalle, ocurrido_en FROM seg.evento_seguridad WHERE tipo = 'ACCESO_DENEGADO' AND detalle->>'modo' = 'SOMBRA'`. Se pasa a `PERMISOS` cambiando la variable y reiniciando.
+
+Para revertir `03c`, primero se vuelve al backend anterior, que usa `roles_usuario`.
+
+- [ ] (dev) Contrato y humo en el navegador.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |

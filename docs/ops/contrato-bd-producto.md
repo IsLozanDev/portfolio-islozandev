@@ -1,6 +1,6 @@
-# Contrato de base de datos para SazónPOS (SPEC SP-04, SP-06 y SP-07)
+# Contrato de base de datos para SazónPOS (SPEC SP-04, SP-06, SP-07 y SP-09)
 
-El backend de SazónPOS comparte la base con la plataforma y se conecta con su propio rol, `sazonpos_app`. Ese rol solo puede ejecutar las 12 funciones del esquema `contrato_rest`: no lee ni escribe ninguna tabla de plataforma. Las firmas exactas están en `db/02z_contrato_rest.sql`, `db/03a_contrato_rest_organizacion.sql` y `db/03b_contrato_rest_roles.sql`.
+El backend de SazónPOS comparte la base con la plataforma y se conecta con su propio rol, `sazonpos_app`. Ese rol solo puede ejecutar las 13 funciones del esquema `contrato_rest`: no lee ni escribe ninguna tabla de plataforma. Las firmas exactas están en `db/02z_contrato_rest.sql`, `db/03a_contrato_rest_organizacion.sql`, `db/03b_contrato_rest_roles.sql` y `db/03c_contrato_rest_accesos.sql`.
 
 **Ninguna contraseña ni cadena de conexión va en este documento, en el repo ni en un chat** (regla 9 de `CLAUDE.md`).
 
@@ -32,7 +32,7 @@ await dataSource.transaction(async (manager) => {
 
 - `tenantId` sale del token verificado. Nunca de una cabecera ni del cuerpo: el contrato confía en ese valor.
 - El tercer argumento de `set_config` es `true`: el valor dura solo esa transacción. Con `false` quedaría en una conexión del pooler que después usa otra petición.
-- Las funciones no comprueban permisos. Antes de escribir, el guard del restaurante consulta `permisos_efectivos`.
+- Las funciones no comprueban permisos. Antes de escribir, el guard del restaurante consulta `accesos_usuario`.
 - `siguiente_numero` bloquea la serie y `registrar_auditoria` bloquea la cadena de auditoría del tenant, las dos hasta el commit. Llame a la auditoría al final y no haga llamadas HTTP dentro de la transacción.
 
 ## Lecturas
@@ -43,18 +43,19 @@ Sin `app.tenant_id`, o con un tenant que no tiene suscripción REST, devuelven c
 | --- | --- | --- |
 | `sucursales_accesibles(usuario)` | `sucursal_id, empresa_id, codigo, nombre` | Las sucursales donde el usuario tiene alguna asignación |
 | `permisos_efectivos(usuario, sucursal, unidad?)` | `permiso_codigo` | `rest.*` y `plat.*`. Con la suscripción vencida no devuelve los `rest.*` |
-| `roles_usuario(usuario)` | `sucursal_id, rol_codigo` | Una fila por sucursal activa y rol `REST_*` predefinido. No devuelve los roles propios del tenant: su código lo elige el tenant y podría imitar a uno de administrador. Temporal: SP-11 la retira |
+| `accesos_usuario(usuario)` | `sucursal_id, operativa, roles, permisos` | Una fila por sucursal con una asignación vigente, **también con la sucursal inactiva o la suscripción vencida**: entonces `operativa` es falso. `roles` trae los `REST_*` predefinidos; `permisos`, solo `rest.*`, también los de roles propios. Es la que usa el guard del restaurante |
+| `roles_usuario(usuario)` | `sucursal_id, rol_codigo` | Sin uso desde SP-09. Una fila por sucursal activa y rol `REST_*` predefinido. No devuelve los roles propios del tenant: su código lo elige el tenant y podría imitar a uno de administrador. Temporal: SP-11 la retira |
 | `contexto_sucursal(sucursal)` | `tenant_id, empresa_id, codigo, codigo_establecimiento_sunat, zona_horaria, activo` | **No usa `app.tenant_id`.** Cero filas si la sucursal no existe o su tenant no tiene suscripción REST |
 | `cajas_sucursal(sucursal)` | `unidad_id, codigo, nombre, activo` | Solo unidades `CAJA` de esa sucursal. `activo` es falso si la caja o la sucursal están inactivas |
 | `versiones()` | `seguridad_tenant, seguridad_catalogo, parametros_tenant, parametros_definiciones` | Una fila. Va en la clave de la caché |
 | `parametro(codigo, sucursal?)` | `valor` (jsonb), `origen` | Primero sucursal, después empresa, tenant y defecto. Una sucursal ajena se ignora: responde el valor del tenant propio |
 | `catalogo_items(codigo, fecha?)` | `item_id, codigo, codigo_externo, nombre, atributos, orden, propio, estado` | Sin fecha usa la de hoy en `America/Lima`. Trae también los ítems que no están vigentes: filtre por `estado = 'VISIBLE'` para ofrecerlos |
 
-**Caché.** Incluya en la clave el tenant y sus versiones: `seguridad_tenant` y `seguridad_catalogo` para permisos y sucursales, `parametros_tenant` y `parametros_definiciones` para parámetros. Si una versión sube, la clave cambia y lo guardado deja de usarse. Las versiones no suben cuando una asignación o la suscripción llega a su fecha de fin, se bloquea un usuario o se edita una sucursal: la caché necesita también una vigencia corta. `catalogo_items` no tiene versión en este contrato; si guarda sus resultados, use solo la vigencia.
+**Caché.** Incluya en la clave el tenant y sus versiones: `seguridad_tenant` y `seguridad_catalogo` para permisos y sucursales, `parametros_tenant` y `parametros_definiciones` para parámetros. Si una versión sube, la clave cambia y lo guardado deja de usarse. Las versiones no suben cuando una asignación o la suscripción llega a su fecha de fin, se bloquea un usuario o se edita una sucursal: la caché necesita también una vigencia corta. El guard del restaurante guarda `accesos_usuario` 60 segundos como máximo y no lee las versiones. `catalogo_items` no tiene versión en este contrato; si guarda sus resultados, use solo la vigencia.
 
 **Restaurante y sucursal.** Un restaurante tiene el mismo UUID que su sucursal (ADR-21), así que su id sirve de argumento para `contexto_sucursal` y `cajas_sucursal`. `contexto_sucursal` responde a cualquiera que conozca el UUID: no prueba que quien llama pertenezca a ese tenant. Con sesión, el tenant sale del token.
 
-El repo `project-restaurant` tiene una copia mínima de estas dos funciones y de `roles_usuario` para sus pruebas (`backend/test/plataforma-minima.sql`). Si cambia una firma aquí, se cambia también allá.
+El repo `project-restaurant` tiene una copia mínima de estas dos funciones, de `accesos_usuario` y de `registrar_acceso_denegado` para sus pruebas (`backend/test/plataforma-minima.sql`). Si cambia una firma aquí, se cambia también allá.
 
 ## Escrituras
 
@@ -127,7 +128,8 @@ La migración crea `sazonpos_app` sin login. La activación es manual, una vez p
 ## Qué lo protege
 
 - `db/tests/02z_contrato_rest.test.sql`: comportamiento de las funciones y aislamiento entre tenants.
-- `tools/migrar/test/db-esquemas.test.mjs`: recorre toda la base y falla si `sazonpos_app` alcanza algo más que las 12 funciones, aunque el permiso venga de `PUBLIC`.
+- `tools/migrar/test/db-esquemas.test.mjs`: recorre toda la base y falla si `sazonpos_app` alcanza algo más que las 13 funciones, aunque el permiso venga de `PUBLIC`.
+- `db/tests/03c_contrato_rest_accesos.test.sql`: `accesos_usuario` repite condiciones de `seg`, y la prueba compara su resultado con `roles_usuario` y `permisos_efectivos`.
 - `libs/plataforma/auditoria/test/contrato-rest.integracion.spec.ts`: el enmascarado y el tope de 64 KB son los mismos que en TR-AUD.
 
 Una función nueva del contrato se agrega con otra migración y se suma a la lista esperada de `db-esquemas.test.mjs`.
