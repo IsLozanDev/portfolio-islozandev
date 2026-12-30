@@ -410,7 +410,7 @@ Para aplicar:
 4. En `backend/` de `project-restaurant`, `npm run migration:run`: borra las credenciales y las asignaciones de rol locales. No se recuperan al revertir.
 5. Desplegar el backend.
 
-Para revertir `03b`, primero se vuelve al backend anterior.
+Para revertir `03b`, primero se vuelve al backend anterior. Desde SP-11 la función ya no existe (`03d`, sección 31).
 
 - [x] (dev) Contrato, migración y humo.
 - [ ] (staging) Lo mismo (SP-27).
@@ -441,7 +441,7 @@ Para aplicar, en este orden:
 
 `SOMBRA` registra las faltas de permiso sin bloquearlas. Para revisarlas: `SELECT detalle, ocurrido_en FROM seg.evento_seguridad WHERE tipo = 'ACCESO_DENEGADO' AND detalle->>'modo' = 'SOMBRA'`. Se pasa a `PERMISOS` cambiando la variable y reiniciando.
 
-Para revertir `03c`, primero se vuelve al backend anterior, que usa `roles_usuario`.
+Para revertir `03c`, primero se revierte `03d` (sección 31) y se vuelve al backend anterior, que usa `roles_usuario`.
 
 - [x] (dev) Contrato y humo en el navegador (2026-12-30): con la suscripción vencida, el cajero cobró la mesa, cerró la caja y descargó su reporte, y no pudo abrir otra mesa, pedido ni caja. Al restaurarla, la caja abrió unos 4 s después.
 - [ ] (staging) Lo mismo (SP-27).
@@ -452,6 +452,20 @@ Para revertir `03c`, primero se vuelve al backend anterior, que usa `roles_usuar
 No tiene migraciones ni variables nuevas: se despliega el backend. No se despliega a usuarios con varias sucursales antes de SP-12.
 
 - [x] (dev) Humo en `SOMBRA` y `PERMISOS` (2026-12-30): el cajero buscó un cliente, cobró una mesa y cerró la caja; el administrador editó un área, una mesa y un empleado.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
+
+### 31. SazónPOS aísla por sucursal carta, inventario, pedidos y caja (SPEC SP-11)
+
+Para aplicar, en este orden:
+1. Comprobar que el backend desplegado es el de SP-09 o posterior. Uno anterior lee `roles_usuario` y deja de abrir sesiones.
+2. `pnpm db:up:remoto` en este repo: `03d_contrato_rest_retiro_roles.sql` retira `contrato_rest.roles_usuario`.
+3. `pnpm manifiesto:aplicar:remoto` con el manifiesto REST 1.1.0: el mozo recibe `rest.pedido.crear` y `rest.pedido.cambiar_estado`.
+4. Desplegar el backend. No tiene migraciones ni variables nuevas.
+
+No se despliega a usuarios con varias sucursales antes de SP-12. Para volver a un backend anterior a SP-09, primero se revierte `03d`.
+
+- [ ] (dev) Contrato, manifiesto y humo en `SOMBRA` y `PERMISOS`.
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
