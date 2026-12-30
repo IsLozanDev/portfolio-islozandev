@@ -6,8 +6,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ActivatedRoute, Router } from '@angular/router';
-import { CONFIG_AUTH, MfaService, PARAMETRO_RETORNO, rutaDeRetorno, SesionService, type EnrolamientoTotp } from '@vitrina/shared/auth';
+import { CONFIG_AUTH, MfaService, PARAMETRO_RETORNO, rutaDeRetorno, SesionService, urlDeVuelta, type EnrolamientoTotp } from '@vitrina/shared/auth';
 import { MarcoAuthComponent } from '../../components/marco-auth/marco-auth.component';
+import { NavegacionExternaService } from '../../services/navegacion-externa.service';
 import { mensajeDeError } from '../../utils/mensaje-de-error';
 
 const PATRON_CODIGO_TOTP = /^\d{6}$/;
@@ -24,7 +25,9 @@ export class MfaPage implements OnInit {
   private readonly mfa = inject(MfaService);
   private readonly sesion = inject(SesionService);
   private readonly router = inject(Router);
-  private readonly rutas = inject(CONFIG_AUTH).rutas;
+  private readonly navegacionExterna = inject(NavegacionExternaService);
+  private readonly config = inject(CONFIG_AUTH);
+  private readonly rutas = this.config.rutas;
   private readonly retorno = inject(ActivatedRoute).snapshot.queryParamMap.get(PARAMETRO_RETORNO);
   private factorId: string | null = null;
 
@@ -61,7 +64,7 @@ export class MfaPage implements OnInit {
     this.error.set(null);
     try {
       await this.mfa.verificarTotp(this.factorId, this.formulario.getRawValue().codigo);
-      await this.router.navigateByUrl(rutaDeRetorno(this.retorno, this.rutas.inicio));
+      await this.volver();
     } catch (error) {
       this.error.set(mensajeDeError(error));
       this.formulario.reset();
@@ -73,6 +76,16 @@ export class MfaPage implements OnInit {
   protected async salir(): Promise<void> {
     await this.sesion.salir();
     await this.router.navigateByUrl(this.rutas.ingresar);
+  }
+
+  /** A la app que pidió el segundo factor, si su origen está permitido; si no, a una ruta de esta app. */
+  private async volver(): Promise<void> {
+    const urlDeOtraApp = urlDeVuelta(this.retorno, this.config.origenesDeRetorno);
+    if (urlDeOtraApp) {
+      this.navegacionExterna.ir(urlDeOtraApp);
+      return;
+    }
+    await this.router.navigateByUrl(rutaDeRetorno(this.retorno, this.rutas.inicio));
   }
 
   private async enrolar(): Promise<void> {

@@ -6,6 +6,9 @@ import { CONFIG_AUTH, MfaService, SesionService, type EnrolamientoTotp, type Rut
 import { vi } from 'vitest';
 import type { EstadoInvitacion, InvitacionAceptada } from '../lib/models/invitacion';
 import { InvitacionCliente } from '../lib/services/invitacion.cliente';
+import { NavegacionExternaService } from '../lib/services/navegacion-externa.service';
+
+export const ORIGEN_PERMITIDO = 'http://otra-app.test:4202';
 
 const RUTAS_DE_PRUEBA: RutasAuth = {
   ingresar: '/auth/ingresar',
@@ -67,6 +70,7 @@ export class PaginaDePrueba {
   readonly sesion = new DobleSesion();
   readonly mfa = new DobleMfa();
   readonly invitaciones = new DobleInvitacion();
+  readonly navegacionExterna = { ir: vi.fn<(url: string) => void>() };
   private harness: RouterTestingHarness | null = null;
 
   constructor(
@@ -84,7 +88,8 @@ export class PaginaDePrueba {
         { provide: SesionService, useValue: this.sesion },
         { provide: MfaService, useValue: this.mfa },
         { provide: InvitacionCliente, useValue: this.invitaciones },
-        { provide: CONFIG_AUTH, useValue: { rutas: RUTAS_DE_PRUEBA } },
+        { provide: NavegacionExternaService, useValue: this.navegacionExterna },
+        { provide: CONFIG_AUTH, useValue: { rutas: RUTAS_DE_PRUEBA, origenesDeRetorno: [ORIGEN_PERMITIDO] } },
       ],
     });
     this.harness = await RouterTestingHarness.create(url);

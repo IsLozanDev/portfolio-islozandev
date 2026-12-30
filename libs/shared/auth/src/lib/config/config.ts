@@ -19,6 +19,8 @@ export interface ConfigAuth {
   /** `.<dominio>` para compartir la sesión entre apps (U-06). Sin valor, la cookie es del host. */
   dominioCookie?: string;
   inactividadMinutos?: number;
+  /** Orígenes exactos de otras apps a los que `/auth/mfa` puede volver (TR-RNF-012). Sin valor, solo rutas internas. */
+  origenesDeRetorno?: readonly string[];
   rutas?: Partial<RutasAuth>;
 }
 
@@ -50,6 +52,7 @@ export function resolverConfigAuth(config: ConfigAuth): ConfigAuthResuelta {
     apiUrl: quitarBarraFinal(config.apiUrl),
     dominioCookie: config.dominioCookie,
     inactividadMinutos: config.inactividadMinutos ?? INACTIVIDAD_MINUTOS_POR_DEFECTO,
+    origenesDeRetorno: config.origenesDeRetorno ?? [],
     rutas: { ...RUTAS_AUTH_POR_DEFECTO, ...config.rutas },
   };
 }

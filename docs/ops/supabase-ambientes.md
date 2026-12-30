@@ -416,6 +416,22 @@ Para revertir `03b`, primero se vuelve al backend anterior.
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
+### 28. El frontend de SazónPOS ingresa con la sesión de la plataforma (SPEC SP-08)
+
+SazónPOS y `plataforma-admin` leen y escriben la misma cookie `sb-<project_ref>-auth-token`. Para compartirla deben estar en el mismo host o en subdominios de un mismo dominio. En `*.vercel.app` no se comparte: cada app pide ingresar y quien tiene TOTP no puede entrar a SazónPOS.
+
+Para aplicar:
+1. Supabase, Authentication → URL Configuration → *Redirect URLs*: agregar `<origen de SazónPOS>/**`. En dev es `http://127.0.0.1:4202/**`.
+2. En `plataforma-admin`, `environment.origenesVolverA` con el origen de SazónPOS. Es la lista blanca de «Volver a …» y del regreso de `/auth/mfa`.
+3. En `restaurant-frontend` de `project-restaurant`, el bloque `plataforma` del entorno: URL y publishable key de Supabase, API de la plataforma, origen de `plataforma-admin` y `dominioCookie` (el mismo de `plataforma-admin`; vacío en dev).
+4. En el backend del restaurante, `ORIGENES_PERMITIDOS` con el origen de SazónPOS.
+
+En dev se abre todo con `127.0.0.1`, no con `localhost`: `plataforma-admin` en 4200, SazónPOS en 4202, la API de la plataforma en 3000 y la del restaurante en 3001.
+
+- [x] (dev) Redirect URL, orígenes y humo en el navegador.
+- [ ] (staging) Lo mismo, con dominio común (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
@@ -505,3 +521,4 @@ _Las filas de los pasos 1 a 8 que faltan se agregan al ejecutarlos, con fecha, a
 | 2026-12-28 | dev | SPEC SP-06: `db:up:remoto`, tenant del piloto, base del restaurante rehecha y humo | Aplica solo `03a_contrato_rest_organizacion.sql`. `sazonpos_app` ejecuta 11 funciones; `anon` y `authenticated`, ninguna; asesores sin avisos nuevos. Tenant `rincon-del-blady` (REST, `PRUEBA`) con sucursal `PRINCIPAL` `01a2be96-83f5-75bc-b54c-95abbc03b2e8` y `CAJA-01`. Migraciones del restaurante revertidas y reaplicadas con `1700000000002`; copia con los mismos conteos, salvo el terminal `ONLINE`, que no se copia. Humo como `restaurant_admin`: ingreso, configuración, carta, áreas, caja, venta de S/ 13.00 y carta QR sin sesión; sin `42501`. Con `CAJA-01` inactiva, la sesión abierta se cerró (S/ 113.00, sin diferencia) y abrir otra dio 409. No se probó en dev el pedido por QR ni la cuenta de mesa. Quedan de prueba el administrador temporal, un pedido, un cliente y una sesión cerrada |
 | 2026-12-28 | dev | SPEC SP-07: `db:up:remoto` y migración de `project-restaurant` | Aplica solo `03b_contrato_rest_roles.sql`. `sazonpos_app` ejecuta 12 funciones; `anon` y `authenticated`, ninguna; asesores sin avisos nuevos. `1700000000003` borra las cuatro columnas de credenciales y vacía `user_restaurant_roles`. `roles_usuario` devuelve `REST_ADMIN_LOCAL` para el propietario de `rincon-del-blady` |
 | 2026-12-28 y 2026-12-30 | dev | SPEC SP-07: humo contra la API local del restaurante con tokens reales | Propietario (`aal2`) y un cajero con `REST_CAJERO` en `PRINCIPAL`: perfil 200 con su rol; sin token o con uno inventado, 401; `/auth/login`, 404; carta QR y mesas públicas sin token, 200; cajero en `/payments/statistics`, 403. Abrir caja, pedido de S/ 2, pago en efectivo y cierre, con la caja y el pago a nombre del `sub` del cajero. El socket del cajero sigue conectado; sin token o inválido se desconecta. Membresía suspendida: el mismo token recibe 403 y el socket se desconecta; reactivada, 200. Sin `42501` ni tokens en el log. Un `POST /payments` sin `payment_type` dio 500 (anterior a SP-07). **Cuenta del cajero:** Resend sin dominio solo entrega al dueño y tampoco acepta alias, así que se creó con la Admin API y, con autorización del usuario, se reemplazó el `token_hash` de su invitación; la aceptó desde la página normal. No se probó la entrega del correo. Quedan de prueba el cajero (activo), una sesión cerrada, un pago y el pedido `20261228-0001` pendiente |
+| 2026-12-30 | dev | SPEC SP-08: humo en navegador (Playwright) con SazónPOS en `127.0.0.1:4202`, su backend en 3001, `plataforma-admin` en 4200 y la API en 3000 | Cajero de `rincon-del-blady`: caja con S/ 50, cobro de S/ 2 y cierre con diferencia 0; `plataforma-admin` abre con esa sesión y, al salir de SazónPOS, pide ingresar. Membresía suspendida por SQL con autorización del usuario: «No tiene acceso»; reactivada (`ACTIVO`, versión 6), vuelve a entrar. Backend apagado: «Reintentar», sin cerrar la sesión. Propietario con Google y TOTP en `/auth/mfa`: regresa a SazónPOS con `aal2` (`amr totp,oauth`). Cuenta de Google sin invitación: validada por el usuario. Importación de 3 insumos con progreso, sin token en la URL. Carta QR, inicio y menú sin sesión y sin errores. Quedan de prueba una venta de S/ 2, el cliente «Cliente de humo SP-08» y tres insumos `HUMO-SP08-*` desactivados |

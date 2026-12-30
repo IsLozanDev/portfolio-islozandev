@@ -12,7 +12,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(appRoutes),
     provideHttpClient(withInterceptors([authInterceptor, erroresHttpInterceptor])),
-    provideAuth(environment.auth),
+    provideAuth({ ...environment.auth, origenesDeRetorno: Object.keys(environment.origenesVolverA) }),
     provideVolverA(environment.origenesVolverA),
     provideOverlaysApilados(),
     // Spec 18: solicitudes de soporte pendientes junto a «Soporte» en el menú.

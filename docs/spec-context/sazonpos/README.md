@@ -47,7 +47,7 @@ Fuentes comunes, fuera del repo:
 | [x] | 05 | bd-en-proyecto-plataforma | sp-base-compartida-org | Implementado el 2026-12-28 (`specs/SazonPOS/SP-05-bd-en-proyecto-plataforma.md`; PR #3 de `project-restaurant`; aplicado en Supabase dev con humo en el navegador) |
 | [x] | 06 | cc01-organizacion | sp-base-compartida-org | Implementado el 2026-12-28 (`specs/SazonPOS/SP-06-cc01-organizacion.md`, redactado sin el paquete de contexto; PR #103 y PR #4 de `project-restaurant`; aplicado en Supabase dev con humo en el navegador) |
 | [x] | 07 | cc10-auth-supabase-back | sp-auth-supabase | Implementado el 2026-12-30 (`specs/SazonPOS/SP-07-cc10-auth-supabase-back.md`, redactado sin el paquete de contexto; PR #105 y PR #6 de `project-restaurant`; aplicado en Supabase dev con humo contra la API) |
-| [ ] | 08 | cc10-auth-supabase-front | sp-auth-supabase | Pendiente |
+| [x] | 08 | cc10-auth-supabase-front | sp-auth-supabase | Implementado el 2026-12-30 (`specs/SazonPOS/SP-08-cc10-auth-supabase-front.md`, redactado sin el paquete de contexto; probado en Supabase dev) |
 | [ ] | 09 | cc02-contexto-y-guard | sp-permisos-y-shell | Pendiente |
 | [ ] | 10 | cc02-permisos-controladores-a | sp-permisos-y-shell | Pendiente |
 | [ ] | 11 | cc02-permisos-controladores-b | sp-permisos-y-shell | Pendiente |
@@ -88,7 +88,7 @@ Fuentes comunes, fuera del repo:
 | [ ] | CC-07 | Eventos y auditoría | SP-14 | Sí |
 | [ ] | CC-08 | Shell del frontend | SP-12 | Sí, sin botón de ayuda |
 | [ ] | CC-09 | Facturación electrónica | SP-17 a SP-20 | Sí |
-| [ ] | CC-10 | Autenticación con Supabase Auth | SP-07, SP-08 | Sí, sin migrar usuarios |
+| [x] | CC-10 | Autenticación con Supabase Auth | SP-07, SP-08 | Sí, sin migrar usuarios |
 
 ## Match de RF del MVP (90 de 137)
 

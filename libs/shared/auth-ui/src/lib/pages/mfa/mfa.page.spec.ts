@@ -1,5 +1,5 @@
 import { ErrorAuth, MENSAJES_AUTH } from '@vitrina/shared/auth';
-import { ENROLAMIENTO_DE_PRUEBA, PaginaDePrueba } from '../../../testing/pagina-de-prueba';
+import { ENROLAMIENTO_DE_PRUEBA, ORIGEN_PERMITIDO, PaginaDePrueba } from '../../../testing/pagina-de-prueba';
 import { MfaPage } from './mfa.page';
 
 describe('MfaPage', () => {
@@ -56,13 +56,26 @@ describe('MfaPage', () => {
       expect(pagina.texto()).toContain('El código tiene 6 dígitos.');
     });
 
-    it('con returnUrl externo vuelve a la portada', async () => {
-      await abrir('/auth/mfa?returnUrl=https%3A%2F%2Fotro.sitio');
+    it('con returnUrl de una app permitida sale a esa URL', async () => {
+      const destino = `${ORIGEN_PERMITIDO}/admin/pos?turno=1`;
+      await abrir(`/auth/mfa?returnUrl=${encodeURIComponent(destino)}`);
 
       await verificarCon('123456');
 
-      expect(pagina.urlActual()).toBe('/');
+      expect(pagina.navegacionExterna.ir).toHaveBeenCalledExactlyOnceWith(destino);
     });
+
+    it.each(['https://otro.sitio', '//otro.sitio', 'javascript:alert(1)', `${ORIGEN_PERMITIDO}.otro.sitio/`])(
+      'con returnUrl %s vuelve a la portada',
+      async (retorno) => {
+        await abrir(`/auth/mfa?returnUrl=${encodeURIComponent(retorno)}`);
+
+        await verificarCon('123456');
+
+        expect(pagina.urlActual()).toBe('/');
+        expect(pagina.navegacionExterna.ir).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('sin factor TOTP', () => {

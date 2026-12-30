@@ -117,7 +117,7 @@ Cierre de SP-06 (2026-12-28): PR #103 del monorepo y PR #4 de `project-restauran
 | SP | Slug | Cubre | Repo | h | Depende de |
 |---|---|---|---|---|---|
 | 07 ✅ | cc10-auth-supabase-back | CC-10 (C-03): el backend verifica el JWT ES256 de Supabase por JWKS (`jwks-rsa` ya es dependencia), lee `tenant_id` y `tipo_usuario`, retira el emisor propio, `/auth/login` y la administración local de usuarios. Carta QR e invitado quedan públicos; el OAuth propio del comensal sale del MVP. RF-007, 008, 012 | R y P | 10 | 02, 04, 06 |
-| 08 | cc10-auth-supabase-front | Ingreso del frontend con Supabase Auth (correo, Google), sesión compartida con `plataforma-admin` (U-06), recuperar clave, MFA e invitación delegados a `/auth` de la plataforma, interceptor con el token nuevo | R | 8 | 07 |
+| 08 ✅ | cc10-auth-supabase-front | Ingreso del frontend con Supabase Auth (correo, Google), sesión compartida con `plataforma-admin` (U-06), recuperar clave, MFA e invitación delegados a `/auth` de la plataforma, interceptor con el token nuevo | R y P | 10 | 07 |
 | 09 | cc02-contexto-y-guard | CC-02 (C-04), parte 1: `src/plataforma` con contexto, `ContextoSucursalGuard`, `@Permiso`, `@SucursalActiva`, `@Propio`, cabecera `X-Sucursal-Id`, caché de permisos, `SEGURIDAD_MODO` (sombra o permisos) y registro de denegaciones. Base: `codigo/src/plataforma` del zip | R | 8 | 03, 04, 07 |
 | 10 | cc02-permisos-controladores-a | CC-02, parte 2: reemplazo mecánico de `@Roles` y de `@Query('restaurantId')` según el Anexo A en auth, core, customers, delivery, employees, maestros y tables (157 endpoints) | R | 8 | 09 |
 | 11 | cc02-permisos-controladores-b | CC-02, parte 3: inventory, menu, orders, payments y pos (164 endpoints), rutas duplicadas de `ProductController` y customers, retiro de `RolesGuard` | R | 9 | 10 |
@@ -134,6 +134,14 @@ Cierre de SP-07 (2026-12-30): PR #105 del monorepo y PR #6 de `project-restauran
 - SP-27: medir la latencia en staging. En dev, con la API local y la base en `us-west-2`, varias peticiones tardaron entre 3 y 19 s; no se midió la causa.
 - **Antes del piloto, sin spec:** verificar un dominio en Resend; sin él no se puede invitar a nadie más que al dueño de la cuenta. Además, si el correo falla, la invitación muestra «El proveedor de identidad no respondió (sin_usuario)» y oculta la causa.
 - La suscripción REST de `rincon-del-blady` está en `PRUEBA` hasta el 2027-01-12. Si vence, todos sus usuarios reciben 403.
+
+Cierre de SP-08 (2026-12-30): implementado en los dos repos; PR pendientes de abrir. En Supabase dev, el cajero y el propietario ingresan a SazónPOS con su cuenta de la plataforma y comparten la sesión con `plataforma-admin`. Guía: `docs/ops/supabase-ambientes.md`, sección 28. Horas reales: pendiente de registrar (estimado 10 h). Lo que deja para los siguientes:
+
+- SP-10 o SP-11: `GET /inventory/purchase-orders` responde 500. El controlador lee `req.user.restaurantId`, que ya no existe desde SP-07.
+- SP-12: una pestaña de `plataforma-admin` inactiva 30 minutos cierra también la caja, porque la sesión es común y la actividad se guarda por origen.
+- SP-12: «Pedidos → Historial» del menú lleva a una ruta que no existe y termina en el inicio público.
+- SP-27: SazónPOS y `plataforma-admin` necesitan subdominios de un mismo dominio. En `*.vercel.app` no se comparte la cookie y quien tiene TOTP no puede entrar.
+- SP-27 o SP-29: con el bloque `plataforma` de `environment.prod.ts` vacío, el frontend compila pero no arranca, ni siquiera la carta QR. Se completa antes de desplegar.
 
 ### Fase 3 · Numeración, parámetros y eventos
 
