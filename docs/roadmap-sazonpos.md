@@ -135,7 +135,7 @@ Cierre de SP-07 (2026-12-30): PR #105 del monorepo y PR #6 de `project-restauran
 - **Antes del piloto, sin spec:** verificar un dominio en Resend; sin él no se puede invitar a nadie más que al dueño de la cuenta. Además, si el correo falla, la invitación muestra «El proveedor de identidad no respondió (sin_usuario)» y oculta la causa.
 - La suscripción REST de `rincon-del-blady` está en `PRUEBA` hasta el 2027-01-12. Si vence, todos sus usuarios reciben 403.
 
-Cierre de SP-08 (2026-12-30): implementado en los dos repos; PR pendientes de abrir. En Supabase dev, el cajero y el propietario ingresan a SazónPOS con su cuenta de la plataforma y comparten la sesión con `plataforma-admin`. Guía: `docs/ops/supabase-ambientes.md`, sección 28. Horas reales: pendiente de registrar (estimado 10 h). Lo que deja para los siguientes:
+Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restaurant` integrados con el CI en verde. En Supabase dev, el cajero y el propietario ingresan a SazónPOS con su cuenta de la plataforma y comparten la sesión con `plataforma-admin`. Guía: `docs/ops/supabase-ambientes.md`, sección 28. Horas reales: 10 h (estimado 10 h). Lo que deja para los siguientes:
 
 - SP-10 o SP-11: `GET /inventory/purchase-orders` responde 500. El controlador lee `req.user.restaurantId`, que ya no existe desde SP-07.
 - SP-12: una pestaña de `plataforma-admin` inactiva 30 minutos cierra también la caja, porque la sesión es común y la actividad se guarda por origen.
