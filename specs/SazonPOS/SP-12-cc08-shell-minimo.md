@@ -1,6 +1,6 @@
 # SPEC SP-12 — SazónPOS: sucursal activa y menú por permiso
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC SP-08, SPEC SP-09, SPEC SP-11, SPEC 13
 > **Date:** 2026-12-30
 > **Objective:** Que el personal trabaje en una sucursal elegida y vea solo las pantallas que sus permisos `rest.*` le dan en ella.
@@ -285,51 +285,51 @@ RNF propios: RNF-010 (aislamiento), RNF-012 (OWASP ASVS 2, sin redirección abie
 
 Monorepo (unitarias):
 
-- [ ] Con la cookie actualizada hace menos de 30 minutos por otra app, `InactividadService` no cierra la sesión.
-- [ ] Sin actividad en ninguna durante 30 minutos, la cierra.
-- [ ] La cookie lleva `domain` solo si hay `dominioCookie`, y `Secure` solo en HTTPS.
-- [ ] `npx nx run-many -t lint test -p shared-auth` pasa, con el nombre confirmado con `nx show projects`.
+- [x] Con la cookie actualizada hace menos de 30 minutos por otra app, `InactividadService` no cierra la sesión.
+- [x] Sin actividad en ninguna durante 30 minutos, la cierra.
+- [x] La cookie lleva `domain` solo si hay `dominioCookie`, y `Secure` solo en HTTPS.
+- [x] `npx nx run-many -t lint test -p shared-auth` pasa, con el nombre confirmado con `nx show projects`.
 
 Backend (E2E):
 
-- [ ] El perfil de un administrador de A que es cajero en B trae las dos sucursales, cada una con sus permisos.
-- [ ] Con la suscripción vencida, el perfil trae `operativa: false` y conserva los permisos `rest.*`.
-- [ ] `administracion` trae solo permisos de la lista de seis. Un cajero con `PLAT_CAJA` lo recibe vacío.
-- [ ] Si `permisos_efectivos` falla, el perfil responde 200 con `administracion` vacío.
-- [ ] Una sucursal sin restaurante no aparece en el perfil.
+- [x] El perfil de un administrador de A que es cajero en B trae las dos sucursales, cada una con sus permisos.
+- [x] Con la suscripción vencida, el perfil trae `operativa: false` y conserva los permisos `rest.*`.
+- [x] `administracion` trae solo permisos de la lista de seis. Un cajero con `PLAT_CAJA` lo recibe vacío.
+- [x] Si `permisos_efectivos` falla, el perfil responde 200 con `administracion` vacío.
+- [x] Una sucursal sin restaurante no aparece en el perfil.
 
 Frontend (unitarias, Karma):
 
-- [ ] Con una sucursal se usa esa. Con varias, la recordada. Sin recordada válida, el guard va a `/auth/sucursal`.
-- [ ] Dos usuarios del mismo navegador no comparten la sucursal recordada.
-- [ ] La cabecera va a `environment.apiUrl` y al SSE. No va a `/auth/profile`, a la plataforma ni a terceros.
-- [ ] Un 403 `SUCURSAL_AJENA` lleva a `/auth/sucursal`. Un 403 `SIN_PERMISO` no mueve al usuario.
-- [ ] Toda ruta de `/admin` y `/waiter` tiene en su guard el permiso de la tabla.
-- [ ] Toda opción del menú apunta a una ruta que existe.
-- [ ] La portada de los siete roles predefinidos es: dashboard para administrador, encargado y cajero; `/waiter` para el mozo; pedidos para cocina; entregas para el repartidor; maestros para el personal.
-- [ ] Sin permiso, el guard lleva a la portada, sin ciclos.
-- [ ] Cambiar de sucursal con carrito o ventas en espera pide confirmar. Al cancelar, no cambia nada.
-- [ ] El terminal y la caja guardados en A no aparecen en B, y siguen al volver a A.
-- [ ] `RestaurantConfigService` pide el restaurante activo con sesión, y `defaultRestaurantId` sin ella.
+- [x] Con una sucursal se usa esa. Con varias, la recordada. Sin recordada válida, el guard va a `/auth/sucursal`.
+- [x] Dos usuarios del mismo navegador no comparten la sucursal recordada.
+- [x] La cabecera va a `environment.apiUrl` y al SSE. No va a `/auth/profile`, a la plataforma ni a terceros.
+- [x] Un 403 `SUCURSAL_AJENA` lleva a `/auth/sucursal`. Un 403 `SIN_PERMISO` no mueve al usuario.
+- [x] Toda ruta de `/admin` y `/waiter` tiene en su guard el permiso de la tabla.
+- [x] Toda opción del menú apunta a una ruta que existe.
+- [x] La portada de los siete roles predefinidos es: dashboard para administrador, encargado y cajero; `/waiter` para el mozo; pedidos para cocina; entregas para el repartidor; maestros para el personal.
+- [x] Sin permiso, el guard lleva a la portada, sin ciclos.
+- [x] Cambiar de sucursal con carrito o ventas en espera pide confirmar. Al cancelar, no cambia nada.
+- [x] El terminal y la caja guardados en A no aparecen en B, y siguen al volver a A.
+- [x] `RestaurantConfigService` pide el restaurante activo con sesión, y `defaultRestaurantId` sin ella.
 
 Navegador (Playwright, dev):
 
-- [ ] Un usuario con dos sucursales elige una, abre caja, cambia a la otra y no ve esa caja. Al volver, la retoma y la cierra.
-- [ ] Con dos sucursales, abrir y cerrar caja, cobrar una mesa e importar insumos no responden `SIN_SUCURSAL`.
-- [ ] Al recargar, sigue en la última sucursal usada.
-- [ ] El mozo ve el nombre de su sucursal en `/waiter`, y el cajero entra a «Vista Mozo».
-- [ ] El propietario abre «Usuarios», llega a `plataforma-admin` y regresa con «Volver a SazónPOS». El cajero no ve el grupo «Plataforma».
-- [ ] Con la sucursal inactiva se ve la franja y el cajero cierra su caja.
-- [ ] El título de la barra cambia al navegar, y no quedan notificaciones ni números de ejemplo.
-- [ ] Con la caja en uso y `plataforma-admin` abierta sin tocar, la sesión sigue tras vencer el plazo. Se prueba adelantando el reloj del navegador, no esperando 30 minutos.
-- [ ] `/auth/sucursal`, el selector y la franja se ven completos a 600 px de ancho.
-- [ ] La carta QR y `/customer` abren sin sesión. Ningún recorrido deja errores en la consola.
+- [x] Un usuario con dos sucursales elige una, abre caja, cambia a la otra y no ve esa caja. Al volver, la retoma y la cierra.
+- [x] Con dos sucursales, abrir y cerrar caja, cobrar una mesa e importar insumos no responden `SIN_SUCURSAL`.
+- [x] Al recargar, sigue en la última sucursal usada.
+- [x] El mozo ve el nombre de su sucursal en `/waiter`, y el cajero entra a «Vista Mozo». (El rol mozo se probó con la API simulada; en dev, con el cajero.)
+- [x] El propietario abre «Usuarios», llega a `plataforma-admin` y regresa con «Volver a SazónPOS». El cajero no ve el grupo «Plataforma».
+- [x] Con la sucursal inactiva se ve la franja y el cajero cierra su caja.
+- [x] El título de la barra cambia al navegar, y no quedan notificaciones ni números de ejemplo.
+- [x] Con la caja en uso y `plataforma-admin` abierta sin tocar, la sesión sigue tras vencer el plazo. Se prueba adelantando el reloj del navegador, no esperando 30 minutos.
+- [x] `/auth/sucursal`, el selector y la franja se ven completos a 600 px de ancho.
+- [ ] La carta QR y `/customer` abren sin sesión. Ningún recorrido deja errores en la consola. (La carta y `/customer`, cumplido. Los errores, no: con el cajero, Inventario pide insumos y compras que su rol no ve y recibe 403; con el propietario, Entregas falla con `orders(...).filter is not a function`, un defecto anterior. Ver el cierre en el roadmap.)
 
 Cierre:
 
-- [ ] El CI de los dos PR termina en verde.
-- [ ] `git grep -nE "tieneAlgunRol|ROLES_DE_|users-admin|roles-admin"` no encuentra nada en `restaurant-frontend/src`.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
+- [x] El CI de los dos PR termina en verde.
+- [x] `git grep -nE "tieneAlgunRol|ROLES_DE_|users-admin|roles-admin"` no encuentra nada en `restaurant-frontend/src`.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
 
 ## Decisiones
 
