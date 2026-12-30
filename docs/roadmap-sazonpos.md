@@ -142,7 +142,7 @@ Cierre de SP-09 (2026-12-30): PR #109 del monorepo y PR #8 de `project-restauran
 - SP-10 o SP-11: con la sucursal no operativa, `GET /pos/terminals` responde 403 y el selector de caja dice «No hay terminales disponibles». El navegador que abrió la caja la recuerda y la cierra; desde otro equipo no se puede retomar. `GET /pos/terminals/active` sí responde.
 - SP-12: el diálogo de cierre de caja muestra las ventas y el efectivo esperado de cuando se cargó la página. Tras cobrar una mesa quedan desactualizados; el backend guarda los correctos.
 
-Cierre de SP-10 (2026-12-30): PR #9 de `project-restaurant` con el CI en verde, y humo en Supabase dev en `SOMBRA` y `PERMISOS`. Horas reales: por registrar (estimado 10 h). Lo que deja para los siguientes:
+Cierre de SP-10 (2026-12-30): PR #9 de `project-restaurant` con el CI en verde, y humo en Supabase dev en `SOMBRA` y `PERMISOS`. Horas reales: 9,5 h (estimado 10 h). Lo que deja para los siguientes:
 
 - **No desplegar a usuarios con varias sucursales antes de SP-12:** las rutas por id les responden 400 `SIN_SUCURSAL` hasta que el frontend envíe `X-Sucursal-Id`.
 - SP-11: `POST /orders` guarda al usuario que atiende como cliente (`customerId`), así que las estadísticas del cliente no se actualizan. Además, `updateCustomerStats` suma `totalSpent`, que llega como texto: por el código, concatenaría.
