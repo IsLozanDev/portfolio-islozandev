@@ -4,13 +4,25 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import type { ConfigAuth } from '../config/config';
 import { DobleSupabase, proveerAuthDePrueba, responderMiContexto, sesionDePrueba } from '../../testing/doble-supabase';
-import { CLAVE_ULTIMA_ACTIVIDAD, InactividadService } from './inactividad.service';
+import { COOKIE_ULTIMA_ACTIVIDAD, cookieDeUltimaActividad, InactividadService } from './inactividad.service';
 import { SesionService } from './sesion.service';
 
 @Component({ template: '' })
 class Pagina {}
 
 const MINUTO = 60_000;
+
+function leerActividad(): number {
+  return Number(document.cookie.match(new RegExp(`${COOKIE_ULTIMA_ACTIVIDAD}=(\\d+)`))?.[1]);
+}
+
+function guardarActividad(momento: number): void {
+  document.cookie = `${COOKIE_ULTIMA_ACTIVIDAD}=${momento}; path=/`;
+}
+
+function borrarActividad(): void {
+  document.cookie = `${COOKIE_ULTIMA_ACTIVIDAD}=; path=/; max-age=0`;
+}
 
 describe('InactividadService (TR-RNF-014)', () => {
   let supabase: DobleSupabase;
@@ -41,15 +53,15 @@ describe('InactividadService (TR-RNF-014)', () => {
 
   beforeEach(() => {
     supabase = new DobleSupabase();
-    localStorage.clear();
+    borrarActividad();
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    localStorage.clear();
+    borrarActividad();
   });
 
-  it('tras 30 min sin actividad en ninguna pestaña cierra la sesión y va a /auth/ingresar?motivo=inactividad', async () => {
+  it('tras 30 min sin actividad en ninguna app cierra la sesión y va a /auth/ingresar?motivo=inactividad', async () => {
     await arrancar();
 
     pasar(30);
@@ -77,24 +89,24 @@ describe('InactividadService (TR-RNF-014)', () => {
     expect(supabase.auth.signOut).not.toHaveBeenCalled();
   });
 
-  it('si otra pestaña registró actividad hace menos de 30 min, no cierra', async () => {
+  it('si otra app registró actividad hace menos de 30 min, no cierra', async () => {
     await arrancar();
     pasar(25);
-    localStorage.setItem(CLAVE_ULTIMA_ACTIVIDAD, String(Date.now()));
+    guardarActividad(Date.now());
 
     pasar(10);
 
     expect(supabase.auth.signOut).not.toHaveBeenCalled();
   });
 
-  it('comparte la última actividad con las otras pestañas', async () => {
+  it('comparte la última actividad con las otras apps', async () => {
     await arrancar();
 
-    expect(Number(localStorage.getItem(CLAVE_ULTIMA_ACTIVIDAD))).toBe(Date.now());
+    expect(leerActividad()).toBe(Date.now());
   });
 
   it('una marca vieja de una sesión anterior no cierra la sesión nueva', async () => {
-    localStorage.setItem(CLAVE_ULTIMA_ACTIVIDAD, String(Date.now() - 120 * MINUTO));
+    guardarActividad(Date.now() - 120 * MINUTO);
     await arrancar();
 
     pasar(1);
@@ -129,18 +141,46 @@ describe('InactividadService (TR-RNF-014)', () => {
     expect(supabase.auth.signOut).not.toHaveBeenCalled();
   });
 
-  it('sin almacenamiento disponible sigue con la actividad de esta pestaña', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('bloqueado');
-    });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('bloqueado');
-    });
-    await arrancar();
+  it('con las cookies bloqueadas sigue con la actividad de esta pestaña', async () => {
+    bloquearCookies();
+    try {
+      await arrancar();
 
-    pasar(30);
+      pasar(30);
 
-    await vi.waitFor(() => expect(supabase.auth.signOut).toHaveBeenCalled());
-    vi.restoreAllMocks();
+      await vi.waitFor(() => expect(supabase.auth.signOut).toHaveBeenCalled());
+    } finally {
+      desbloquearCookies();
+    }
+    expect(() => document.cookie).not.toThrow();
   });
 });
+
+describe('cookieDeUltimaActividad', () => {
+  it('lleva domain solo si hay dominioCookie', () => {
+    expect(cookieDeUltimaActividad(1, 'https:', undefined)).not.toContain('domain');
+    expect(cookieDeUltimaActividad(1, 'https:', '.vitrina.pe')).toContain('; domain=.vitrina.pe');
+  });
+
+  it('lleva secure solo en https:', () => {
+    expect(cookieDeUltimaActividad(1, 'https:', undefined)).toContain('; secure');
+    expect(cookieDeUltimaActividad(1, 'http:', undefined)).not.toContain('secure');
+  });
+
+  it('usa path / y samesite lax', () => {
+    expect(cookieDeUltimaActividad(1, 'http:', undefined)).toBe(`${COOKIE_ULTIMA_ACTIVIDAD}=1; path=/; samesite=lax`);
+  });
+});
+
+/** Sin `vi.spyOn`: con `get` y `set` de la misma propiedad no se restaura, y rompe los archivos siguientes. */
+function bloquearCookies(): void {
+  const rechazar = (): never => {
+    throw new Error('bloqueado');
+  };
+  Object.defineProperty(document, 'cookie', { configurable: true, get: rechazar, set: rechazar });
+}
+
+/** Al borrar la propiedad propia vuelve la de `Document.prototype`. */
+function desbloquearCookies(): void {
+  Reflect.deleteProperty(document, 'cookie');
+}
