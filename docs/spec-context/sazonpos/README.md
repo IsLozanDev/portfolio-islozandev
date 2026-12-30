@@ -52,7 +52,7 @@ Fuentes comunes, fuera del repo:
 | [x] | 10 | cc02-permisos-controladores-a | sp-permisos-y-shell | Implementado el 2026-12-30 (`specs/SazonPOS/SP-10-cc02-permisos-controladores-a.md`, redactado sin el paquete de contexto; PR #9 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 11 | cc02-permisos-controladores-b | sp-permisos-y-shell | Implementado el 2026-12-30 (`specs/SazonPOS/SP-11-cc02-permisos-controladores-b.md`; PR #10 y #11 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 12 | cc08-shell-minimo | sp-permisos-y-shell | Implementado el 2026-12-30 (`specs/SazonPOS/SP-12-cc08-shell-minimo.md`; PR #12 de `project-restaurant`; probado en Supabase dev) |
-| [ ] | 12b | cc08-acciones-por-permiso | sp-permisos-y-shell | Pendiente |
+| [x] | 12b | cc08-acciones-por-permiso | sp-permisos-y-shell | Implementado el 2026-12-30 (`specs/SazonPOS/SP-12b-cc08-acciones-por-permiso.md`; PR #13 de `project-restaurant`; probado en Supabase dev) |
 | [ ] | 13 | cc03-cc05-correlativos-parametros | sp-correlativos-parametros-eventos | Pendiente |
 | [ ] | 14 | cc07-eventos-auditoria | sp-correlativos-parametros-eventos | Pendiente |
 | [ ] | 15 | caja-multipago-arqueo | sp-caja-multipago | Pendiente |
@@ -87,7 +87,7 @@ Fuentes comunes, fuera del repo:
 | [ ] | CC-05 | Parámetros | SP-13 | Sí |
 | [ ] | CC-06 | Personas por tenant | — | No (después del piloto) |
 | [ ] | CC-07 | Eventos y auditoría | SP-14 | Sí |
-| [ ] | CC-08 | Shell del frontend | SP-12, SP-12b | Sí, sin botón de ayuda |
+| [x] | CC-08 | Shell del frontend | SP-12, SP-12b | Sí, sin botón de ayuda |
 | [ ] | CC-09 | Facturación electrónica | SP-17 a SP-20 | Sí |
 | [x] | CC-10 | Autenticación con Supabase Auth | SP-07, SP-08 | Sí, sin migrar usuarios |
 

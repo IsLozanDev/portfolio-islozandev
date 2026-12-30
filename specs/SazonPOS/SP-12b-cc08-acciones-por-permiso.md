@@ -1,6 +1,6 @@
 # SPEC SP-12b — SazónPOS: acciones por permiso y pantallas de empleados y caja
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC SP-04, SPEC SP-09, SPEC SP-10, SPEC SP-11, SPEC SP-12
 > **Date:** 2026-12-30
 > **Objective:** Que cada pantalla del restaurante ofrezca solo las acciones que el usuario puede hacer en su sucursal y que esas acciones funcionen.
@@ -274,47 +274,47 @@ SP-12 debe estar implementado. `/spec-impl` pide confirmación antes de cada `gi
 
 Contrato (SQL, CI con PostgreSQL 16):
 
-- [ ] `usuarios_sucursal` devuelve a quien tiene rol REST en la sucursal por alcance de tenant, empresa, sucursal o unidad.
-- [ ] No devuelve a quien solo tiene rol en otra sucursal, tiene la asignación revocada, la membresía inactiva o solo un rol propio del tenant.
-- [ ] Con una sucursal de otro tenant, o sin `app.tenant_id`, devuelve cero filas.
-- [ ] Solo `sazonpos_app` puede ejecutarla, y la reversa la elimina.
+- [x] `usuarios_sucursal` devuelve a quien tiene rol REST en la sucursal por alcance de tenant, empresa, sucursal o unidad.
+- [x] No devuelve a quien solo tiene rol en otra sucursal, tiene la asignación revocada, la membresía inactiva o solo un rol propio del tenant.
+- [x] Con una sucursal de otro tenant, o sin `app.tenant_id`, devuelve cero filas.
+- [x] Solo `sazonpos_app` puede ejecutarla, y la reversa la elimina.
 
 Backend (E2E):
 
-- [ ] `GET /employees/candidates` excluye a quien no ingresó, a quien ya es empleado de la sucursal y a los usuarios de otro tenant.
-- [ ] Sin `rest.empleado.crear`, en modo `PERMISOS`, responde 403 `SIN_PERMISO`.
-- [ ] Registrar a un candidato responde 201 y deja de aparecer en la lista.
-- [ ] `PATCH /employees/:id` guarda documento, cargo, área, tipo de empleo, sueldo, contactos y notas. Se comprueba con un `GET` posterior.
-- [ ] Un campo ausente conserva su valor, y `null` borra un campo opcional.
-- [ ] `PATCH` con sueldo y sin `rest.empleado.editar_remuneracion` responde 403 y no guarda nada.
-- [ ] `toggle-availability` con `isAvailable: false`, llamado dos veces, deja `false`. Sin cuerpo, invierte.
+- [x] `GET /employees/candidates` excluye a quien no ingresó, a quien ya es empleado de la sucursal y a los usuarios de otro tenant.
+- [x] Sin `rest.empleado.crear`, en modo `PERMISOS`, responde 403 `SIN_PERMISO`.
+- [x] Registrar a un candidato responde 201 y deja de aparecer en la lista.
+- [x] `PATCH /employees/:id` guarda documento, cargo, área, tipo de empleo, sueldo, contactos y notas. Se comprueba con un `GET` posterior.
+- [x] Un campo ausente conserva su valor, y `null` borra un campo opcional.
+- [x] `PATCH` con sueldo y sin `rest.empleado.editar_remuneracion` responde 403 y no guarda nada.
+- [x] `toggle-availability` con `isAvailable: false`, llamado dos veces, deja `false`. Sin cuerpo, invierte.
 
 Frontend (unitarias, Karma):
 
-- [ ] `*siPermiso` muestra, oculta y acepta lista. Reacciona si cambian los permisos.
-- [ ] Con los permisos del mozo, el detalle de mesa muestra «Nuevo pedido» y «Solicitar cuenta», y no «Cancelar orden» ni «Liberar mesa».
-- [ ] Con los permisos de cocina, la carta permite «Disponible», deshabilita «Activo» y no muestra crear, editar ni eliminar.
-- [ ] Una fila sin acciones posibles no muestra el botón de su menú.
-- [ ] El alta envía `userId` y ningún campo personal. Sin permiso de remuneración, no envía sueldo.
-- [ ] Un empleado `active` ofrece «Desactivar», y uno `inactive`, «Activar».
-- [ ] El efectivo esperado es apertura más efectivo menos devoluciones, también si los importes llegan como texto.
-- [ ] Si falla la consulta al abrir el cierre, «Confirmar» no está disponible y la caja sigue en el navegador.
+- [x] `*siPermiso` muestra, oculta y acepta lista. Reacciona si cambian los permisos.
+- [x] Con los permisos del mozo, el detalle de mesa muestra «Nuevo pedido» y «Solicitar cuenta», y no «Cancelar orden» ni «Liberar mesa».
+- [x] Con los permisos de cocina, la carta permite «Disponible», deshabilita «Activo» y no muestra crear, editar ni eliminar.
+- [x] Una fila sin acciones posibles no muestra el botón de su menú.
+- [x] El alta envía `userId` y ningún campo personal. Sin permiso de remuneración, no envía sueldo.
+- [x] Un empleado `active` ofrece «Desactivar», y uno `inactive`, «Activar».
+- [x] El efectivo esperado es apertura más efectivo menos devoluciones, también si los importes llegan como texto.
+- [x] Si falla la consulta al abrir el cierre, «Confirmar» no está disponible y la caja sigue en el navegador.
 
 Navegador (Playwright, dev):
 
-- [ ] El administrador registra a un usuario como empleado, lo edita, recarga y ve los cambios.
-- [ ] El filtro por estado de empleados devuelve resultados sin error.
-- [ ] Con la caja abierta en una pestaña, se cobra una mesa en efectivo desde otra. Al abrir el cierre en la primera, el esperado incluye ese cobro.
-- [ ] Mozo, cocina y cajero recorren sus pantallas y usan sus acciones visibles sin ningún 403.
-- [ ] Maestros y delivery no muestran acciones de escritura.
-- [ ] El formulario de empleados y el cierre de caja se ven completos a 600 px de ancho.
-- [ ] Ningún recorrido deja errores en la consola.
+- [x] El administrador registra a un usuario como empleado, lo edita, recarga y ve los cambios.
+- [x] El filtro por estado de empleados devuelve resultados sin error.
+- [x] Con la caja abierta en una pestaña, se cobra una mesa en efectivo desde otra. Al abrir el cierre en la primera, el esperado incluye ese cobro.
+- [x] Mozo, cocina y cajero recorren sus pantallas y usan sus acciones visibles sin ningún 403.
+- [x] Maestros y delivery no muestran acciones de escritura.
+- [x] El formulario de empleados y el cierre de caja se ven completos a 600 px de ancho.
+- [x] Ningún recorrido deja errores en la consola.
 
 Cierre:
 
-- [ ] Cada acción de la tabla usa el permiso que exige su ruta en el backend. Se revisa contra los `@Permiso` de los controladores.
-- [ ] El CI de los dos PR termina en verde.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
+- [x] Cada acción de la tabla usa el permiso que exige su ruta en el backend. Se revisa contra los `@Permiso` de los controladores.
+- [x] El CI de los dos PR termina en verde.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
 
 ## Decisiones
 
