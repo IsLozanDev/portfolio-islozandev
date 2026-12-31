@@ -28,15 +28,15 @@ interface RolesLegados {
 
 const leerJson = async (archivo: string): Promise<unknown> => JSON.parse(await readFile(new URL(`../manifiesto/${archivo}`, import.meta.url), 'utf8'));
 
-describe('Manifiesto REST 1.1.0 (specs SP-03 y SP-11)', () => {
+describe('Manifiesto REST 1.2.0 (specs SP-03, SP-11 y SP-13)', () => {
   let manifiesto: Manifiesto;
 
   beforeAll(async () => {
     manifiesto = Manifiesto.leer(await leerJson('rest.manifiesto.json'));
   });
 
-  it('es del producto REST en su versión 1.1.0', () => {
-    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.1.0']);
+  it('es del producto REST en su versión 1.2.0', () => {
+    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.2.0']);
   });
 
   it('declara 103 permisos rest.* en 21 recursos, todos con alcance mínimo SUCURSAL', () => {
