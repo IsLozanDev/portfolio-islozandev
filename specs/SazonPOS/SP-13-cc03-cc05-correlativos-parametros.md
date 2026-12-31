@@ -1,6 +1,6 @@
 # SPEC SP-13 — SazónPOS: correlativos y parámetros de la plataforma
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 09, SPEC 10, SPEC 51, SPEC 60, SPEC SP-04, SPEC SP-06, SPEC SP-09, SPEC SP-11, SPEC SP-12
 > **Date:** 2026-12-30
 > **Objective:** Que el restaurante numere sus pedidos y compras y tome moneda, IGV y delivery desde la plataforma, por sucursal.
@@ -300,7 +300,7 @@ Navegador (Playwright, dev):
 
 Cierre:
 
-- [ ] El CI de los dos PR termina en verde.
+- [x] El CI de los dos PR termina en verde.
 - [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
 
 ## Decisiones
