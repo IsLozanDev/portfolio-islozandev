@@ -163,6 +163,10 @@ describe('HTTP /v1/seq/series (TR-RF-035)', () => {
     expect(respuesta.body).toEqual([b002Respuesta]);
   });
 
+  it.each(['PEDIDO', 'ORDEN_COMPRA'])('GET filtra por %s, que solo crea el producto', async (tipo) => {
+    expect((await conSucursal(http().get(`/v1/seq/series?tipo=${tipo}`))).status).toBe(200);
+  });
+
   it('GET con un filtro inválido da 400 SOLICITUD_INVALIDA', async () => {
     const respuesta = await conSucursal(http().get('/v1/seq/series?tipo=RECIBO&activa=si'));
     expect(respuesta.status).toBe(400);
@@ -208,6 +212,8 @@ describe('HTTP /v1/seq/series (TR-RF-035)', () => {
   it.each([
     [{ empresa_id: 'no-es-uuid' }, ['empresa_id']],
     [{ tipo: 'RECIBO' }, ['tipo']],
+    [{ tipo: 'PEDIDO' }, ['tipo']],
+    [{ tipo: 'ORDEN_COMPRA' }, ['tipo']],
     [{ reinicio: 'SEMANAL' }, ['reinicio']],
     [{ ultimo_numero: '0' }, ['ultimo_numero']],
     [{ digitos: 2.5 }, ['digitos']],

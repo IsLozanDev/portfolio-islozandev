@@ -1,13 +1,14 @@
 import { AggregateRoot } from '@vitrina/plataforma/kernel';
 import type { AmbitoSerie } from './ambito-serie.js';
 import { AmbitoSerieInvalidoError, SerieInvalidaError } from './errores.js';
-import { EVENTOS_SEQ, type SerieCreada, type SerieEstadoCambiado } from './eventos.js';
+import { EVENTOS_SEQ, VERSION_ESQUEMA_SEQ, type SerieCreada, type SerieEstadoCambiado } from './eventos.js';
 import {
   DIGITOS_COMPROBANTE,
   DIGITOS_MAXIMOS,
   DIGITOS_MINIMOS,
   DIGITOS_POR_DEFECTO,
   esComprobante,
+  esInterno,
   type Reinicio,
   type TipoDocumento,
 } from './tipos.js';
@@ -63,6 +64,7 @@ export class Serie extends AggregateRoot {
     const digitos = datos.digitos ?? DIGITOS_POR_DEFECTO;
     validarCodigo(datos.tipo, datos.codigo);
     validarComprobante(datos.tipo, digitos, datos.ambito);
+    validarInterna(datos.tipo, datos.ambito);
     validarDigitos(digitos);
     validarUltimoNumero(datos.ultimoNumero, digitos);
 
@@ -141,7 +143,7 @@ export class Serie extends AggregateRoot {
     if (this.props.activa === activa) return false;
     this.props = { ...this.props, activa, modificadoPor: por, modificadoEn: ahora };
     const payload: SerieEstadoCambiado = { serie_id: this.id, tipo: this.props.tipo, serie: this.props.codigo, activa, por };
-    this.raise({ eventType: EVENTOS_SEQ.serieEstadoCambiado, aggregateType: 'serie', schemaVersion: 1, payload });
+    this.raise({ eventType: EVENTOS_SEQ.serieEstadoCambiado, aggregateType: 'serie', schemaVersion: VERSION_ESQUEMA_SEQ, payload });
     return true;
   }
 
@@ -158,7 +160,7 @@ export class Serie extends AggregateRoot {
       ultimo_numero: this.props.ultimoNumero,
       por: this.props.creadoPor,
     };
-    this.raise({ eventType: EVENTOS_SEQ.serieCreada, aggregateType: 'serie', schemaVersion: 1, payload });
+    this.raise({ eventType: EVENTOS_SEQ.serieCreada, aggregateType: 'serie', schemaVersion: VERSION_ESQUEMA_SEQ, payload });
   }
 }
 
@@ -175,6 +177,13 @@ function validarComprobante(tipo: TipoDocumento, digitos: number, ambito: Ambito
   if (digitos !== DIGITOS_COMPROBANTE) throw new SerieInvalidaError('Los comprobantes electrónicos usan 8 dígitos');
   if (ambito.sucursalId === null) {
     throw new AmbitoSerieInvalidoError('Las series de comprobantes se asocian a una sucursal');
+  }
+}
+
+function validarInterna(tipo: TipoDocumento, ambito: AmbitoSerie): void {
+  if (!esInterno(tipo)) return;
+  if (ambito.sucursalId === null || ambito.unidadId !== null) {
+    throw new AmbitoSerieInvalidoError('Las series de pedidos y de compras se asocian a una sucursal, sin unidad');
   }
 }
 

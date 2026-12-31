@@ -104,6 +104,18 @@ describe('SerieFormularioComponent (spec 60)', () => {
     expect(pedidosDeAlta()).toEqual([]);
   });
 
+  it('SP-13: no ofrece pedidos ni órdenes de compra, que los crea el producto', async () => {
+    await abrir();
+
+    elemento().querySelector<HTMLElement>('[data-campo="tipo"] .mat-mdc-select-trigger, mat-select[data-campo="tipo"] .mat-mdc-select-trigger')?.click();
+    await estable(fixture);
+    const opciones = [...document.querySelectorAll('mat-option')].map((opcion) => opcion.textContent?.trim());
+
+    expect(opciones).toContain('Ticket');
+    expect(opciones).not.toContain('Pedido');
+    expect(opciones).not.toContain('Orden de compra');
+  });
+
   it('cambiar el tipo vuelve a validar el código ya escrito', async () => {
     await abrir();
     await llenar({ tipo: 'BOLETA', sucursalId: SUCURSAL_CAYMA.id });

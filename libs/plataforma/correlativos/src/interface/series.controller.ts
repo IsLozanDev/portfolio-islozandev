@@ -23,7 +23,7 @@ import { CrearSerie } from '../application/crear-serie.js';
 import { ConsultarSerie, ListarSeries, type ConSiguiente } from '../application/lecturas-series.js';
 import type { SerieDetalle, SerieListada } from '../application/ports/lectura-series.js';
 import { PERMISOS_SEQ } from '../domain/permisos-seq.js';
-import { DIGITOS_MAXIMOS, DIGITOS_MINIMOS, REINICIOS, TIPOS_DOCUMENTO } from '../domain/tipos.js';
+import { DIGITOS_MAXIMOS, DIGITOS_MINIMOS, REINICIOS, TIPOS_ADMINISTRABLES, TIPOS_DOCUMENTO } from '../domain/tipos.js';
 import { SeriesFiltro, validar } from './series.http.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,7 +45,7 @@ const EsquemaCrear = z.object({
   empresa_id: uuid,
   sucursal_id: uuidOpcional,
   unidad_id: uuidOpcional,
-  tipo: z.enum(TIPOS_DOCUMENTO),
+  tipo: z.enum(TIPOS_ADMINISTRABLES),
   serie: z.string().max(LONGITUD_MAXIMA_ENTRADA_SERIE),
   digitos: z.number().int().optional(),
   reinicio: z.enum(REINICIOS),
@@ -124,7 +124,7 @@ class CrearSerieDto {
   @ApiPropertyOptional({ format: 'uuid' })
   unidad_id?: string;
 
-  @ApiProperty({ enum: TIPOS_DOCUMENTO })
+  @ApiProperty({ enum: TIPOS_ADMINISTRABLES, description: 'PEDIDO y ORDEN_COMPRA los crea el producto, no esta ruta' })
   tipo!: string;
 
   @ApiProperty({ example: 'B002', description: 'F### para facturas, B### para boletas, F### o B### para notas (TR-RN-017)' })

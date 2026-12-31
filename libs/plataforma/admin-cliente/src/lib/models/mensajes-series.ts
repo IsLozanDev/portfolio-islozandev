@@ -11,6 +11,8 @@ export const ETIQUETAS_TIPO_SERIE: Readonly<Record<TipoSerie, string>> = {
   EXPEDIENTE: 'Expediente',
   HC: 'Historia clínica',
   ESCRITURA: 'Escritura',
+  PEDIDO: 'Pedido',
+  ORDEN_COMPRA: 'Orden de compra',
 };
 
 export const ETIQUETAS_REINICIO_SERIE: Readonly<Record<ReinicioSerie, string>> = {
