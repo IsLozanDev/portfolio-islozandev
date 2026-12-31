@@ -166,7 +166,10 @@ BEGIN
       ('sin emisor', 'a', 'a1', '2026-12-31'::date, '0.18'),
       ('sin emisor y sin fecha', 'a', 'a1', NULL, '0.18'),
       ('régimen reducido', 'a', 'a3', '2026-12-31', '0.105'),
-      ('régimen reducido vencido', 'a', 'a3', '2027-01-01', NULL),
+      ('régimen reducido, primer día de 2027', 'a', 'a3', '2027-01-01', '0.15'),
+      ('régimen reducido, último día de 2027', 'a', 'a3', '2027-12-31', '0.15'),
+      ('régimen reducido vencido', 'a', 'a3', '2028-01-01', NULL),
+      ('sin emisor en 2027', 'a', 'a1', '2027-01-01', '0.18'),
       ('sucursal ajena', 'a', 'b1', '2026-12-31', NULL),
       ('tenant sin REST', 'c', 'c1', '2026-12-31', NULL),
       ('sin tenant', '', 'a1', '2026-12-31', NULL)

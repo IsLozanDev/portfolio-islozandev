@@ -211,7 +211,7 @@ describeConDb('Notas de crédito y de débito con TypeORM, SEQ, bloqueo y RLS (s
     emision = new EmitirComprobante({
       ...comunes,
       sucursales: new SucursalesEmisorasOrg(new ConsultarSucursal({ unidadDeTrabajo, lectura: new LecturaOrganizacionTypeOrm(unidadDeTrabajo, contexto) })),
-      tasas: new TasaIgvCatalogo(catalogo),
+      tasas: new TasaIgvCatalogo(catalogo, new SystemClock()),
       umbral: new UmbralBoletaParametros({ valor: async <T>() => ({ valor: 700 as T, origen: 'DEFECTO' as const }) }),
       padron: new PadronAdquirenteOrg({ consultar: async () => null }, () => undefined),
     });

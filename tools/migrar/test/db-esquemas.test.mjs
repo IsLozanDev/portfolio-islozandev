@@ -156,6 +156,7 @@ const CASOS = [
   { migracion: '03e_contrato_rest_usuarios.sql', esquema: 'contrato_rest', prueba: 'tests/03e_contrato_rest_usuarios.test.sql' },
   { migracion: '03f_seq_series_internas.sql', esquema: 'seq', prueba: 'tests/03f_seq_series_internas.test.sql' },
   { migracion: '03g_contrato_rest_numeracion.sql', esquema: 'contrato_rest', prueba: 'tests/03g_contrato_rest_numeracion.test.sql' },
+  { migracion: '03h_cat_tasa_igv_2027.sql', esquema: 'cat' },
 ];
 
 // Privilegios en la base de los dos roles de 02z_contrato_rest (spec SP-04): esquemas, tablas, columnas, secuencias y funciones.
@@ -243,6 +244,14 @@ const seriesInternas = async () =>
               (SELECT pg_get_constraintdef(oid) LIKE '%PEDIDO%' FROM pg_constraint WHERE conname = 'serie_tipo_check') AS tipos`,
     )
   ).rows[0];
+
+const itemsTasaIgv = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT i.codigo FROM cat.catalogo_item i JOIN cat.catalogo c ON c.id = i.catalogo_id WHERE c.codigo = 'TASA_IGV' ORDER BY i.orden`,
+    )
+  ).rows.map(({ codigo }) => codigo);
 
 const lectorUsaContratoRest = async () =>
   (await ejecutar(urlDb, `SELECT has_schema_privilege('org_lector', 'contrato_rest', 'USAGE, CREATE') AS usa`)).rows[0].usa;
@@ -2197,8 +2206,14 @@ describeConDb('db/ y supabase/migrations', () => {
       expect([sentencia, await errorComoSazonpos(sentencia)]).toEqual([sentencia, '42501']);
     }
 
+    // El inverso de 03h_cat_tasa_igv_2027 quita la tasa de 2027. Va primero: es la última. Queda revertida hasta reaplicar
+    // 01u_fe_comprobante, que crea el catálogo.
+    expect(await itemsTasaIgv()).toEqual(['GENERAL', 'REDUCIDO_RESTAURANTES', 'REDUCIDO_RESTAURANTES_2027']);
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/03h_cat_tasa_igv_2027.sql'), 'utf8'));
+    expect(await itemsTasaIgv()).toEqual(['GENERAL', 'REDUCIDO_RESTAURANTES']);
+
     // El inverso de 03g_contrato_rest_numeracion deja las trece funciones de 03e y retira lo concedido sobre seq y fe.
-    // Va primero: es la última. Queda revertida hasta después del inverso de 02z.
+    // Queda revertida hasta después del inverso de 02z.
     expect(await privilegiosDeNumeracion()).toEqual({ crea_series: true, usa_fe: true, columnas_emisor: ['empresa_id', 'regimen_igv', 'tenant_id'] });
     await ejecutar(urlDb, await readFile(rutaDb('rollback/03g_contrato_rest_numeracion.sql'), 'utf8'));
     expect(await alcanceSazonpos()).toEqual({ ...ALCANCE_SAZONPOS, funciones: FUNCIONES_ANTES_DE_NUMERACION });
@@ -2600,6 +2615,7 @@ describeConDb('db/ y supabase/migrations', () => {
     expect(await proveedoresFe()).toEqual(['NUBEFACT', 'SIMULADO']);
     expect(await columnasPruebaFe()).toBe(9);
     await ejecutar(urlDb, await readFile(rutaDb('01u_fe_comprobante.sql'), 'utf8'));
+    await ejecutar(urlDb, await readFile(rutaDb('03h_cat_tasa_igv_2027.sql'), 'utf8'));
     expect(await objetosComprobante()).toHaveLength(4);
     await ejecutar(urlDb, await readFile(rutaDb('01v_fe_sunat_directo.sql'), 'utf8'));
     expect(await proveedoresFe()).toEqual(['NUBEFACT', 'SIMULADO', 'SUNAT']);

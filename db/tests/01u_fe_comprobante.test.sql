@@ -28,14 +28,14 @@ $$;
 GRANT USAGE ON SCHEMA fe_comprobante_test TO fe_comprobante_test_app;
 
 -- ---------------------------------------------------------------------
--- Semilla: TASA_IGV con sus dos regímenes.
+-- Semilla: TASA_IGV con sus dos regímenes. La de 2027 llega con 03h_cat_tasa_igv_2027.
 -- ---------------------------------------------------------------------
 DO $$ BEGIN
   IF (SELECT string_agg(i.codigo || '=' || (i.atributos ->> 'tasa') || '@' || i.vigente_desde || '..' || coalesce(i.vigente_hasta::text, '-'), ' ' ORDER BY i.orden)
         FROM cat.catalogo c JOIN cat.catalogo_item i ON i.catalogo_id = c.id
        WHERE c.codigo = 'TASA_IGV' AND c.alcance = 'GLOBAL' AND i.tenant_id IS NULL AND i.activo)
-     <> 'GENERAL=0.18@2011-03-01..- REDUCIDO_RESTAURANTES=0.105@2026-01-01..2026-12-31' THEN
-    RAISE EXCEPTION 'TASA_IGV debía tener GENERAL y REDUCIDO_RESTAURANTES con sus tasas y vigencias';
+     <> 'GENERAL=0.18@2011-03-01..- REDUCIDO_RESTAURANTES=0.105@2026-01-01..2026-12-31 REDUCIDO_RESTAURANTES_2027=0.15@2027-01-01..2027-12-31' THEN
+    RAISE EXCEPTION 'TASA_IGV debía tener GENERAL y las dos de REDUCIDO_RESTAURANTES con sus tasas y vigencias';
   END IF;
 END $$;
 

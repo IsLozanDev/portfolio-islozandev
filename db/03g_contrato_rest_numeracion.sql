@@ -124,18 +124,22 @@ BEGIN
 END;
 $$;
 
--- La misma tasa que TR-FE pone en el comprobante. NULL si no hay una vigente o la sucursal no es del tenant.
+-- La misma tasa que TR-FE pone en el comprobante: el ítem del régimen o, si cambia cada año, `<régimen>_<año>`. NULL si no hay una vigente o la sucursal no es del tenant.
 CREATE FUNCTION contrato_rest.tasa_igv(p_sucursal uuid, p_fecha date DEFAULT NULL)
 RETURNS numeric
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT (item.atributos ->> 'tasa')::numeric
     FROM org.sucursal su
     LEFT JOIN fe.emisor emisor ON emisor.tenant_id = su.tenant_id AND emisor.empresa_id = su.empresa_id
-   CROSS JOIN LATERAL cat.items('TASA_IGV', su.tenant_id, COALESCE(p_fecha, (now() AT TIME ZONE 'America/Lima')::date)) item
+   CROSS JOIN LATERAL (SELECT COALESCE(p_fecha, (now() AT TIME ZONE 'America/Lima')::date) AS fecha,
+                              COALESCE(emisor.regimen_igv, 'GENERAL') AS regimen) consulta
+   CROSS JOIN LATERAL cat.items('TASA_IGV', su.tenant_id, consulta.fecha) item
    WHERE su.tenant_id = contrato_rest.tenant_actual()
      AND su.id = p_sucursal
-     AND item.codigo = COALESCE(emisor.regimen_igv, 'GENERAL')
-     AND item.estado = 'VISIBLE';
+     AND item.codigo IN (consulta.regimen, consulta.regimen || '_' || to_char(consulta.fecha, 'YYYY'))
+     AND item.estado = 'VISIBLE'
+   ORDER BY item.codigo
+   LIMIT 1;
 $$;
 
 -- ---------------------------------------------------------------------

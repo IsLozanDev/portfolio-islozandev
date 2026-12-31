@@ -554,7 +554,7 @@ export class ComprobantesModule {
               series,
               correlativo,
               catalogos: new CatalogosSunatCatalogo(catalogo),
-              tasas: new TasaIgvCatalogo(catalogo),
+              tasas: new TasaIgvCatalogo(catalogo, reloj),
               umbral: new UmbralBoletaParametros(parametros),
               padron: new PadronAdquirenteOrg(padron, (mensaje, datos) => logger.warn({ evento: mensaje, ...datos })),
               comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto),
