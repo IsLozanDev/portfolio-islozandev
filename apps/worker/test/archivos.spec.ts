@@ -172,6 +172,8 @@ describe('Reencolado de análisis atascados (spec 34, Redis 7)', () => {
 
   it('queda programado cada 5 minutos, en la zona de Lima', async () => {
     const programadores = await cola.getJobSchedulers();
+    // Una corrida programada en medio de las pruebas siguientes duplicaría sus avisos.
+    await cola.removeJobScheduler(PROGRAMADOR_REENCOLADO);
 
     expect([PATRON_REENCOLADO_DEFECTO, ZONA_REENCOLADO]).toEqual(['*/5 * * * *', 'America/Lima']);
     expect(programadores).toEqual([expect.objectContaining({ key: PROGRAMADOR_REENCOLADO, pattern: '*/5 * * * *', tz: 'America/Lima' })]);
