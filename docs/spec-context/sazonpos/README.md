@@ -53,6 +53,7 @@ Fuentes comunes, fuera del repo:
 | [x] | 11 | cc02-permisos-controladores-b | sp-permisos-y-shell | Implementado el 2026-12-30 (`specs/SazonPOS/SP-11-cc02-permisos-controladores-b.md`; PR #10 y #11 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 12 | cc08-shell-minimo | sp-permisos-y-shell | Implementado el 2026-12-30 (`specs/SazonPOS/SP-12-cc08-shell-minimo.md`; PR #12 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 12b | cc08-acciones-por-permiso | sp-permisos-y-shell | Implementado el 2026-12-30 (`specs/SazonPOS/SP-12b-cc08-acciones-por-permiso.md`; PR #13 de `project-restaurant`; probado en Supabase dev) |
+| [x] | 13 | cc03-cc05-correlativos-parametros | sp-correlativos-parametros-eventos | Implementado el 2026-12-30 (`specs/SazonPOS/SP-13-cc03-cc05-correlativos-parametros.md`; PR #15 de `project-restaurant`; probado en Supabase dev) |
 | [ ] | 13 | cc03-cc05-correlativos-parametros | sp-correlativos-parametros-eventos | Pendiente |
 | [ ] | 14 | cc07-eventos-auditoria | sp-correlativos-parametros-eventos | Pendiente |
 | [ ] | 15 | caja-multipago-arqueo | sp-caja-multipago | Pendiente |
@@ -82,9 +83,9 @@ Fuentes comunes, fuera del repo:
 | [x] | CC-00 | Parche de seguridad | SP-02 | Sí |
 | [x] | CC-01 | Organización: restaurante = sucursal | SP-05, SP-06 | Sí, sin almacenes |
 | [ ] | CC-02 | Seguridad y contexto | SP-03, SP-09 a SP-11 | Sí |
-| [ ] | CC-03 | Correlativos | SP-13 | Sí |
+| [x] | CC-03 | Correlativos | SP-13 | Sí |
 | [ ] | CC-04 | Catálogos | SP-16 | Solo códigos SUNAT; vistas diferidas |
-| [ ] | CC-05 | Parámetros | SP-13 | Sí |
+| [x] | CC-05 | Parámetros | SP-13 | Sí |
 | [ ] | CC-06 | Personas por tenant | — | No (después del piloto) |
 | [ ] | CC-07 | Eventos y auditoría | SP-14 | Sí |
 | [x] | CC-08 | Shell del frontend | SP-12, SP-12b | Sí, sin botón de ayuda |

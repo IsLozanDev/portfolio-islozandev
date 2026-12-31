@@ -247,61 +247,61 @@ RNF propios: RNF-010 (aislamiento), TR-RNF-103 (sin duplicados ni huecos) y REST
 
 Contrato y series (SQL, CI con PostgreSQL 16):
 
-- [ ] `crear_series_sucursal` crea las dos series. Repetirla no crea otras ni cambia su último número.
-- [ ] Dos sucursales de una empresa reciben códigos distintos.
-- [ ] Un código de sucursal con guion no impide crear las series.
-- [ ] Cada serie creada deja un evento `serie.creada` en el outbox.
-- [ ] La serie `PEDIDO` reinicia en 1 al cambiar el día en la zona de la sucursal, no en UTC.
-- [ ] 50 transacciones simultáneas obtienen números consecutivos, sin duplicados ni huecos.
-- [ ] Una transacción revertida no consume el número.
-- [ ] Con una sucursal de otro tenant, las escrituras dan `SUCURSAL_AJENA` y `tasa_igv` da `NULL`.
-- [ ] `tasa_igv` devuelve `0.18` sin emisor y `0.105` con régimen reducido el 2026-12-31.
-- [ ] `sazonpos_app` ejecuta 16 funciones y no puede leer `fe.emisor` ni `seq.serie`.
-- [ ] Las dos reversas dejan la base como estaba.
+- [x] `crear_series_sucursal` crea las dos series. Repetirla no crea otras ni cambia su último número.
+- [x] Dos sucursales de una empresa reciben códigos distintos.
+- [x] Un código de sucursal con guion no impide crear las series.
+- [x] Cada serie creada deja un evento `serie.creada` en el outbox.
+- [x] La serie `PEDIDO` reinicia en 1 al cambiar el día en la zona de la sucursal, no en UTC.
+- [x] 50 transacciones simultáneas obtienen números consecutivos, sin duplicados ni huecos.
+- [x] Una transacción revertida no consume el número.
+- [x] Con una sucursal de otro tenant, las escrituras dan `SUCURSAL_AJENA` y `tasa_igv` da `NULL`.
+- [x] `tasa_igv` devuelve `0.18` sin emisor y `0.105` con régimen reducido el 2026-12-31.
+- [x] `sazonpos_app` ejecuta 16 funciones y no puede leer `fe.emisor` ni `seq.serie`.
+- [x] Las dos reversas dejan la base como estaba.
 
 Plataforma (unitarias):
 
-- [ ] `POST /v1/seq/series` rechaza `PEDIDO` y `ORDEN_COMPRA`, y el formulario no los ofrece.
-- [ ] La lista de series los muestra y los filtra.
-- [ ] El manifiesto rechaza una moneda distinta de `PEN` o `USD` y un radio de 45000.
+- [x] `POST /v1/seq/series` rechaza `PEDIDO` y `ORDEN_COMPRA`, y el formulario no los ofrece.
+- [x] La lista de series los muestra y los filtra.
+- [x] El manifiesto rechaza una moneda distinta de `PEN` o `USD` y un radio de 45000.
 
 Backend (E2E):
 
-- [ ] El primer pedido del día de dos sucursales termina en `-0001` en las dos y responde 201.
-- [ ] Lo mismo ocurre con la primera orden de compra.
-- [ ] Un pedido y una venta de caja seguidos reciben números consecutivos.
-- [ ] Un pedido por QR, sin sesión, recibe su número.
-- [ ] Si falla el guardado de los ítems, no queda el pedido y el siguiente usa ese número.
-- [ ] Borrar una orden de compra no hace que la siguiente repita un número.
-- [ ] Con la serie inactiva, `POST /orders` responde 409 `SERIE_NO_DISPONIBLE`.
-- [ ] `POST /restaurants` deja creadas las dos series. Si fallan, no queda el restaurante.
-- [ ] `series:crear` continúa desde el último número de hoy.
-- [ ] Un delivery cobra la tarifa de su sucursal, y uno bajo el mínimo responde 400 `PEDIDO_BAJO_MINIMO`.
-- [ ] Con régimen reducido, un pedido de S/ 110,50 guarda S/ 10,50 de IGV.
-- [ ] El cobro de caja guarda el IGV calculado aunque el navegador envíe otro.
-- [ ] El reporte de una sesión suma el IGV guardado en sus pedidos.
-- [ ] Ningún archivo de `src/modules` lee las cinco columnas antiguas de `core.restaurants`.
+- [x] El primer pedido del día de dos sucursales termina en `-0001` en las dos y responde 201.
+- [x] Lo mismo ocurre con la primera orden de compra.
+- [x] Un pedido y una venta de caja seguidos reciben números consecutivos.
+- [x] Un pedido por QR, sin sesión, recibe su número.
+- [x] Si falla el guardado de los ítems, no queda el pedido y el siguiente usa ese número.
+- [x] Borrar una orden de compra no hace que la siguiente repita un número.
+- [x] Con la serie inactiva, `POST /orders` responde 409 `SERIE_NO_DISPONIBLE`.
+- [x] `POST /restaurants` deja creadas las dos series. Si fallan, no queda el restaurante.
+- [x] `series:crear` continúa desde el último número de hoy.
+- [x] Un delivery cobra la tarifa de su sucursal, y uno bajo el mínimo responde 400 `PEDIDO_BAJO_MINIMO`.
+- [x] Con régimen reducido, un pedido de S/ 110,50 guarda S/ 10,50 de IGV.
+- [x] El cobro de caja guarda el IGV calculado aunque el navegador envíe otro.
+- [x] El reporte de una sesión suma el IGV guardado en sus pedidos.
+- [x] Ningún archivo de `src/modules` lee las cinco columnas antiguas de `core.restaurants`.
 
 Frontend (unitarias y búsqueda):
 
-- [ ] Con moneda `USD`, el carrito y el cobro muestran `$`.
-- [ ] Con tasa 10,5, el carrito muestra «IGV incluido (10.5 %)» y su monto.
-- [ ] «S/» solo aparece en `CURRENCY_SYMBOLS` y en las etiquetas de billetes y monedas.
+- [x] Con moneda `USD`, el carrito y el cobro muestran `$`.
+- [x] Con tasa 10,5, el carrito muestra «IGV incluido (10.5 %)» y su monto.
+- [x] «S/» solo aparece en `CURRENCY_SYMBOLS` y en las etiquetas de billetes y monedas.
 
 Navegador (Playwright, dev):
 
-- [ ] Un pedido del mozo y una venta de caja muestran números consecutivos.
-- [ ] Una orden de compra nueva continúa la numeración anterior.
-- [ ] Cambiar la tarifa de una sucursal en `plataforma-admin` se refleja en `GET /public/restaurant/:id`. Restablecerla devuelve el valor heredado.
-- [ ] La pantalla del restaurante no tiene «Configuraciones», y las otras pestañas funcionan a 600 px.
-- [ ] El propietario ve el enlace «Parámetros» y lo abre; el cajero no lo ve.
-- [ ] La lista de Series se ve completa en claro, oscuro y a 600 px.
-- [ ] Ningún recorrido deja errores en la consola.
+- [x] Un pedido del mozo y una venta de caja muestran números consecutivos.
+- [x] Una orden de compra nueva continúa la numeración anterior.
+- [x] Cambiar la tarifa de una sucursal en `plataforma-admin` se refleja en `GET /public/restaurant/:id`. Restablecerla devuelve el valor heredado.
+- [x] La pantalla del restaurante no tiene «Configuraciones», y las otras pestañas funcionan a 600 px.
+- [x] El propietario ve el enlace «Parámetros» y lo abre; el cajero no lo ve.
+- [x] La lista de Series se ve completa en claro, oscuro y a 600 px.
+- [x] Ningún recorrido deja errores en la consola.
 
 Cierre:
 
 - [ ] El CI de los dos PR termina en verde.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
 
 ## Decisiones
 
