@@ -512,6 +512,19 @@ Si el backend nuevo arranca antes que `series:crear`, todo pedido responde 409 `
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
+### 35. SazónPOS publica eventos y audita (SPEC SP-14)
+
+Para aplicar, en este orden:
+1. `pnpm manifiesto:aplicar:remoto` con el manifiesto REST 1.3.0: registra los esquemas de los cinco eventos `rest.*`. Una versión registrada no se puede cambiar: un campo nuevo exige `schema_version` 2.
+2. `npm run migration:run` en el repo de SazónPOS: crea los triggers. El backend anterior sigue funcionando y ya publica, con los pedidos sin actor.
+3. Desplegar el backend y luego el frontend. El frontend nuevo envía `newQuantity` al fijar un stock, y el backend anterior lo rechaza.
+
+Desde el paso 2, si `contrato_rest.publicar_evento` falla, no se guardan pedidos, pagos ni movimientos de stock. `npm run migration:revert` quita los triggers sin tocar datos ni eventos ya publicados.
+
+- [x] (dev) Manifiesto, migración y humo en el navegador. Ver Evidencia.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
@@ -613,3 +626,6 @@ _Las filas de los pasos 1 a 8 que faltan se agregan al ejecutarlos, con fecha, a
 | 2026-12-30 | dev | SPEC SP-13: `migration:run` y `series:crear` del restaurante | Principal: `P001` desde 8 y `C001` desde 3. Humo SP-12: `P002` y `C002` desde 0 |
 | 2026-12-30 | dev | SPEC SP-13: humo en navegador con el backend en `PERMISOS` y la API nueva en local, tenant `rincon-del-blady`, sucursal principal | **Propietario:** abre «Parámetros»; la tarifa 9 llega a la ruta pública y restablecerla devuelve 0; deja 8, 30 y 10000. Crea `PO-202612-0004` y el pedido `20261230-0009` (IGV 0,31 de S/ 2). Series completa en claro, oscuro y 600 px; pantalla del restaurante a 600 px sin «Configuraciones». **Cajero:** no ve «Parámetros»; vende `POS-20261230-0010` y cierra con S/ 52 esperados, S/ 52 contados y diferencia 0. Consola sin errores |
 | 2026-12-30 | dev | SPEC SP-13: datos que quedan del humo | La orden de compra `PO-202612-0004` («Humo SP-13»), el pedido `20261230-0009` anulado, la venta `POS-20261230-0010` de S/ 2 y la caja `TERM-001-20261230-2030` cerrada. La mesa B01 quedó disponible |
+| 2026-12-31 | dev | SPEC SP-14: `manifiesto:aplicar:remoto` REST 1.3.0 y `migration:run` del restaurante | Registra 5 esquemas `rest.*@1` y crea 4 triggers. `sazonpos_app` ejecuta `core.publicar_evento_rest`; `anon` y `authenticated`, no |
+| 2026-12-31 | dev | SPEC SP-14: humo en navegador con el backend en `PERMISOS`, tenant `rincon-del-blady`, sucursal principal | **Cajero:** crea y anula `20261231-0001`: eventos 419 y 420 con actor y según su esquema, una fila de auditoría y la mesa B01 libre. **Administrador:** fija «Sal gruesa» en 151 y en 150, y cada valor se mantiene al recargar: eventos 421 y 422 y dos filas. Las tres filas salen en «Auditoría» de `plataforma-admin`. El relay pasó de 383 a 420 sin fallidos; 421 y 422 quedan en cola. Consola sin errores, salvo el 404 de `/v1/aud/integridad`, que no es de SP-14 |
+| 2026-12-31 | dev | SPEC SP-14: datos que quedan del humo | El pedido `20261231-0001` anulado, su atención de mesa cerrada, dos movimientos de «Sal gruesa» que se compensan, 4 eventos y 3 filas de auditoría |

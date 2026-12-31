@@ -54,8 +54,7 @@ Fuentes comunes, fuera del repo:
 | [x] | 12 | cc08-shell-minimo | sp-permisos-y-shell | Implementado el 2026-12-30 (`specs/SazonPOS/SP-12-cc08-shell-minimo.md`; PR #12 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 12b | cc08-acciones-por-permiso | sp-permisos-y-shell | Implementado el 2026-12-30 (`specs/SazonPOS/SP-12b-cc08-acciones-por-permiso.md`; PR #13 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 13 | cc03-cc05-correlativos-parametros | sp-correlativos-parametros-eventos | Implementado el 2026-12-30 (`specs/SazonPOS/SP-13-cc03-cc05-correlativos-parametros.md`; PR #15 de `project-restaurant`; probado en Supabase dev) |
-| [ ] | 13 | cc03-cc05-correlativos-parametros | sp-correlativos-parametros-eventos | Pendiente |
-| [ ] | 14 | cc07-eventos-auditoria | sp-correlativos-parametros-eventos | Pendiente |
+| [x] | 14 | cc07-eventos-auditoria | sp-correlativos-parametros-eventos | Implementado el 2026-12-31 (`specs/SazonPOS/SP-14-cc07-eventos-auditoria.md`; PR #16 de `project-restaurant`; probado en Supabase dev) |
 | [ ] | 15 | caja-multipago-arqueo | sp-caja-multipago | Pendiente |
 | [ ] | 16 | cc04-codigos-sunat | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 17 | cc09-fe-emision-caja | sp-facturacion-desde-caja | Pendiente |
@@ -87,7 +86,7 @@ Fuentes comunes, fuera del repo:
 | [ ] | CC-04 | Catálogos | SP-16 | Solo códigos SUNAT; vistas diferidas |
 | [x] | CC-05 | Parámetros | SP-13 | Sí |
 | [ ] | CC-06 | Personas por tenant | — | No (después del piloto) |
-| [ ] | CC-07 | Eventos y auditoría | SP-14 | Sí |
+| [x] | CC-07 | Eventos y auditoría | SP-14 | Sí |
 | [x] | CC-08 | Shell del frontend | SP-12, SP-12b | Sí, sin botón de ayuda |
 | [ ] | CC-09 | Facturación electrónica | SP-17 a SP-20 | Sí |
 | [x] | CC-10 | Autenticación con Supabase Auth | SP-07, SP-08 | Sí, sin migrar usuarios |
