@@ -512,6 +512,19 @@ Si el backend nuevo arranca antes que `series:crear`, todo pedido responde 409 `
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
+### 35. SazónPOS publica eventos y audita (SPEC SP-14)
+
+Para aplicar, en este orden:
+1. `pnpm manifiesto:aplicar:remoto` con el manifiesto REST 1.3.0: registra los esquemas de los cinco eventos `rest.*`. Una versión registrada no se puede cambiar: un campo nuevo exige `schema_version` 2.
+2. `npm run migration:run` en el repo de SazónPOS: crea los triggers. El backend anterior sigue funcionando y ya publica, con los pedidos sin actor.
+3. Desplegar el backend y luego el frontend. El frontend nuevo envía `newQuantity` al fijar un stock, y el backend anterior lo rechaza.
+
+Desde el paso 2, si `contrato_rest.publicar_evento` falla, no se guardan pedidos, pagos ni movimientos de stock. `npm run migration:revert` quita los triggers sin tocar datos ni eventos ya publicados.
+
+- [ ] (dev) Manifiesto, migración y humo en el navegador.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |

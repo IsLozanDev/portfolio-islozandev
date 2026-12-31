@@ -1,4 +1,4 @@
-# Contrato de base de datos para SazónPOS (SPEC SP-04, SP-06, SP-07, SP-09, SP-11, SP-12b y SP-13)
+# Contrato de base de datos para SazónPOS (SPEC SP-04, SP-06, SP-07, SP-09, SP-11, SP-12b, SP-13 y SP-14)
 
 El backend de SazónPOS comparte la base con la plataforma y se conecta con su propio rol, `sazonpos_app`. Ese rol solo puede ejecutar las 16 funciones del esquema `contrato_rest`: no lee ni escribe ninguna tabla de plataforma. Las firmas exactas están en `db/02z_contrato_rest.sql`, `db/03a_contrato_rest_organizacion.sql`, `db/03c_contrato_rest_accesos.sql`, `db/03e_contrato_rest_usuarios.sql` y `db/03g_contrato_rest_numeracion.sql`. `db/03d_contrato_rest_retiro_roles.sql` retiró `roles_usuario`, que había creado `03b`.
 
@@ -56,7 +56,7 @@ Sin `app.tenant_id`, o con un tenant que no tiene suscripción REST, devuelven c
 
 **Restaurante y sucursal.** Un restaurante tiene el mismo UUID que su sucursal (ADR-21), así que su id sirve de argumento para `contexto_sucursal` y `cajas_sucursal`. `contexto_sucursal` responde a cualquiera que conozca el UUID: no prueba que quien llama pertenezca a ese tenant. Con sesión, el tenant sale del token.
 
-El repo `project-restaurant` tiene una copia mínima de estas dos funciones, de `accesos_usuario`, `usuarios_sucursal`, `permisos_efectivos`, `parametro`, `registrar_acceso_denegado` y las tres de numeración y tasa (`03g`) para sus pruebas (`backend/test/plataforma-minima.sql`). Si cambia una firma aquí, se cambia también allá.
+El repo `project-restaurant` tiene una copia mínima de estas dos funciones, de `accesos_usuario`, `usuarios_sucursal`, `permisos_efectivos`, `parametro`, `registrar_acceso_denegado`, las tres de numeración y tasa (`03g`), `publicar_evento` y `registrar_auditoria` para sus pruebas (`backend/test/plataforma-minima.sql`). Si cambia una firma aquí, se cambia también allá.
 
 ## Escrituras
 
@@ -74,6 +74,24 @@ Sin `app.tenant_id`, o con un tenant que no tiene suscripción REST, fallan con 
 - El enmascarado depende del nombre de la clave. Otros datos personales (nombre, correo, teléfono) se guardan tal cual: no los envíe si no hacen falta.
 - `payload` del evento, `motivo` y `ruta` no se enmascaran. En `ruta` va el patrón (`/payments/:id/cancel`), no la URL con sus valores.
 - En `publicar_evento` y `registrar_auditoria`, `sucursal` es NULL o una sucursal del tenant.
+
+## Eventos y auditoría del restaurante (SPEC SP-14)
+
+Los eventos los publican triggers del restaurante (`1700000000005-eventos-a-la-plataforma.ts`), en la transacción de cada cambio. Sus esquemas están en la sección `eventos` de `rest.manifiesto.json`: se registran con `manifiesto:aplicar` **antes** de aplicar esa migración.
+
+| Tipo | Cuándo se publica |
+| --- | --- |
+| `rest.pedido.registrado` | Se guarda un pedido, también por QR o en la caja |
+| `rest.pedido.estado_cambiado` | Cambia el estado de un pedido, salvo si se anula |
+| `rest.pedido.anulado` | Un pedido se anula, solo o al liberar su mesa |
+| `rest.pago.registrado` | Se guarda un pago. Hasta SP-15 son solo los de pedidos web entregados |
+| `rest.inventario.movimiento_registrado` | Se guarda un movimiento de stock: uno por insumo |
+
+- El tenant sale de la sucursal de la fila. El usuario, de `app.usuario_id`, que el backend fija con `set_config('app.usuario_id', $1, true)`. Un pedido por QR no tiene usuario.
+- Ningún evento lleva datos personales ni texto libre. Un tipo nuevo o un campo nuevo sigue la misma regla.
+- La base no compara el payload con su esquema. Lo cubren las pruebas E2E del restaurante.
+
+La auditoría la escribe el código, al final de la transacción de cada operación: `rest.pedido.anular`, `rest.atencion_mesa.anular`, `rest.caja.reembolsar`, `rest.caja.cerrar` y `rest.inventario.ajustar_stock`. Si el evento o la auditoría fallan, la operación se revierte.
 
 ## Errores
 
