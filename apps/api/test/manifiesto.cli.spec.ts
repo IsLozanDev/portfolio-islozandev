@@ -156,6 +156,13 @@ describe('CLI manifiesto:aplicar', () => {
 });
 
 describeConDb('CLI manifiesto:aplicar con el manifiesto REST real (spec SP-03, PostgreSQL 16)', () => {
+  const EVENTOS_REST = [
+    'rest.inventario.movimiento_registrado@1',
+    'rest.pago.registrado@1',
+    'rest.pedido.anulado@1',
+    'rest.pedido.estado_cambiado@1',
+    'rest.pedido.registrado@1',
+  ];
   const RUTA_REST = fileURLToPath(new URL('../../../libs/plataforma/seguridad/manifiesto/rest.manifiesto.json', import.meta.url));
   let base: BaseTemporal;
   let dataSource: DataSource;
@@ -188,12 +195,12 @@ describeConDb('CLI manifiesto:aplicar con el manifiesto REST real (spec SP-03, P
 
   it('TR-CA-023: la primera corrida carga el catálogo y la segunda sale con 0 sin escribir', async () => {
     const primera = await aplicarRest();
-    expect(primera).toMatchObject({ codigo: 0, errores: [], resultado: { producto: 'REST', version: '1.2.0', yaAplicado: false } });
+    expect(primera).toMatchObject({ codigo: 0, errores: [], resultado: { producto: 'REST', version: '1.3.0', yaAplicado: false, eventos: { nuevas: EVENTOS_REST, sin_cambio: 0 } } });
     const catalogo = await catalogoRest();
-    expect(catalogo).toEqual({ permisos: 103, roles: 7, opciones: 17, versiones: ['1.2.0'] });
+    expect(catalogo).toEqual({ permisos: 103, roles: 7, opciones: 17, versiones: ['1.3.0'] });
 
     const segunda = await aplicarRest();
-    expect(segunda).toMatchObject({ codigo: 0, errores: [], resultado: { yaAplicado: true, total: 0 } });
+    expect(segunda).toMatchObject({ codigo: 0, errores: [], resultado: { yaAplicado: true, total: 0, eventos: { nuevas: [], sin_cambio: EVENTOS_REST.length } } });
     expect(await catalogoRest()).toEqual(catalogo);
   });
 });

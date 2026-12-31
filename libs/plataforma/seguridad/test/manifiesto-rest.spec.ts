@@ -1,3 +1,4 @@
+import { Ajv } from 'ajv';
 import { readFile } from 'node:fs/promises';
 import { Manifiesto } from '../src/domain/manifiesto.js';
 
@@ -21,6 +22,22 @@ const PERMISOS_POR_ROL = {
   REST_PERSONAL: 1,
 };
 
+const TIPOS_DE_EVENTO = [
+  'rest.pedido.registrado',
+  'rest.pedido.estado_cambiado',
+  'rest.pedido.anulado',
+  'rest.pago.registrado',
+  'rest.inventario.movimiento_registrado',
+];
+const NOMBRE_DE_CAMPO_PERSONAL = /nombre|telefono|phone|correo|email|documento|direccion|cliente|nota|motivo/;
+
+interface EventoDeclarado {
+  tipo: string;
+  schema_version: number;
+  publico: boolean;
+  esquema: { properties: Record<string, object>; required: string[]; additionalProperties: boolean };
+}
+
 interface RolesLegados {
   equivalencias: Record<string, string>;
   sin_rol_rest: string[];
@@ -28,15 +45,15 @@ interface RolesLegados {
 
 const leerJson = async (archivo: string): Promise<unknown> => JSON.parse(await readFile(new URL(`../manifiesto/${archivo}`, import.meta.url), 'utf8'));
 
-describe('Manifiesto REST 1.2.0 (specs SP-03, SP-11 y SP-13)', () => {
+describe('Manifiesto REST 1.3.0 (specs SP-03, SP-11, SP-13 y SP-14)', () => {
   let manifiesto: Manifiesto;
 
   beforeAll(async () => {
     manifiesto = Manifiesto.leer(await leerJson('rest.manifiesto.json'));
   });
 
-  it('es del producto REST en su versión 1.2.0', () => {
-    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.2.0']);
+  it('es del producto REST en su versión 1.3.0', () => {
+    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.3.0']);
   });
 
   it('declara 103 permisos rest.* en 21 recursos, todos con alcance mínimo SUCURSAL', () => {
@@ -85,6 +102,28 @@ describe('Manifiesto REST 1.2.0 (specs SP-03, SP-11 y SP-13)', () => {
     const codigos = manifiesto.opciones.map((opcion) => opcion.codigo);
     expect(codigos).not.toContain('rest.usuarios');
     expect(codigos).not.toContain('rest.roles');
+  });
+
+  describe('eventos (SP-14)', () => {
+    let eventos: EventoDeclarado[];
+
+    beforeAll(async () => {
+      ({ eventos } = (await leerJson('rest.manifiesto.json')) as { eventos: EventoDeclarado[] });
+    });
+
+    it('declara los cinco tipos en su versión 1, sin publicarlos hacia afuera', () => {
+      expect(eventos.map(({ tipo }) => tipo)).toEqual(TIPOS_DE_EVENTO);
+      expect(eventos.every(({ schema_version, publico }) => schema_version === 1 && !publico)).toBe(true);
+    });
+
+    it('sus esquemas compilan, son cerrados y no admiten datos personales', () => {
+      const ajv = new Ajv({ strict: true });
+      for (const { esquema } of eventos) {
+        expect(() => ajv.compile(esquema)).not.toThrow();
+        expect(esquema.additionalProperties).toBe(false);
+        expect(Object.keys(esquema.properties).filter((campo) => NOMBRE_DE_CAMPO_PERSONAL.test(campo))).toEqual([]);
+      }
+    });
   });
 
   describe('roles legados del restaurante (rest.roles-legados.json)', () => {
