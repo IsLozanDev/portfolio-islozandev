@@ -156,7 +156,15 @@ describe('verificarCompatibilidad (TR-RF-094, TR-RNF-117)', () => {
 
     it('no repite la misma ruptura cuando la palabra está en las dos versiones', () => {
       const conAnyOf = objeto({ fecha_hora: texto, profesional_id: { anyOf: [texto] } });
-      expect(verificarCompatibilidad(conAnyOf, conAnyOf)).toEqual(noVerificable);
+      const conOtroAnyOf = objeto({ fecha_hora: texto, profesional_id: { anyOf: [texto, { type: 'null' }] } });
+      expect(verificarCompatibilidad(conAnyOf, conOtroAnyOf)).toEqual(noVerificable);
+    });
+
+    it('SP-13: un campo idéntico en las dos versiones es compatible aunque use la palabra, y los demás se siguen comparando', () => {
+      const profesional_id = { anyOf: [texto, { type: 'null' }] };
+      const conTipos = (...tipos: string[]) => objeto({ profesional_id, tipo: { enum: tipos } });
+      expect(verificarCompatibilidad(conTipos('BOLETA'), conTipos('BOLETA', 'PEDIDO'))).toEqual([]);
+      expect(verificarCompatibilidad(conTipos('BOLETA', 'PEDIDO'), conTipos('BOLETA'))).toEqual([{ ruta: 'tipo', regla: REGLAS_COMPATIBILIDAD.enumReducido }]);
     });
   });
 });
