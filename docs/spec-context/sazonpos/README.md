@@ -55,7 +55,7 @@ Fuentes comunes, fuera del repo:
 | [x] | 12b | cc08-acciones-por-permiso | sp-permisos-y-shell | Implementado el 2026-12-30 (`specs/SazonPOS/SP-12b-cc08-acciones-por-permiso.md`; PR #13 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 13 | cc03-cc05-correlativos-parametros | sp-correlativos-parametros-eventos | Implementado el 2026-12-30 (`specs/SazonPOS/SP-13-cc03-cc05-correlativos-parametros.md`; PR #15 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 14 | cc07-eventos-auditoria | sp-correlativos-parametros-eventos | Implementado el 2026-12-31 (`specs/SazonPOS/SP-14-cc07-eventos-auditoria.md`; PR #16 de `project-restaurant`; probado en Supabase dev) |
-| [ ] | 15 | caja-multipago-arqueo | sp-caja-multipago | Pendiente |
+| [x] | 15 | caja-multipago-arqueo | sp-caja-multipago | Implementado el 2026-12-31 (`specs/SazonPOS/SP-15-caja-multipago-arqueo.md`, redactado sin el paquete de contexto; PR #17 de `project-restaurant`; probado en Supabase dev) |
 | [ ] | 16 | cc04-codigos-sunat | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 17 | cc09-fe-emision-caja | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 18 | cc09-fe-caja-ui | sp-facturacion-desde-caja | Pendiente |
@@ -95,7 +95,7 @@ Fuentes comunes, fuera del repo:
 
 Estado SRS: columna «Estado actual» de la hoja RF. «En mínimo»: Sí = queda operativo al salir a producción; **No** = Must del MVP que queda fuera (confirmar con el piloto); No = Should o Could fuera. Los RF implementados sin RFC solo reciben el cambio de permisos (SP-10 y SP-11).
 
-Resumen: 77 entran, 7 Must quedan fuera, 6 Should quedan fuera. El informe de brechas (23 RF de alto nivel) y la hoja RF no coinciden en RF-058: el informe dice que cada venta registra un solo medio y la hoja lo da por implementado. Vale el código: SP-15 lo resuelve.
+Resumen: 77 entran, 7 Must quedan fuera, 6 Should quedan fuera. El informe de brechas (23 RF de alto nivel) y la hoja RF no coinciden en RF-058: el informe dice que cada venta registra un solo medio y la hoja lo da por implementado. Valía el código: SP-15 lo resolvió.
 
 | RF | Módulo | Nombre | Prio. | Estado SRS | RFC | Componentes | Spec | En mínimo | Nota |
 |---|---|---|---|---|---|---|---|---|---|
@@ -145,7 +145,7 @@ Resumen: 77 entran, 7 Must quedan fuera, 6 Should quedan fuera. El informe de br
 | 050 | MOD-07 | Notificar al mozo plato listo | Should | Parcial | — | NU-POS, TR-NOT, TR-EVT | — | No |  |
 | 051 | MOD-08 | Administrar terminales POS | Must | Implementado | CC-01 | NU-POS, TR-ORG, TR-EDGE | SP-06 | Sí | Terminal = unidad CAJA |
 | 052 | MOD-08 | Abrir sesión de caja | Must | Implementado | — | NU-POS, TR-AUD | SP-10, SP-11 | Sí | Solo permisos |
-| 053 | MOD-08 | Registrar ingresos y egresos manuales de caja | Must | Parcial | — | NU-POS, TR-ARC, TR-AUD | — | **No** | Sumar a SP-15 si el piloto lo usa |
+| 053 | MOD-08 | Registrar ingresos y egresos manuales de caja | Must | Parcial | — | NU-POS, TR-ARC, TR-AUD | — | **No** | SP-15b, recomendado antes del piloto; en el backend no existe nada |
 | 054 | MOD-08 | Realizar arqueo con desglose de efectivo | Must | Implementado | — | NU-POS | SP-15 | Sí |  |
 | 055 | MOD-08 | Cerrar sesión de caja | Must | Implementado | CC-02 | NU-POS, TR-AUD, TR-SEG | SP-15 | Sí |  |
 | 056 | MOD-08 | Consultar reportes de sesión y diario de caja | Must | Implementado | — | NU-POS, TR-REP | SP-15 | Sí |  |
