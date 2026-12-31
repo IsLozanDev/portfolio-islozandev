@@ -58,6 +58,8 @@ describeConDb('contrato_rest: numeración simultánea', () => {
     url.pathname = `/${nombreDb}`;
     await subir({ url: url.toString(), dir: dirDb });
     pool = new pg.Pool({ connectionString: url.toString(), max: EMISORES });
+    // Al borrar la base, el servidor corta las conexiones que todavía se están cerrando.
+    pool.on('error', () => undefined);
     await pool.query(`
       INSERT INTO org.tenant (id, codigo, nombre, estado, version) VALUES ('${TENANT}', 'numeracion', 'Numeración', 'ACTIVO', 1);
       INSERT INTO org.suscripcion (id, tenant_id, producto_codigo, plan, estado, version)
