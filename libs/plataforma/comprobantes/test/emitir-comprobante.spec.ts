@@ -232,14 +232,16 @@ describe('EmitirComprobante (TR-RF-053 y 054)', () => {
     const en2026 = await emitir(boleta('100', { lineas: [{ descripcion: 'Menú', unidad: 'NIU', cantidad: '1', valorUnitario: '100', afectacionIgv: '10' }] }));
     expect([en2026.totales.igv, en2026.totales.total]).toEqual(['10.50', '110.50']);
 
-    // El 1 de enero de 2027 el ítem pasa a la vigencia siguiente (12 % + 3 %), sin tocar código.
-    dobles.catalogo.items.TASA_IGV.REDUCIDO_RESTAURANTES = { tasa: '0.15' };
+    // En 2027 rige el ítem de ese año (12 % + 3 %), sin tocar código: el de 2026 ya venció.
+    delete dobles.catalogo.items.TASA_IGV.REDUCIDO_RESTAURANTES;
+    dobles.catalogo.items.TASA_IGV.REDUCIDO_RESTAURANTES_2027 = { tasa: '0.15' };
+    dobles.reloj.instante = new Date('2027-01-01T05:00:00.000Z');
     const en2027 = await emitir(
       boleta('100', { claveIdempotencia: OTRA_CLAVE, lineas: [{ descripcion: 'Menú', unidad: 'NIU', cantidad: '1', valorUnitario: '100', afectacionIgv: '10' }] }),
     );
     expect([en2027.totales.igv, en2027.totales.total]).toEqual(['15.00', '115.00']);
 
-    delete dobles.catalogo.items.TASA_IGV.REDUCIDO_RESTAURANTES;
+    dobles.reloj.instante = new Date('2028-01-01T05:00:00.000Z');
     await expect(emitir(boleta('100', { claveIdempotencia: '0193f3a0-0000-7000-8000-00000000c1a3' }))).rejects.toThrow(TasaIgvNoVigenteError);
   });
 

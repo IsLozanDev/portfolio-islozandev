@@ -32,16 +32,18 @@ type NodoEsquema = Record<string, unknown>;
  * No compara restricciones finas (`pattern`, `minItems`, `maxLength`).
  */
 export function verificarCompatibilidad(anterior: object, nueva: object): RupturaCompatibilidad[] {
-  const noVerificables = sinRepetir([...buscarNoVerificables(anterior, RUTA_RAIZ), ...buscarNoVerificables(nueva, RUTA_RAIZ)]);
+  const noVerificables = sinRepetir([...buscarNoVerificables(anterior, nueva, RUTA_RAIZ), ...buscarNoVerificables(nueva, anterior, RUTA_RAIZ)]);
   if (noVerificables.length > 0) return noVerificables;
   return compararNodos(anterior as NodoEsquema, nueva as NodoEsquema, RUTA_RAIZ);
 }
 
-function buscarNoVerificables(esquema: unknown, ruta: string): RupturaCompatibilidad[] {
-  if (!esNodo(esquema)) return [];
+/** Lo que es idéntico en la otra versión no rompe a nadie: ahí no hace falta poder comparar campo por campo. */
+function buscarNoVerificables(esquema: unknown, enLaOtraVersion: unknown, ruta: string): RupturaCompatibilidad[] {
+  if (!esNodo(esquema) || textoCanonico(esquema) === textoCanonico(enLaOtraVersion)) return [];
+  const otra = esNodo(enLaOtraVersion) ? enLaOtraVersion : {};
   const propias = PALABRAS_NO_VERIFICABLES.some((palabra) => palabra in esquema) ? [{ ruta, regla: REGLAS_COMPATIBILIDAD.esquemaNoVerificable }] : [];
-  const deCampos = Object.entries(propiedadesDe(esquema)).flatMap(([campo, subesquema]) => buscarNoVerificables(subesquema, rutaDeCampo(ruta, campo)));
-  return [...propias, ...deCampos, ...buscarNoVerificables(esquema.items, rutaDeElementos(ruta)), ...buscarNoVerificables(esquema.additionalProperties, ruta)];
+  const deCampos = Object.entries(propiedadesDe(esquema)).flatMap(([campo, subesquema]) => buscarNoVerificables(subesquema, propiedadesDe(otra)[campo], rutaDeCampo(ruta, campo)));
+  return [...propias, ...deCampos, ...buscarNoVerificables(esquema.items, otra.items, rutaDeElementos(ruta)), ...buscarNoVerificables(esquema.additionalProperties, otra.additionalProperties, ruta)];
 }
 
 function compararNodos(anterior: NodoEsquema, nueva: NodoEsquema, ruta: string): RupturaCompatibilidad[] {

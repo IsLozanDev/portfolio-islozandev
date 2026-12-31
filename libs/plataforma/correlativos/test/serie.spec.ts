@@ -52,7 +52,7 @@ describe('Serie.crear (TR-RF-035, TR-RN-017)', () => {
       eventType: 'serie.creada',
       aggregateType: 'serie',
       aggregateId: ID,
-      schemaVersion: 1,
+      schemaVersion: 2,
       payload: {
         serie_id: ID,
         empresa_id: EMPRESA,
@@ -86,6 +86,14 @@ describe('Serie.crear (TR-RF-035, TR-RN-017)', () => {
 
   it('un tipo no SUNAT admite serie de empresa sin sucursal', () => {
     expect(crear({ tipo: 'EXPEDIENTE', codigo: 'EXP2026', ambito: DE_EMPRESA }).ambito.sucursalId).toBeNull();
+  });
+
+  it('SP-13: una serie de pedidos se asocia a una sucursal, sin unidad', () => {
+    const dePedidos = { tipo: 'PEDIDO', codigo: 'P001', digitos: 4, reinicio: 'DIARIO' } as const;
+    const enVentanilla: AmbitoSerie = { ...EN_CAYMA, unidadId: VENTANILLA };
+    expect(crear(dePedidos).ambito).toEqual(EN_CAYMA);
+    expect(() => crear({ ...dePedidos, ambito: DE_EMPRESA })).toThrow(AmbitoSerieInvalidoError);
+    expect(() => crear({ ...dePedidos, ambito: enVentanilla })).toThrow(AmbitoSerieInvalidoError);
   });
 
   it.each([

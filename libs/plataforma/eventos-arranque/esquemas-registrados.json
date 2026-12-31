@@ -3741,6 +3741,99 @@
     }
   },
   {
+    "tipo": "serie.creada",
+    "version": 2,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "serie_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "empresa_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "sucursal_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unidad_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tipo": {
+          "enum": [
+            "BOLETA",
+            "FACTURA",
+            "NOTA_CREDITO",
+            "NOTA_DEBITO",
+            "TICKET",
+            "KARDEX",
+            "EXPEDIENTE",
+            "HC",
+            "ESCRITURA",
+            "PEDIDO",
+            "ORDEN_COMPRA"
+          ]
+        },
+        "serie": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]{1,10}$"
+        },
+        "digitos": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "reinicio": {
+          "enum": [
+            "NUNCA",
+            "ANUAL",
+            "DIARIO"
+          ]
+        },
+        "ultimo_numero": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "por": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "serie_id",
+        "empresa_id",
+        "sucursal_id",
+        "unidad_id",
+        "tipo",
+        "serie",
+        "digitos",
+        "reinicio",
+        "ultimo_numero",
+        "por"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "tipo": "serie.estado_cambiado",
     "version": 1,
     "productor": "PLAT",
@@ -3763,6 +3856,55 @@
             "EXPEDIENTE",
             "HC",
             "ESCRITURA"
+          ]
+        },
+        "serie": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]{1,10}$"
+        },
+        "activa": {
+          "type": "boolean"
+        },
+        "por": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "serie_id",
+        "tipo",
+        "serie",
+        "activa",
+        "por"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "serie.estado_cambiado",
+    "version": 2,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "serie_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tipo": {
+          "enum": [
+            "BOLETA",
+            "FACTURA",
+            "NOTA_CREDITO",
+            "NOTA_DEBITO",
+            "TICKET",
+            "KARDEX",
+            "EXPEDIENTE",
+            "HC",
+            "ESCRITURA",
+            "PEDIDO",
+            "ORDEN_COMPRA"
           ]
         },
         "serie": {

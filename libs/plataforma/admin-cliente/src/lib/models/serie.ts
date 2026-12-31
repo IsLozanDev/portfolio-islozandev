@@ -1,8 +1,10 @@
 /** Repetidos de `libs/plataforma/correlativos` (type:backend, no importable, TR-RNF-024). */
 export const TIPOS_COMPROBANTE = ['BOLETA', 'FACTURA', 'NOTA_CREDITO', 'NOTA_DEBITO'] as const;
 export const TIPOS_OTROS = ['TICKET', 'KARDEX', 'EXPEDIENTE', 'HC', 'ESCRITURA'] as const;
-export type TipoSerie = (typeof TIPOS_COMPROBANTE)[number] | (typeof TIPOS_OTROS)[number];
-export const TIPOS_SERIE: readonly TipoSerie[] = [...TIPOS_COMPROBANTE, ...TIPOS_OTROS];
+/** Los crea el producto, uno por sucursal: el formulario de alta no los ofrece. */
+export const TIPOS_INTERNOS = ['PEDIDO', 'ORDEN_COMPRA'] as const;
+export type TipoSerie = (typeof TIPOS_COMPROBANTE)[number] | (typeof TIPOS_OTROS)[number] | (typeof TIPOS_INTERNOS)[number];
+export const TIPOS_SERIE: readonly TipoSerie[] = [...TIPOS_COMPROBANTE, ...TIPOS_OTROS, ...TIPOS_INTERNOS];
 export type GrupoSerie = 'COMPROBANTES' | 'OTROS';
 export const GRUPOS_SERIE: readonly GrupoSerie[] = ['COMPROBANTES', 'OTROS'];
 export const REINICIOS_SERIE = ['NUNCA', 'ANUAL', 'DIARIO'] as const;

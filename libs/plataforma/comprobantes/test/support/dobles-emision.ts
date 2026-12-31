@@ -268,7 +268,7 @@ export function crearDoblesEmision(): DoblesEmision {
     series: seriesMemoria,
     correlativo: seriesMemoria,
     catalogos: new CatalogosSunatCatalogo(catalogo),
-    tasas: new TasaIgvCatalogo(catalogo),
+    tasas: new TasaIgvCatalogo(catalogo, base.reloj),
     umbral: new UmbralBoletaParametros(parametros),
     padron: new PadronAdquirenteOrg(new PadronMemoria(), (mensaje) => avisos.push(mensaje)),
     comprobantes,

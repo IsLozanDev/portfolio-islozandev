@@ -90,7 +90,7 @@ Cierre de SP-04 (2026-12-28): migración `02z` aplicada y rol `sazonpos_app` act
 
 - SP-05: la cadena de conexión de dev está en el `.env` local del monorepo (`DATABASE_SAZONPOS_URL`); falta dar a `sazonpos_app` permisos sobre los esquemas del restaurante y decidir con qué rol corren sus migraciones. La prueba de privilegio mínimo recorre toda la base: si esos esquemas se crean con `db/`, hay que ampliar su lista.
 - SP-09: la caché de permisos necesita una vigencia corta además de `versiones()`, que no sube al llegar una fecha de fin, bloquear un usuario o editar una sucursal.
-- SP-13: probar en dev `siguiente_numero` con una serie interna; `humo-14` no tiene ninguna.
+- SP-13 (resuelto): probar en dev `siguiente_numero` con una serie interna; `humo-14` no tiene ninguna.
 - SP-14: un `event_id` repetido da `23505` y aborta la transacción, así que hace falta un `SAVEPOINT`. El contrato solo enmascara 8 claves en la auditoría y nada en los eventos.
 - SP-27 y SP-29: aplicar `02z` y activar el rol en staging y producción.
 
@@ -107,7 +107,7 @@ Cierre de SP-06 (2026-12-28): PR #103 del monorepo y PR #4 de `project-restauran
 - **REST-CA-009 pendiente, sin spec:** la plataforma deja inactivar una sucursal o caja con sesión abierta. Impedirlo exige que TR-ORG consulte al producto.
 - SP-09: `PATCH /restaurants/:id/status`, `/location` y `/delivery-settings` no comprueban que el restaurante sea de quien llama. `POST /restaurants` acepta la sucursal de otro tenant.
 - SP-10: `restaurant_admin` recibe 403 al buscar clientes desde la caja, así que todos aparecen como nuevos.
-- SP-13: retirar la pestaña «Configuraciones» del restaurante cuando impuesto y moneda salgan de los parámetros. Hoy responde 200 y no guarda.
+- SP-13 (resuelto): retirar la pestaña «Configuraciones» del restaurante cuando impuesto y moneda salgan de los parámetros. Hoy responde 200 y no guarda.
 - Alta en `plataforma-consola`: no propone la razón social al escribir el RUC, como sí hace `plataforma-admin` (28b lo dejó fuera). Sin spec.
 - Un usuario con varios tenants no tiene pantalla para elegir el activo; en dev se cambió por SQL. Sin spec.
 - Sin número: la carta QR muestra un ícono fijo en vez de la imagen del producto.
@@ -143,6 +143,15 @@ Cierre de SP-09 (2026-12-30): PR #109 del monorepo y PR #8 de `project-restauran
 - SP-10 o SP-11: con la sucursal no operativa, `GET /pos/terminals` responde 403 y el selector de caja dice «No hay terminales disponibles». El navegador que abrió la caja la recuerda y la cierra; desde otro equipo no se puede retomar. `GET /pos/terminals/active` sí responde.
 - SP-12b: el diálogo de cierre de caja muestra las ventas y el efectivo esperado de cuando se cargó la página. Tras cobrar una mesa quedan desactualizados; el backend guarda los correctos.
 
+Cierre de SP-13 (2026-12-30): PR #118 del monorepo y PR #15 de `project-restaurant` abiertos, y humo en Supabase dev con propietario y cajero. Cierra también la tasa de IGV de 2027 y los problemas de caja, moneda del pago y radio que aparecieron al implementar. Guía: `docs/ops/supabase-ambientes.md`, sección 34. Horas reales: pendiente de registrar (estimado 13 h). Lo que deja para los siguientes:
+
+- **Antes del 2027-01-01, si un emisor con régimen reducido factura:** aplicar `03h` y desplegar la API y el worker en su ambiente. Sin eso no emite.
+- **Antes del 2028-01-01, sin spec:** la ley no prevé el régimen reducido para 2028. Verificar la norma y cargar el ítem que corresponda; sin él, FE no emite para ese régimen.
+- SP-15: `createPayment` guarda todo pago como `PENDING`, aunque reciba `COMPLETED`.
+- SP-15: el conteo de billetes del cierre de caja es de soles. Con moneda USD no sirve.
+- Sin spec, restaurante: la pestaña «Estadísticas» muestra los títulos sin valores. Ya pasaba antes de SP-13.
+- Sin spec, desempeño: listar restaurantes abre una transacción de parámetros por cada uno. Con pocas sucursales no se nota.
+
 Cierre de SP-12b (2026-12-30): PR #116 del monorepo y PR #13 de `project-restaurant` integrados con el CI en verde, y humo en Supabase dev con administrador, mozo, cajero y cocina. Cierra los pendientes que los cierres anteriores dirigen a SP-12b, salvo el de los empaques. Guía: `docs/ops/supabase-ambientes.md`, sección 33. Horas reales: pendiente de registrar (estimado 10 h). Lo que deja para los siguientes:
 
 - **Antes del segundo tenant, sin spec:** el número de empleado es único en toda la base, no por tenant.
@@ -165,7 +174,7 @@ Cierre de SP-11 (2026-12-30): PR #112 y #113 del monorepo y PR #10 y #11 de `pro
 - **Antes del piloto, sin spec:** el pedido acepta el `unitPrice` que envía el navegador, también por la carta QR sin sesión.
 - SP-12: enviar `X-Sucursal-Id`. SP-12b: ocultar botones por permiso y que el mozo no vea «cancelar». El cajero ve «Vista Mozo» en el menú, pero no puede entrar.
 - Sin spec, compras: la pantalla muestra la fecha de la orden con un día menos.
-- **SP-13, antes de tener dos sucursales o tenants vendiendo:** el primer pedido del día de la segunda responde 500. El número se calcula por sucursal y `orders_order_number_key` lo exige único en toda la base. Las semillas E2E lo esquivan con números al azar: quitar ese arreglo en SP-13.
+- **SP-13 (resuelto), antes de tener dos sucursales o tenants vendiendo:** el primer pedido del día de la segunda responde 500. El número se calcula por sucursal y `orders_order_number_key` lo exige único en toda la base. Las semillas E2E lo esquivan con números al azar: quitar ese arreglo en SP-13.
 - SP-15: cobrar una mesa no escribe en `payments.payments`. SP-11 retiró las rutas de `/payments`, que nadie usaba.
 - SP-23: PIN de supervisor para anular. `POST /tables/sessions/:id/cancel` anula los pedidos de la mesa con `rest.atencion_mesa.anular`, sin pedir `rest.pedido.anular` ni devolver las cuotas del día.
 - Sin spec, caja: por el código, el efectivo esperado de `GET /pos/reports/cash-drawer/:sessionId` suma columnas que llegan como texto. No se reprodujo.
@@ -194,7 +203,7 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 
 | SP | Slug | Cubre | Repo | h | Depende de |
 |---|---|---|---|---|---|
-| 13 | cc03-cc05-correlativos-parametros | CC-03 y CC-05 (C-02): series PEDIDO (diaria, zona de la sucursal) y ORDEN_COMPRA, `UNIQUE (restaurant_id, order_number)`, `CorrelativoService`; definiciones `rest.*` en CFG y `ParametrosService` con lectura dual de las columnas actuales. RF-004, 038, 082, 095 | R y P | 9 | 06, 09 |
+| 13 ✅ | cc03-cc05-correlativos-parametros | CC-03 y CC-05 (C-02): series PEDIDO (diaria, zona de la sucursal) y ORDEN_COMPRA, `UNIQUE (restaurant_id, order_number)`, `CorrelativoService`; definiciones `rest.*` en CFG y `ParametrosService`, sin lectura dual; IGV según el régimen del emisor. RF-004, 038, 082, 095 | R y P | 13 | 06, 09 |
 | 14 | cc07-eventos-auditoria | CC-07 (C-08): triggers a `sync.outbox` (pedido, pago, inventario) sin datos personales, esquemas en el registro de eventos (spec 72), auditoría de anulaciones, reembolsos, ajustes y cierres con `app.usuario_id`. RF-134, 040, 088 | R y P | 7 | 06, 09 |
 
 ### Fase 4 · Caja y facturación electrónica

@@ -495,6 +495,23 @@ Para revertir `03e`, primero se vuelve al backend anterior.
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
+### 34. SazónPOS numera y configura desde la plataforma (SPEC SP-13)
+
+Para aplicar, en este orden:
+1. `pnpm db:up:remoto` en este repo: `03f` agrega los tipos de serie `PEDIDO` y `ORDEN_COMPRA`, `03g` crea tres funciones en `contrato_rest` y `03h` carga la tasa de IGV reducida de 2027. El backend anterior no las usa.
+2. `pnpm eventos:registrar:remoto`: registra la versión 2 de `serie.creada` y `serie.estado_cambiado`.
+3. `pnpm manifiesto:aplicar:remoto` con el manifiesto REST 1.2.0: agrega los parámetros de moneda y delivery.
+4. Desplegar la API, el worker y `plataforma-admin`. Debe hacerse antes del 2027-01-01 donde haya emisores con régimen reducido: la API anterior no encuentra la tasa de 2027 y no emite.
+5. Detener el backend de SazónPOS y correr en su repo `npm run migration:run` y `npm run series:crear -- --usuario <uuid>`.
+6. Desplegar el backend y luego el frontend de SazónPOS.
+7. En «Parámetros» de `plataforma-admin`, cargar por sucursal la tarifa, el pedido mínimo y el radio que tenía el restaurante. Hasta entonces rigen los valores por defecto.
+
+Si el backend nuevo arranca antes que `series:crear`, todo pedido responde 409 `SERIE_NO_DISPONIBLE`. Para revertir, primero se vuelve al backend anterior.
+
+- [x] (dev) Contrato, series, parámetros y humo en el navegador. Ver Evidencia.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
@@ -592,3 +609,7 @@ _Las filas de los pasos 1 a 8 que faltan se agregan al ejecutarlos, con fecha, a
 | 2026-12-30 | dev | SPEC SP-12b: `db:up:remoto` | Aplica solo `03e_contrato_rest_usuarios.sql`. `sazonpos_app` ejecuta 13 funciones; `anon` y `authenticated` no pueden ejecutar la nueva. Asesores de seguridad: los mismos cuatro avisos que antes de aplicar |
 | 2026-12-30 | dev | SPEC SP-12b: humo en navegador con el backend local en `PERMISOS`, tenant `rincon-del-blady`, sucursal principal | **Administrador:** registra a un usuario como empleado, lo edita, recarga y ve los cambios; lo desactiva, lo activa y lo da de baja; filtra por los cuatro estados; cambia la disponibilidad de un producto y la restaura. **Mozo:** abre la mesa 04, envía un pedido y pide la cuenta; no ve «Cancelar orden» ni «Liberar mesa». **Cajero:** abre caja con S/ 50, cobra la mesa desde otra pestaña y, sin recargar la primera, el cierre espera S/ 52; cierra con diferencia 0. Inventario ya no le muestra Ingredientes ni Compras. **Cocina:** cambia «Disponible», no puede cambiar «Activo» y ve la receta en solo lectura. Ningún 403 ni error de consola. **Defecto encontrado:** con el servidor en hora de Lima, la fecha de ingreso se guardaba un día antes; se corrige en un PR aparte |
 | 2026-12-30 | dev | SPEC SP-12b: datos que quedan del humo | La ficha `HUMO-SP12B` del propietario (terminada, con la fecha de ingreso un día antes por el defecto), el pedido `20261230-0008` de S/ 2, la caja `TERM-001-20261230-1826` cerrada y la mesa 04 en `LIMPIEZA`. No había mozo ni cocina: con autorización del usuario, la cuenta del cajero tuvo `REST_MOZO` y `REST_COCINA` por SQL durante esas partes y volvió a `REST_CAJERO` |
+| 2026-12-30 | dev | SPEC SP-13: `db:up:remoto`, `eventos:registrar:remoto` y `manifiesto:aplicar:remoto` REST 1.2.0 | Aplica `03f`, `03g` y `03h`. Registra `serie.creada@2` y `serie.estado_cambiado@2`; 4 parámetros nuevos. `sazonpos_app` ejecuta 16 funciones y `anon` y `authenticated` ninguna. `TASA_IGV`: 0.18, 0.105 hasta el 2026-12-31 y 0.15 para 2027. Asesores de seguridad: los mismos cuatro avisos |
+| 2026-12-30 | dev | SPEC SP-13: `migration:run` y `series:crear` del restaurante | Principal: `P001` desde 8 y `C001` desde 3. Humo SP-12: `P002` y `C002` desde 0 |
+| 2026-12-30 | dev | SPEC SP-13: humo en navegador con el backend en `PERMISOS` y la API nueva en local, tenant `rincon-del-blady`, sucursal principal | **Propietario:** abre «Parámetros»; la tarifa 9 llega a la ruta pública y restablecerla devuelve 0; deja 8, 30 y 10000. Crea `PO-202612-0004` y el pedido `20261230-0009` (IGV 0,31 de S/ 2). Series completa en claro, oscuro y 600 px; pantalla del restaurante a 600 px sin «Configuraciones». **Cajero:** no ve «Parámetros»; vende `POS-20261230-0010` y cierra con S/ 52 esperados, S/ 52 contados y diferencia 0. Consola sin errores |
+| 2026-12-30 | dev | SPEC SP-13: datos que quedan del humo | La orden de compra `PO-202612-0004` («Humo SP-13»), el pedido `20261230-0009` anulado, la venta `POS-20261230-0010` de S/ 2 y la caja `TERM-001-20261230-2030` cerrada. La mesa B01 quedó disponible |

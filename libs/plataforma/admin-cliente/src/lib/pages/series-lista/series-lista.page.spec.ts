@@ -113,6 +113,21 @@ describe('SeriesListaPage (spec 60)', () => {
     ]);
   });
 
+  it('SP-13: muestra las series de pedidos y de compras, y filtra por ellas', async () => {
+    const pedidos = filaSerie({ ...B002, id: 's-p001', tipo: 'PEDIDO', serie: 'P001', digitos: 4, reinicio: 'DIARIO', ultimo_numero: 7, siguiente_formateado: 'P001-0008' });
+    const compras = filaSerie({ ...B002, id: 's-c001', tipo: 'ORDEN_COMPRA', serie: 'C001', digitos: 4, ultimo_numero: 3, siguiente_formateado: 'C001-0004' });
+    await abrir([pedidos, compras]);
+    expect(filas().map(([serie, tipo]) => [serie, tipo])).toEqual([
+      ['P001', 'Pedido'],
+      ['C001', 'Orden de compra'],
+    ]);
+
+    await filtrar({ tipo: 'PEDIDO' });
+    const [pedido] = pedidosDeSeries();
+    expect(pedido.request.params.get('tipo')).toBe('PEDIDO');
+    await responder(pedido, [pedidos]);
+  });
+
   it('el chip de estado usa el tono exito para activa y neutro para inactiva', async () => {
     await abrir([B002, TICKET_A]);
 

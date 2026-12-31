@@ -1,6 +1,6 @@
-# Contrato de base de datos para SazónPOS (SPEC SP-04, SP-06, SP-07, SP-09, SP-11 y SP-12b)
+# Contrato de base de datos para SazónPOS (SPEC SP-04, SP-06, SP-07, SP-09, SP-11, SP-12b y SP-13)
 
-El backend de SazónPOS comparte la base con la plataforma y se conecta con su propio rol, `sazonpos_app`. Ese rol solo puede ejecutar las 13 funciones del esquema `contrato_rest`: no lee ni escribe ninguna tabla de plataforma. Las firmas exactas están en `db/02z_contrato_rest.sql`, `db/03a_contrato_rest_organizacion.sql`, `db/03c_contrato_rest_accesos.sql` y `db/03e_contrato_rest_usuarios.sql`. `db/03d_contrato_rest_retiro_roles.sql` retiró `roles_usuario`, que había creado `03b`.
+El backend de SazónPOS comparte la base con la plataforma y se conecta con su propio rol, `sazonpos_app`. Ese rol solo puede ejecutar las 16 funciones del esquema `contrato_rest`: no lee ni escribe ninguna tabla de plataforma. Las firmas exactas están en `db/02z_contrato_rest.sql`, `db/03a_contrato_rest_organizacion.sql`, `db/03c_contrato_rest_accesos.sql`, `db/03e_contrato_rest_usuarios.sql` y `db/03g_contrato_rest_numeracion.sql`. `db/03d_contrato_rest_retiro_roles.sql` retiró `roles_usuario`, que había creado `03b`.
 
 **Ninguna contraseña ni cadena de conexión va en este documento, en el repo ni en un chat** (regla 9 de `CLAUDE.md`).
 
@@ -30,10 +30,10 @@ await dataSource.transaction(async (manager) => {
 });
 ```
 
-- `tenantId` sale del token verificado. Nunca de una cabecera ni del cuerpo: el contrato confía en ese valor.
+- `tenantId` sale del token verificado. Nunca de una cabecera ni del cuerpo: el contrato confía en ese valor. Sin sesión, como en el pedido por QR, sale de `contexto_sucursal`.
 - El tercer argumento de `set_config` es `true`: el valor dura solo esa transacción. Con `false` quedaría en una conexión del pooler que después usa otra petición.
 - Las funciones no comprueban permisos. Antes de escribir, el guard del restaurante consulta `accesos_usuario`.
-- `siguiente_numero` bloquea la serie y `registrar_auditoria` bloquea la cadena de auditoría del tenant, las dos hasta el commit. Llame a la auditoría al final y no haga llamadas HTTP dentro de la transacción.
+- `siguiente_numero` y `siguiente_numero_sucursal` bloquean la serie, y `registrar_auditoria` bloquea la cadena de auditoría del tenant, todas hasta el commit. Pida el número justo antes de guardar el documento, llame a la auditoría al final y no haga llamadas HTTP dentro de la transacción.
 
 ## Lecturas
 
@@ -50,12 +50,13 @@ Sin `app.tenant_id`, o con un tenant que no tiene suscripción REST, devuelven c
 | `versiones()` | `seguridad_tenant, seguridad_catalogo, parametros_tenant, parametros_definiciones` | Una fila. Va en la clave de la caché |
 | `parametro(codigo, sucursal?)` | `valor` (jsonb), `origen` | Primero sucursal, después empresa, tenant y defecto. Una sucursal ajena se ignora: responde el valor del tenant propio |
 | `catalogo_items(codigo, fecha?)` | `item_id, codigo, codigo_externo, nombre, atributos, orden, propio, estado` | Sin fecha usa la de hoy en `America/Lima`. Trae también los ítems que no están vigentes: filtre por `estado = 'VISIBLE'` para ofrecerlos |
+| `tasa_igv(sucursal, fecha?)` | `numeric` | La tasa que TR-FE pone en el comprobante, como fracción: `0.18` o `0.105`. Sale del régimen del emisor de la empresa, o `GENERAL` si no hay emisor. Sin fecha usa la de hoy en `America/Lima`. La reducida tiene un ítem por año (`REDUCIDO_RESTAURANTES_2027`, 15 %). `NULL` si no hay una vigente o la sucursal es de otro tenant |
 
 **Caché.** Incluya en la clave el tenant y sus versiones: `seguridad_tenant` y `seguridad_catalogo` para permisos y sucursales, `parametros_tenant` y `parametros_definiciones` para parámetros. Si una versión sube, la clave cambia y lo guardado deja de usarse. Las versiones no suben cuando una asignación o la suscripción llega a su fecha de fin, se bloquea un usuario o se edita una sucursal: la caché necesita también una vigencia corta. El guard del restaurante guarda `accesos_usuario` 60 segundos como máximo y no lee las versiones. `catalogo_items` no tiene versión en este contrato; si guarda sus resultados, use solo la vigencia.
 
 **Restaurante y sucursal.** Un restaurante tiene el mismo UUID que su sucursal (ADR-21), así que su id sirve de argumento para `contexto_sucursal` y `cajas_sucursal`. `contexto_sucursal` responde a cualquiera que conozca el UUID: no prueba que quien llama pertenezca a ese tenant. Con sesión, el tenant sale del token.
 
-El repo `project-restaurant` tiene una copia mínima de estas dos funciones, de `accesos_usuario`, de `usuarios_sucursal` y de `registrar_acceso_denegado` para sus pruebas (`backend/test/plataforma-minima.sql`). Si cambia una firma aquí, se cambia también allá.
+El repo `project-restaurant` tiene una copia mínima de estas dos funciones, de `accesos_usuario`, `usuarios_sucursal`, `permisos_efectivos`, `parametro`, `registrar_acceso_denegado` y las tres de numeración y tasa (`03g`) para sus pruebas (`backend/test/plataforma-minima.sql`). Si cambia una firma aquí, se cambia también allá.
 
 ## Escrituras
 
@@ -64,6 +65,8 @@ Sin `app.tenant_id`, o con un tenant que no tiene suscripción REST, fallan con 
 | Función | Qué hace | Notas |
 | --- | --- | --- |
 | `siguiente_numero(empresa, tipo, serie)` | Devuelve `serie, numero, digitos` | Si la transacción se revierte, el número no se consume. No sirve para comprobantes SUNAT: los numera TR-FE. `numero` es `bigint`: node-postgres lo entrega como texto |
+| `crear_series_sucursal(sucursal, usuario, ultimo_pedido?, ultima_compra?)` | Crea las series `PEDIDO` y `ORDEN_COMPRA` que le falten a la sucursal | Deja igual la que exista, aunque esté inactiva, y publica `serie.creada` por cada una nueva. Los dos últimos argumentos son el último número ya emitido, para una sucursal que venía numerando por su cuenta |
+| `siguiente_numero_sucursal(sucursal, tipo)` | Devuelve `numero, digitos, fecha` | Solo `PEDIDO` y `ORDEN_COMPRA`. Busca la serie activa de la sucursal: no hace falta conocer su código. `fecha` es el día de la sucursal con el que se numeró; el documento arma su número con ella |
 | `publicar_evento(event_id, sucursal, aggregate_type, aggregate_id, event_type, version, schema_version, payload, actor?, ip?, trace_id?)` | Deja el evento en el outbox | Solo tipos `rest.recurso.hecho`. No comprueba que el esquema del evento esté registrado. `schema_version` es `smallint`: páselo como parámetro (`$7`) o con `1::smallint`; el literal `1` da `42883` |
 | `registrar_auditoria(id, accion, entidad_tipo, entidad_id, usuario, sucursal, antes, despues, motivo?, ip?, trace_id?)` | Agrega una fila a la cadena de auditoría | Solo acciones `rest.recurso.accion`. Guarda `***` en `clave`, `contrasena`, `password`, `token`, `secreto`, `secret`, `numero_documento` y `dni`, en cualquier nivel. Si `antes` o `despues` pasa de 64 KB, guarda solo `{"_truncado": true, "bytes": n}` |
 | `registrar_acceso_denegado(usuario, permiso, sucursal, metodo, ruta, motivo, modo, ip?)` | Registra un `ACCESO_DENEGADO` | Va en su propia transacción, porque la petición denegada no confirma ninguna. `modo` es `SOMBRA` (se registró, pero se dejó pasar) o `PERMISOS` (se bloqueó). Acepta sucursales ajenas |
@@ -84,6 +87,7 @@ El mensaje empieza por el código, seguido de dos puntos. Compare el código, no
 | `ACCION_NO_PERMITIDA` | `22023` | La acción no tiene el formato `rest.recurso.accion` |
 | `MODO_INVALIDO` | `22023` | `modo` no es `SOMBRA` ni `PERMISOS` |
 | `SERIE_SUNAT_NO_PERMITIDA` | `22023` | Tipo `BOLETA`, `FACTURA`, `NOTA_CREDITO` o `NOTA_DEBITO` |
+| `TIPO_NO_PERMITIDO` | `22023` | `siguiente_numero_sucursal` con un tipo distinto de `PEDIDO` y `ORDEN_COMPRA` |
 | `SERIE_NO_DISPONIBLE` | `P0002` | La serie no existe, está inactiva o es de otro tenant |
 
 - Un `event_id` o un `id` de auditoría repetido falla con `23505`: ya estaba registrado. En PostgreSQL ese error aborta toda la transacción. Para seguir después de él, haga la llamada dentro de un `SAVEPOINT`.
@@ -128,9 +132,11 @@ La migración crea `sazonpos_app` sin login. La activación es manual, una vez p
 ## Qué lo protege
 
 - `db/tests/02z_contrato_rest.test.sql`: comportamiento de las funciones y aislamiento entre tenants.
-- `tools/migrar/test/db-esquemas.test.mjs`: recorre toda la base y falla si `sazonpos_app` alcanza algo más que las 13 funciones, aunque el permiso venga de `PUBLIC`.
+- `tools/migrar/test/db-esquemas.test.mjs`: recorre toda la base y falla si `sazonpos_app` alcanza algo más que las 16 funciones, aunque el permiso venga de `PUBLIC`.
 - `db/tests/03c_contrato_rest_accesos.test.sql`: `accesos_usuario` repite condiciones de `seg`, y la prueba compara sus permisos con `permisos_efectivos`.
 - `db/tests/03e_contrato_rest_usuarios.test.sql`: `usuarios_sucursal` por alcance y su aislamiento entre tenants.
+- `db/tests/03g_contrato_rest_numeracion.test.sql`: series, reinicio por día de la sucursal, tasa de IGV y aislamiento entre tenants.
+- `tools/migrar/test/contrato-rest-numeracion.test.mjs`: 50 transacciones simultáneas numeran sin duplicados ni huecos.
 - `libs/plataforma/auditoria/test/contrato-rest.integracion.spec.ts`: el enmascarado y el tope de 64 KB son los mismos que en TR-AUD.
 
 Una función nueva del contrato se agrega con otra migración y se suma a la lista esperada de `db-esquemas.test.mjs`.

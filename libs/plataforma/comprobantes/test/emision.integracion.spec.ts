@@ -189,7 +189,7 @@ describeConDb('Emisión de boleta y factura con TypeORM, SEQ y RLS (spec 51, Pos
       series: app.get<SeriesActivasPort>(SERIES_ACTIVAS_PORT),
       correlativo: app.get<CorrelativoPort>(CORRELATIVO_PORT),
       catalogos: new CatalogosSunatCatalogo(catalogo),
-      tasas: new TasaIgvCatalogo(catalogo),
+      tasas: new TasaIgvCatalogo(catalogo, new SystemClock()),
       umbral: new UmbralBoletaParametros({ valor: async <T>() => ({ valor: 700 as T, origen: 'DEFECTO' as const }) }),
       padron: new PadronAdquirenteOrg({ consultar: async () => null }, () => undefined),
       comprobantes,
@@ -276,7 +276,7 @@ describeConDb('Emisión de boleta y factura con TypeORM, SEQ y RLS (spec 51, Pos
   it('la tasa es la vigente del catálogo para el régimen; sin tasa vigente → TASA_IGV_NO_VIGENTE', async () => {
     await crudo(`UPDATE fe.emisor SET regimen_igv = 'REDUCIDO_RESTAURANTES' WHERE tenant_id = $1`, [tenantA]);
     const vigencia = `UPDATE cat.catalogo_item SET vigente_desde = current_date - $1::int, vigente_hasta = current_date + $2::int, atributos = $3::jsonb
-                       WHERE codigo = 'REDUCIDO_RESTAURANTES'`;
+                       WHERE codigo LIKE 'REDUCIDO_RESTAURANTES%'`;
     try {
       await crudo(vigencia, [1, 1, '{"tasa": "0.105"}']);
       const reducida = await enTenant(tenantA, () => emision.emitir(factura({ lineas: [{ descripcion: 'Menú', unidad: 'NIU', cantidad: '1', valorUnitario: '100', afectacionIgv: '10' }] })));

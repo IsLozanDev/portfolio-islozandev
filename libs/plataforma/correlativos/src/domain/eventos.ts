@@ -1,6 +1,9 @@
 import type { Reinicio, TipoDocumento } from './tipos.js';
 
-/** Eventos de seq en el outbox, en schema_version 1. Ninguno por número emitido. */
+/** La 1 no admite PEDIDO ni ORDEN_COMPRA (spec SP-13). contrato_rest.crear_serie_interna publica con la misma versión. */
+export const VERSION_ESQUEMA_SEQ = 2;
+
+/** Eventos de seq en el outbox. Ninguno por número emitido. */
 export const EVENTOS_SEQ = {
   serieCreada: 'serie.creada',
   serieEstadoCambiado: 'serie.estado_cambiado',
