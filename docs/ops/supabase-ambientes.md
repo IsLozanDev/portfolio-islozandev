@@ -525,6 +525,21 @@ Desde el paso 2, si `contrato_rest.publicar_evento` falla, no se guardan pedidos
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
+### 36. SazónPOS cobra con varios medios y cierra la caja por medio (SPEC SP-15)
+
+Para aplicar, en este orden:
+1. Cerrar todas las cajas de SazónPOS, incluida la ONLINE. Con una abierta o suspendida, la migración falla y no cambia nada. Detener el backend para que nadie abra otra.
+2. `npm run migration:run` en el repo de SazónPOS: agrega `medio_de_caja` y `pos_session_id` a `payments.payments` y crea `pos.pos_session_medios`.
+3. Desplegar backend y frontend juntos, y pedir que se recarguen las pestañas abiertas. El frontend anterior no puede cobrar con el backend nuevo: responde 400 y no guarda nada.
+
+El evento `rest.pago.registrado` lleva el medio general: Yape y Plin salen como `digital_wallet`, y toda tarjeta como `credit_card`, aunque sea de débito. El medio exacto está en `payments.payments.medio_de_caja`.
+
+Para revertir: cerrar las cajas, volver al backend y al frontend anteriores y correr `npm run migration:revert`. Se pierde el desglose por medio; los pagos y los totales de cada caja se conservan.
+
+- [x] (dev) Migración y humo en el navegador. Ver Evidencia.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
@@ -629,3 +644,6 @@ _Las filas de los pasos 1 a 8 que faltan se agregan al ejecutarlos, con fecha, a
 | 2026-12-31 | dev | SPEC SP-14: `manifiesto:aplicar:remoto` REST 1.3.0 y `migration:run` del restaurante | Registra 5 esquemas `rest.*@1` y crea 4 triggers. `sazonpos_app` ejecuta `core.publicar_evento_rest`; `anon` y `authenticated`, no |
 | 2026-12-31 | dev | SPEC SP-14: humo en navegador con el backend en `PERMISOS`, tenant `rincon-del-blady`, sucursal principal | **Cajero:** crea y anula `20261231-0001`: eventos 419 y 420 con actor y según su esquema, una fila de auditoría y la mesa B01 libre. **Administrador:** fija «Sal gruesa» en 151 y en 150, y cada valor se mantiene al recargar: eventos 421 y 422 y dos filas. Las tres filas salen en «Auditoría» de `plataforma-admin`. El relay pasó de 383 a 420 sin fallidos; 421 y 422 quedan en cola. Consola sin errores, salvo el 404 de `/v1/aud/integridad`, que no es de SP-14 |
 | 2026-12-31 | dev | SPEC SP-14: datos que quedan del humo | El pedido `20261231-0001` anulado, su atención de mesa cerrada, dos movimientos de «Sal gruesa» que se compensan, 4 eventos y 3 filas de auditoría |
+| 2026-12-31 | dev | SPEC SP-15: `migration:run` del restaurante | No había cajas abiertas (13 cerradas). Aplica solo `1700000000006`. `sazonpos_app` lee y escribe `pos.pos_session_medios`; `anon` y `authenticated`, no. Asesores de seguridad: ninguno sobre lo nuevo |
+| 2026-12-31 | dev | SPEC SP-15: humo en navegador a 1280 y 600 px con el backend en `PERMISOS`, tenant `rincon-del-blady`, sucursal principal, con el administrador | Abre caja con S/ 50. Vende `POS-20261231-0002` de S/ 4 con 2.50 en efectivo y 1.50 por Yape: recibe 5 y el vuelto es 2.50. Cobra la mesa B01 (`20261231-0003`) con dos táperes: S/ 5, con 2 en efectivo y 3 por Plin. Reembolso de 0.50 por Yape contra la API, porque no tiene pantalla. Cierra con S/ 54.50 exactos, Yape 1 y Plin 2: diferencia de −1 con nota. El historial, el Excel, el listado filtrado por Yape y la auditoría coinciden; una caja anterior muestra sus totales. Consola sin errores. **Defecto encontrado y corregido:** al abrir el detalle del historial, los nombres de los medios quedaban fuera de la vista |
+| 2026-12-31 | dev | SPEC SP-15: datos que quedan del humo | Los pedidos `POS-20261231-0002` y `20261231-0003`, 4 pagos, la caja `TERM-001-20261231-1748` cerrada, la mesa B01 en `LIMPIEZA`, 13 eventos y 2 filas de auditoría de caja |

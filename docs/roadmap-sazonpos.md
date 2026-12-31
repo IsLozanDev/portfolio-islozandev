@@ -98,7 +98,7 @@ Cierre de SP-05 (2026-12-28): PR #3 de `project-restaurant` integrado con el CI 
 
 - SP-07: retirar el administrador temporal y el script `datos:sembrar-admin`.
 - SP-11: `GET /inventory/purchase-orders` responde 500 porque `GET /inventory/:id` captura la ruta. Ya pasaba antes de SP-05.
-- SP-15: cobrar una mesa suma a la sesión de caja, pero no escribe en `payments.payments`.
+- SP-15 (resuelto): cobrar una mesa suma a la sesión de caja, pero no escribe en `payments.payments`.
 - SP-27: las imágenes siguen en el bucket del proyecto de staging; `tsc` no copia los `.sql` del baseline a `dist`; hay que limpiar los esquemas viejos del restaurante en staging.
 - SP-29: aplicar migraciones y copia en producción.
 
@@ -143,10 +143,19 @@ Cierre de SP-09 (2026-12-30): PR #109 del monorepo y PR #8 de `project-restauran
 - SP-10 o SP-11: con la sucursal no operativa, `GET /pos/terminals` responde 403 y el selector de caja dice «No hay terminales disponibles». El navegador que abrió la caja la recuerda y la cierra; desde otro equipo no se puede retomar. `GET /pos/terminals/active` sí responde.
 - SP-12b: el diálogo de cierre de caja muestra las ventas y el efectivo esperado de cuando se cargó la página. Tras cobrar una mesa quedan desactualizados; el backend guarda los correctos.
 
+Cierre de SP-15 (2026-12-31): PR #17 de `project-restaurant` con el CI en verde y humo en Supabase dev con el administrador; con un cajero no se probó. Cobrar una mesa ya guarda sus pagos, y pagos, pedidos y caja van en una sola transacción. Corrige además que la cuenta de la mesa sumara pedidos anulados. Guía: `docs/ops/supabase-ambientes.md`, sección 36. Horas reales: 13 h (estimado 13 h). Lo que deja para los siguientes:
+
+- **SP-15b, recomendado antes del piloto:** ingresos y egresos manuales de caja (RF-053). Toda diferencia al cerrar exige una nota, así que pagar a un proveedor desde la caja saldría cada día como faltante. En el backend no existe nada; en el frontend solo hay una simulación sin uso.
+- Sin spec, pedidos: validar que la mesa siga abierta al crear un pedido. Uno agregado mientras se cobra queda en una mesa ya cerrada.
+- Sin spec, caja: el reembolso no tiene pantalla, solo la ruta de la API.
+- Sin spec, mesas: un pedido reembolsado en una mesa abierta sigue sumando al total.
+- SP-19: enlazar el reembolso con su venta. Anular un pedido cobrado no devuelve el dinero al arqueo.
+- SP-26: el táper sube el total después de `rest.pedido.registrado`, así que el evento queda con el total anterior. Los pagos llevan el monto real.
+
 Cierre de SP-14 (2026-12-31): PR #120 del monorepo y PR #16 de `project-restaurant`, con el CI en verde y humo en Supabase dev con cajero y administrador. Corrige además que un cambio de estado simultáneo deshiciera una anulación. Guía: `docs/ops/supabase-ambientes.md`, sección 35. Horas reales: 9 h (estimado 9,5 h). Lo que deja para los siguientes:
 
 - **Antes del piloto, sin spec:** purga del outbox. Cada insumo descontado deja una fila.
-- SP-15: al cobrar una mesa, `paySession` ignora los errores al avanzar cada pedido. Si falla un evento, la mesa queda cobrada con pedidos sin entregar.
+- SP-15 (resuelto): al cobrar una mesa, `paySession` ignora los errores al avanzar cada pedido. Si falla un evento, la mesa queda cobrada con pedidos sin entregar.
 - Sin spec, inventario: retirar más stock del que hay lo deja en 0, pero el movimiento, el evento y la auditoría guardan la cantidad pedida.
 - Sin spec, inventario: la acción de ajustar stock solo aparece en la pestaña «Alertas». Un insumo sin alerta no se puede ajustar desde la pantalla.
 - Sin spec, pedidos: la hora de anulación no se guarda en `orders.orders`; queda en la auditoría y en el evento.
@@ -155,8 +164,8 @@ Cierre de SP-13 (2026-12-30): PR #118 del monorepo y PR #15 de `project-restaura
 
 - **Antes del 2027-01-01, si un emisor con régimen reducido factura:** aplicar `03h` y desplegar la API y el worker en su ambiente. Sin eso no emite.
 - **Antes del 2028-01-01, sin spec:** la ley no prevé el régimen reducido para 2028. Verificar la norma y cargar el ítem que corresponda; sin él, FE no emite para ese régimen.
-- SP-15: `createPayment` guarda todo pago como `PENDING`, aunque reciba `COMPLETED`.
-- SP-15: el conteo de billetes del cierre de caja es de soles. Con moneda USD no sirve.
+- SP-15 (resuelto): `createPayment` guarda todo pago como `PENDING`, aunque reciba `COMPLETED`.
+- SP-15 (resuelto): el conteo de billetes del cierre de caja es de soles. Con moneda USD no sirve.
 - Sin spec, restaurante: la pestaña «Estadísticas» muestra los títulos sin valores. Ya pasaba antes de SP-13.
 - Sin spec, desempeño: listar restaurantes abre una transacción de parámetros por cada uno. Con pocas sucursales no se nota.
 
@@ -183,7 +192,7 @@ Cierre de SP-11 (2026-12-30): PR #112 y #113 del monorepo y PR #10 y #11 de `pro
 - SP-12: enviar `X-Sucursal-Id`. SP-12b: ocultar botones por permiso y que el mozo no vea «cancelar». El cajero ve «Vista Mozo» en el menú, pero no puede entrar.
 - Sin spec, compras: la pantalla muestra la fecha de la orden con un día menos.
 - **SP-13 (resuelto), antes de tener dos sucursales o tenants vendiendo:** el primer pedido del día de la segunda responde 500. El número se calcula por sucursal y `orders_order_number_key` lo exige único en toda la base. Las semillas E2E lo esquivan con números al azar: quitar ese arreglo en SP-13.
-- SP-15: cobrar una mesa no escribe en `payments.payments`. SP-11 retiró las rutas de `/payments`, que nadie usaba.
+- SP-15 (resuelto): cobrar una mesa no escribe en `payments.payments`. SP-11 retiró las rutas de `/payments`, que nadie usaba.
 - SP-23: PIN de supervisor para anular. `POST /tables/sessions/:id/cancel` anula los pedidos de la mesa con `rest.atencion_mesa.anular`, sin pedir `rest.pedido.anular` ni devolver las cuotas del día.
 - Sin spec, caja: por el código, el efectivo esperado de `GET /pos/reports/cash-drawer/:sessionId` suma columnas que llegan como texto. No se reprodujo.
 
@@ -212,13 +221,13 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 | SP | Slug | Cubre | Repo | h | Depende de |
 |---|---|---|---|---|---|
 | 13 ✅ | cc03-cc05-correlativos-parametros | CC-03 y CC-05 (C-02): series PEDIDO (diaria, zona de la sucursal) y ORDEN_COMPRA, `UNIQUE (restaurant_id, order_number)`, `CorrelativoService`; definiciones `rest.*` en CFG y `ParametrosService`, sin lectura dual; IGV según el régimen del emisor. RF-004, 038, 082, 095 | R y P | 13 | 06, 09 |
-| 14 | cc07-eventos-auditoria | CC-07 (C-08): triggers a `sync.outbox` (pedido, pago, inventario) sin datos personales, esquemas en el registro de eventos (spec 72), auditoría de anulaciones, reembolsos, ajustes y cierres con `app.usuario_id`. RF-134, 040, 088 | R y P | 7 | 06, 09 |
+| 14 ✅ | cc07-eventos-auditoria | CC-07 (C-08): triggers a `sync.outbox` (pedido, pago, inventario) sin datos personales, esquemas en el registro de eventos (spec 72), auditoría desde el código de anulaciones, mesas liberadas, reembolsos, movimientos de stock y cierres de caja, en una sola transacción; «Fijar» deja la cantidad exacta. RF-134, 040, 088 | R y P | 9,5 | 06, 09, 11, 13 |
 
 ### Fase 4 · Caja y facturación electrónica
 
 | SP | Slug | Cubre | Repo | h | Depende de |
 |---|---|---|---|---|---|
-| 15 | caja-multipago-arqueo | Varios medios en una misma venta, total por medio en la sesión de caja y arqueo por medio (hoy `total_card_sales` mezcla tarjeta, Yape, Plin y transferencia). RF-054, 055, 056, 058. Hallazgo P1 de caja | R | 10 | 11 |
+| 15 ✅ | caja-multipago-arqueo | Varios medios en una misma venta de caja o de mesa, pagos en `payments.payments` con su medio exacto, y arqueo por medio con nota obligatoria si hay diferencia. RF-054, 055, 056, 058. Hallazgo P1 de caja | R | 13 | 06, 09, 11, 12b, 13, 14 |
 | 16 | cc04-codigos-sunat | CC-04 mínimo, sin vistas de compatibilidad: código SUNAT de unidad de medida (catálogo 03) y afectación de IGV (07) en productos, tipo de documento del cliente (06), ICBPER. RF-015, 086 | R | 6 | 13 |
 | 17 | cc09-fe-emision-caja | CC-09 (R2-13), back: al cobrar arma la solicitud y llama a `POST /v1/fe/comprobantes` con el token del usuario y `Idempotency-Key` = id de la venta; guarda comprobante, número y estado; boleta o factura; la venta se cobra aunque SUNAT no responda y el comprobante queda pendiente (reintentos del spec 56). RF-005, 067, 068, 070 | R | 10 | 13, 15, 16 |
 | 18 | cc09-fe-caja-ui | En el cobro: boleta o factura, búsqueda de RUC y DNI (TR-IDN), estado del comprobante, reimpresión, envío por correo (spec 59) y enlace al monitor (spec 58). RF-067, 068, 071, 072 | R | 8 | 17 |
@@ -282,7 +291,7 @@ Must del MVP según el SRS que **no** entran y conviene confirmar con el piloto:
 | 020 | Importación de carta desde Excel (parcial) | Ya importa; faltan validaciones del SRS |
 | 029 | Plano del salón (parcial) | Las mesas funcionan sin plano |
 | 035 | Estados de la reserva (parcial) | Reservas operan con los estados actuales |
-| 053 | Ingresos y egresos manuales de caja (parcial) | Si el piloto los usa a diario, se suma a SP-15 |
+| 053 | Ingresos y egresos manuales de caja (sin empezar) | SP-15b, recomendado antes del piloto: sin él, el arqueo de SP-15 los muestra como diferencias |
 | 115, 118 | Carta digital publicada (parcial) | La carta QR ya funciona; lo que falta depende de TR-CMS |
 
 Diferido para después del piloto:
