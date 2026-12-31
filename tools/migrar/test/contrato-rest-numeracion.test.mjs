@@ -27,6 +27,18 @@ const administrar = async (sql) => {
   }
 };
 
+// pool.end() vuelve antes de que el servidor cierre las 50 conexiones; borrar la base con FORCE las cortaría con un error.
+const esperarSinConexiones = async () => {
+  const cliente = new pg.Client({ connectionString: ADMIN_URL });
+  await cliente.connect();
+  try {
+    const abiertas = async () => (await cliente.query('SELECT 1 FROM pg_stat_activity WHERE datname = $1', [nombreDb])).rowCount;
+    while ((await abiertas()) > 0) await new Promise((seguir) => setTimeout(seguir, 50));
+  } finally {
+    await cliente.end();
+  }
+};
+
 describeConDb('contrato_rest: numeración simultánea', () => {
   let pool;
 
@@ -58,8 +70,6 @@ describeConDb('contrato_rest: numeración simultánea', () => {
     url.pathname = `/${nombreDb}`;
     await subir({ url: url.toString(), dir: dirDb });
     pool = new pg.Pool({ connectionString: url.toString(), max: EMISORES });
-    // Al borrar la base, el servidor corta las conexiones que todavía se están cerrando.
-    pool.on('error', () => undefined);
     await pool.query(`
       INSERT INTO org.tenant (id, codigo, nombre, estado, version) VALUES ('${TENANT}', 'numeracion', 'Numeración', 'ACTIVO', 1);
       INSERT INTO org.suscripcion (id, tenant_id, producto_codigo, plan, estado, version)
@@ -74,6 +84,7 @@ describeConDb('contrato_rest: numeración simultánea', () => {
 
   afterAll(async () => {
     await pool?.end();
+    await esperarSinConexiones();
     await administrar(`DROP DATABASE IF EXISTS ${nombreDb} WITH (FORCE)`);
   }, TIMEOUT_MS);
 
