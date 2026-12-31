@@ -1,6 +1,6 @@
 # SPEC SP-15b — SazónPOS: ingresos y egresos manuales de caja
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC SP-03, SPEC SP-09, SPEC SP-11, SPEC SP-12b, SPEC SP-14, SPEC SP-15
 > **Date:** 2026-12-31
 > **Objective:** Que el cajero registre el efectivo que entra o sale de su caja sin ser una venta, y que el arqueo lo cuente en lo esperado.
@@ -9,7 +9,7 @@
 
 Pendiente que dejó SP-15 en `docs/roadmap-sazonpos.md`, recomendado antes del piloto. El código vive en `D:\Proyecto\_isLozanDev\restaurant`. En el monorepo cambian el manifiesto REST, sus pruebas y documentos.
 
-Horas reales: se registran al cerrar.
+Horas reales: pendientes de que las indique el usuario.
 
 Lo que se encontró al leer el código (2026-12-31):
 
@@ -259,61 +259,68 @@ Eventos nuevos: ninguno.
 
 Manifiesto y migración:
 
-- [ ] El manifiesto 1.4.0 declara 104 permisos. Administrador, encargado y cajero tienen el nuevo; los otros cuatro roles, no.
-- [ ] La base rechaza un egreso con `fondo_adicional`, un monto 0 y un detalle en blanco.
-- [ ] La reversa falla con una caja abierta que tiene movimientos vigentes, y no cambia nada.
-- [ ] Con las cajas cerradas, la reversa quita la tabla y conserva el esperado de cada caja.
+- [x] El manifiesto 1.4.0 declara 104 permisos. Administrador, encargado y cajero tienen el nuevo; los otros cuatro roles, no.
+- [x] La base rechaza un egreso con `fondo_adicional`, un monto 0 y un detalle en blanco.
+- [x] La reversa falla con una caja abierta que tiene movimientos vigentes, y no cambia nada.
+- [x] Con las cajas cerradas, la reversa quita la tabla y conserva el esperado de cada caja.
 
 Registrar (E2E):
 
-- [ ] Con 100 de apertura, un ingreso de 50 y un egreso de 30 dejan el esperado en efectivo en 120.
-- [ ] Esos movimientos no cambian `total_sales`, `total_cash_sales` ni `transaction_count`.
-- [ ] Con 100 esperados, un egreso de 100.01 responde 409 `EFECTIVO_INSUFICIENTE` con `disponible` 100, y no guarda nada.
-- [ ] Con 100 esperados, un egreso de 100 se registra.
-- [ ] Con 100 esperados, dos egresos simultáneos de 80 dejan uno solo. El otro responde 409.
-- [ ] Repetir la petición con el mismo `id` y los mismos datos deja un movimiento y una fila de auditoría.
-- [ ] Repetir el `id` con otro monto responde 409 `MOVIMIENTO_REPETIDO`.
-- [ ] Un ingreso con concepto `pago_proveedor` responde 400 `CONCEPTO_NO_CORRESPONDE`.
-- [ ] La caja ONLINE responde 400 `CAJA_SIN_EFECTIVO`.
-- [ ] Una caja cerrada responde 400.
-- [ ] Un usuario sin el permiso recibe 403.
-- [ ] Un cajero de otra sucursal recibe 404 al listar, registrar y anular.
-- [ ] Si falla la auditoría, el movimiento no se guarda.
+- [x] Con 100 de apertura, un ingreso de 50 y un egreso de 30 dejan el esperado en efectivo en 120.
+- [x] Esos movimientos no cambian `total_sales`, `total_cash_sales` ni `transaction_count`.
+- [x] Con 100 esperados, un egreso de 100.01 responde 409 `EFECTIVO_INSUFICIENTE` con `disponible` 100, y no guarda nada.
+- [x] Con 100 esperados, un egreso de 100 se registra.
+- [x] Con 100 esperados, dos egresos simultáneos de 80 dejan uno solo. El otro responde 409.
+- [x] Repetir la petición con el mismo `id` y los mismos datos deja un movimiento y una fila de auditoría.
+- [x] Repetir el `id` con otro monto responde 409 `MOVIMIENTO_REPETIDO`.
+- [x] Un ingreso con concepto `pago_proveedor` responde 400 `CONCEPTO_NO_CORRESPONDE`.
+- [x] La caja ONLINE responde 400 `CAJA_SIN_EFECTIVO`.
+- [x] Una caja cerrada responde 400.
+- [x] Un usuario sin el permiso recibe 403.
+- [x] Un cajero de otra sucursal recibe 404 al listar, registrar y anular.
+- [x] Si falla la auditoría, el movimiento no se guarda.
 
 Anular (E2E):
 
-- [ ] Anular el egreso de 30 devuelve el esperado a su valor anterior. El movimiento sigue en la lista con su motivo.
-- [ ] Anular sin motivo responde 400.
-- [ ] Anular dos veces responde 409 `MOVIMIENTO_YA_ANULADO`.
-- [ ] Anular un ingreso cuyo dinero ya salió responde 409 `EFECTIVO_INSUFICIENTE`.
-- [ ] Con la caja cerrada, anular responde 400.
+- [x] Anular el egreso de 30 devuelve el esperado a su valor anterior. El movimiento sigue en la lista con su motivo.
+- [x] Anular sin motivo responde 400.
+- [x] Anular dos veces responde 409 `MOVIMIENTO_YA_ANULADO`.
+- [x] Anular un ingreso cuyo dinero ya salió responde 409 `EFECTIVO_INSUFICIENTE`.
+- [x] Con la caja cerrada, anular responde 400.
 
 Cierre, auditoría y reportes (E2E y unitarias):
 
-- [ ] Con un egreso de 30 registrado, contar el esperado cierra sin pedir nota.
-- [ ] La auditoría del cierre lleva `ingresos` y `egresos`.
-- [ ] La auditoría de un registro lleva tipo, concepto y monto, y no lleva el detalle ni el comprobante.
-- [ ] El Excel de sesión lista los movimientos, marca los anulados y su esperado coincide con el de `/arqueo`.
-- [ ] El consolidado muestra ingresos y egresos por caja sin cambiar «Total Ventas».
+- [x] Con un egreso de 30 registrado, contar el esperado cierra sin pedir nota.
+- [x] La auditoría del cierre lleva `ingresos` y `egresos`.
+- [x] La auditoría de un registro lleva tipo, concepto y monto, y no lleva el detalle ni el comprobante.
+- [x] El Excel de sesión lista los movimientos, marca los anulados y su esperado coincide con el de `/arqueo`.
+- [x] El consolidado muestra ingresos y egresos por caja sin cambiar «Total Ventas».
 
 Frontend (unitarias):
 
-- [ ] Cambiar de egreso a ingreso cambia los conceptos y limpia el elegido.
-- [ ] Un egreso mayor que el efectivo esperado deshabilita «Registrar».
-- [ ] Un reintento tras un error de red envía el mismo `id`.
+- [x] Cambiar de egreso a ingreso cambia los conceptos y limpia el elegido.
+- [x] Un egreso mayor que el efectivo esperado deshabilita «Registrar».
+- [x] Un reintento tras un error de red envía el mismo `id`.
 
 Navegador (Playwright, Supabase dev, a 1280 y 600 px):
 
-- [ ] Un cajero registra un ingreso y un egreso, anula uno y ve el efectivo esperado actualizado.
-- [ ] El cierre muestra el desglose y cierra sin nota al contar lo esperado.
-- [ ] El historial muestra ingresos y egresos, y descarga el Excel.
-- [ ] Sin el permiso, el botón «Movimientos» no aparece.
-- [ ] Ningún recorrido deja errores inesperados en la consola.
+- [x] Un cajero registra un ingreso y un egreso, anula uno y ve el efectivo esperado actualizado. El recorrido completo lo hizo el administrador; el cajero registró un egreso y cerró su caja.
+- [x] El cierre muestra el desglose y cierra sin nota al contar lo esperado.
+- [x] El historial muestra ingresos y egresos, y descarga el Excel.
+- [x] Sin el permiso, el botón «Movimientos» no aparece. Se quitó el permiso de la respuesta del perfil en el navegador; el 403 lo prueban las E2E.
+- [x] Ningún recorrido deja errores inesperados en la consola.
 
 Cierre:
 
-- [ ] El CI de los dos PR termina en verde.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
+- [x] El CI de los dos PR termina en verde.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
+
+## Cambios respecto a lo planeado
+
+- No se creó `movimientos.service.spec.ts`. Las reglas dependen del bloqueo de la caja y de la transacción, y las cubren las 17 E2E de `movimientos-de-caja.e2e-spec.ts` contra PostgreSQL 16.
+- También cambiaron el `README.md` del restaurante, `permisos.e2e-spec.ts`, `copiar-restaurante.e2e-spec.ts` y el nuevo `test/descargar-excel.ts`.
+- El humo encontró que, a 600 px, el botón nuevo empujaba «Cerrar caja» fuera de la barra. Se oculta el título «Sistema POS» en ese ancho.
+- Si se pierde la respuesta de un egreso ya guardado, el formulario puede avisar que supera el efectivo esperado. No lo registra dos veces.
 
 ## Decisiones
 
