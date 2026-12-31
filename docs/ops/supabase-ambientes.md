@@ -540,6 +540,21 @@ Para revertir: cerrar las cajas, volver al backend y al frontend anteriores y co
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
+### 37. SazónPOS registra ingresos y egresos de caja (SPEC SP-15b)
+
+Para aplicar, en este orden:
+1. `pnpm manifiesto:aplicar:remoto libs/plataforma/seguridad/manifiesto/rest.manifiesto.json` (REST 1.4.0): agrega `rest.caja.registrar_movimiento` al administrador, al encargado y al cajero. Sin este paso, registrar responde 403. La caché de permisos dura 60 s.
+2. `npm run migration:run` en el repo de SazónPOS: crea `pos.pos_session_movimientos`. No hace falta cerrar las cajas.
+3. Desplegar el backend y después el frontend. El frontend anterior sigue funcionando con el backend nuevo.
+
+Un rol propio del tenant, aunque se haya copiado del cajero, no recibe el permiso: se le agrega en `plataforma-admin`.
+
+Para revertir: cerrar las cajas que tengan ingresos o egresos, volver al backend y al frontend anteriores y correr `npm run migration:revert`. Se pierde el detalle de los movimientos; cada caja cerrada conserva su efectivo esperado.
+
+- [ ] (dev) Manifiesto, migración y humo en el navegador.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
