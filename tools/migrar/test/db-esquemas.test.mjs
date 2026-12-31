@@ -154,6 +154,8 @@ const CASOS = [
   { migracion: '03c_contrato_rest_accesos.sql', esquema: 'contrato_rest', prueba: 'tests/03c_contrato_rest_accesos.test.sql' },
   { migracion: '03d_contrato_rest_retiro_roles.sql', esquema: 'contrato_rest' },
   { migracion: '03e_contrato_rest_usuarios.sql', esquema: 'contrato_rest', prueba: 'tests/03e_contrato_rest_usuarios.test.sql' },
+  { migracion: '03f_seq_series_internas.sql', esquema: 'seq', prueba: 'tests/03f_seq_series_internas.test.sql' },
+  { migracion: '03g_contrato_rest_numeracion.sql', esquema: 'contrato_rest', prueba: 'tests/03g_contrato_rest_numeracion.test.sql' },
 ];
 
 // Privilegios en la base de los dos roles de 02z_contrato_rest (spec SP-04): esquemas, tablas, columnas, secuencias y funciones.
@@ -184,13 +186,16 @@ const ALCANCE_SAZONPOS = {
     'contrato_rest.cajas_sucursal',
     'contrato_rest.catalogo_items',
     'contrato_rest.contexto_sucursal',
+    'contrato_rest.crear_series_sucursal',
     'contrato_rest.parametro',
     'contrato_rest.permisos_efectivos',
     'contrato_rest.publicar_evento',
     'contrato_rest.registrar_acceso_denegado',
     'contrato_rest.registrar_auditoria',
     'contrato_rest.siguiente_numero',
+    'contrato_rest.siguiente_numero_sucursal',
     'contrato_rest.sucursales_accesibles',
+    'contrato_rest.tasa_igv',
     'contrato_rest.usuarios_sucursal',
     'contrato_rest.versiones',
   ],
@@ -204,13 +209,41 @@ const FUNCION_ROLES = 'contrato_rest.roles_usuario';
 const FUNCION_ACCESOS = 'contrato_rest.accesos_usuario';
 // La que agrega 03e_contrato_rest_usuarios (spec SP-12b).
 const FUNCION_USUARIOS = 'contrato_rest.usuarios_sucursal';
-const FUNCIONES_ANTES_DE_USUARIOS = ALCANCE_SAZONPOS.funciones.filter((funcion) => funcion !== FUNCION_USUARIOS);
+// Las tres que agrega 03g_contrato_rest_numeracion (spec SP-13).
+const FUNCIONES_NUMERACION = ['contrato_rest.crear_series_sucursal', 'contrato_rest.siguiente_numero_sucursal', 'contrato_rest.tasa_igv'];
+const FUNCIONES_ANTES_DE_NUMERACION = ALCANCE_SAZONPOS.funciones.filter((funcion) => !FUNCIONES_NUMERACION.includes(funcion));
+const FUNCIONES_ANTES_DE_USUARIOS = FUNCIONES_ANTES_DE_NUMERACION.filter((funcion) => funcion !== FUNCION_USUARIOS);
 const FUNCIONES_ANTES_DEL_RETIRO = [...FUNCIONES_ANTES_DE_USUARIOS, FUNCION_ROLES].sort();
 /** El alcance anterior a 03d, sin las funciones retiradas. */
 const alcanceSazonposSin = (...retiradas) => ({
   ...ALCANCE_SAZONPOS,
   funciones: FUNCIONES_ANTES_DEL_RETIRO.filter((funcion) => !retiradas.includes(funcion)),
 });
+// Lo que 03g concede al dueño del contrato sobre las tablas que ya existían.
+const privilegiosDeNumeracion = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT has_table_privilege('contrato_rest_dueno', 'seq.serie', 'INSERT') AS crea_series,
+              has_schema_privilege('contrato_rest_dueno', 'fe', 'USAGE') AS usa_fe,
+              ARRAY(SELECT attname::text FROM pg_attribute
+                     WHERE attrelid = 'fe.emisor'::regclass AND attnum > 0 AND NOT attisdropped
+                       AND has_column_privilege('contrato_rest_dueno', attrelid, attnum, 'SELECT')
+                     ORDER BY 1) AS columnas_emisor`,
+    )
+  ).rows[0];
+
+// La restricción y el índice que agrega 03f_seq_series_internas, con los tipos que admite la serie.
+const seriesInternas = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_serie_interna_ambito') AS ambito,
+              to_regclass('seq.ux_serie_interna_sucursal') IS NOT NULL AS indice,
+              (SELECT pg_get_constraintdef(oid) LIKE '%PEDIDO%' FROM pg_constraint WHERE conname = 'serie_tipo_check') AS tipos`,
+    )
+  ).rows[0];
+
 const lectorUsaContratoRest = async () =>
   (await ejecutar(urlDb, `SELECT has_schema_privilege('org_lector', 'contrato_rest', 'USAGE, CREATE') AS usa`)).rows[0].usa;
 const alcanceSazonpos = async () =>
@@ -2164,8 +2197,22 @@ describeConDb('db/ y supabase/migrations', () => {
       expect([sentencia, await errorComoSazonpos(sentencia)]).toEqual([sentencia, '42501']);
     }
 
-    // El inverso de 03e_contrato_rest_usuarios deja las doce funciones de 03d y se puede reaplicar. Va primero: es la
-    // última. Queda revertida hasta después del inverso de 02z.
+    // El inverso de 03g_contrato_rest_numeracion deja las trece funciones de 03e y retira lo concedido sobre seq y fe.
+    // Va primero: es la última. Queda revertida hasta después del inverso de 02z.
+    expect(await privilegiosDeNumeracion()).toEqual({ crea_series: true, usa_fe: true, columnas_emisor: ['empresa_id', 'regimen_igv', 'tenant_id'] });
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/03g_contrato_rest_numeracion.sql'), 'utf8'));
+    expect(await alcanceSazonpos()).toEqual({ ...ALCANCE_SAZONPOS, funciones: FUNCIONES_ANTES_DE_NUMERACION });
+    expect(await privilegiosDeNumeracion()).toEqual({ crea_series: false, usa_fe: false, columnas_emisor: [] });
+
+    // El inverso de 03f_seq_series_internas deja seq como lo dejó 01d_seq y se puede reaplicar.
+    expect(await seriesInternas()).toEqual({ ambito: true, indice: true, tipos: true });
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/03f_seq_series_internas.sql'), 'utf8'));
+    expect(await seriesInternas()).toEqual({ ambito: false, indice: false, tipos: false });
+    await ejecutar(urlDb, await readFile(rutaDb('03f_seq_series_internas.sql'), 'utf8'));
+    expect(await seriesInternas()).toEqual({ ambito: true, indice: true, tipos: true });
+
+    // El inverso de 03e_contrato_rest_usuarios deja las doce funciones de 03d y se puede reaplicar.
+    // Queda revertida hasta después del inverso de 02z.
     await ejecutar(urlDb, await readFile(rutaDb('rollback/03e_contrato_rest_usuarios.sql'), 'utf8'));
     expect(await alcanceSazonpos()).toEqual({ ...ALCANCE_SAZONPOS, funciones: FUNCIONES_ANTES_DE_USUARIOS });
 
@@ -2202,6 +2249,7 @@ describeConDb('db/ y supabase/migrations', () => {
     await ejecutar(urlDb, await readFile(rutaDb('03c_contrato_rest_accesos.sql'), 'utf8'));
     await ejecutar(urlDb, await readFile(rutaDb('03d_contrato_rest_retiro_roles.sql'), 'utf8'));
     await ejecutar(urlDb, await readFile(rutaDb('03e_contrato_rest_usuarios.sql'), 'utf8'));
+    await ejecutar(urlDb, await readFile(rutaDb('03g_contrato_rest_numeracion.sql'), 'utf8'));
     expect(await alcanceSazonpos()).toEqual(ALCANCE_SAZONPOS);
 
     // El inverso de 02y_seg_menu_por_producto quita el producto de cada opción y se puede reaplicar. Va después del de 02z.
@@ -2816,6 +2864,7 @@ describeConDb('db/ y supabase/migrations', () => {
     await ejecutar(urlDb, await readFile(rutaDb('rollback/01d_seq.sql'), 'utf8'));
     expect(await existeEsquema('seq')).toBe(false);
     await ejecutar(urlDb, await readFile(rutaDb('01d_seq.sql'), 'utf8'));
+    await ejecutar(urlDb, await readFile(rutaDb('03f_seq_series_internas.sql'), 'utf8'));
     expect(await existeEsquema('seq')).toBe(true);
 
     // El inverso de 02i_cfg_parametro_editable quita la columna (con datos) y deja cfg.valor igual que en 01c_cfg;
