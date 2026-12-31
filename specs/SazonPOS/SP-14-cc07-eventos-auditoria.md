@@ -1,6 +1,6 @@
 # SPEC SP-14 — SazónPOS: eventos y auditoría en la plataforma
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 11, SPEC 72, SPEC SP-03, SPEC SP-04, SPEC SP-06, SPEC SP-09, SPEC SP-11, SPEC SP-13
 > **Date:** 2026-12-31
 > **Objective:** Que cada pedido, pago y movimiento de stock del restaurante publique su evento en la plataforma, y que anular, reembolsar, ajustar stock y cerrar caja queden auditados.
@@ -193,53 +193,53 @@ RNF propios: RNF-010 (aislamiento), 013 y 112 (auditoría inmutable), 026 (sin d
 
 Plataforma (unitarias):
 
-- [ ] El manifiesto REST 1.3.0 es válido y declara los cinco tipos.
-- [ ] Ningún esquema de evento tiene un campo de nombre, teléfono, correo, documento, dirección, notas o motivo.
+- [x] El manifiesto REST 1.3.0 es válido y declara los cinco tipos.
+- [x] Ningún esquema de evento tiene un campo de nombre, teléfono, correo, documento, dirección, notas o motivo.
 
 Eventos (E2E con PostgreSQL 16):
 
-- [ ] Crear un pedido deja un `rest.pedido.registrado` con su sucursal, su tenant y el usuario de la sesión.
-- [ ] Un pedido por QR deja su evento sin actor.
-- [ ] Pasar un pedido de `confirmed` a `preparing` deja un `rest.pedido.estado_cambiado` con los dos estados.
-- [ ] Anular deja un `rest.pedido.anulado` y ningún `rest.pedido.estado_cambiado`.
-- [ ] Editar un pedido sin cambiar su estado no publica nada.
-- [ ] Los eventos de un mismo pedido tienen versiones crecientes.
-- [ ] Un pedido web entregado deja un `rest.pago.registrado`.
-- [ ] Preparar un plato con dos insumos deja dos `rest.inventario.movimiento_registrado`.
-- [ ] El payload de cada tipo tiene exactamente los campos de su tabla.
-- [ ] Si `publicar_evento` falla, `POST /orders` no deja pedido, ítems ni número consumido.
-- [ ] La reversa quita los triggers, y crear un pedido sigue funcionando.
+- [x] Crear un pedido deja un `rest.pedido.registrado` con su sucursal, su tenant y el usuario de la sesión.
+- [x] Un pedido por QR deja su evento sin actor.
+- [x] Pasar un pedido de `confirmed` a `preparing` deja un `rest.pedido.estado_cambiado` con los dos estados.
+- [x] Anular deja un `rest.pedido.anulado` y ningún `rest.pedido.estado_cambiado`.
+- [x] Editar un pedido sin cambiar su estado no publica nada.
+- [x] Los eventos de un mismo pedido tienen versiones crecientes.
+- [x] Un pedido web entregado deja un `rest.pago.registrado`.
+- [x] Preparar un plato con dos insumos deja dos `rest.inventario.movimiento_registrado`.
+- [x] El payload de cada tipo tiene exactamente los campos de su tabla.
+- [x] Si `publicar_evento` falla, `POST /orders` no deja pedido, ítems ni número consumido.
+- [x] La reversa quita los triggers, y crear un pedido sigue funcionando.
 
 Auditoría (E2E):
 
-- [ ] Anular un pedido por `/cancel`, por `/status` y por `PUT` deja una fila en cada caso, con usuario, sucursal y estado anterior.
-- [ ] Liberar una mesa con dos pedidos pendientes deja tres filas de auditoría y dos eventos `rest.pedido.anulado`.
-- [ ] Reembolsar en caja deja el monto y el motivo.
-- [ ] Cerrar una caja con 100 de apertura, 50 en ventas en efectivo, 10 en reembolsos y 135 contados audita 140 esperados y −5 de diferencia.
-- [ ] Agregar, retirar y ajustar stock dejan una fila cada uno con el stock anterior y el nuevo.
-- [ ] Si `registrar_auditoria` falla, el pedido sigue sin anular, la caja abierta y el stock igual.
-- [ ] Dos anulaciones simultáneas del mismo pedido dejan un evento y una fila de auditoría.
-- [ ] Un motivo de 501 caracteres responde 400.
+- [x] Anular un pedido por `/cancel`, por `/status` y por `PUT` deja una fila en cada caso, con usuario, sucursal y estado anterior.
+- [x] Liberar una mesa con dos pedidos pendientes deja tres filas de auditoría y dos eventos `rest.pedido.anulado`.
+- [x] Reembolsar en caja deja el monto y el motivo.
+- [x] Cerrar una caja con 100 de apertura, 50 en ventas en efectivo, 10 en reembolsos y 135 contados audita 140 esperados y −5 de diferencia.
+- [x] Agregar, retirar y ajustar stock dejan una fila cada uno con el stock anterior y el nuevo.
+- [x] Si `registrar_auditoria` falla, el pedido sigue sin anular, la caja abierta y el stock igual.
+- [x] Dos anulaciones simultáneas del mismo pedido dejan un evento y una fila de auditoría.
+- [x] Un motivo de 501 caracteres responde 400.
 
 Inventario (E2E y unitarias):
 
-- [ ] Con stock 5, `newQuantity: 10` lo deja en 10 y el movimiento guarda 5.
-- [ ] `newQuantity` igual al stock no deja movimiento.
-- [ ] `quantity` y `newQuantity` juntos responden 400.
-- [ ] Si falta stock para el segundo plato, el pedido no cambia de estado y no se descuenta ningún insumo.
+- [x] Con stock 5, `newQuantity: 10` lo deja en 10 y el movimiento guarda 5.
+- [x] `newQuantity` igual al stock no deja movimiento.
+- [x] `quantity` y `newQuantity` juntos responden 400.
+- [x] Si falta stock para el segundo plato, el pedido no cambia de estado y no se descuenta ningún insumo.
 
 Navegador y base (Playwright, Supabase dev):
 
-- [ ] Fijar un insumo en una cantidad exacta muestra esa cantidad después de recargar.
-- [ ] Un pedido creado y anulado desde la pantalla deja sus eventos en `sync.outbox` y su fila en la pantalla de auditoría de `plataforma-admin`.
-- [ ] Los eventos generados en el humo cumplen el esquema registrado en `sync.esquema_evento`.
-- [ ] El cursor del relay pasa los eventos `rest.*` sin dejar fallidos.
-- [ ] Ningún recorrido deja errores en la consola.
+- [x] Fijar un insumo en una cantidad exacta muestra esa cantidad después de recargar.
+- [x] Un pedido creado y anulado desde la pantalla deja sus eventos en `sync.outbox` y su fila en la pantalla de auditoría de `plataforma-admin`.
+- [x] Los eventos generados en el humo cumplen el esquema registrado en `sync.esquema_evento`.
+- [x] El cursor del relay pasa los eventos `rest.*` sin dejar fallidos.
+- [x] Ningún recorrido deja errores en la consola.
 
 Cierre:
 
-- [ ] El CI de los dos PR termina en verde.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
+- [x] El CI de los dos PR termina en verde.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
 
 ## Decisiones
 

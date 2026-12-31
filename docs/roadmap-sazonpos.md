@@ -143,6 +143,14 @@ Cierre de SP-09 (2026-12-30): PR #109 del monorepo y PR #8 de `project-restauran
 - SP-10 o SP-11: con la sucursal no operativa, `GET /pos/terminals` responde 403 y el selector de caja dice «No hay terminales disponibles». El navegador que abrió la caja la recuerda y la cierra; desde otro equipo no se puede retomar. `GET /pos/terminals/active` sí responde.
 - SP-12b: el diálogo de cierre de caja muestra las ventas y el efectivo esperado de cuando se cargó la página. Tras cobrar una mesa quedan desactualizados; el backend guarda los correctos.
 
+Cierre de SP-14 (2026-12-31): PR #120 del monorepo y PR #16 de `project-restaurant`, con el CI en verde y humo en Supabase dev con cajero y administrador. Corrige además que un cambio de estado simultáneo deshiciera una anulación. Guía: `docs/ops/supabase-ambientes.md`, sección 35. Horas reales: pendiente de registrar (estimado 9,5 h). Lo que deja para los siguientes:
+
+- **Antes del piloto, sin spec:** purga del outbox. Cada insumo descontado deja una fila.
+- SP-15: al cobrar una mesa, `paySession` ignora los errores al avanzar cada pedido. Si falla un evento, la mesa queda cobrada con pedidos sin entregar.
+- Sin spec, inventario: retirar más stock del que hay lo deja en 0, pero el movimiento, el evento y la auditoría guardan la cantidad pedida.
+- Sin spec, inventario: la acción de ajustar stock solo aparece en la pestaña «Alertas». Un insumo sin alerta no se puede ajustar desde la pantalla.
+- Sin spec, pedidos: la hora de anulación no se guarda en `orders.orders`; queda en la auditoría y en el evento.
+
 Cierre de SP-13 (2026-12-30): PR #118 del monorepo y PR #15 de `project-restaurant` integrados con el CI en verde, y humo en Supabase dev con propietario y cajero. Cierra también la tasa de IGV de 2027 y los problemas de caja, moneda del pago y radio que aparecieron al implementar. Guía: `docs/ops/supabase-ambientes.md`, sección 34. Horas reales: 12 h (estimado 13 h). Lo que deja para los siguientes:
 
 - **Antes del 2027-01-01, si un emisor con régimen reducido factura:** aplicar `03h` y desplegar la API y el worker en su ambiente. Sin eso no emite.
