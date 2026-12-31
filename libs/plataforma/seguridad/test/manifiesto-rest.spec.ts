@@ -13,9 +13,9 @@ const PERMISOS_SENSIBLES = [
 ];
 
 const PERMISOS_POR_ROL = {
-  REST_ADMIN_LOCAL: 103,
-  REST_ENCARGADO: 101,
-  REST_CAJERO: 41,
+  REST_ADMIN_LOCAL: 104,
+  REST_ENCARGADO: 102,
+  REST_CAJERO: 42,
   REST_MOZO: 15,
   REST_COCINA: 19,
   REST_REPARTIDOR: 4,
@@ -45,20 +45,20 @@ interface RolesLegados {
 
 const leerJson = async (archivo: string): Promise<unknown> => JSON.parse(await readFile(new URL(`../manifiesto/${archivo}`, import.meta.url), 'utf8'));
 
-describe('Manifiesto REST 1.3.0 (specs SP-03, SP-11, SP-13 y SP-14)', () => {
+describe('Manifiesto REST 1.4.0 (specs SP-03, SP-11, SP-13, SP-14 y SP-15b)', () => {
   let manifiesto: Manifiesto;
 
   beforeAll(async () => {
     manifiesto = Manifiesto.leer(await leerJson('rest.manifiesto.json'));
   });
 
-  it('es del producto REST en su versión 1.3.0', () => {
-    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.3.0']);
+  it('es del producto REST en su versión 1.4.0', () => {
+    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.4.0']);
   });
 
-  it('declara 103 permisos rest.* en 21 recursos, todos con alcance mínimo SUCURSAL', () => {
+  it('declara 104 permisos rest.* en 21 recursos, todos con alcance mínimo SUCURSAL', () => {
     const recursos = new Set(manifiesto.permisos.map((permiso) => permiso.codigo.split('.')[1]));
-    expect(manifiesto.permisos).toHaveLength(103);
+    expect(manifiesto.permisos).toHaveLength(104);
     expect(recursos.size).toBe(21);
     expect(manifiesto.permisos.every((permiso) => permiso.codigo.startsWith('rest.') && permiso.alcanceMinimo === 'SUCURSAL')).toBe(true);
   });
@@ -78,6 +78,11 @@ describe('Manifiesto REST 1.3.0 (specs SP-03, SP-11, SP-13 y SP-14)', () => {
     const rolesCon = (codigo: string) => manifiesto.roles.filter((rol) => rol.permisos.includes(codigo)).map((rol) => rol.codigo);
     expect(rolesCon('rest.restaurante.editar')).toEqual(['REST_ADMIN_LOCAL', 'REST_ENCARGADO']);
     expect(rolesCon('rest.maestro.ver')).toHaveLength(7);
+  });
+
+  it('SP-15b: administrador, encargado y cajero registran movimientos de caja', () => {
+    const roles = manifiesto.roles.filter((rol) => rol.permisos.includes('rest.caja.registrar_movimiento')).map((rol) => rol.codigo);
+    expect(roles).toEqual(['REST_ADMIN_LOCAL', 'REST_ENCARGADO', 'REST_CAJERO']);
   });
 
   it('SP-11: el mozo crea pedidos y cambia su estado, pero no los anula', () => {
