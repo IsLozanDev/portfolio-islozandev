@@ -498,10 +498,10 @@ Para revertir `03e`, primero se vuelve al backend anterior.
 ### 34. SazónPOS numera y configura desde la plataforma (SPEC SP-13)
 
 Para aplicar, en este orden:
-1. `pnpm db:up:remoto` en este repo: `03f` agrega los tipos de serie `PEDIDO` y `ORDEN_COMPRA`, y `03g` crea tres funciones en `contrato_rest`. El backend anterior no las usa.
+1. `pnpm db:up:remoto` en este repo: `03f` agrega los tipos de serie `PEDIDO` y `ORDEN_COMPRA`, `03g` crea tres funciones en `contrato_rest` y `03h` carga la tasa de IGV reducida de 2027. El backend anterior no las usa.
 2. `pnpm eventos:registrar:remoto`: registra la versión 2 de `serie.creada` y `serie.estado_cambiado`.
 3. `pnpm manifiesto:aplicar:remoto` con el manifiesto REST 1.2.0: agrega los parámetros de moneda y delivery.
-4. Desplegar la API y `plataforma-admin`.
+4. Desplegar la API, el worker y `plataforma-admin`. Debe hacerse antes del 2027-01-01 donde haya emisores con régimen reducido: la API anterior no encuentra la tasa de 2027 y no emite.
 5. Detener el backend de SazónPOS y correr en su repo `npm run migration:run` y `npm run series:crear -- --usuario <uuid>`.
 6. Desplegar el backend y luego el frontend de SazónPOS.
 7. En «Parámetros» de `plataforma-admin`, cargar por sucursal la tarifa, el pedido mínimo y el radio que tenía el restaurante. Hasta entonces rigen los valores por defecto.

@@ -325,12 +325,22 @@ Cierre:
 
 | Riesgo | Mitigación |
 |---|---|
-| La tasa reducida vence el 2026-12-31 y el catálogo no tiene la de 2027 | El restaurante usaría 18 % con aviso, pero FE no emitiría para ese régimen. Hay que cargar el ítem de 2027 en `TASA_IGV`, fuera de este spec y tras verificar la norma |
+| La tasa reducida vence el 2026-12-31 y el catálogo no tiene la de 2027 | Resuelto en la ampliación: `03h` carga el 15 % |
 | La serie bloquea a los demás pedidos de la sucursal hasta el commit | El número se pide justo antes de insertar, y no hay llamadas externas en la transacción |
 | Alguien desactiva la serie `PEDIDO` y la sucursal deja de vender | Respuesta 409 con mensaje claro. Se reactiva en la pantalla Series |
 | Un cliente elige USD y arquea con billetes de soles | Queda en el roadmap. El piloto opera en soles |
 | Se despliega el backend antes que las series | Todo pedido responde 409. El orden queda en `supabase-ambientes.md` |
 | Al agregar unas 80 sustituciones se cambia un importe | Solo se toca el símbolo. Las pruebas unitarias y el humo revisan carrito, cobro y mesa |
+
+## Ampliación (2026-12-30)
+
+El usuario pidió resolver aquí los problemas que aparecieron al implementar:
+
+- **Tasa de IGV de 2027.** `03h_cat_tasa_igv_2027.sql` agrega `REDUCIDO_RESTAURANTES_2027` con 15 %, vigente todo 2027. Son 12 % de IGV (Ley 32219, art. 4) y 3 % de IPM (Ley 32387); SUNAT publica el total. Va como ítem aparte porque el código es único y actualizar el de 2026 borraría su tasa. FE y `tasa_igv` buscan el código del régimen o `<régimen>_<año>`. La ley no prevé el régimen para 2028.
+- **Venta y caja.** El pedido de caja y la suma en su sesión se guardan en la misma transacción. Ventas, devoluciones y cierre bloquean la fila de la sesión: dos ventas simultáneas ya no se pisan.
+- **Moneda del pago.** `payments.payments` guarda la moneda de la sucursal, no siempre `PEN`.
+- **Radio de delivery.** El aviso y el tiempo estimado usaban metros como si fueran kilómetros.
+- **«Características» del restaurante.** Respondía bien sin guardar: el frontend enviaba el cuerpo sin `settings`.
 
 ## Lo que **no** entra en este spec
 
@@ -339,7 +349,6 @@ Cierre:
 - Parámetros de caja, descuentos, ICBPER, recargo, propinas y stock negativo.
 - Series de comprobantes (SP-17).
 - Eventos y auditoría del restaurante (SP-14).
-- Tasa de IGV de 2027 en el catálogo.
 - Borrado de las columnas antiguas.
 - Staging y producción (SP-27 y SP-29).
 
