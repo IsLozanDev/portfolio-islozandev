@@ -4,6 +4,7 @@ import { subir } from '../migrar.mjs';
 
 // Concurrencia de 03g_contrato_rest_numeracion (spec SP-13, TR-RNF-103): lo que una prueba SQL de una sola conexión no ve.
 const TIMEOUT_MS = 60_000;
+const ESPERA_ENTRE_CONSULTAS_MS = 50;
 const EMISORES = 50;
 const TENANT = '13100000-0000-0000-0000-00000000000a';
 const EMPRESA = '13100000-0000-0000-0000-0000000000ea';
@@ -17,27 +18,23 @@ const describeConDb = ADMIN_URL ? describe : describe.skip;
 const nombreDb = `numeracion_test_${randomBytes(4).toString('hex')}`;
 const dirDb = new URL('../../../db/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
-const administrar = async (sql) => {
+const conClienteAdmin = async (tarea) => {
   const cliente = new pg.Client({ connectionString: ADMIN_URL });
   await cliente.connect();
   try {
-    await cliente.query(sql);
+    return await tarea(cliente);
   } finally {
     await cliente.end();
   }
 };
+const administrar = (sql) => conClienteAdmin((cliente) => cliente.query(sql));
 
 // pool.end() vuelve antes de que el servidor cierre las 50 conexiones; borrar la base con FORCE las cortaría con un error.
-const esperarSinConexiones = async () => {
-  const cliente = new pg.Client({ connectionString: ADMIN_URL });
-  await cliente.connect();
-  try {
+const esperarSinConexiones = () =>
+  conClienteAdmin(async (cliente) => {
     const abiertas = async () => (await cliente.query('SELECT 1 FROM pg_stat_activity WHERE datname = $1', [nombreDb])).rowCount;
-    while ((await abiertas()) > 0) await new Promise((seguir) => setTimeout(seguir, 50));
-  } finally {
-    await cliente.end();
-  }
-};
+    while ((await abiertas()) > 0) await new Promise((seguir) => setTimeout(seguir, ESPERA_ENTRE_CONSULTAS_MS));
+  });
 
 describeConDb('contrato_rest: numeración simultánea', () => {
   let pool;
@@ -99,9 +96,10 @@ describeConDb('contrato_rest: numeración simultánea', () => {
   });
 
   test('50 transacciones simultáneas obtienen números consecutivos; las revertidas no consumen el suyo', async () => {
-    const emisiones = Array.from({ length: EMISORES }, (_, indice) => {
+    const emisiones = Array.from({ length: EMISORES }, async (_, indice) => {
       const revertir = indice % 5 === 0;
-      return numerar({ revertir }).then((numero) => (revertir ? null : numero));
+      const numero = await numerar({ revertir });
+      return revertir ? null : numero;
     });
     const confirmados = (await Promise.all(emisiones)).filter((numero) => numero !== null).sort((uno, otro) => uno - otro);
 
