@@ -232,8 +232,9 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 | 15 ✅ | caja-multipago-arqueo | Varios medios en una misma venta de caja o de mesa, pagos en `payments.payments` con su medio exacto, y arqueo por medio con nota obligatoria si hay diferencia. RF-054, 055, 056, 058. Hallazgo P1 de caja | R | 13 | 06, 09, 11, 12b, 13, 14 |
 | 16 ✅ | cc04-codigos-sunat | CC-04 mínimo, sin vistas de compatibilidad: unidad (catálogo 03) y afectación de IGV (07) en productos y líneas vendidas, IGV por línea, exoneración de la Amazonía por sucursal, leyendas 2001 y 2002 en TR-FE y pasaporte del cliente (06). RF-015 | R y P | 12 | 13, 15 |
 | 16b ✅ | unidades-de-insumos | Una sola lista de 14 unidades para insumos y recetas, y descuento de stock y porciones con conversión a la unidad del insumo. RF-086 | R | 7 | 16 |
-| 17 | cc09-fe-emision-caja | CC-09 (R2-13), back: al cobrar arma la solicitud y llama a `POST /v1/fe/comprobantes` con el token del usuario y `Idempotency-Key` = id de la venta; guarda comprobante, número y estado; boleta o factura; la venta se cobra aunque SUNAT no responda y el comprobante queda pendiente (reintentos del spec 56). RF-005, 067, 068, 070 | R | 10 | 13, 15, 16 |
-| 18 | cc09-fe-caja-ui | En el cobro: boleta o factura, búsqueda de RUC y DNI (TR-IDN), estado del comprobante, reimpresión, envío por correo (spec 59) y enlace al monitor (spec 58). RF-067, 068, 071, 072 | R | 8 | 17 |
+| 17 ✅ | cc09-fe-emision-caja | CC-09 (R2-13), back: al cobrar arma la solicitud y llama a `POST /v1/fe/comprobantes` con el token del usuario y `Idempotency-Key` = id de la venta; guarda comprobante, número y estado; boleta o factura; la venta se cobra aunque SUNAT no responda y el comprobante queda pendiente (reintentos del spec 56). RF-005, 067, 068, 070 | R | 10 | 13, 15, 16 |
+| 18 ✅ | cc09-fe-caja-ui | En el cobro de caja y mesa: boleta o factura, búsqueda de RUC y DNI (TR-IDN), correo opcional, impresión del ticket y panel de comprobantes por emitir. Parámetro por sucursal. RF-067, 068, 070, 072 | R y P | 12 | 17 |
+| 18b | cc09-fe-comprobantes-ui | Pantalla Comprobantes: filtros, estado en SUNAT, reimpresión, reenvío por correo, emisión posterior de un pedido web y enlace al monitor (spec 58). RF-071, 072 | R | por estimar | 18 |
 | 19 | cc09-nota-credito-reembolso | Reembolso o anulación de una venta facturada: nota de crédito o baja por la API de FE, con motivo y auditoría. RF-066, 069 | R | 7 | 17, 14 |
 | 20 | fe-habilitacion-emisor-piloto | R2-14: certificado digital y usuario SOL secundario del piloto, casos del restaurante en la beta de SUNAT (boleta, factura, nota de crédito), pase del emisor a producción. Empieza en la ola 1: el certificado tarda días | P | 5 | 17, 19 |
 
@@ -265,7 +266,7 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 | 30 | alta-piloto-uat | Q-02, Q-03, P-03: alta del tenant piloto, emisor, series, carga de carta e insumos, usuarios invitados, agente enrolado; UAT con el piloto en modo sombra y corte a modo permisos | R y P | 8 | 20, 28, 29 |
 | 31 | pase-produccion | P-02, P-04: pase, lista de verificación de despliegue del control de cambios y hipercuidado | R y P | 10 | 30 |
 
-Total: 32 specs propios (unas 261 h) más 132 y 133 (17 a 19 h). El plan original asignaba a todo esto unas 104 h (F-01, C-01 a C-08, Q-01 a Q-04, P-01 a P-04 y R2-13 a R2-15); la diferencia viene de las brechas de producto, la base compartida, el corte de CC-02 en tres y TR-EDGE.
+Total: 33 specs propios (unas 265 h, sin SP-18b, por estimar) más 132 y 133 (17 a 19 h). El plan original asignaba a todo esto unas 104 h (F-01, C-01 a C-08, Q-01 a Q-04, P-01 a P-04 y R2-13 a R2-15); la diferencia viene de las brechas de producto, la base compartida, el corte de CC-02 en tres y TR-EDGE.
 
 ## Olas en paralelo
 
@@ -277,7 +278,7 @@ Dos repos dan dos frentes naturales. Los specs 10 y 11 tocan los 25 controladore
 | 2 | SP-05 → SP-06 | 132 edge-enrolamiento |
 | 3 | SP-07 → SP-09 → SP-10 → SP-11; SP-08 en el frontend | 133 edge-impresion-cajon |
 | 4 | SP-12 → SP-12b; SP-13 → SP-14 | parte P de SP-13 y SP-14 |
-| 5 | SP-15 → SP-16 → SP-17 → SP-19; SP-16b tras el 16; SP-18 tras el 17 | SP-20 (beta de SUNAT) |
+| 5 | SP-15 → SP-16 → SP-17 → SP-19; SP-16b tras el 16; SP-18 → SP-18b tras el 17 | SP-20 (beta de SUNAT) |
 | 6 | SP-21 → SP-22; SP-23 → SP-24; SP-25; SP-26 | SP-29 |
 | 7 | SP-27 → SP-28 | — |
 | 8 | SP-30 → SP-31 | — |
@@ -327,7 +328,7 @@ Pendientes que dejó SP-16b, todos sin spec:
   - La fecha de la orden de compra se guarda un día antes de la elegida.
   - El detalle de la compra lee `unitCost` y el backend devuelve `unitPrice`.
 
-Cierre de SP-17 (2027-01-01): una venta cobrada en caja, mesa o web emite su boleta o factura por TR-FE. Humo en Supabase dev con cajero y emisor `SIMULADO`, y boleta con precios que incluyen IGV aceptada por la beta de SUNAT. Guía: `docs/ops/supabase-ambientes.md`, sección 40. Horas reales: 14 h (estimado 14 h).
+Cierre de SP-17 (2027-01-01): una venta cobrada en caja, mesa o web emite su boleta o factura por TR-FE. Humo en Supabase dev con cajero y emisor `SIMULADO`, y boleta con precios que incluyen IGV aceptada por la beta de SUNAT. Guía: `docs/ops/supabase-ambientes.md`, sección 40. PR #22 de `project-restaurant` y #128. Horas reales: 14 h (estimado 14 h).
 
 Lo que deja para los siguientes:
 
@@ -337,6 +338,16 @@ Lo que deja para los siguientes:
 - SP-30: cada cajero necesita `PLAT_CAJA` además de `REST_CAJERO`. Hoy solo se asigna a todo el tenant, porque `plat.fe.emitir` tiene ese alcance mínimo. Antes del piloto, bajarlo a sucursal y comprobar que la API valide la sucursal al emitir.
 - SP-30: desplegar con las mesas cerradas. En un local exonerado, el táper de una mesa abierta antes saldría gravado.
 - Contador: formato del carné de extranjería (se acepta de 6 a 12 letras o números) y fecha de un comprobante que se emite otro día.
+
+Cierre de SP-18 (2027-01-01): la caja y la mesa cobran con boleta o factura, imprimen el ticket y resuelven lo que quedó por emitir. Humo en Supabase dev con emisor `SIMULADO` y proveedor de identidad de prueba, como propietario y como cajero. Guía: `docs/ops/supabase-ambientes.md`, sección 41. PR #23 de `project-restaurant` y #129. Horas reales: 11 h (estimado 12 h).
+
+Lo que deja para los siguientes:
+
+- SP-18b: el resultado del comprobante mostraría «Enviada a SUNAT» en uno `ANULADO`. Hay que darle su texto.
+- SP-27: medir otra vez el cobro con emisión. En dev tardó de 11,6 a 13,7 s en caja y de 21,9 a 23,5 s en mesa; el primer ticket, de 8,8 a 10,7 s. Probar ahí la consulta real de RUC y DNI.
+- SP-30: encender `rest.comprobante.emitir_al_cobrar` en la sucursal solo cuando su emisor esté verificado.
+- Sin spec: `eslint` no está instalado en el repo del restaurante, así que `npm run lint` no corre.
+- Sin spec: `PATCH /tables/:id/status` con un estado desconocido responde 500, no 400.
 
 Dos puntos legales que el mínimo no cubre con software:
 
