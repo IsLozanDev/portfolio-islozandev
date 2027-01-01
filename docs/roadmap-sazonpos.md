@@ -234,7 +234,7 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 | 16b ✅ | unidades-de-insumos | Una sola lista de 14 unidades para insumos y recetas, y descuento de stock y porciones con conversión a la unidad del insumo. RF-086 | R | 7 | 16 |
 | 17 ✅ | cc09-fe-emision-caja | CC-09 (R2-13), back: al cobrar arma la solicitud y llama a `POST /v1/fe/comprobantes` con el token del usuario y `Idempotency-Key` = id de la venta; guarda comprobante, número y estado; boleta o factura; la venta se cobra aunque SUNAT no responda y el comprobante queda pendiente (reintentos del spec 56). RF-005, 067, 068, 070 | R | 10 | 13, 15, 16 |
 | 18 ✅ | cc09-fe-caja-ui | En el cobro de caja y mesa: boleta o factura, búsqueda de RUC y DNI (TR-IDN), correo opcional, impresión del ticket y panel de comprobantes por emitir. Parámetro por sucursal. RF-067, 068, 070, 072 | R y P | 12 | 17 |
-| 18b | cc09-fe-comprobantes-ui | Pantalla Comprobantes: filtros, estado en SUNAT, reimpresión, reenvío por correo, emisión posterior de un pedido web y enlace al monitor (spec 58). RF-071, 072 | R | por estimar | 18 |
+| 18b ✅ | cc09-fe-comprobantes-ui | Pantalla Comprobantes: filtros, estado en SUNAT, reimpresión, reenvío por correo, emisión posterior desde el detalle del pedido y enlace al monitor (spec 58). RF-067, 068, 070, 071, 072 | R | 10 | 18 |
 | 19 | cc09-nota-credito-reembolso | Reembolso o anulación de una venta facturada: nota de crédito o baja por la API de FE, con motivo y auditoría. RF-066, 069 | R | 7 | 17, 14 |
 | 20 | fe-habilitacion-emisor-piloto | R2-14: certificado digital y usuario SOL secundario del piloto, casos del restaurante en la beta de SUNAT (boleta, factura, nota de crédito), pase del emisor a producción. Empieza en la ola 1: el certificado tarda días | P | 5 | 17, 19 |
 
@@ -266,7 +266,7 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 | 30 | alta-piloto-uat | Q-02, Q-03, P-03: alta del tenant piloto, emisor, series, carga de carta e insumos, usuarios invitados, agente enrolado; UAT con el piloto en modo sombra y corte a modo permisos | R y P | 8 | 20, 28, 29 |
 | 31 | pase-produccion | P-02, P-04: pase, lista de verificación de despliegue del control de cambios y hipercuidado | R y P | 10 | 30 |
 
-Total: 33 specs propios (unas 265 h, sin SP-18b, por estimar) más 132 y 133 (17 a 19 h). El plan original asignaba a todo esto unas 104 h (F-01, C-01 a C-08, Q-01 a Q-04, P-01 a P-04 y R2-13 a R2-15); la diferencia viene de las brechas de producto, la base compartida, el corte de CC-02 en tres y TR-EDGE.
+Total: 33 specs propios (unas 275 h) más 132 y 133 (17 a 19 h). El plan original asignaba a todo esto unas 104 h (F-01, C-01 a C-08, Q-01 a Q-04, P-01 a P-04 y R2-13 a R2-15); la diferencia viene de las brechas de producto, la base compartida, el corte de CC-02 en tres y TR-EDGE.
 
 ## Olas en paralelo
 
@@ -343,9 +343,17 @@ Cierre de SP-18 (2027-01-01): la caja y la mesa cobran con boleta o factura, imp
 
 Lo que deja para los siguientes:
 
-- SP-18b: el resultado del comprobante mostraría «Enviada a SUNAT» en uno `ANULADO`. Hay que darle su texto.
+- ~~SP-18b: el resultado del comprobante mostraría «Enviada a SUNAT» en uno `ANULADO`.~~ Resuelto en SP-18b: dice «Anulada».
 - SP-27: medir otra vez el cobro con emisión. En dev tardó de 11,6 a 13,7 s en caja y de 21,9 a 23,5 s en mesa; el primer ticket, de 8,8 a 10,7 s. Probar ahí la consulta real de RUC y DNI.
 - SP-30: encender `rest.comprobante.emitir_al_cobrar` en la sucursal solo cuando su emisor esté verificado.
+
+Cierre de SP-18b (2027-01-01): la pantalla Comprobantes busca, reimprime y reenvía, y un pedido ya cobrado emite su comprobante desde el detalle. Humo en Supabase dev como cajero y como propietario, con el correo recibido. Guía: `docs/ops/supabase-ambientes.md`, sección 42. PR #24 de `project-restaurant` y #130. Horas reales: 10 h (estimado 10 h).
+
+Lo que deja para los siguientes:
+
+- SP-19: imprimir y descargar un comprobante de otro día, que en dev no había.
+- SP-27: el correo y la consulta de estado tardaron de 9 a 10 s en dev, cerca del límite de 10 s. Medirlos otra vez en staging.
+- SP-27: desplegar el backend con `NODE_ENV=production`. Con `development`, TypeORM escribe en el log los parámetros de cada consulta, con datos personales.
 - Sin spec: `eslint` no está instalado en el repo del restaurante, así que `npm run lint` no corre.
 - Sin spec: `PATCH /tables/:id/status` con un estado desconocido responde 500, no 400.
 
