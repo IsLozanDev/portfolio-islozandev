@@ -81,6 +81,13 @@ describe('Representación impresa', () => {
     ]);
   });
 
+  it('SP-16: la leyenda de la Amazonía va después del monto en letras', () => {
+    const exonerada = comprobante({ lineas: [linea('1', '50', 'EXONERADO')], leyendas: ['2002'] });
+    expect(armarRepresentacion(exonerada, EMPRESA, { leyendaPie: null }, '6', null).leyendas[1]).toBe(
+      'SERVICIOS PRESTADOS EN LA AMAZONÍA REGIÓN SELVA PARA SER CONSUMIDOS EN LA MISMA',
+    );
+  });
+
   it('la leyenda del pie del emisor va al final si existe', () => {
     const representacion = armarRepresentacion(comprobante(), EMPRESA, { leyendaPie: 'Gracias por su preferencia' }, '6', null);
 

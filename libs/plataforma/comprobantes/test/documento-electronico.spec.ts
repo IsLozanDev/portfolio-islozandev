@@ -20,6 +20,7 @@ describe('documentoDesdeComprobante', () => {
       cuotas: [],
       tasaIgv: '0.1800',
       montoEnLetras: 'CIENTO DIECIOCHO CON 00/100 SOLES',
+      leyendas: [],
     });
     expect(documento.emisor).toEqual({ ...EMPRESA, codigoEstablecimiento: ESTABLECIMIENTO });
     expect(documento.adquirente).toEqual({ tipoDocumento: '6', numero: RUC_ADQUIRENTE, nombre: 'CLIENTE SAC' });

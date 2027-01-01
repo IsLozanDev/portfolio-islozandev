@@ -33,6 +33,7 @@ import {
   LARGO_MAXIMO_NUMERO_DOCUMENTO,
   LARGO_MAXIMO_TIPO_DOCUMENTO,
 } from '../domain/comprobante/adquirente.js';
+import { CODIGOS_LEYENDA } from '../domain/comprobante/leyendas.js';
 import { FORMATO_TIPO_CAMBIO } from '../domain/comprobante/tipo-cambio.js';
 import { FORMAS_PAGO, MODOS_ENVIO, MONEDAS, TIPOS_COMPROBANTE, type TipoNotaComprobante } from '../domain/comprobante/tipo-comprobante.js';
 import { LARGO_MAXIMO_MOTIVO_BAJA, LARGO_MINIMO_MOTIVO_BAJA } from '../domain/baja/solicitud-baja.js';
@@ -102,6 +103,10 @@ const EsquemaEmision = z.object({
     })
     .optional(),
   lineas: z.array(EsquemaLinea).min(1).max(LINEAS_MAXIMAS),
+  leyendas: z
+    .array(z.enum(CODIGOS_LEYENDA))
+    .refine((codigos) => new Set(codigos).size === codigos.length)
+    .optional(),
   total_esperado: monto.optional(),
   modo_envio: z.enum(MODOS_ENVIO).optional(),
   origen: z.object({ producto: texto(LARGO_MAXIMO_PRODUCTO), id: texto(LARGO_MAXIMO_ORIGEN) }).optional(),
@@ -173,6 +178,7 @@ function comandoDe(cuerpo: CuerpoEmision, claveIdempotencia: string): EmitirComp
       personaId: adquirente.persona_id,
     },
     lineas: cuerpo.lineas.map(lineaComandoDe),
+    leyendas: cuerpo.leyendas,
     totalEsperado: cuerpo.total_esperado,
     modoEnvio: cuerpo.modo_envio,
     origen: cuerpo.origen,
@@ -269,8 +275,9 @@ export class ComprobantesController {
     type: ErrorFeDto,
     description:
       'FACTURA_REQUIERE_RUC, BOLETA_REQUIERE_ADQUIRENTE (sobre el umbral sin documento y nombre), SERIE_NO_CORRESPONDE, ' +
-      'SERIE_AMBIGUA («Indique la serie»), CODIGO_SUNAT_INVALIDO (con el campo), CUOTAS_INVALIDAS, TOTAL_NO_COINCIDE o ' +
-      'TIPO_CAMBIO_INVALIDO (falta en USD, viene en PEN o no es mayor que 0). Ninguno consume número',
+      'SERIE_AMBIGUA («Indique la serie»), CODIGO_SUNAT_INVALIDO (con el campo), CUOTAS_INVALIDAS, TOTAL_NO_COINCIDE, ' +
+      'TIPO_CAMBIO_INVALIDO (falta en USD, viene en PEN o no es mayor que 0) o LEYENDA_NO_CORRESPONDE ' +
+      '(ninguna línea exonerada). Ninguno consume número',
   })
   async emitir(
     @Body() cuerpo: unknown,

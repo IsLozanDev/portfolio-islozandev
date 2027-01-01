@@ -1,7 +1,8 @@
 import { formatoTelefono } from '@vitrina/plataforma/org';
 import { TIPO_DOCUMENTO_SIN_DOCUMENTO, type Adquirente } from '../comprobante/adquirente.js';
-import type { Comprobante } from '../comprobante/comprobante.js';
+import type { Comprobante, ComprobanteProps } from '../comprobante/comprobante.js';
 import { Decimal, ESCALA_MONTO, redondear2 } from '../comprobante/dinero.js';
+import { TEXTO_LEYENDA } from '../comprobante/leyendas.js';
 import type { LineaCalculada } from '../comprobante/linea-comprobante.js';
 import type { Cuota } from '../comprobante/reglas-factura.js';
 import {
@@ -149,10 +150,11 @@ function cuotaImpresa(cuota: Cuota, moneda: Moneda): CuotaImpresa {
   };
 }
 
-/** Cat. 52, código 1000, y las leyendas de la representación impresa, con la del pie del emisor al final. */
-function leyendas(tipo: TipoComprobante, total: Decimal, moneda: Moneda, leyendaPie: string | null): string[] {
+/** Cat. 52 (la 1000 y las del comprobante) y las leyendas de la representación impresa, con la del pie del emisor al final. */
+function leyendasImpresas({ tipo, totales, moneda, leyendas }: Readonly<ComprobanteProps>, leyendaPie: string | null): string[] {
   const todas = [
-    `${PREFIJO_MONTO_EN_LETRAS}${montoEnLetras(total, moneda)}`,
+    `${PREFIJO_MONTO_EN_LETRAS}${montoEnLetras(totales.total, moneda)}`,
+    ...leyendas.map((codigo) => TEXTO_LEYENDA[codigo]),
     `Representación impresa de la ${NOMBRE_DOCUMENTO_POR_TIPO[tipo]} electrónica`,
     LEYENDA_CONSULTA,
   ];
@@ -185,7 +187,7 @@ export function armarRepresentacion(
     lineas: datos.lineas.map(lineaImpresa),
     totales: filasTotales(datos.totales, datos.tasaIgv, datos.moneda),
     cuotas: datos.cuotas.map((cuota) => cuotaImpresa(cuota, datos.moneda)),
-    leyendas: leyendas(datos.tipo, datos.totales.total, datos.moneda, emisor.leyendaPie),
+    leyendas: leyendasImpresas(datos, emisor.leyendaPie),
     hash,
     cadenaQr: cadenaQr({
       ruc: empresa.ruc,

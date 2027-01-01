@@ -593,6 +593,15 @@ export class TipoCambioInvalidoError extends ComprobanteNoAceptadoError {
   override readonly code = 'TIPO_CAMBIO_INVALIDO';
 }
 
+/** HTTP 422 (SP-16): se pidió una leyenda de la Amazonía y ninguna línea es exonerada. */
+export class LeyendaNoCorrespondeError extends ComprobanteNoAceptadoError {
+  override readonly code = 'LEYENDA_NO_CORRESPONDE';
+
+  constructor() {
+    super('leyendas: las leyendas 2001 y 2002 exigen al menos una línea exonerada');
+  }
+}
+
 /** HTTP 422, como el rango del monitor: el periodo no es `AAAA-MM` o ese mes no existe. */
 export class PeriodoInvalidoError extends ComprobanteNoAceptadoError {
   override readonly code = 'PERIODO_INVALIDO';

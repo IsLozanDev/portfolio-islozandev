@@ -162,6 +162,18 @@ describe('HTTP /v1/fe/comprobantes (TR-RF-053 y 054)', () => {
     expect([detalle.body.moneda, detalle.body.tipo_cambio]).toEqual(['USD', '3.750']);
   });
 
+  it('SP-16: leyendas sin línea exonerada → 422 sin consumir número; fuera de la lista o repetidas → 400; el detalle las devuelve', async () => {
+    const gravada = await emitir({ ...cuerpoFactura, leyendas: ['2001'] });
+    expect([gravada.status, gravada.body.codigo]).toEqual([422, 'LEYENDA_NO_CORRESPONDE']);
+    for (const leyendas of [['2007'], ['2001', '2001']]) expect((await emitir({ ...cuerpoFactura, leyendas })).status).toBe(400);
+    expect(dobles.seriesMemoria.pedidos).toBe(0);
+
+    const lineas = [{ descripcion: 'Juane', unidad: 'ZZ', cantidad: '1', valor_unitario: '50', afectacion_igv: '20' }];
+    const { body } = await emitir({ ...cuerpoFactura, total_esperado: undefined, lineas, leyendas: ['2002'] });
+    const detalle = await http().get(`${RUTA}/${body.comprobante_id}`).set('X-Sucursal-Id', SUCURSAL);
+    expect(detalle.body.leyendas).toEqual(['2002']);
+  });
+
   it('errores normativos → 422 con su código; emisor no habilitado → 409; sucursal ajena → 404', async () => {
     const conDni = await emitir({ ...cuerpoFactura, adquirente: { tipo_documento: 'DNI', numero: '12345678', nombre: 'PERSONA' } });
     expect([conDni.status, conDni.body]).toEqual([422, { codigo: 'FACTURA_REQUIERE_RUC', mensaje: 'La factura requiere RUC del adquirente' }]);

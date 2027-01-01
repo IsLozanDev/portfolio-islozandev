@@ -108,6 +108,15 @@ describe('generarInvoiceUbl', () => {
     expect(consulta.valores(`${categoriaLinea}/cbc:Percent`)).toEqual(['18.00', '0.00', '0.00']);
   });
 
+  it('SP-16: la boleta exonerada con leyendas lleva las notas 1000, 2001 y 2002, en ese orden', () => {
+    const exonerada = comprobante({ lineas: [linea('1', '50', 'EXONERADO')], leyendas: ['2001', '2002'] });
+    const consulta = ubl(documentoDesdeComprobante(exonerada, EMPRESA, ESTABLECIMIENTO, '6'));
+    expect(consulta.valores(`${FACTURA}/cbc:Note/@languageLocaleID`)).toEqual(['1000', '2001', '2002']);
+    expect(consulta.valor(`${FACTURA}/cbc:Note[@languageLocaleID="2002"]`)).toBe(
+      'SERVICIOS PRESTADOS EN LA AMAZONÍA REGIÓN SELVA PARA SER CONSUMIDOS EN LA MISMA',
+    );
+  });
+
   it('solo gravado: un único TaxSubtotal de IGV', () => {
     expect(ubl(factura()).valores(`${SUBTOTAL_DOCUMENTO}/cac:TaxCategory/cac:TaxScheme/cbc:ID`)).toEqual(['1000']);
   });

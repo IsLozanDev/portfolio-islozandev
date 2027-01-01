@@ -5,7 +5,6 @@ import {
   ATRIBUTOS_MONEDA,
   ATRIBUTOS_VERSION_ESTRUCTURA,
   atributosTipoDocumento,
-  CODIGO_LEYENDA_MONTO_EN_LETRAS,
   DIGITOS_CUOTA,
   ID_FORMA_PAGO,
   MEDIO_PAGO_CONTADO,
@@ -54,14 +53,14 @@ class GeneradorInvoice {
   }
 
   private agregarCabecera(raiz: Element): void {
-    const { tipo, serie, numero, fechaEmision, horaEmision, tipoOperacion, montoEnLetras, moneda, lineas } = this.documento;
+    const { tipo, serie, numero, fechaEmision, horaEmision, tipoOperacion, moneda, lineas } = this.documento;
     this.xml.agregar(raiz, 'cbc:UBLVersionID', VERSION_UBL);
     this.xml.agregar(raiz, 'cbc:CustomizationID', VERSION_ESTRUCTURA, ATRIBUTOS_VERSION_ESTRUCTURA);
     this.xml.agregar(raiz, 'cbc:ID', formatearNumero(serie, numero));
     this.xml.agregar(raiz, 'cbc:IssueDate', fechaEmision);
     this.xml.agregar(raiz, 'cbc:IssueTime', horaEmision);
     this.xml.agregar(raiz, 'cbc:InvoiceTypeCode', tipo, atributosTipoDocumento(tipoOperacion));
-    this.xml.agregar(raiz, 'cbc:Note', montoEnLetras, { languageLocaleID: CODIGO_LEYENDA_MONTO_EN_LETRAS });
+    this.bloques.agregarLeyendas(raiz);
     this.xml.agregar(raiz, 'cbc:DocumentCurrencyCode', moneda, ATRIBUTOS_MONEDA);
     this.xml.agregar(raiz, 'cbc:LineCountNumeric', String(lineas.length));
   }

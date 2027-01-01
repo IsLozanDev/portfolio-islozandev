@@ -1,4 +1,5 @@
 import type { EstadoSolicitudBaja, ViaBaja } from '../../domain/baja/solicitud-baja.js';
+import type { CodigoLeyenda } from '../../domain/comprobante/leyendas.js';
 import type { EstadoComprobante, FormaPago, ModoEnvio, Moneda, TipoEmision } from '../../domain/comprobante/tipo-comprobante.js';
 
 export const COMPROBANTE_PORT = Symbol('ComprobantePort');
@@ -44,6 +45,8 @@ export interface EmitirComprobanteComando {
   /** Sin adquirente, la boleta va a «Clientes varios» (hasta el umbral). */
   adquirente?: AdquirenteComando;
   lineas: LineaComando[];
+  /** SP-16: cat. 52, `2001` bienes y `2002` servicios en la Amazonía. Exigen una línea exonerada. */
+  leyendas?: CodigoLeyenda[];
   /** Si difiere del calculado en más de S/ 0,01, 422. */
   totalEsperado?: string;
   modoEnvio?: ModoEnvio;

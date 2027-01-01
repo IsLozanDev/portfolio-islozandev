@@ -87,6 +87,12 @@ describe('CreditNote y DebitNote UBL 2.1 (spec 54)', () => {
     expect(consulta.valor(`${ND}/cac:DebitNoteLine/cac:TaxTotal/cbc:TaxAmount`)).toBe('4.50');
   });
 
+  it('SP-16: la nota lleva la leyenda de su comprobante después de la 1000', () => {
+    const origen = respondido(comprobante({ lineas: [linea('1', '50', 'EXONERADO')], leyendas: ['2002'] }));
+    const consulta = consultasUbl(generarCreditNoteUbl(documentoDesdeComprobante(nota({}, origen), EMPRESA, ESTABLECIMIENTO, '6')));
+    expect(consulta.valores('/*/cbc:Note/@languageLocaleID')).toEqual(['1000', '2002']);
+  });
+
   it('una nota sin referencia es un error de programación', () => {
     const sinReferencia = creditoTotal();
     delete sinReferencia.referencia;

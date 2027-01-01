@@ -136,6 +136,13 @@ describe('Nota de crédito y de débito: forma, saldo y referencia (TR-RF-055 y 
     expect(() => nota({ tipoCambio: tipoCambio('3.810') }, enSoles)).toThrow(TipoCambioInvalidoError);
   });
 
+  it('SP-16: la nota copia las leyendas del origen solo si alguna de sus líneas es exonerada', () => {
+    const origen = respondido(comprobante({ lineas: [linea('1', '100'), linea('1', '50', 'EXONERADO')], leyendas: ['2001'] }));
+    expect(nota({}, origen).datos.leyendas).toEqual(['2001']);
+    expect(nota({ tipoNota: '07', lineas: [linea('1', '50', 'EXONERADO')] }, origen).datos.leyendas).toEqual(['2001']);
+    expect(nota({ tipoNota: '07', lineas: [linea('1', '50')] }, origen).datos.leyendas).toEqual([]);
+  });
+
   it('la nota de una boleta RESUMEN hereda el modo y la sucursal del origen', () => {
     const boleta = respondido(
       comprobante({ tipo: 'BOLETA', serie: 'B001', modoEnvio: 'RESUMEN', sucursalId: 's2', adquirente: null, lineas: [linea('1', '10')] }),

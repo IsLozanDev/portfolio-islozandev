@@ -157,6 +157,7 @@ const CASOS = [
   { migracion: '03f_seq_series_internas.sql', esquema: 'seq', prueba: 'tests/03f_seq_series_internas.test.sql' },
   { migracion: '03g_contrato_rest_numeracion.sql', esquema: 'contrato_rest', prueba: 'tests/03g_contrato_rest_numeracion.test.sql' },
   { migracion: '03h_cat_tasa_igv_2027.sql', esquema: 'cat' },
+  { migracion: '03i_fe_leyendas.sql', esquema: 'fe', prueba: 'tests/03i_fe_leyendas.test.sql' },
 ];
 
 // Privilegios en la base de los dos roles de 02z_contrato_rest (spec SP-04): esquemas, tablas, columnas, secuencias y funciones.
@@ -510,6 +511,19 @@ const objetosTipoCambio = async () =>
     .map((r) => r.o)
     .sort();
 
+// Columna y CHECK que agrega 03i_fe_leyendas (spec SP-16).
+const OBJETOS_LEYENDAS = ['ck_comprobante_leyendas', 'leyendas'];
+const objetosLeyendas = async () =>
+  (
+    await ejecutar(
+      urlDb,
+      `SELECT column_name::text AS o FROM information_schema.columns WHERE table_schema = 'fe' AND table_name = 'comprobante' AND column_name = 'leyendas'
+       UNION ALL SELECT conname::text FROM pg_constraint WHERE conrelid = 'fe.comprobante'::regclass AND conname = 'ck_comprobante_leyendas'`,
+    )
+  ).rows
+    .map((r) => r.o)
+    .sort();
+
 // Con una solicitud registrada el inverso de 02q_aud_arco se niega; con una decidida, el de 02s_aud_arco_atencion.
 // La transacción se revierte.
 async function inversoArcoConSolicitud({ inverso = 'rollback/02q_aud_arco.sql', decidida = false } = {}) {
@@ -562,6 +576,37 @@ async function inversoTipoCambioConComprobante() {
                'GENERAL', 0.18, 100, 0, 0, 18, 118, 'ACEPTADO', gen_random_uuid(), repeat('c', 64))`,
     );
     return await c.query(await readFile(rutaDb('rollback/02r_fe_tipo_cambio.sql'), 'utf8')).then(
+      () => null,
+      (error) => error.code,
+    );
+  } finally {
+    await c.query('ROLLBACK');
+    await c.end();
+  }
+}
+
+// Con una boleta con leyenda el inverso de 03i_fe_leyendas se niega; la transacción se revierte.
+async function inversoLeyendasConComprobante() {
+  const c = new pg.Client({ connectionString: urlDb });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    await c.query(
+      `INSERT INTO org.tenant (id, codigo, nombre, estado, version) VALUES ('16000000-0000-0000-0000-0000000000fa', 'fe-leyendas-inv', 'FE leyendas inverso', 'ACTIVO', 1);
+       INSERT INTO org.empresa (id, tenant_id, ruc, razon_social, version)
+       VALUES ('16000000-0000-0000-0000-0000000000fb', '16000000-0000-0000-0000-0000000000fa', '20601234561', 'FE leyendas inverso SAC', 1);
+       INSERT INTO org.sucursal (id, tenant_id, empresa_id, codigo, nombre, codigo_establecimiento_sunat, es_principal, version)
+       VALUES ('16000000-0000-0000-0000-0000000000fc', '16000000-0000-0000-0000-0000000000fa', '16000000-0000-0000-0000-0000000000fb', 'PRI', 'Principal', '0000', true, 1);
+       INSERT INTO fe.emisor (id, tenant_id, empresa_id, proveedor, creado_por, estado)
+       VALUES ('16000000-0000-0000-0000-0000000000fd', '16000000-0000-0000-0000-0000000000fa', '16000000-0000-0000-0000-0000000000fb', 'SIMULADO', gen_random_uuid(), 'VERIFICADO');
+       INSERT INTO fe.comprobante (id, tenant_id, empresa_id, sucursal_id, emisor_id, tipo, serie, numero, fecha_emision, moneda, leyendas,
+                                   forma_pago, adquirente_tipo_doc, adquirente_numero, adquirente_nombre, regimen_igv, tasa_igv,
+                                   total_gravado, total_exonerado, total_inafecto, igv, total, estado, clave_idempotencia, huella_solicitud)
+       VALUES (gen_random_uuid(), '16000000-0000-0000-0000-0000000000fa', '16000000-0000-0000-0000-0000000000fb', '16000000-0000-0000-0000-0000000000fc',
+               '16000000-0000-0000-0000-0000000000fd', '03', 'B001', 1, '2026-12-31', 'PEN', '{2002}', 'CONTADO', 'RUC', '20512345671', 'CLIENTE SAC',
+               'GENERAL', 0.18, 0, 50, 0, 0, 50, 'ACEPTADO', gen_random_uuid(), repeat('c', 64))`,
+    );
+    return await c.query(await readFile(rutaDb('rollback/03i_fe_leyendas.sql'), 'utf8')).then(
       () => null,
       (error) => error.code,
     );
@@ -2206,7 +2251,16 @@ describeConDb('db/ y supabase/migrations', () => {
       expect([sentencia, await errorComoSazonpos(sentencia)]).toEqual([sentencia, '42501']);
     }
 
-    // El inverso de 03h_cat_tasa_igv_2027 quita la tasa de 2027. Va primero: es la última. Queda revertida hasta reaplicar
+    // El inverso de 03i_fe_leyendas se niega con un comprobante que las tiene; sin ellos las quita y se puede reaplicar.
+    // Va primero: es la última.
+    expect(await objetosLeyendas()).toEqual(OBJETOS_LEYENDAS);
+    expect(await inversoLeyendasConComprobante()).toBe('55006');
+    await ejecutar(urlDb, await readFile(rutaDb('rollback/03i_fe_leyendas.sql'), 'utf8'));
+    expect(await objetosLeyendas()).toEqual([]);
+    await ejecutar(urlDb, await readFile(rutaDb('03i_fe_leyendas.sql'), 'utf8'));
+    expect(await objetosLeyendas()).toEqual(OBJETOS_LEYENDAS);
+
+    // El inverso de 03h_cat_tasa_igv_2027 quita la tasa de 2027. Queda revertida hasta reaplicar
     // 01u_fe_comprobante, que crea el catálogo.
     expect(await itemsTasaIgv()).toEqual(['GENERAL', 'REDUCIDO_RESTAURANTES', 'REDUCIDO_RESTAURANTES_2027']);
     await ejecutar(urlDb, await readFile(rutaDb('rollback/03h_cat_tasa_igv_2027.sql'), 'utf8'));
@@ -2638,6 +2692,8 @@ describeConDb('db/ y supabase/migrations', () => {
     expect(await indicesMonitor()).toEqual(INDICES_MONITOR);
     await ejecutar(urlDb, await readFile(rutaDb('02r_fe_tipo_cambio.sql'), 'utf8'));
     expect(await objetosTipoCambio()).toEqual(OBJETOS_TIPO_CAMBIO);
+    await ejecutar(urlDb, await readFile(rutaDb('03i_fe_leyendas.sql'), 'utf8'));
+    expect(await objetosLeyendas()).toEqual(OBJETOS_LEYENDAS);
 
     // Después, el de 01o_not se niega con mensajes ENCOLADO; sin ellos borra ntf y se puede reaplicar.
     expect(await inversoNotificacionesConEncolados()).toBe('55006');
