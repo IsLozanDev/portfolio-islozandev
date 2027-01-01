@@ -84,7 +84,7 @@ Fuentes comunes, fuera del repo:
 | [x] | CC-01 | Organización: restaurante = sucursal | SP-05, SP-06 | Sí, sin almacenes |
 | [ ] | CC-02 | Seguridad y contexto | SP-03, SP-09 a SP-11 | Sí |
 | [x] | CC-03 | Correlativos | SP-13 | Sí |
-| [ ] | CC-04 | Catálogos | SP-16 | Solo códigos SUNAT; vistas diferidas |
+| [ ] | CC-04 | Catálogos | SP-16, SP-16b | Códigos SUNAT en SP-16, unidades de insumos en SP-16b; vistas diferidas |
 | [x] | CC-05 | Parámetros | SP-13 | Sí |
 | [ ] | CC-06 | Personas por tenant | — | No (después del piloto) |
 | [x] | CC-07 | Eventos y auditoría | SP-14 | Sí |
@@ -113,7 +113,7 @@ Resumen: 78 entran, 6 Must quedan fuera, 6 Should quedan fuera. El informe de br
 | 011 | MOD-02 | Autorizar acciones sensibles con PIN de supervisor | Must | Nuevo | CC-02 | TR-SEG, TR-AUD | SP-23 | Sí |  |
 | 012 | MOD-02 | Revocar sesiones activas de un usuario | Should | Parcial | CC-00 | TR-SEG, TR-AUD | SP-07 | Sí | Cierre de sesión de Supabase; sesiones activas es el 111 (R4) |
 | 014 | MOD-03 | Administrar categorías de la carta | Must | Implementado | — | NU-POS, TR-ARC | SP-10, SP-11 | Sí | Solo permisos |
-| 015 | MOD-03 | Registrar producto de la carta | Must | Implementado | CC-04 | NU-POS, TR-CAT, TR-ARC | SP-16 | Sí | Unidad y afectación de IGV |
+| 015 | MOD-03 | Registrar producto de la carta | Must | Implementado | CC-04 | NU-POS, TR-CAT, TR-ARC | SP-16 | Sí | Unidad y afectación de IGV, y exoneración de la Amazonía por sucursal |
 | 016 | MOD-03 | Cambiar disponibilidad de un producto | Must | Implementado | — | NU-POS, TR-EVT | SP-10, SP-11 | Sí | Solo permisos |
 | 017 | MOD-03 | Administrar variantes de producto | Must | Implementado | — | NU-POS | SP-10, SP-11 | Sí | Solo permisos |
 | 018 | MOD-03 | Administrar grupos de modificadores | Must | Parcial | — | NU-POS | — | **No** | Variantes y opciones cubren el uso actual |
@@ -167,7 +167,7 @@ Resumen: 78 entran, 6 Must quedan fuera, 6 Should quedan fuera. El informe de br
 | 082 | MOD-12 | Configurar parámetros de delivery | Must | Implementado | — | TR-CFG | SP-13 | Sí |  |
 | 083 | MOD-12 | Registrar pedido delivery | Must | Implementado | — | NU-POS, TR-PER | SP-10, SP-11 | Sí | Solo permisos |
 | 084 | MOD-12 | Asignar repartidor y seguir su ubicación | Must | Implementado | — | NU-POS, TR-EVT | SP-10, SP-11 | Sí | Solo permisos |
-| 086 | MOD-13 | Administrar insumos y unidades de medida | Must | Implementado | CC-04 | NU-POS, TR-CAT | SP-16 | Sí |  |
+| 086 | MOD-13 | Administrar insumos y unidades de medida | Must | Implementado | CC-04 | NU-POS, TR-CAT | SP-16b | Sí | Unidades de insumos y recetas |
 | 087 | MOD-13 | Definir receta de producto | Must | Implementado | — | NU-POS | SP-10, SP-11 | Sí | Solo permisos |
 | 088 | MOD-13 | Descontar insumos automáticamente por venta | Must | Parcial | CC-07 | NU-POS, TR-EVT | SP-14 | Sí | Solo el evento; el descuento ya existe |
 | 089 | MOD-13 | Registrar movimientos de inventario | Must | Implementado | — | NU-POS, TR-AUD | SP-10, SP-11 | Sí | Solo permisos |

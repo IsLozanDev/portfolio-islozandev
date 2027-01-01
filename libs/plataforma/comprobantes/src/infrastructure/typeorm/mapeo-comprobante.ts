@@ -1,5 +1,6 @@
 import { Comprobante, type FirmaResumen } from '../../domain/comprobante/comprobante.js';
 import { Decimal, ESCALA_TASA, ESCALA_UNITARIO, monto } from '../../domain/comprobante/dinero.js';
+import type { CodigoLeyenda } from '../../domain/comprobante/leyendas.js';
 import { esGrupoAfectacion, type GrupoAfectacion, type LineaCalculada } from '../../domain/comprobante/linea-comprobante.js';
 import type { Cuota } from '../../domain/comprobante/reglas-factura.js';
 import type { RespuestaComprobante } from '../../domain/comprobante/respuesta-comprobante.js';
@@ -93,7 +94,7 @@ export function referenciaDesdeFilas(fila: FilaComprobante, origen: FilaOrigenNo
   };
 }
 
-/** Los CHECK de las tablas garantizan tipo, moneda, forma de pago, modo, estado y régimen. */
+/** Los CHECK de las tablas garantizan tipo, moneda, forma de pago, modo, estado, régimen y leyendas. */
 export function comprobanteDesdeFilas(
   fila: FilaComprobante,
   lineas: FilaLineaComprobante[],
@@ -136,6 +137,7 @@ export function comprobanteDesdeFilas(
     claveIdempotencia: fila.claveIdempotencia,
     huellaSolicitud: fila.huellaSolicitud,
     lineas: [...lineas].sort((una, otra) => una.orden - otra.orden).map(lineaDesdeFila),
+    leyendas: fila.leyendas as CodigoLeyenda[],
     cuotas: [...cuotas].sort((una, otra) => una.numero - otra.numero).map(cuotaDesdeFila),
     version: fila.version,
     creadoPor: fila.creadoPor,
@@ -191,6 +193,7 @@ export function filaDesdeComprobante(comprobante: Comprobante): FilaComprobante 
     comprobanteOrigenId: datos.referencia?.comprobanteOrigenId ?? null,
     tipoNota: datos.referencia?.tipoNota ?? null,
     motivoNota: datos.referencia?.motivo ?? null,
+    leyendas: datos.leyendas,
     ...cambiosDeRespuesta(comprobante),
   };
 }

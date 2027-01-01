@@ -1,5 +1,6 @@
 import { fechaCalendarioDe, type FechaCalendario } from '@vitrina/plataforma/org';
 import { monto } from './comprobante/dinero.js';
+import type { CodigoLeyenda } from './comprobante/leyendas.js';
 import { CODIGO_SUNAT_POR_TIPO, type CodigoTipoComprobante, type FormaPago, type Moneda } from './comprobante/tipo-comprobante.js';
 import { horaEnLima } from './hora-lima.js';
 import { montoEnLetras } from './monto-en-letras.js';
@@ -95,6 +96,8 @@ export interface DocumentoElectronico {
   lineas: LineaDocumento[];
   totales: TotalesDocumento;
   montoEnLetras: string;
+  /** Cat. 52, además de la 1000 del monto en letras (SP-16). */
+  leyendas: CodigoLeyenda[];
   /** Solo en una nota de crédito (07) o de débito (08). */
   referencia?: ReferenciaDocumento;
 }
@@ -145,5 +148,6 @@ export function boletaDePrueba(emisor: EmisorDocumento, serie: string, numero: n
     ],
     totales: { gravado: VALOR_VENTA_PRUEBA, exonerado: CERO, inafecto: CERO, igv: IGV_PRUEBA, total: TOTAL_PRUEBA },
     montoEnLetras: montoEnLetras(monto(TOTAL_PRUEBA, 'total'), MONEDA_PRUEBA),
+    leyendas: [],
   };
 }

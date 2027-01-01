@@ -53,6 +53,7 @@ function datos(cambios: Partial<DatosEmision> = {}): DatosEmision {
     cuotas: [],
     adquirente: { tipoDocumento: 'RUC', numero: RUC_VALIDO, nombre: 'CLIENTE SAC', correo: null, personaId: null },
     lineas: [linea('1', '60'), linea('4', '10')],
+    leyendas: [],
     totalEsperado: null,
     modoEnvio: 'INDIVIDUAL',
     origen: { producto: 'SAZON', id: 'venta-1' },

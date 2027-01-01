@@ -1,6 +1,7 @@
 import type { Adquirente } from '../domain/comprobante/adquirente.js';
 import { Decimal, ESCALA_UNITARIO, monto } from '../domain/comprobante/dinero.js';
 import { huellaDeSolicitud } from '../domain/comprobante/huella-solicitud.js';
+import type { CodigoLeyenda } from '../domain/comprobante/leyendas.js';
 import type { Cuota } from '../domain/comprobante/reglas-factura.js';
 import { tipoCambioDesdeTexto } from '../domain/comprobante/tipo-cambio.js';
 import { MODO_ENVIO_POR_DEFECTO, type ModoEnvio } from '../domain/comprobante/tipo-comprobante.js';
@@ -24,6 +25,8 @@ export interface SolicitudEmision {
   cuotas: Cuota[];
   adquirente: Adquirente | null;
   lineas: LineaSolicitada[];
+  /** En orden de código. */
+  leyendas: CodigoLeyenda[];
   totalEsperado: Decimal | null;
   modoEnvio: ModoEnvio;
   tipoCambio: Decimal | null;
@@ -40,6 +43,11 @@ export function tipoCambioSolicitado(texto: string | undefined): Decimal | null 
 /** Solo si vino: las solicitudes de antes del spec 119 conservan su huella y su reintento sigue siendo idempotente. */
 export function tipoCambioEnHuella(tipoCambio: Decimal | null): { tipoCambio?: string } {
   return tipoCambio === null ? {} : { tipoCambio: tipoCambio.aTexto() };
+}
+
+/** Solo si vinieron, como el tipo de cambio: las solicitudes de antes de SP-16 conservan su huella. */
+function leyendasEnHuella(leyendas: CodigoLeyenda[]): { leyendas?: CodigoLeyenda[] } {
+  return leyendas.length === 0 ? {} : { leyendas };
 }
 
 function exigirFecha(texto: string, campo: string): string {
@@ -92,6 +100,7 @@ function huellaDe(comando: EmitirComprobanteComando, solicitud: Omit<SolicitudEm
     modoEnvio: solicitud.modoEnvio,
     origen: comando.origen ? { ...comando.origen } : null,
     ...tipoCambioEnHuella(solicitud.tipoCambio),
+    ...leyendasEnHuella(solicitud.leyendas),
   });
 }
 
@@ -105,6 +114,7 @@ export function normalizarSolicitud(comando: EmitirComprobanteComando): Solicitu
     })),
     adquirente: adquirenteSolicitado(comando),
     lineas: comando.lineas.map(lineaSolicitada),
+    leyendas: [...new Set(comando.leyendas)].sort(),
     totalEsperado: comando.totalEsperado === undefined ? null : monto(comando.totalEsperado, 'totalEsperado'),
     modoEnvio: comando.modoEnvio ?? MODO_ENVIO_POR_DEFECTO,
     tipoCambio: tipoCambioSolicitado(comando.tipoCambio),

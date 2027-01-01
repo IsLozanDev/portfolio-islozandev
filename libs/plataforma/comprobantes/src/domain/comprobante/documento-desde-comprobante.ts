@@ -65,6 +65,7 @@ export function documentoDesdeComprobante(
       total: totales.total.aTexto(),
     },
     montoEnLetras: montoEnLetras(totales.total, datos.moneda),
+    leyendas: [...datos.leyendas],
     ...(datos.referencia !== null && { referencia: referenciaDocumento(datos.referencia) }),
   };
 }

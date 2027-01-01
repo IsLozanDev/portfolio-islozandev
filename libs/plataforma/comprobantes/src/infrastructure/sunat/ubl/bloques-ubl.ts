@@ -1,5 +1,6 @@
 import type { Element } from '@xmldom/xmldom';
 import { Decimal, ESCALA_MONTO, ESCALA_TASA } from '../../../domain/comprobante/dinero.js';
+import { TEXTO_LEYENDA } from '../../../domain/comprobante/leyendas.js';
 import type { DocumentoElectronico, LineaDocumento, TotalesDocumento } from '../../../domain/documento-electronico.js';
 import {
   ATRIBUTOS_AFECTACION,
@@ -12,6 +13,7 @@ import {
   ATRIBUTOS_UNIDAD,
   atributosDocumentoIdentidad,
   atributosMoneda,
+  CODIGO_LEYENDA_MONTO_EN_LETRAS,
   ID_FIRMA,
   PAIS_PERU,
   TIPO_PRECIO_CON_IGV,
@@ -63,6 +65,16 @@ export class BloquesUbl {
   agregarExtensiones(raiz: Element): void {
     const extension = this.xml.agregar(this.xml.agregar(raiz, 'ext:UBLExtensions'), 'ext:UBLExtension');
     this.xml.agregar(extension, 'ext:ExtensionContent');
+  }
+
+  /** Cat. 52: el monto en letras (1000) y después las del comprobante. */
+  agregarLeyendas(raiz: Element): void {
+    this.leyenda(raiz, CODIGO_LEYENDA_MONTO_EN_LETRAS, this.documento.montoEnLetras);
+    for (const codigo of this.documento.leyendas) this.leyenda(raiz, codigo, TEXTO_LEYENDA[codigo]);
+  }
+
+  private leyenda(raiz: Element, codigo: string, texto: string): void {
+    this.xml.agregar(raiz, 'cbc:Note', texto, { languageLocaleID: codigo });
   }
 
   agregarReferenciaFirma(raiz: Element): void {

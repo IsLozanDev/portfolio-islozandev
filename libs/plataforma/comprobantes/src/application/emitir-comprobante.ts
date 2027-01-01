@@ -102,6 +102,7 @@ export class EmitirComprobante implements Pick<ComprobantePort, 'emitir'> {
       cuotas: solicitud.cuotas,
       adquirente: solicitud.adquirente,
       lineas,
+      leyendas: solicitud.leyendas,
       totalEsperado: solicitud.totalEsperado,
       modoEnvio: solicitud.modoEnvio,
       origen: comando.origen ?? null,

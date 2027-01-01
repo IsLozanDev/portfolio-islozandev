@@ -4,6 +4,7 @@ import type { EntregaRegistrada } from '../application/entregar-comprobante.js';
 import type { BajaSolicitada, ComprobanteEmitido } from '../application/ports/comprobante.port.js';
 import { ESTADOS_SOLICITUD_BAJA, LARGO_MAXIMO_MOTIVO_BAJA, LARGO_MINIMO_MOTIVO_BAJA, VIAS_BAJA } from '../domain/baja/solicitud-baja.js';
 import type { LineaVista, VistaComprobante } from '../application/vista-comprobante.js';
+import { CODIGOS_LEYENDA } from '../domain/comprobante/leyendas.js';
 import { FORMATO_TIPO_CAMBIO } from '../domain/comprobante/tipo-cambio.js';
 import { ESTADOS_COMPROBANTE, FORMAS_PAGO, MODOS_ENVIO, MONEDAS, TIPOS_COMPROBANTE, TIPOS_NOTA } from '../domain/comprobante/tipo-comprobante.js';
 import { LARGO_MAXIMO_MOTIVO, LARGO_MINIMO_MOTIVO } from '../domain/nota/referencia-nota.js';
@@ -100,6 +101,14 @@ export class EmitirComprobanteDto {
 
   @ApiProperty({ type: [LineaDto], minItems: 1 })
   lineas!: LineaDto[];
+
+  @ApiPropertyOptional({
+    enum: CODIGOS_LEYENDA,
+    isArray: true,
+    uniqueItems: true,
+    description: 'SP-16: cat. 52, operaciones en la Amazonía: 2001 bienes, 2002 servicios. Sin líneas exoneradas, 422 LEYENDA_NO_CORRESPONDE',
+  })
+  leyendas?: string[];
 
   @ApiPropertyOptional({ ...MONTO, example: '118.00', description: 'Si difiere del calculado en más de S/ 0,01, 422 TOTAL_NO_COINCIDE' })
   total_esperado?: string;
@@ -341,6 +350,9 @@ export class ComprobanteDetalleDto extends ComprobanteBaseDto {
   @ApiProperty({ type: [LineaDetalleDto] })
   lineas!: LineaDetalleDto[];
 
+  @ApiProperty({ enum: CODIGOS_LEYENDA, isArray: true, description: 'SP-16: cat. 52, sin la 1000; vacío si no lleva' })
+  leyendas!: string[];
+
   @ApiProperty({ type: [CuotaDetalleDto] })
   cuotas!: CuotaDetalleDto[];
 
@@ -421,6 +433,7 @@ export function comprobanteDetalleDto(vista: VistaComprobante): ComprobanteDetal
     advertencias: vista.advertencias.map((advertencia) => ({ ...advertencia })),
     origen: vista.origen && { ...vista.origen },
     lineas: vista.lineas.map(lineaDetalleDto),
+    leyendas: [...vista.leyendas],
     cuotas: vista.cuotas.map((cuota) => ({ numero: cuota.numero, monto: cuota.monto, fecha_vencimiento: cuota.fechaVencimiento })),
     creado_en: vista.creadoEn.toISOString(),
     respuesta: vista.respuesta && {

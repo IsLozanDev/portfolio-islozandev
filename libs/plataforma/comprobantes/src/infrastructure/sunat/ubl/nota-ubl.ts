@@ -4,7 +4,6 @@ import type { DocumentoElectronico, ReferenciaDocumento } from '../../../domain/
 import {
   ATRIBUTOS_MONEDA,
   ATRIBUTOS_VERSION_ESTRUCTURA,
-  CODIGO_LEYENDA_MONTO_EN_LETRAS,
   NAMESPACES_INVOICE,
   VERSION_ESTRUCTURA,
   VERSION_UBL,
@@ -37,7 +36,7 @@ export function generarNotaUbl(documento: DocumentoElectronico, estructura: Estr
   const bloques = new BloquesUbl(xml, documento);
   const raiz = xml.raiz;
   bloques.agregarExtensiones(raiz);
-  agregarCabecera(xml, raiz, documento);
+  agregarCabecera(xml, bloques, raiz, documento);
   agregarReferencia(xml, raiz, referencia);
   bloques.agregarReferenciaFirma(raiz);
   bloques.agregarEmisor(raiz);
@@ -48,14 +47,14 @@ export function generarNotaUbl(documento: DocumentoElectronico, estructura: Estr
   return xml.serializar();
 }
 
-function agregarCabecera(xml: ConstructorXml, raiz: Element, documento: DocumentoElectronico): void {
-  const { serie, numero, fechaEmision, horaEmision, montoEnLetras, moneda } = documento;
+function agregarCabecera(xml: ConstructorXml, bloques: BloquesUbl, raiz: Element, documento: DocumentoElectronico): void {
+  const { serie, numero, fechaEmision, horaEmision, moneda } = documento;
   xml.agregar(raiz, 'cbc:UBLVersionID', VERSION_UBL);
   xml.agregar(raiz, 'cbc:CustomizationID', VERSION_ESTRUCTURA, ATRIBUTOS_VERSION_ESTRUCTURA);
   xml.agregar(raiz, 'cbc:ID', formatearNumero(serie, numero));
   xml.agregar(raiz, 'cbc:IssueDate', fechaEmision);
   xml.agregar(raiz, 'cbc:IssueTime', horaEmision);
-  xml.agregar(raiz, 'cbc:Note', montoEnLetras, { languageLocaleID: CODIGO_LEYENDA_MONTO_EN_LETRAS });
+  bloques.agregarLeyendas(raiz);
   xml.agregar(raiz, 'cbc:DocumentCurrencyCode', moneda, ATRIBUTOS_MONEDA);
 }
 

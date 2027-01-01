@@ -49,6 +49,7 @@ export function comprobante(cambios: Partial<DatosEmision> = {}, numero = 100): 
     cuotas: [],
     adquirente: { tipoDocumento: 'RUC', numero: RUC_ADQUIRENTE, nombre: 'CLIENTE SAC', correo: null, personaId: null },
     lineas: [linea('1', '60'), linea('4', '10')],
+    leyendas: [],
     totalEsperado: null,
     modoEnvio: 'INDIVIDUAL',
     origen: null,

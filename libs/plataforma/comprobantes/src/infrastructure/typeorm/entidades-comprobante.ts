@@ -1,8 +1,9 @@
 import { EntitySchema } from 'typeorm';
 
 // Mapeo ORM de fe.comprobante y sus líneas y cuotas (01u_fe_comprobante), con la respuesta de SUNAT y los intentos
-// de envío (01x_fe_envio), los datos de nota (02c_fe_notas) y el tipo de cambio (02r_fe_tipo_cambio). Sin
-// synchronize. Los numeric viajan como texto (node-pg) y se pasan a Decimal en el mapeo: nunca por number.
+// de envío (01x_fe_envio), los datos de nota (02c_fe_notas), el tipo de cambio (02r_fe_tipo_cambio) y las
+// leyendas (03i_fe_leyendas). Sin synchronize. Los numeric viajan como texto (node-pg) y se pasan a Decimal en el
+// mapeo: nunca por number.
 
 export interface FilaComprobante {
   id: string;
@@ -54,6 +55,8 @@ export interface FilaComprobante {
   comprobanteOrigenId: string | null;
   tipoNota: string | null;
   motivoNota: string | null;
+  /** Cat. 52, sin la 1000 (03i). */
+  leyendas: string[];
 }
 
 /** Lo que cambia con la respuesta de SUNAT (spec 52): el trigger de 01x no deja tocar nada más. */
@@ -160,6 +163,7 @@ export const ComprobanteEntidad = new EntitySchema<FilaComprobante>({
     comprobanteOrigenId: { name: 'comprobante_origen_id', type: 'uuid', nullable: true },
     tipoNota: { name: 'tipo_nota', type: 'char', length: 2, nullable: true },
     motivoNota: { name: 'motivo_nota', type: 'varchar', length: 250, nullable: true },
+    leyendas: { type: 'varchar', length: 4, array: true },
   },
 });
 

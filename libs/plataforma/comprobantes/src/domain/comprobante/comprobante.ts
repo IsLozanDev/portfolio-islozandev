@@ -19,6 +19,7 @@ import type { ReferenciaNota } from '../nota/referencia-nota.js';
 import type { RegimenIgv } from '../regimen-igv.js';
 import type { Adquirente } from './adquirente.js';
 import type { Decimal } from './dinero.js';
+import { exigirLeyendas, leyendasDeNota, type CodigoLeyenda } from './leyendas.js';
 import { calcularLinea, type EntradaLinea, type LineaCalculada } from './linea-comprobante.js';
 import { adquirenteDeBoleta } from './reglas-boleta.js';
 import { exigirAdquirenteDeFactura, exigirCuotas, type Advertencia, type Cuota } from './reglas-factura.js';
@@ -74,6 +75,8 @@ export interface DatosEmision {
   cuotas: Cuota[];
   adquirente: Adquirente | null;
   lineas: EntradaLinea[];
+  /** SP-16: cat. 52; exigen una línea exonerada. */
+  leyendas: CodigoLeyenda[];
   totalEsperado: Decimal | null;
   modoEnvio: ModoEnvio;
   origen: Origen | null;
@@ -112,6 +115,8 @@ export interface ComprobanteProps {
   claveIdempotencia: string;
   huellaSolicitud: string;
   lineas: LineaCalculada[];
+  /** SP-16: cat. 52, sin la 1000; las notas las copian del origen. */
+  leyendas: CodigoLeyenda[];
   cuotas: Cuota[];
   version: number;
   creadoPor: string | null;
@@ -145,6 +150,7 @@ export function prepararEmision(datos: DatosEmision): EmisionPreparada {
   exigirSerieDelTipo(datos.tipo, datos.serie);
   const tipoCambio = exigirTipoCambio(datos.moneda, datos.tipoCambio);
   const lineas = datos.lineas.map((linea, indice) => calcularLinea(linea, indice + 1, datos.tasaIgv));
+  exigirLeyendas(datos.leyendas, lineas);
   const totales = calcularTotales(lineas);
   verificarTotalEsperado(totales.total, datos.totalEsperado);
   const adquirente = adquirenteSegunTipo(datos, totales);
@@ -191,6 +197,7 @@ export class Comprobante {
       claveIdempotencia: datos.claveIdempotencia,
       huellaSolicitud: datos.huellaSolicitud,
       lineas,
+      leyendas: datos.leyendas,
       cuotas: datos.cuotas,
       version: VERSION_INICIAL_COMPROBANTE,
       creadoPor: datos.creadoPor,
@@ -232,6 +239,7 @@ export class Comprobante {
       claveIdempotencia: datos.claveIdempotencia,
       huellaSolicitud: datos.huellaSolicitud,
       lineas,
+      leyendas: leyendasDeNota(origen.leyendas, lineas),
       cuotas: [],
       version: VERSION_INICIAL_COMPROBANTE,
       creadoPor: datos.creadoPor,

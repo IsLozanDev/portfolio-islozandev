@@ -1,6 +1,7 @@
 import type { EstadoSolicitudBaja, SolicitudBaja } from '../domain/baja/solicitud-baja.js';
 import type { Adquirente } from '../domain/comprobante/adquirente.js';
 import type { Comprobante } from '../domain/comprobante/comprobante.js';
+import type { CodigoLeyenda } from '../domain/comprobante/leyendas.js';
 import type { Advertencia } from '../domain/comprobante/reglas-factura.js';
 import { formatearNumero, type EstadoComprobante, type FormaPago, type ModoEnvio, type Moneda, type TipoComprobante } from '../domain/comprobante/tipo-comprobante.js';
 import type { Totales } from '../domain/comprobante/totales.js';
@@ -69,6 +70,7 @@ export interface VistaComprobante {
   advertencias: Advertencia[];
   origen: { producto: string; id: string } | null;
   lineas: LineaVista[];
+  leyendas: CodigoLeyenda[];
   cuotas: CuotaVista[];
   creadoEn: Date;
   /** null mientras el envío no tenga respuesta final. */
@@ -151,6 +153,7 @@ export function vistaComprobanteDe(comprobante: Comprobante, saldo: string | nul
       igv: linea.igv.aTexto(),
       precioUnitario: linea.precioUnitario.aTexto(),
     })),
+    leyendas: [...datos.leyendas],
     cuotas: datos.cuotas.map((cuota) => ({ numero: cuota.numero, monto: cuota.monto.aTexto(), fechaVencimiento: cuota.fechaVencimiento })),
     creadoEn: datos.creadoEn,
     respuesta: respuestaVistaDe(comprobante),

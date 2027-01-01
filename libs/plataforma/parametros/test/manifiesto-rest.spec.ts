@@ -7,7 +7,7 @@ import { ValidadorEsquemaAjv } from '../src/infrastructure/ajv/validador-esquema
 // El manifiesto REST vive en seguridad (lo aplica su CLI); aquí se lee como archivo, no se importa.
 const RUTA_MANIFIESTO = new URL('../../seguridad/manifiesto/rest.manifiesto.json', import.meta.url);
 
-describe('Manifiesto REST: parámetros (spec SP-13)', () => {
+describe('Manifiesto REST: parámetros (specs SP-13 y SP-16)', () => {
   const esquemas = new ValidadorEsquemaAjv();
   let definiciones: DefinicionParametro[];
   const definicion = (codigo: string): DefinicionParametro => {
@@ -22,12 +22,13 @@ describe('Manifiesto REST: parámetros (spec SP-13)', () => {
     definiciones = [...registrar.validar({ productoCodigo: 'REST', parametros: manifiesto.parametros })];
   });
 
-  it('declara moneda y delivery, todos editables', () => {
+  it('declara moneda, delivery y exoneración de la Amazonía, todos editables', () => {
     expect(definiciones.map(({ codigo, tipo, valorDefecto, alcanceMaximo, editable }) => [codigo, tipo, valorDefecto, alcanceMaximo, editable])).toEqual([
       ['rest.general.moneda', 'TEXTO', 'PEN', 'EMPRESA', true],
       ['rest.delivery.tarifa', 'NUMERO', 0, 'SUCURSAL', true],
       ['rest.delivery.pedido_minimo', 'NUMERO', 0, 'SUCURSAL', true],
       ['rest.delivery.radio_m', 'NUMERO', 5000, 'SUCURSAL', true],
+      ['rest.impuestos.exoneracion_amazonia', 'BOOLEANO', false, 'SUCURSAL', true],
     ]);
   });
 
