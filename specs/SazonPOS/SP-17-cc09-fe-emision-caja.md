@@ -390,7 +390,7 @@ Humo en dev (por la API, con el token de un cajero real):
 
 Cierre:
 
-- [ ] El CI de los dos PR termina en verde.
+- [x] El CI de los dos PR termina en verde (#22 de `project-restaurant` y #128).
 - [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
 
 ## Decisiones

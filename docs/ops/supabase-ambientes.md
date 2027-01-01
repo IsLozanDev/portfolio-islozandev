@@ -603,6 +603,20 @@ Para revertir: volver al backend anterior y correr `npm run migration:revert`. S
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo, con emisor real (SP-20 y SP-29).
 
+### 41. SazónPOS pide boleta o factura al cobrar (SPEC SP-18)
+
+Para aplicar, en este orden:
+1. `corepack pnpm manifiesto:aplicar:remoto libs/plataforma/seguridad/manifiesto/rest.manifiesto.json` (REST 1.7.0, parámetro `rest.comprobante.emitir_al_cobrar`). Va primero: sin el parámetro, el backend falla al leer la configuración.
+2. Desplegar el backend y después el frontend. Sin migraciones.
+3. Comprobar que el emisor esté verificado y que cada cajero tenga `PLAT_CAJA`.
+4. En `plataforma-admin`, Parámetros: encender `rest.comprobante.emitir_al_cobrar` en la sucursal. Con el emisor sin verificar, las ventas se cobran y los comprobantes quedan por emitir.
+
+Para revertir: apagar el parámetro. La caja vuelve a cobrar como antes. Si hace falta, volver al backend y al frontend anteriores; el parámetro puede quedarse.
+
+- [x] (dev) Manifiesto, parámetro encendido en la sucursal principal de `rincon-del-blady` y humo.
+- [ ] (staging) Lo mismo, con la consulta real de RUC y DNI (SP-27).
+- [ ] (prod) Lo mismo (SP-29 y SP-30).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
@@ -725,3 +739,8 @@ _Las filas de los pasos 1 a 8 que faltan se agregan al ejecutarlos, con fecha, a
 | 2027-01-01 | dev | SPEC SP-17: preparación de `rincon-del-blady` en `plataforma-admin`, como propietario | Domicilio «Dirección de prueba 123» y ubigeo `150101`. Emisor `SIMULADO` con `.pfx` autofirmado: prueba aceptada, `VERIFICADO`. `PLAT_CAJA` para el cajero de prueba, alcance `TENANT` |
 | 2027-01-01 | dev | SPEC SP-17: humo con API, worker y backend locales (`PERMISOS`), sucursal principal, como cajero | **Pantalla de caja:** cobra sin comprobante, la respuesta no cambia y la consola queda sin errores. **Por la API:** venta de S/ 6 con boleta → `B001-00000001`; mesa con dos pedidos y un táper, S/ 7 a un RUC → `F001-00000001`; con la API apagada, la venta se cobra y queda `POR_EMITIR`; corregirla responde `CORRECCION_NO_PERMITIDA` y el reintento obtiene `B001-00000002`. El monitor muestra los tres aceptados por lo cobrado. Caja cerrada sin diferencia. Tiempos: la emisión tarda 8,2 y 8,8 s en TR-FE; el cobro completo, 14,7 s en caja y 29,2 s en mesa; sin emitir, 9,2 s |
 | 2027-01-01 | dev | SPEC SP-17: datos que quedan del humo | Las ventas `POS-20270101-0006`, `0007` y `0010`, los pedidos de mesa `20270101-0008` y `0009`, los tres comprobantes, la caja `TERM-001-20270101-1455`, el emisor, el domicilio de prueba y el rol del cajero. Con esos comprobantes, la reversa de `1700000000010` se niega en dev |
+| 2027-01-01 | dev | SPEC SP-18: `manifiesto:aplicar:remoto` REST 1.7.0 | 1 parámetro nuevo, sin otros cambios. Encendido por la API en la sucursal principal de `rincon-del-blady` (`PUT` 200) |
+| 2027-01-01 | dev | SPEC SP-18: humo con API, backend (`PERMISOS`) y frontend locales, identidad de prueba, como propietario | **Caja:** apagado, muestra el formulario anterior. Encendido, boleta sin datos → `B001-00000003` en 11,6 s; el DNI completa el nombre; un RUC NO HABIDO bloquea la factura. **Mesa:** S/ 5.50 con táper a un RUC → `F001-00000002` en 23,5 s. **Ticket:** PDF de 4579 bytes en 10,7 s y llamada a imprimir. **Con la API apagada:** la venta se cobra en 6,5 s y el contador marca 1 en Caja y en Mesas; al encenderla, el reintento obtiene `B001-00000004` y el contador desaparece. Los tres quedan `ACEPTADO` con el worker. En la consola, solo el 404 de un documento que no es de un cliente |
+| 2027-01-01 | dev | SPEC SP-18: datos que quedan del humo | Las ventas `POS-20270101-0011` y `0014`, el pedido de mesa `20270101-0013`, el pedido suelto `20270101-0012` (anulado), los tres comprobantes, dos sesiones de caja cerradas sin diferencia y el parámetro encendido |
+| 2027-01-01 | dev | SPEC SP-18: el mismo humo como cajero (`REST_CAJERO` y `PLAT_CAJA`) | Caja, boleta sin datos → `B001-00000005` en 13,7 s. Mesa de S/ 4 con factura a un RUC → `F001-00000003` en 21,9 s, y su ticket en 8,8 s. Con la API apagada la venta se cobra en 6,5 s, el contador marca 1 y el reintento obtiene `B001-00000006`. Los tres quedan `ACEPTADO`. Caja cerrada con S/ 8 sin diferencia |
+| 2027-01-01 | dev | SPEC SP-18: datos que quedan del humo como cajero | Las ventas `POS-20270101-0015` y `0017`, el pedido de mesa `20270101-0016`, los tres comprobantes y una sesión de caja cerrada. Las mesas T01 y B02 vuelven a `DISPONIBLE` |

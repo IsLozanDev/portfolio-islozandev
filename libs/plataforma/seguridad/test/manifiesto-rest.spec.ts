@@ -45,15 +45,15 @@ interface RolesLegados {
 
 const leerJson = async (archivo: string): Promise<unknown> => JSON.parse(await readFile(new URL(`../manifiesto/${archivo}`, import.meta.url), 'utf8'));
 
-describe('Manifiesto REST 1.6.0 (specs SP-03, SP-11, SP-13, SP-14, SP-15b, SP-16 y SP-17)', () => {
+describe('Manifiesto REST 1.7.0 (specs SP-03, SP-11, SP-13, SP-14, SP-15b y SP-16 a SP-18)', () => {
   let manifiesto: Manifiesto;
 
   beforeAll(async () => {
     manifiesto = Manifiesto.leer(await leerJson('rest.manifiesto.json'));
   });
 
-  it('es del producto REST en su versión 1.6.0', () => {
-    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.6.0']);
+  it('es del producto REST en su versión 1.7.0', () => {
+    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.7.0']);
   });
 
   it('declara 105 permisos rest.* en 22 recursos, todos con alcance mínimo SUCURSAL', () => {
@@ -65,7 +65,7 @@ describe('Manifiesto REST 1.6.0 (specs SP-03, SP-11, SP-13, SP-14, SP-15b, SP-16
 
   it('SP-16: la exoneración de la Amazonía se declara por sucursal y nace apagada', async () => {
     const { parametros } = (await leerJson('rest.manifiesto.json')) as { parametros: { codigo: string }[] };
-    expect(parametros).toHaveLength(5);
+    expect(parametros).toHaveLength(6);
     expect(parametros.find(({ codigo }) => codigo === 'rest.impuestos.exoneracion_amazonia')).toMatchObject({
       tipo: 'BOOLEANO',
       valor_defecto: false,

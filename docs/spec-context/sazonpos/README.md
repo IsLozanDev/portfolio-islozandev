@@ -59,8 +59,9 @@ Fuentes comunes, fuera del repo:
 | [x] | 15b | caja-ingresos-egresos | — | Implementado el 2026-12-31 (`specs/SazonPOS/SP-15b-caja-ingresos-egresos.md`; PR #18 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 16 | cc04-codigos-sunat | CC-04 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-16-cc04-codigos-sunat.md`; PR #19 de `project-restaurant` y #125; probado en Supabase dev) |
 | [x] | 16b | unidades-de-insumos | CC-04 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-16b-unidades-de-insumos.md`; PR #21 de `project-restaurant`; probado en Supabase dev) |
-| [x] | 17 | cc09-fe-emision-caja | CC-09 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-17-cc09-fe-emision-caja.md`; probado en Supabase dev) |
-| [ ] | 18 | cc09-fe-caja-ui | sp-facturacion-desde-caja | Pendiente |
+| [x] | 17 | cc09-fe-emision-caja | CC-09 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-17-cc09-fe-emision-caja.md`; PR #22 de `project-restaurant` y #128; probado en Supabase dev) |
+| [x] | 18 | cc09-fe-caja-ui | CC-09 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-18-cc09-fe-caja-ui.md`; PR #23 de `project-restaurant` y #129; probado en Supabase dev) |
+| [ ] | 18b | cc09-fe-comprobantes-ui | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 19 | cc09-nota-credito-reembolso | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 20 | fe-habilitacion-emisor-piloto | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 132 | edge-enrolamiento | tr-edge/edge-enrolamiento-impresion | Pendiente |
@@ -158,8 +159,8 @@ Resumen: 78 entran, 6 Must quedan fuera, 6 Should quedan fuera. El informe de br
 | 068 | MOD-10 | Emitir factura electrónica con consulta de RUC | Must | Nuevo | CC-09 | TR-FE, TR-IDN, TR-SEQ | SP-17, SP-18 | Sí | RUC por TR-IDN |
 | 069 | MOD-10 | Emitir nota de crédito electrónica | Must | Nuevo | CC-09 | TR-FE, TR-SEQ, TR-AUD | SP-19 | Sí |  |
 | 070 | MOD-10 | Encolar comprobantes en contingencia y reenviar | Must | Nuevo | CC-09 | TR-FE, TR-EDGE, TR-OBS | SP-17 | Sí | Reintentos y contingencia de plataforma (56, 56b) |
-| 071 | MOD-10 | Consultar comprobantes y descargar XML, CDR y PDF | Must | Nuevo | CC-09 | TR-FE, TR-ARC | SP-18 | Sí | Monitor de plataforma (58) |
-| 072 | MOD-10 | Enviar comprobante al cliente | Should | Nuevo | CC-09 | TR-NOT, TR-FE, TR-ARC | SP-18 | Sí | Entrega de plataforma (59) |
+| 071 | MOD-10 | Consultar comprobantes y descargar XML, CDR y PDF | Must | Nuevo | CC-09 | TR-FE, TR-ARC | SP-18b | Sí | Monitor de plataforma (58) |
+| 072 | MOD-10 | Enviar comprobante al cliente | Should | Nuevo | CC-09 | TR-NOT, TR-FE, TR-ARC | SP-18, SP-18b | Sí | Entrega de plataforma (59): correo al emitir en SP-18, reenvío en SP-18b |
 | 074 | MOD-11 | Registrar cliente persona natural | Must | Implementado | CC-06 | TR-PER, TR-IDN | SP-10, SP-11 | Sí | Solo permisos; CC-06 diferido |
 | 075 | MOD-11 | Registrar cliente persona jurídica | Must | Implementado | CC-06 | TR-PER, TR-IDN | SP-10, SP-11 | Sí | Solo permisos; CC-06 diferido |
 | 076 | MOD-11 | Administrar direcciones de entrega del cliente | Must | Implementado | CC-06 | TR-PER, TR-CAT | SP-10, SP-11 | Sí | Solo permisos; CC-06 diferido |
