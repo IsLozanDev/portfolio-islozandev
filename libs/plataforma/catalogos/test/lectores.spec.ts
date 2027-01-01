@@ -1,9 +1,12 @@
 import ExcelJS from 'exceljs';
+import JSZip from 'jszip';
 import type { FilaLeida, TablaLeida } from '../src/application/ports/importacion.js';
 import { ArchivoInvalidoError } from '../src/domain/importacion/errores.js';
 import { LectorTablaArchivos } from '../src/infrastructure/lectores/lector-tabla.archivos.js';
+import { ordenarXlsx } from '../src/infrastructure/lectores/ordenar-xlsx.js';
 
 const lector = new LectorTablaArchivos();
+const LECTURAS_REPETIDAS = 50;
 const BOM = '﻿';
 
 async function todas(tabla: TablaLeida): Promise<FilaLeida[]> {
@@ -94,6 +97,38 @@ describe('LectorXlsx', () => {
       { numero: 2, celdas: { codigo: '150101', descripcion: 'Lima', orden: '1' } },
       { numero: 3, celdas: { codigo: '150102', descripcion: 'Ancón', orden: '2' } },
     ]);
+  });
+
+  it('pone las relaciones, el libro y los textos antes que las hojas, sin perder partes', async () => {
+    const archivo = await libroXlsx({ Hoja: [['codigo']], Otra: [['no']] });
+    const partesDe = async (contenido: Buffer): Promise<string[]> => Object.keys((await JSZip.loadAsync(contenido)).files);
+    const ordenadas = await partesDe(await ordenarXlsx(archivo));
+    expect(ordenadas.slice(0, 3)).toEqual(['xl/_rels/workbook.xml.rels', 'xl/workbook.xml', 'xl/sharedStrings.xml']);
+    expect([...ordenadas].sort()).toEqual((await partesDe(archivo)).sort());
+  });
+
+  // La lectura de exceljs 4.4.0 fallaba a veces, y casi siempre tras una docena de lecturas en el mismo proceso.
+  it('leer muchas veces el mismo archivo siempre da los mismos textos', async () => {
+    const archivo = await libroXlsx({ Hoja: [['codigo', 'descripcion'], ['150101', 'Lima']], Otra: [['no']] });
+    for (let lectura = 0; lectura < LECTURAS_REPETIDAS; lectura += 1) {
+      const tabla = await lector.leer(archivo, 'XLSX');
+      expect(tabla.cabecera).toEqual(['codigo', 'descripcion']);
+      expect(await todas(tabla)).toEqual([{ numero: 2, celdas: { codigo: '150101', descripcion: 'Lima' } }]);
+    }
+  });
+
+  it('lee un libro sin tabla de textos compartidos', async () => {
+    const zip = await JSZip.loadAsync(await libroXlsx({ Hoja: [[1, 2], [3, 4]] }));
+    zip.remove('xl/sharedStrings.xml');
+    const archivo = await zip.generateAsync({ type: 'nodebuffer' });
+    const tabla = await lector.leer(archivo, 'XLSX');
+    expect(tabla.cabecera).toEqual(['1', '2']);
+    expect(await todas(tabla)).toEqual([{ numero: 2, celdas: { '1': '3', '2': '4' } }]);
+  });
+
+  it('rechaza un ZIP que no es un libro de Excel', async () => {
+    const archivo = await new JSZip().file('nota.txt', 'hola').generateAsync({ type: 'nodebuffer' });
+    expect(await mensajeDe(async () => todas(await lector.leer(archivo, 'XLSX')))).toBe('El archivo XLSX no es válido');
   });
 
   it('rechaza solo cabecera', async () => {
