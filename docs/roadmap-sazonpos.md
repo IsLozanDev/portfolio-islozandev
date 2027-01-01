@@ -151,7 +151,7 @@ Cierre de SP-15 (2026-12-31): PR #17 de `project-restaurant` con el CI en verde 
 - Sin spec, mesas: un pedido reembolsado en una mesa abierta sigue sumando al total.
 - SP-19: enlazar el reembolso con su venta. Anular un pedido cobrado no devuelve el dinero al arqueo.
 
-Cierre de SP-15b (2026-12-31): PR #18 de `project-restaurant` y #122 de este repo con el CI en verde, y humo en Supabase dev con administrador y cajero. Los ingresos y egresos cuentan en el efectivo esperado, se auditan y salen en el cierre, el historial y los Excel. Guía: `docs/ops/supabase-ambientes.md`, sección 37. Horas reales: pendientes. Quedan sin spec la foto del comprobante (TR-ARC) y los conceptos por tenant (TR-CAT).
+Cierre de SP-15b (2026-12-31): PR #18 de `project-restaurant` y #122 de este repo con el CI en verde, y humo en Supabase dev con administrador y cajero. Los ingresos y egresos cuentan en el efectivo esperado, se auditan y salen en el cierre, el historial y los Excel. Guía: `docs/ops/supabase-ambientes.md`, sección 37. Horas reales: 10 h. Quedan sin spec la foto del comprobante (TR-ARC) y los conceptos por tenant (TR-CAT).
 - SP-26: el táper sube el total después de `rest.pedido.registrado`, así que el evento queda con el total anterior. Los pagos llevan el monto real.
 
 Cierre de SP-14 (2026-12-31): PR #120 del monorepo y PR #16 de `project-restaurant`, con el CI en verde y humo en Supabase dev con cajero y administrador. Corrige además que un cambio de estado simultáneo deshiciera una anulación. Guía: `docs/ops/supabase-ambientes.md`, sección 35. Horas reales: 9 h (estimado 9,5 h). Lo que deja para los siguientes:

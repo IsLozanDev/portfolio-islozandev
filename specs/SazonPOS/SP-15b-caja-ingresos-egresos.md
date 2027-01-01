@@ -9,7 +9,7 @@
 
 Pendiente que dejó SP-15 en `docs/roadmap-sazonpos.md`, recomendado antes del piloto. El código vive en `D:\Proyecto\_isLozanDev\restaurant`. En el monorepo cambian el manifiesto REST, sus pruebas y documentos.
 
-Horas reales: pendientes de que las indique el usuario.
+Horas reales: 10 h.
 
 Lo que se encontró al leer el código (2026-12-31):
 
