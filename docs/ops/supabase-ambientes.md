@@ -576,6 +576,18 @@ Para revertir: volver al backend y al frontend anteriores y correr `npm run migr
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
+### 39. SazónPOS convierte las unidades de insumos y recetas (SPEC SP-16b)
+
+Para aplicar, en este orden:
+1. `npm run migration:run` en el repo de SazónPOS: `1700000000009` pasa las unidades a los 14 códigos, agrega los `CHECK` y deja stock y mínimo con 4 decimales. Si encuentra una unidad desconocida o una receta que no se convierte a la de su insumo, falla sin cambiar nada y dice cuál es. Hay que corregir ese dato y repetir.
+2. Desplegar el backend y después el frontend.
+
+Para revertir: volver al backend y al frontend anteriores y correr `npm run migration:revert`. Se niega, sin cambiar nada, si algún stock o mínimo tiene más de 2 decimales. Las unidades quedan normalizadas.
+
+- [x] (dev) Migración y humo en el navegador.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
@@ -690,3 +702,6 @@ _Las filas de los pasos 1 a 8 que faltan se agregan al ejecutarlos, con fecha, a
 | 2027-01-01 | beta de SUNAT | SPEC SP-16: boleta exonerada en `ZZ` con la leyenda 2002 (`sunat-beta.humo.spec.ts`, RUC de prueba `20000000001`, `.pfx` autofirmado) | `B001-08823701` `ACEPTADO`, código 0, sin observaciones. Enviada con el adaptador, sin API ni base |
 | 2027-01-01 | dev | SPEC SP-16: humo en navegador a 1280 y 600 px con el backend en `PERMISOS`, tenant `rincon-del-blady`, sucursal principal | **Cajero:** el pasaporte `ab123456` se guarda como `AB123456`, persona natural, y la segunda venta encuentra al cliente. **Administrador:** pasa «Refresco de MARACUYA» a Exonerado y lo ve al reabrirlo. Venta de S/ 2 gravados y S/ 2 exonerados: IGV 0.31 en el carrito y en la base. Con la exoneración activa, el carrito dice «Exonerado de IGV (Amazonía)» y la venta guarda total 4, IGV 0 y las dos líneas en `20`. Cajas cerradas sin diferencia. Consola: el 404 del cliente que aún no existe y un 401 de soporte en el ingreso a `plataforma-admin` |
 | 2027-01-01 | dev | SPEC SP-16: datos que quedan del humo | Las ventas `POS-20270101-0001` a `0004`, el cliente con pasaporte `AB123456` y las cajas `TERM-001-20270101-1216` y `TERM-001-20270101-1224`. Producto en Gravado y exoneración en `false`. Con esas líneas en `20` y ese cliente, la reversa de `1700000000008` se niega en dev |
+| 2027-01-01 | dev | SPEC SP-16b: `migration:run` del restaurante | Aplica solo `1700000000009`. De 1776 insumos, 11 `Kilo` y 3 `Lata` pasan a `KILO` y `LATA`. Quedan 6 unidades distintas, todas de la lista. Iguales antes y después: suma de stock (227504.43), de mínimos (78217.1), de costos (40667.369) y de cantidades de receta (2.722) |
+| 2027-01-01 | dev | SPEC SP-16b: humo en navegador a 1280 y 600 px con el backend en `PERMISOS`, tenant `rincon-del-blady`, sucursal principal, como administrador | Insumo en kilos con stock 1 y plato con 50 gramos: la receta ofrece solo kilogramo, gramo, libra y onza. La venta `POS-20270101-0005` pasa a cocina y el stock queda en 0.95, con su movimiento de 0.05. La unidad de ese insumo está bloqueada con el motivo; la de uno sin uso cambia de kilogramo a litro. La compra `PO-202701-0005` y su recepción muestran `KILO` sin dejar editarlo, y el stock sube a 2.95. La plantilla se importa con su unidad de ejemplo, cambiando solo SKU y nombre porque ya existe un «Tomate Cherry». Caja cerrada sin diferencia. Consola sin errores. Para que el insumo de prueba saliera en la compra, el navegador pidió la lista filtrada: la pantalla solo carga 20 |
+| 2027-01-01 | dev | SPEC SP-16b: datos que quedan del humo | La venta `POS-20270101-0005`, la compra `PO-202701-0005`, la caja `TERM-001-20270101-1310`, los insumos `HUMO-SP16B-1` a `3` de baja y el plato `HUMO-SP16B-P` como no disponible. El stock de los demás insumos no cambió. El script avanzó por error `PO-202612-0004`, del humo de SP-13, a «Enviada»; se devolvió a «Pendiente» por SQL |
