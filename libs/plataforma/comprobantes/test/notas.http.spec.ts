@@ -198,6 +198,12 @@ describe('HTTP /v1/fe/comprobantes/{id}/notas-credito y notas-debito (TR-RF-055 
     expect([noSoportado.status, noSoportado.body.codigo]).toEqual([422, 'TIPO_NOTA_NO_SOPORTADO']);
   });
 
+  it('SP-17: una NC parcial con precio_unitario suma exactamente lo devuelto', async () => {
+    const lineas = Array.from({ length: 5 }, () => ({ descripcion: 'Chicha', unidad: 'NIU', cantidad: '3', precio_unitario: '0.60', afectacion_igv: '10' }));
+    const nota = await emitirNota('notas-credito', { tipo_nota: '07', motivo: 'Devolución', lineas });
+    expect([nota.status, nota.body.totales?.total]).toEqual([201, '9.00']);
+  });
+
   it('TR-CA-145: una nota sobre una factura RECHAZADA → 409; sobre una de otro tenant o inexistente → 404; cuerpo inválido → 400', async () => {
     const rechazada = await facturaRespondida('RECHAZADO', '0193f3a0-0000-7000-8000-00000000c5f2');
     const sobreRechazada = await emitirNota('notas-credito', ANULACION, rechazada);

@@ -11,7 +11,7 @@ Componentes transversales (TR-*) que consumen todos los productos. Primer consum
 - Monorepo Nx + pnpm, Node 24 LTS, TypeScript 5.9 (ESM).
 - Backend: NestJS 12, hexagonal, PostgreSQL 16 (Supabase), Redis 7, BullMQ.
 - Frontend: **Angular 21** (standalone, signals, zoneless), Angular Material. Los docs dicen 22: decisión vigente es 21.
-- CSS: **Tailwind CSS 4** (4.x estable, última publicada 4.3.3) como motor principal. Se integra según la guía oficial para Angular: `tailwindcss`, `@tailwindcss/postcss` y `postcss`, con `.postcssrc.json` y `@import "tailwindcss";` en los estilos globales; configuración por CSS (`@theme`), sin `tailwind.config.js`. Angular Material aporta los componentes; Tailwind, el layout, el espaciado y los tokens de diseño. Se verifica en el spec de fundaciones del frontend (spec 13 o 15, el primero que cree una app Angular) que compila con Angular 21.
+- CSS: **Tailwind CSS 4** (4.x estable, última publicada 4.3.3) como motor principal. Configuración por CSS (`@theme`), sin `tailwind.config.js`. Angular Material aporta los componentes; Tailwind, el layout, el espaciado y los tokens de diseño.
 - Auth: Supabase Auth autentica; TR-SEG autoriza (ADR-29). JWT ES256 verificado por JWKS. El token solo lleva `tenant_id` y `tipo_usuario` (ADR-32).
 - Supabase: un proyecto por ambiente. Acceso por MCP; credenciales las entrega el usuario cuando se pidan. Nunca en el repo.
 
@@ -38,28 +38,8 @@ R0 y R1 (sprints 0 a 12). R2 y R3 solo se especifican cuando toque.
 - Cada spec lista en sus criterios de aceptación que el código nuevo sigue esta sección.
 - Antes de cerrar un spec, `/spec-impl` pasa el agente `code-simplifier:code-simplifier` sobre los archivos modificados y se revisa su diff como cualquier otro. Para renombrar y buscar referencias se prefiere la herramienta LSP de TypeScript si está disponible.
 
-## Estructura de libs Angular (desde el spec 13)
-- Dentro de `src/lib/` se agrupa por tipo de artefacto, una carpeta por tipo. Solo se crean las carpetas que la lib usa:
-
-  | Carpeta | Contiene | Sufijo del archivo |
-  |---|---|---|
-  | `config/` | Tokens de configuración, valores por defecto y `provide<Lib>()` | `config.ts`, `provide-<lib>.ts` |
-  | `models/` | Interfaces, tipos, DTO de la API, sus mapeos y errores propios | `<nombre>.ts` |
-  | `services/` | Clases `@Injectable` (estado con signals, clientes externos) | `.service.ts`, `.cliente.ts` |
-  | `guards/` | Un guard por archivo | `.guard.ts` |
-  | `interceptors/` | Un interceptor por archivo | `.interceptor.ts` |
-  | `directives/` | Una directiva por archivo | `.directive.ts` |
-  | `pipes/` | Un pipe por archivo | `.pipe.ts` |
-  | `components/` | Componentes reutilizables, carpeta por componente | `<nombre>/<nombre>.component.ts` |
-  | `pages/` | Componentes de ruta (libs `type:feature`), carpeta por página | `<nombre>/<nombre>.page.ts` |
-  | `utils/` | Funciones puras sin estado ni DI | `<nombre>.ts` |
-
-- Un artefacto Angular por archivo: no se juntan varios guards o servicios en un archivo.
-- Componentes y páginas en archivos separados, nunca `template` ni `styles` inline: `<nombre>.component.ts` + `.component.html` + `.component.css` (en páginas, `.page.ts` + `.page.html` + `.page.css`), con `templateUrl` y `styleUrl`. El `.css` solo se crea si el componente tiene estilos propios (sin archivos vacíos); lo general va con utilidades de Tailwind en el `.html`. Estilos de componente en CSS, no Sass: Sass solo en el `styles.scss` global del tema de Material. Los generadores de `nx.json` ya vienen así.
-- Rutas lazy de una lib feature en `src/lib/<lib>.routes.ts`.
-- La prueba va junto a su archivo (`sesion.service.ts` + `sesion.service.spec.ts`), como espera `@angular/build:unit-test`. Dobles y arneses de prueba compartidos en `src/testing/`, excluido del build en `tsconfig.lib.json`.
-- `src/index.ts` es la única API pública; exporta por ruta explícita, sin `export *`.
-- Referencia: `libs/shared/auth`.
+## Estructura de libs Angular
+Antes de crear o modificar una app o lib Angular, leer `.claude/rules/libs-angular.md`: carpetas por tipo de artefacto, sufijos, archivos de componentes y pruebas. Se carga sola al leer archivos de esas carpetas.
 
 ## Diseño UI (desde los specs 15b, 15c y 15d; aplica a toda pantalla nueva)
 - Referencia visual: canvas «Vitrina · Diseño UI» (https://claude.ai/artifact/UGvcmiWUiBsMuWerqMiWxh), con las pantallas tipo (lista, detalle, formulario, confirmación, móvil), el shell y las versiones oscuras. Una pantalla nueva parte de la pantalla tipo más parecida. Si no encaja en ninguna, se diseña primero en el canvas y después se escribe el spec.

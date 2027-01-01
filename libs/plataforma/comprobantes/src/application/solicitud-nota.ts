@@ -2,7 +2,7 @@ import type { Decimal } from '../domain/comprobante/dinero.js';
 import { huellaDeSolicitud } from '../domain/comprobante/huella-solicitud.js';
 import type { TipoNotaComprobante } from '../domain/comprobante/tipo-comprobante.js';
 import type { EmitirNotaComando } from './ports/comprobante.port.js';
-import { lineaSolicitada, tipoCambioEnHuella, tipoCambioSolicitado, type LineaSolicitada } from './solicitud-emision.js';
+import { lineaEnHuella, lineaSolicitada, tipoCambioEnHuella, tipoCambioSolicitado, type LineaSolicitada } from './solicitud-emision.js';
 
 /** El comando de la nota con sus montos ya parseados; `huella` identifica su contenido. */
 export interface SolicitudNota {
@@ -29,7 +29,7 @@ function huellaDe(
     tipoNota: comando.tipoNota,
     motivo,
     serie: comando.serie ?? null,
-    lineas: lineas?.map((linea) => ({ ...linea, cantidad: linea.cantidad.aTexto(), valorUnitario: linea.valorUnitario.aTexto() })) ?? null,
+    lineas: lineas?.map(lineaEnHuella) ?? null,
     moneda: comando.moneda ?? null,
     origen: comando.origen ? { ...comando.origen } : null,
     ...tipoCambioEnHuella(tipoCambio),

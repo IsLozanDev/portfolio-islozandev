@@ -6,7 +6,7 @@ import { CLIENTES_VARIOS } from '../src/domain/comprobante/adquirente.js';
 import { documentoDesdeComprobante } from '../src/domain/comprobante/documento-desde-comprobante.js';
 import { CircuitBreaker } from '../src/infrastructure/pse/circuit-breaker.js';
 import { PseSunat } from '../src/infrastructure/pse/sunat/pse.sunat.js';
-import { comprobante, EMPRESA, ESTABLECIMIENTO, linea } from './support/comprobante-de-prueba.js';
+import { comprobante, EMPRESA, ESTABLECIMIENTO, linea, lineaConPrecio } from './support/comprobante-de-prueba.js';
 
 /**
  * Humo manual contra la beta real de SUNAT (spec 51c), fuera del CI. Se salta salvo con `FE_HUMO_SUNAT_BETA=1`.
@@ -84,6 +84,25 @@ describirHumo('SUNAT beta real (humo, FE_HUMO_SUNAT_BETA=1)', () => {
               leyendas: ['2002'],
             },
             NUMERO_POR_CORRIDA + 1,
+          ),
+          empresa,
+          ESTABLECIMIENTO,
+          '0',
+        ),
+    ],
+    [
+      'boleta B001 con precios que incluyen IGV (spec SP-17)',
+      () =>
+        documentoDesdeComprobante(
+          comprobante(
+            {
+              ...emision,
+              tipo: 'BOLETA',
+              serie: 'B001',
+              adquirente: CLIENTES_VARIOS,
+              lineas: Array.from({ length: 5 }, () => lineaConPrecio('3', '0.60')),
+            },
+            NUMERO_POR_CORRIDA + 2,
           ),
           empresa,
           ESTABLECIMIENTO,

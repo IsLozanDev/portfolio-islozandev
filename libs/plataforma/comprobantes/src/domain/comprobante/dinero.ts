@@ -63,6 +63,13 @@ export class Decimal {
     return new Decimal(this.unidades * otro.unidades, this.escala + otro.escala).aEscala(escala);
   }
 
+  /** Cociente exacto redondeado a `escala`. */
+  dividir(otro: Decimal, escala: number): Decimal {
+    const dividendo = this.unidades * potenciaDeDiez(escala + otro.escala);
+    const divisor = otro.unidades * potenciaDeDiez(this.escala);
+    return new Decimal(dividirRedondeando(dividendo, divisor), escala);
+  }
+
   /** Sube la escala sin pérdida o la baja redondeando mitad hacia arriba. */
   aEscala(escala: number): Decimal {
     if (escala === this.escala) return this;

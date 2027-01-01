@@ -17,6 +17,7 @@ import {
   TotalNoCoincideError,
 } from '../src/domain/errores.js';
 import { EVENTOS_FE } from '../src/domain/eventos-fe.js';
+import { lineaConPrecio } from './support/comprobante-de-prueba.js';
 
 const TASA_GENERAL = Decimal.desdeTexto('0.18', ESCALA_TASA, 'tasa');
 const TASA_REDUCIDA = Decimal.desdeTexto('0.105', ESCALA_TASA, 'tasa');
@@ -252,5 +253,48 @@ describe('Comprobante (agregado)', () => {
     expect(una).toMatch(/^[0-9a-f]{64}$/);
     expect(huellaDeSolicitud({ b: [{ d: null, c: '1.00' }], a: 1 })).toBe(una);
     expect(huellaDeSolicitud({ a: 1, b: [{ c: '1.01', d: null }] })).not.toBe(una);
+  });
+});
+
+describe('Línea con el precio que incluye IGV (SP-17)', () => {
+  const VENTAS = 10_000;
+  const LINEAS_MAXIMAS = 12;
+  /** Secuencia fija (Lehmer): la prueba genera siempre las mismas ventas. */
+  const generador = (semilla: number) => {
+    let estado = semilla;
+    return (maximo: number): number => {
+      estado = (estado * 48_271) % 2_147_483_647;
+      return 1 + (estado % maximo);
+    };
+  };
+
+  it('cinco líneas de 3 × 0,60 suman 9,00 y no 9,05', () => {
+    const lineas = Array.from({ length: 5 }, (_, indice) => calcularLinea(lineaConPrecio('3', '0.60'), indice + 1, TASA_GENERAL));
+    expect(new Set(lineas.map(({ valorVenta, igv }) => `${valorVenta.aTexto()} + ${igv.aTexto()}`))).toEqual(new Set(['1.53 + 0.27']));
+    expect(lineas[0]?.valorUnitario.aTexto()).toBe('0.5085');
+    expect(lineas[0]?.precioUnitario.aTexto()).toBe('0.6000');
+    expect(calcularTotales(lineas).total.aTexto()).toBe('9.00');
+  });
+
+  it('una línea exonerada no lleva IGV: el precio es el valor', () => {
+    const exonerada = calcularLinea(lineaConPrecio('1', '50', 'EXONERADO'), 1, TASA_GENERAL);
+    expect([exonerada.valorVenta, exonerada.igv, exonerada.valorUnitario].map((valor) => valor.aTexto())).toEqual(['50.00', '0.00', '50.0000']);
+  });
+
+  it.each(['0.18', '0.15', '0.105'])('con la tasa %s, el total es siempre el importe cobrado', (textoTasa) => {
+    const tasa = Decimal.desdeTexto(textoTasa, ESCALA_TASA, 'tasa');
+    const alAzar = generador(20_270_101);
+    const descuadradas: string[] = [];
+    for (let venta = 0; venta < VENTAS; venta += 1) {
+      let cobradoEnCentimos = 0;
+      const lineas = Array.from({ length: alAzar(LINEAS_MAXIMAS) }, (_, indice) => {
+        const [centimos, cantidad] = [alAzar(15_000), alAzar(9)];
+        cobradoEnCentimos += centimos * cantidad;
+        return calcularLinea(lineaConPrecio(String(cantidad), (centimos / 100).toFixed(2)), indice + 1, tasa);
+      });
+      const { total } = calcularTotales(lineas);
+      if (total.aTexto() !== (cobradoEnCentimos / 100).toFixed(2)) descuadradas.push(total.aTexto());
+    }
+    expect(descuadradas).toEqual([]);
   });
 });

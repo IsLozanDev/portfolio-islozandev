@@ -33,6 +33,20 @@ export function linea(cantidad: string, valorUnitario: string, grupo: GrupoAfect
   };
 }
 
+/** SP-17: la línea con el precio que incluye IGV. */
+export function lineaConPrecio(cantidad: string, precioUnitario: string, grupo: GrupoAfectacion = 'GRAVADO'): EntradaLinea {
+  const { codigo, descripcion, unidad, afectacionIgv, cantidad: cantidadDecimal } = linea(cantidad, '0', grupo);
+  return {
+    codigo,
+    descripcion,
+    unidad,
+    afectacionIgv,
+    grupo,
+    cantidad: cantidadDecimal,
+    precioUnitario: Decimal.desdeTexto(precioUnitario, ESCALA_UNITARIO, 'precioUnitario'),
+  };
+}
+
 export function comprobante(cambios: Partial<DatosEmision> = {}, numero = 100): Comprobante {
   const datos: DatosEmision = {
     id: '0193f3a0-0000-7000-8000-0000000000c1',

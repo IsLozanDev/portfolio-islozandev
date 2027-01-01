@@ -39,7 +39,7 @@ class AdquirenteDto {
   persona_id?: string;
 }
 
-class LineaDto {
+class LineaBaseDto {
   @ApiPropertyOptional({ maxLength: 30, example: 'SKU-001' })
   codigo?: string;
 
@@ -52,11 +52,20 @@ class LineaDto {
   @ApiProperty({ ...UNITARIO, example: '2', description: 'Mayor que cero' })
   cantidad!: string;
 
-  @ApiProperty({ ...UNITARIO, example: '30.00', description: 'Sin IGV' })
-  valor_unitario!: string;
-
   @ApiProperty({ example: '10', description: 'AFECTACION_IGV (cat. 07): 10 gravado, 20 exonerado, 30 inafecto (operaciones onerosas)' })
   afectacion_igv!: string;
+}
+
+class LineaDto extends LineaBaseDto {
+  @ApiPropertyOptional({ ...UNITARIO, example: '30.00', description: 'Sin IGV. Obligatorio si no va precio_unitario; con los dos, 400' })
+  valor_unitario?: string;
+
+  @ApiPropertyOptional({
+    ...UNITARIO,
+    example: '35.40',
+    description: 'SP-17: con IGV, en lugar de valor_unitario. La línea suma exactamente cantidad × precio y el IGV sale por diferencia',
+  })
+  precio_unitario?: string;
 }
 
 class OrigenDto {
@@ -219,9 +228,12 @@ export class ComprobanteEmitidoDto extends ComprobanteBaseDto {
   repetido!: boolean;
 }
 
-export class LineaDetalleDto extends LineaDto {
+export class LineaDetalleDto extends LineaBaseDto {
   @ApiProperty({ example: 1 })
   orden!: number;
+
+  @ApiProperty({ example: '30.0000', description: 'Sin IGV' })
+  valor_unitario!: string;
 
   @ApiProperty({ example: '60.00' })
   valor_venta!: string;

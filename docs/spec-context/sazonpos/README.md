@@ -59,7 +59,7 @@ Fuentes comunes, fuera del repo:
 | [x] | 15b | caja-ingresos-egresos | — | Implementado el 2026-12-31 (`specs/SazonPOS/SP-15b-caja-ingresos-egresos.md`; PR #18 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 16 | cc04-codigos-sunat | CC-04 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-16-cc04-codigos-sunat.md`; PR #19 de `project-restaurant` y #125; probado en Supabase dev) |
 | [x] | 16b | unidades-de-insumos | CC-04 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-16b-unidades-de-insumos.md`; PR #21 de `project-restaurant`; probado en Supabase dev) |
-| [ ] | 17 | cc09-fe-emision-caja | sp-facturacion-desde-caja | Pendiente |
+| [x] | 17 | cc09-fe-emision-caja | CC-09 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-17-cc09-fe-emision-caja.md`; probado en Supabase dev) |
 | [ ] | 18 | cc09-fe-caja-ui | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 19 | cc09-nota-credito-reembolso | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 20 | fe-habilitacion-emisor-piloto | sp-facturacion-desde-caja | Pendiente |

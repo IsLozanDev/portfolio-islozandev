@@ -174,6 +174,18 @@ describe('HTTP /v1/fe/comprobantes (TR-RF-053 y 054)', () => {
     expect(detalle.body.leyendas).toEqual(['2002']);
   });
 
+  it('SP-17: con precio_unitario el total es lo cobrado; con los dos importes o ninguno → 400 sin consumir número', async () => {
+    const linea = { descripcion: 'Chicha', unidad: 'NIU', cantidad: '3', afectacion_igv: '10' };
+    const conLineas = (lineas: object[], total: string) => ({ ...cuerpoFactura, lineas, total_esperado: total });
+    for (const importes of [{}, { valor_unitario: '0.51', precio_unitario: '0.60' }]) {
+      const rechazada = await emitir(conLineas([{ ...linea, ...importes }], '1.80'));
+      expect([rechazada.status, rechazada.body.codigo]).toEqual([400, 'SOLICITUD_INVALIDA']);
+    }
+    const emitida = await emitir(conLineas(Array.from({ length: 5 }, () => ({ ...linea, precio_unitario: '0.60' })), '9.00'));
+    expect(emitida.status).toBe(201);
+    expect(emitida.body).toMatchObject({ numero: 100, totales: { gravado: '7.65', igv: '1.35', total: '9.00' } });
+  });
+
   it('errores normativos → 422 con su código; emisor no habilitado → 409; sucursal ajena → 404', async () => {
     const conDni = await emitir({ ...cuerpoFactura, adquirente: { tipo_documento: 'DNI', numero: '12345678', nombre: 'PERSONA' } });
     expect([conDni.status, conDni.body]).toEqual([422, { codigo: 'FACTURA_REQUIERE_RUC', mensaje: 'La factura requiere RUC del adquirente' }]);
