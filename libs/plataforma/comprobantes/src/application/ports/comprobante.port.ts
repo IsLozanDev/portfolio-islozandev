@@ -25,8 +25,10 @@ export interface LineaComando {
   /** Código de UNIDAD_MEDIDA (cat. 03): `NIU`, `ZZ`… */
   unidad: string;
   cantidad: string;
-  /** Sin IGV. */
-  valorUnitario: string;
+  /** Sin IGV. La línea lleva este o `precioUnitario`, nunca los dos. */
+  valorUnitario?: string;
+  /** SP-17: con IGV. El total de la línea es exactamente cantidad × precio. */
+  precioUnitario?: string;
   /** Código de AFECTACION_IGV (cat. 07): 10 gravado, 20 exonerado, 30 inafecto. */
   afectacionIgv: string;
 }

@@ -3,6 +3,7 @@ import { Decimal, ESCALA_UNITARIO, monto } from '../domain/comprobante/dinero.js
 import { huellaDeSolicitud } from '../domain/comprobante/huella-solicitud.js';
 import type { CodigoLeyenda } from '../domain/comprobante/leyendas.js';
 import type { Cuota } from '../domain/comprobante/reglas-factura.js';
+import type { ImporteUnitario } from '../domain/comprobante/linea-comprobante.js';
 import { tipoCambioDesdeTexto } from '../domain/comprobante/tipo-cambio.js';
 import { MODO_ENVIO_POR_DEFECTO, type ModoEnvio } from '../domain/comprobante/tipo-comprobante.js';
 import { DatosComprobanteInvalidosError } from '../domain/errores.js';
@@ -10,14 +11,15 @@ import type { EmitirComprobanteComando, LineaComando } from './ports/comprobante
 
 const FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
-export interface LineaSolicitada {
+interface DatosLineaSolicitada {
   codigo: string | null;
   descripcion: string;
   unidad: string;
   cantidad: Decimal;
-  valorUnitario: Decimal;
   afectacionIgv: string;
 }
+
+export type LineaSolicitada = DatosLineaSolicitada & ImporteUnitario<Decimal>;
 
 /** El comando con sus montos ya parseados y los opcionales resueltos; `huella` identifica su contenido. */
 export interface SolicitudEmision {
@@ -63,9 +65,26 @@ export function lineaSolicitada(linea: LineaComando, indice: number): LineaSolic
     descripcion: linea.descripcion,
     unidad: linea.unidad,
     cantidad: Decimal.desdeTexto(linea.cantidad, ESCALA_UNITARIO, `${campo}.cantidad`),
-    valorUnitario: Decimal.desdeTexto(linea.valorUnitario, ESCALA_UNITARIO, `${campo}.valorUnitario`),
+    ...importeSolicitado(linea, campo),
     afectacionIgv: linea.afectacionIgv,
   };
+}
+
+function importeSolicitado({ valorUnitario, precioUnitario }: LineaComando, campo: string): ImporteUnitario<Decimal> {
+  if (valorUnitario !== undefined && precioUnitario === undefined) {
+    return { valorUnitario: Decimal.desdeTexto(valorUnitario, ESCALA_UNITARIO, `${campo}.valorUnitario`) };
+  }
+  if (precioUnitario !== undefined && valorUnitario === undefined) {
+    return { precioUnitario: Decimal.desdeTexto(precioUnitario, ESCALA_UNITARIO, `${campo}.precioUnitario`) };
+  }
+  throw new DatosComprobanteInvalidosError(`${campo}: lleva valorUnitario o precioUnitario, y solo uno`);
+}
+
+/** Solo el importe que se envió: las líneas con valor unitario conservan la huella de antes de SP-17. */
+export function lineaEnHuella(linea: LineaSolicitada): object {
+  const { cantidad, valorUnitario, precioUnitario, ...datos } = linea;
+  const importe = precioUnitario === undefined ? { valorUnitario: valorUnitario.aTexto() } : { precioUnitario: precioUnitario.aTexto() };
+  return { ...datos, cantidad: cantidad.aTexto(), ...importe };
 }
 
 function adquirenteSolicitado(comando: EmitirComprobanteComando): Adquirente | null {
@@ -91,11 +110,7 @@ function huellaDe(comando: EmitirComprobanteComando, solicitud: Omit<SolicitudEm
     formaPago: comando.formaPago,
     cuotas: solicitud.cuotas.map((cuota) => ({ monto: cuota.monto.aTexto(), fechaVencimiento: cuota.fechaVencimiento })),
     adquirente: solicitud.adquirente && { ...solicitud.adquirente },
-    lineas: solicitud.lineas.map((linea) => ({
-      ...linea,
-      cantidad: linea.cantidad.aTexto(),
-      valorUnitario: linea.valorUnitario.aTexto(),
-    })),
+    lineas: solicitud.lineas.map(lineaEnHuella),
     totalEsperado: solicitud.totalEsperado?.aTexto() ?? null,
     modoEnvio: solicitud.modoEnvio,
     origen: comando.origen ? { ...comando.origen } : null,

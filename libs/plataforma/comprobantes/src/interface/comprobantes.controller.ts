@@ -75,14 +75,19 @@ const monto = z.string().regex(/^\d{1,12}(\.\d{1,2})?$/);
 const unitario = z.string().regex(/^\d{1,10}(\.\d{1,4})?$/);
 const tipoCambio = z.string().regex(FORMATO_TIPO_CAMBIO);
 const texto = (largoMaximo: number) => z.string().trim().min(1).max(largoMaximo);
-const EsquemaLinea = z.object({
-  codigo: texto(LARGO_MAXIMO_CODIGO).optional(),
-  descripcion: texto(LARGO_MAXIMO_DESCRIPCION),
-  unidad: texto(LARGO_MAXIMO_UNIDAD),
-  cantidad: unitario.refine((valor) => Number(valor) > 0),
-  valor_unitario: unitario,
-  afectacion_igv: z.string().length(LARGO_AFECTACION),
-});
+const EsquemaLinea = z
+  .object({
+    codigo: texto(LARGO_MAXIMO_CODIGO).optional(),
+    descripcion: texto(LARGO_MAXIMO_DESCRIPCION),
+    unidad: texto(LARGO_MAXIMO_UNIDAD),
+    cantidad: unitario.refine((valor) => Number(valor) > 0),
+    valor_unitario: unitario.optional(),
+    precio_unitario: unitario.optional(),
+    afectacion_igv: z.string().length(LARGO_AFECTACION),
+  })
+  .refine(({ valor_unitario: valor, precio_unitario: precio }) => (valor === undefined) !== (precio === undefined), {
+    path: ['valor_unitario'],
+  });
 
 const EsquemaEmision = z.object({
   tipo: z.enum(TIPOS_COMPROBANTE),
@@ -143,6 +148,7 @@ function lineaComandoDe(linea: CuerpoLinea): LineaComando {
     unidad: linea.unidad,
     cantidad: linea.cantidad,
     valorUnitario: linea.valor_unitario,
+    precioUnitario: linea.precio_unitario,
     afectacionIgv: linea.afectacion_igv,
   };
 }

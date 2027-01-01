@@ -13,9 +13,9 @@ const PERMISOS_SENSIBLES = [
 ];
 
 const PERMISOS_POR_ROL = {
-  REST_ADMIN_LOCAL: 104,
-  REST_ENCARGADO: 102,
-  REST_CAJERO: 42,
+  REST_ADMIN_LOCAL: 105,
+  REST_ENCARGADO: 103,
+  REST_CAJERO: 43,
   REST_MOZO: 15,
   REST_COCINA: 19,
   REST_REPARTIDOR: 4,
@@ -45,21 +45,21 @@ interface RolesLegados {
 
 const leerJson = async (archivo: string): Promise<unknown> => JSON.parse(await readFile(new URL(`../manifiesto/${archivo}`, import.meta.url), 'utf8'));
 
-describe('Manifiesto REST 1.5.0 (specs SP-03, SP-11, SP-13, SP-14, SP-15b y SP-16)', () => {
+describe('Manifiesto REST 1.6.0 (specs SP-03, SP-11, SP-13, SP-14, SP-15b, SP-16 y SP-17)', () => {
   let manifiesto: Manifiesto;
 
   beforeAll(async () => {
     manifiesto = Manifiesto.leer(await leerJson('rest.manifiesto.json'));
   });
 
-  it('es del producto REST en su versión 1.5.0', () => {
-    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.5.0']);
+  it('es del producto REST en su versión 1.6.0', () => {
+    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.6.0']);
   });
 
-  it('declara 104 permisos rest.* en 21 recursos, todos con alcance mínimo SUCURSAL', () => {
+  it('declara 105 permisos rest.* en 22 recursos, todos con alcance mínimo SUCURSAL', () => {
     const recursos = new Set(manifiesto.permisos.map((permiso) => permiso.codigo.split('.')[1]));
-    expect(manifiesto.permisos).toHaveLength(104);
-    expect(recursos.size).toBe(21);
+    expect(manifiesto.permisos).toHaveLength(105);
+    expect(recursos.size).toBe(22);
     expect(manifiesto.permisos.every((permiso) => permiso.codigo.startsWith('rest.') && permiso.alcanceMinimo === 'SUCURSAL')).toBe(true);
   });
 
@@ -92,6 +92,11 @@ describe('Manifiesto REST 1.5.0 (specs SP-03, SP-11, SP-13, SP-14, SP-15b y SP-1
 
   it('SP-15b: administrador, encargado y cajero registran movimientos de caja', () => {
     const roles = manifiesto.roles.filter((rol) => rol.permisos.includes('rest.caja.registrar_movimiento')).map((rol) => rol.codigo);
+    expect(roles).toEqual(['REST_ADMIN_LOCAL', 'REST_ENCARGADO', 'REST_CAJERO']);
+  });
+
+  it('SP-17: administrador, encargado y cajero emiten comprobantes', () => {
+    const roles = manifiesto.roles.filter((rol) => rol.permisos.includes('rest.comprobante.emitir')).map((rol) => rol.codigo);
     expect(roles).toEqual(['REST_ADMIN_LOCAL', 'REST_ENCARGADO', 'REST_CAJERO']);
   });
 
