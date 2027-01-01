@@ -95,7 +95,7 @@ Historia del backlog: **D-04**, la parte de RF-028. Estimado: 10 h. El plan da 4
   - `mapeo.ts`
   - cliente Redis de `infrastructure/redis/`
 - `apps/worker/src/vencimientos/tarea-vencimientos.ts`: `Queue` y `Worker` de BullMQ con conexión propia.
-- `exceljs` 4.4.0, que ya está en `package.json`.
+- `exceljs` 4.4.0, que ya está en `package.json`. Desde el 2026-12-31 también `jszip` 3.10.2: pone los textos antes que las hojas, porque el lector en streaming de exceljs a veces no los leía.
 
 **Cambia:**
 

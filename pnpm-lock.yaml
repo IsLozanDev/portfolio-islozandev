@@ -283,6 +283,9 @@ importers:
       jose:
         specifier: 6.2.12
         version: 6.2.12
+      jszip:
+        specifier: 3.10.2
+        version: 3.10.2
       maplibre-gl:
         specifier: ^6.23.0
         version: 6.23.0
@@ -504,6 +507,15 @@ importers:
         specifier: ^21.2.0
         version: 21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2)
 
+  libs/plataforma/arco-ui:
+    dependencies:
+      '@angular/common':
+        specifier: ^21.2.0
+        version: 21.2.25(@angular/core@21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core':
+        specifier: ^21.2.0
+        version: 21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2)
+
   libs/plataforma/catalogos-ui:
     dependencies:
       '@angular/common':
@@ -550,6 +562,15 @@ importers:
         version: 21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2)
 
   libs/plataforma/consola-identidad:
+    dependencies:
+      '@angular/common':
+        specifier: ^21.2.0
+        version: 21.2.25(@angular/core@21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core':
+        specifier: ^21.2.0
+        version: 21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2)
+
+  libs/plataforma/consola-incidentes:
     dependencies:
       '@angular/common':
         specifier: ^21.2.0

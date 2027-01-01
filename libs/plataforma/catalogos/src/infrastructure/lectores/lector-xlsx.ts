@@ -3,6 +3,7 @@ import { Readable } from 'node:stream';
 import type { TablaLeida } from '../../application/ports/importacion.js';
 import { ArchivoInvalidoError } from '../../domain/importacion/errores.js';
 import { tablaDesde, type FilaCruda } from './filas-de-tabla.js';
+import { ordenarXlsx } from './ordenar-xlsx.js';
 
 /** Un XLSX es un ZIP. */
 const FIRMA_ZIP = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
@@ -19,17 +20,8 @@ export class LectorXlsx {
 }
 
 async function* filasDePrimeraHoja(archivo: Buffer): AsyncGenerator<FilaCruda> {
-  const libro = new ExcelJS.stream.xlsx.WorkbookReader(Readable.from(archivo), {
-    entries: 'ignore',
-    sharedStrings: 'cache',
-    hyperlinks: 'ignore',
-    styles: 'ignore',
-    worksheets: 'emit',
-  });
-  // exceljs 4.4.0 lee `model.sheets` al abrir una hoja que en el ZIP va antes de xl/workbook.xml (así
-  // escribe exceljs) y falla si model aún no existe. xl/workbook.xml lo reemplaza al llegar.
-  Object.assign(libro, { model: { sheets: [] } });
   try {
+    const libro = abrirEnStreaming(await ordenarXlsx(archivo));
     for await (const hoja of libro) {
       for await (const fila of hoja) yield { numero: fila.number, valores: textosDe(fila) };
       return;
@@ -38,6 +30,16 @@ async function* filasDePrimeraHoja(archivo: Buffer): AsyncGenerator<FilaCruda> {
     if (error instanceof ArchivoInvalidoError) throw error;
     throw new ArchivoInvalidoError('El archivo XLSX no es válido');
   }
+}
+
+function abrirEnStreaming(archivo: Buffer): ExcelJS.stream.xlsx.WorkbookReader {
+  return new ExcelJS.stream.xlsx.WorkbookReader(Readable.from(archivo), {
+    entries: 'ignore',
+    sharedStrings: 'cache',
+    hyperlinks: 'ignore',
+    styles: 'ignore',
+    worksheets: 'emit',
+  });
 }
 
 function textosDe(fila: ExcelJS.Row): string[] {
