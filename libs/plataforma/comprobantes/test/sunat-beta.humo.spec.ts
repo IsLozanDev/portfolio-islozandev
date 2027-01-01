@@ -70,6 +70,26 @@ describirHumo('SUNAT beta real (humo, FE_HUMO_SUNAT_BETA=1)', () => {
           '0',
         ),
     ],
+    [
+      'boleta B001 exonerada con la leyenda 2002 (spec SP-16)',
+      () =>
+        documentoDesdeComprobante(
+          comprobante(
+            {
+              ...emision,
+              tipo: 'BOLETA',
+              serie: 'B001',
+              adquirente: CLIENTES_VARIOS,
+              lineas: [{ ...linea('2', '25', 'EXONERADO'), unidad: 'ZZ' }],
+              leyendas: ['2002'],
+            },
+            NUMERO_POR_CORRIDA + 1,
+          ),
+          empresa,
+          ESTABLECIMIENTO,
+          '0',
+        ),
+    ],
   ])(
     '%s aceptada por la beta con CDR',
     async (_caso, documento) => {
