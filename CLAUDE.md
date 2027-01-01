@@ -91,4 +91,5 @@ Verificación local al cerrar un spec: solo los proyectos que tocó, con `npx nx
 - Orden de construcción según PL-10: kernel, ORG, SEG, luego CFG, SEQ, CAT, AUD, EVT, OBS. No se implementa un spec si su dependencia no está implementada.
 - El código de `docs/.../codigo/` es base probada, no se copia a ciegas: cada spec declara qué se conserva y qué cambia.
 - Un spec trae: RF, TR-RN, RNF propios, criterios GWT, tablas, eventos, permisos e historias del backlog que cubre.
+- Los commits y los PR son el último paso de un spec, para esperar el CI una sola vez. Antes van las pruebas locales, la puesta en dev y la prueba de humo (con autorización del usuario), los arreglos que salgan de ella, la evidencia, las horas reales y el estado del spec. Un solo PR por repo. Los planes de los specs nuevos siguen este orden.
 - Nunca commit sin pedido explícito del usuario.
