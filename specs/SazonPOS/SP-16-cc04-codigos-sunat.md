@@ -1,6 +1,6 @@
 # SPEC SP-16 — SazónPOS: códigos SUNAT, IGV por línea y exoneración de la Amazonía
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC SP-03, SPEC SP-04, SPEC SP-13, SPEC SP-15, SPEC 48, SPEC 51, SPEC 51b, SPEC 53, SPEC 54
 > **Date:** 2026-12-31
 > **Objective:** Que cada línea vendida guarde su unidad y su afectación de IGV según el producto y el local, para que SP-17 emita el comprobante correcto.
@@ -10,6 +10,8 @@
 Es el CC-04 mínimo del roadmap y lo necesita SP-17. El código del restaurante vive en `D:\Proyecto\_isLozanDev\restaurant`. En el monorepo cambian TR-FE, el manifiesto REST y documentos.
 
 Estimado: 12 h. El roadmap decía 6 h, sin IGV por línea, Amazonía ni leyendas.
+
+Horas reales: 12 h.
 
 Lo que se encontró al leer el código (2026-12-31):
 
@@ -298,57 +300,57 @@ RNF propios: RNF-008 (la huella no cambia para solicitudes anteriores), 010 (ais
 
 Migraciones y manifiesto:
 
-- [ ] Tras migrar, todos los productos y líneas existentes tienen `NIU` y `10`, y ningún `tax_amount` cambió.
-- [ ] La base rechaza la afectación `40`, la unidad `BX` y un pasaporte de 5 caracteres.
-- [ ] La reversa del restaurante falla con una línea en `20` o un cliente con pasaporte, y no cambia nada.
-- [ ] Sin esos datos, la reversa deja el esquema como estaba.
-- [ ] `03i` se aplica, se revierte y se vuelve a aplicar en PostgreSQL 16.
-- [ ] El manifiesto 1.5.0 tiene 5 parámetros y 104 permisos.
+- [x] Tras migrar, todos los productos y líneas existentes tienen `NIU` y `10`, y ningún `tax_amount` cambió.
+- [x] La base rechaza la afectación `40`, la unidad `BX` y un pasaporte de 5 caracteres.
+- [x] La reversa del restaurante falla con una línea en `20` o un cliente con pasaporte, y no cambia nada.
+- [x] Sin esos datos, la reversa deja el esquema como estaba.
+- [x] `03i` se aplica, se revierte y se vuelve a aplicar en PostgreSQL 16.
+- [x] El manifiesto 1.5.0 tiene 5 parámetros y 104 permisos.
 
 Afectación e IGV (unitarias y E2E, tasa 18 %):
 
-- [ ] Una venta de 118 con todo gravado guarda IGV 18.
-- [ ] Una venta de 118 gravados y 50 exonerados guarda total 168 e IGV 18.
-- [ ] Un producto inafecto guarda `30`, también con la exoneración activa.
-- [ ] Con la exoneración activa, un producto gravado guarda `20` y el IGV de la venta es 0. El total no cambia.
-- [ ] Con el parámetro en `true` a nivel de empresa, la venta sigue gravada.
-- [ ] Con dos sucursales de una empresa y el parámetro activo en una, solo esa vende exonerado.
-- [ ] Un pedido de delivery en una sucursal exonerada guarda IGV 0, incluido el costo de envío.
-- [ ] Un empaque en caja y un táper en mesa guardan `10`, o `20` con la exoneración activa.
-- [ ] Agregar un táper gravado de 1.18 a un pedido con 50 exonerados deja el IGV en 0.18.
-- [ ] Cambiar la afectación de un producto no cambia las líneas ya vendidas.
-- [ ] Crear un producto con afectación `21` responde 400.
-- [ ] Si la petición de cobro trae una afectación, no altera la que decide el backend.
+- [x] Una venta de 118 con todo gravado guarda IGV 18.
+- [x] Una venta de 118 gravados y 50 exonerados guarda total 168 e IGV 18.
+- [x] Un producto inafecto guarda `30`, también con la exoneración activa.
+- [x] Con la exoneración activa, un producto gravado guarda `20` y el IGV de la venta es 0. El total no cambia.
+- [x] Con el parámetro en `true` a nivel de empresa, la venta sigue gravada.
+- [x] Con dos sucursales de una empresa y el parámetro activo en una, solo esa vende exonerado.
+- [x] Un pedido de delivery en una sucursal exonerada guarda IGV 0, incluido el costo de envío.
+- [x] Un empaque en caja y un táper en mesa guardan `10`, o `20` con la exoneración activa.
+- [x] Agregar un táper gravado de 1.18 a un pedido con 50 exonerados deja el IGV en 0.18.
+- [x] Cambiar la afectación de un producto no cambia las líneas ya vendidas.
+- [x] Crear un producto con afectación `21` responde 400.
+- [x] Si la petición de cobro trae una afectación, no altera la que decide el backend.
 
 Clientes:
 
-- [ ] Se cobra a un cliente nuevo con pasaporte `AB123456` y queda como persona natural.
-- [ ] Un RUC con persona natural y un pasaporte con persona jurídica responden 400.
-- [ ] Los cuatro tipos de documento se traducen al código de TR-FE de la tabla.
+- [x] Se cobra a un cliente nuevo con pasaporte `AB123456` y queda como persona natural.
+- [x] Un RUC con persona natural y un pasaporte con persona jurídica responden 400.
+- [x] Los cuatro tipos de documento se traducen al código de TR-FE de la tabla.
 
 Leyendas en TR-FE:
 
-- [ ] Una boleta exonerada con `2002` lleva en el XML las notas 1000 y 2002, en ese orden.
-- [ ] La representación impresa muestra el texto de la leyenda.
-- [ ] Enviar `2001` con todas las líneas gravadas responde 422 `LEYENDA_NO_CORRESPONDE` y no consume número.
-- [ ] Enviar `2007` responde 400.
-- [ ] La nota de crédito de esa boleta lleva la misma leyenda.
-- [ ] Una solicitud sin leyendas produce la misma huella que antes de este spec.
-- [ ] La beta de SUNAT acepta una boleta exonerada con `2002`. Si devuelve observaciones, quedan anotadas.
+- [x] Una boleta exonerada con `2002` lleva en el XML las notas 1000 y 2002, en ese orden.
+- [x] La representación impresa muestra el texto de la leyenda.
+- [x] Enviar `2001` con todas las líneas gravadas responde 422 `LEYENDA_NO_CORRESPONDE` y no consume número.
+- [x] Enviar `2007` responde 400.
+- [x] La nota de crédito de esa boleta lleva la misma leyenda.
+- [x] Una solicitud sin leyendas produce la misma huella que antes de este spec.
+- [x] La beta de SUNAT acepta una boleta exonerada con `2002`. Si devuelve observaciones, quedan anotadas.
 
 Navegador (Playwright, Supabase dev, a 1280 y 600 px):
 
-- [ ] El administrador cambia la afectación de un producto, la ve al reabrirlo y la restaura.
-- [ ] El carrito con un producto gravado y uno exonerado muestra el mismo IGV que guarda el backend.
-- [ ] Con la exoneración activa en la sucursal, el carrito muestra «Exonerado de IGV (Amazonía)».
-- [ ] La caja acepta un pasaporte y encuentra al cliente en la segunda venta.
-- [ ] Ningún recorrido deja errores inesperados en la consola.
+- [x] El administrador cambia la afectación de un producto, la ve al reabrirlo y la restaura.
+- [x] El carrito con un producto gravado y uno exonerado muestra el mismo IGV que guarda el backend.
+- [x] Con la exoneración activa en la sucursal, el carrito muestra «Exonerado de IGV (Amazonía)».
+- [x] La caja acepta un pasaporte y encuentra al cliente en la segunda venta.
+- [x] Ningún recorrido deja errores inesperados en la consola.
 
 Cierre:
 
-- [ ] En dev, `NIU`, `ZZ`, `10`, `20` y `30` están vigentes en los catálogos de la plataforma, y las tres afectaciones son onerosas.
-- [ ] El CI de los dos PR termina en verde.
-- [ ] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
+- [x] En dev, `NIU`, `ZZ`, `10`, `20` y `30` están vigentes en los catálogos de la plataforma, y las tres afectaciones son onerosas.
+- [x] El CI de los dos PR termina en verde.
+- [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
 
 ## Decisiones
 

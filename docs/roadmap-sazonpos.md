@@ -230,7 +230,7 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 | SP | Slug | Cubre | Repo | h | Depende de |
 |---|---|---|---|---|---|
 | 15 ✅ | caja-multipago-arqueo | Varios medios en una misma venta de caja o de mesa, pagos en `payments.payments` con su medio exacto, y arqueo por medio con nota obligatoria si hay diferencia. RF-054, 055, 056, 058. Hallazgo P1 de caja | R | 13 | 06, 09, 11, 12b, 13, 14 |
-| 16 | cc04-codigos-sunat | CC-04 mínimo, sin vistas de compatibilidad: unidad (catálogo 03) y afectación de IGV (07) en productos y líneas vendidas, IGV por línea, exoneración de la Amazonía por sucursal, leyendas 2001 y 2002 en TR-FE y pasaporte del cliente (06). RF-015 | R y P | 12 | 13, 15 |
+| 16 ✅ | cc04-codigos-sunat | CC-04 mínimo, sin vistas de compatibilidad: unidad (catálogo 03) y afectación de IGV (07) en productos y líneas vendidas, IGV por línea, exoneración de la Amazonía por sucursal, leyendas 2001 y 2002 en TR-FE y pasaporte del cliente (06). RF-015 | R y P | 12 | 13, 15 |
 | 16b | unidades-de-insumos | Unidades de insumos y recetas, y el descuento de stock, que hoy no convierte unidades. RF-086 | R | por estimar | 16 |
 | 17 | cc09-fe-emision-caja | CC-09 (R2-13), back: al cobrar arma la solicitud y llama a `POST /v1/fe/comprobantes` con el token del usuario y `Idempotency-Key` = id de la venta; guarda comprobante, número y estado; boleta o factura; la venta se cobra aunque SUNAT no responda y el comprobante queda pendiente (reintentos del spec 56). RF-005, 067, 068, 070 | R | 10 | 13, 15, 16 |
 | 18 | cc09-fe-caja-ui | En el cobro: boleta o factura, búsqueda de RUC y DNI (TR-IDN), estado del comprobante, reimpresión, envío por correo (spec 59) y enlace al monitor (spec 58). RF-067, 068, 071, 072 | R | 8 | 17 |
@@ -305,6 +305,8 @@ Diferido para después del piloto:
 - Sitio público (TR-CMS), cuenta del cliente (TR-POR), asistentes de IA.
 - TR-EDGE 134 a 138 (latido, offline, actualización remota).
 - RLS en las tablas operativas del restaurante (el control de cambios lo deja para después de CC-02). Hasta entonces el aislamiento es de aplicación: sucursal validada por el guard.
+
+Cierre de SP-16 (2027-01-01): PR #19 de `project-restaurant` y #125 de este repo con el CI en verde, humo en Supabase dev con administrador y cajero, y boleta con leyenda 2002 aceptada por la beta de SUNAT.
 
 Pendientes que dejó SP-16:
 

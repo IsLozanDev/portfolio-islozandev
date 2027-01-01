@@ -57,7 +57,7 @@ Fuentes comunes, fuera del repo:
 | [x] | 14 | cc07-eventos-auditoria | sp-correlativos-parametros-eventos | Implementado el 2026-12-31 (`specs/SazonPOS/SP-14-cc07-eventos-auditoria.md`; PR #16 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 15 | caja-multipago-arqueo | sp-caja-multipago | Implementado el 2026-12-31 (`specs/SazonPOS/SP-15-caja-multipago-arqueo.md`, redactado sin el paquete de contexto; PR #17 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 15b | caja-ingresos-egresos | — | Implementado el 2026-12-31 (`specs/SazonPOS/SP-15b-caja-ingresos-egresos.md`; PR #18 de `project-restaurant`; probado en Supabase dev) |
-| [ ] | 16 | cc04-codigos-sunat | sp-facturacion-desde-caja | Pendiente |
+| [x] | 16 | cc04-codigos-sunat | CC-04 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-16-cc04-codigos-sunat.md`; PR #19 de `project-restaurant` y #125; probado en Supabase dev) |
 | [ ] | 17 | cc09-fe-emision-caja | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 18 | cc09-fe-caja-ui | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 19 | cc09-nota-credito-reembolso | sp-facturacion-desde-caja | Pendiente |
