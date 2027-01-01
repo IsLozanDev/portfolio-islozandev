@@ -540,6 +540,21 @@ Para revertir: cerrar las cajas, volver al backend y al frontend anteriores y co
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
+### 37. SazónPOS registra ingresos y egresos de caja (SPEC SP-15b)
+
+Para aplicar, en este orden:
+1. `pnpm manifiesto:aplicar:remoto libs/plataforma/seguridad/manifiesto/rest.manifiesto.json` (REST 1.4.0): agrega `rest.caja.registrar_movimiento` al administrador, al encargado y al cajero. Sin este paso, registrar responde 403. La caché de permisos dura 60 s.
+2. `npm run migration:run` en el repo de SazónPOS: crea `pos.pos_session_movimientos`. No hace falta cerrar las cajas.
+3. Desplegar el backend y después el frontend. El frontend anterior sigue funcionando con el backend nuevo.
+
+Un rol propio del tenant, aunque se haya copiado del cajero, no recibe el permiso: se le agrega en `plataforma-admin`.
+
+Para revertir: cerrar las cajas que tengan ingresos o egresos, volver al backend y al frontend anteriores y correr `npm run migration:revert`. Se pierde el detalle de los movimientos; cada caja cerrada conserva su efectivo esperado.
+
+- [x] (dev) Manifiesto, migración y humo en el navegador.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
@@ -647,3 +662,6 @@ _Las filas de los pasos 1 a 8 que faltan se agregan al ejecutarlos, con fecha, a
 | 2026-12-31 | dev | SPEC SP-15: `migration:run` del restaurante | No había cajas abiertas (13 cerradas). Aplica solo `1700000000006`. `sazonpos_app` lee y escribe `pos.pos_session_medios`; `anon` y `authenticated`, no. Asesores de seguridad: ninguno sobre lo nuevo |
 | 2026-12-31 | dev | SPEC SP-15: humo en navegador a 1280 y 600 px con el backend en `PERMISOS`, tenant `rincon-del-blady`, sucursal principal, con el administrador | Abre caja con S/ 50. Vende `POS-20261231-0002` de S/ 4 con 2.50 en efectivo y 1.50 por Yape: recibe 5 y el vuelto es 2.50. Cobra la mesa B01 (`20261231-0003`) con dos táperes: S/ 5, con 2 en efectivo y 3 por Plin. Reembolso de 0.50 por Yape contra la API, porque no tiene pantalla. Cierra con S/ 54.50 exactos, Yape 1 y Plin 2: diferencia de −1 con nota. El historial, el Excel, el listado filtrado por Yape y la auditoría coinciden; una caja anterior muestra sus totales. Consola sin errores. **Defecto encontrado y corregido:** al abrir el detalle del historial, los nombres de los medios quedaban fuera de la vista |
 | 2026-12-31 | dev | SPEC SP-15: datos que quedan del humo | Los pedidos `POS-20261231-0002` y `20261231-0003`, 4 pagos, la caja `TERM-001-20261231-1748` cerrada, la mesa B01 en `LIMPIEZA`, 13 eventos y 2 filas de auditoría de caja |
+| 2026-12-31 | dev | SPEC SP-15b: `manifiesto:aplicar:remoto` REST 1.4.0 y `migration:run` del restaurante | Agrega 1 permiso y actualiza 3 roles: administrador, encargado y cajero. No había cajas abiertas. Aplica solo `1700000000007`. `sazonpos_app` lee y escribe `pos.pos_session_movimientos`; `anon` y `authenticated`, no. Asesores de seguridad: ninguno sobre lo nuevo |
+| 2026-12-31 | dev | SPEC SP-15b: humo en navegador a 1280 y 600 px con el backend en `PERMISOS`, tenant `rincon-del-blady`, sucursal principal | **Administrador:** abre con S/ 100, ingresa 50, egresa 30 y anula otro egreso de 10; un egreso de 500 no se puede registrar. Cierra con S/ 120 esperados y contados, sin nota. El historial, el Excel de sesión y el consolidado muestran 50 y 30. **Cajero, a 1280 px:** abre con S/ 20, egresa 5, «Anular» exige un motivo y cierra con S/ 15 sin nota. Quitando el permiso de la respuesta del perfil, el botón desaparece. La auditoría lleva el efectivo antes y después, sin el detalle. Consola sin errores. **Defecto encontrado y corregido:** a 600 px, «Cerrar caja» quedaba fuera de la barra |
+| 2026-12-31 | dev | SPEC SP-15b: datos que quedan del humo | Las cajas `TERM-001-20261231-1841` y `TERM-001-20261231-1849` cerradas, 4 movimientos (uno anulado) y su auditoría. Ninguna venta |

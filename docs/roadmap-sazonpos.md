@@ -145,11 +145,13 @@ Cierre de SP-09 (2026-12-30): PR #109 del monorepo y PR #8 de `project-restauran
 
 Cierre de SP-15 (2026-12-31): PR #17 de `project-restaurant` con el CI en verde y humo en Supabase dev con el administrador; con un cajero no se probó. Cobrar una mesa ya guarda sus pagos, y pagos, pedidos y caja van en una sola transacción. Corrige además que la cuenta de la mesa sumara pedidos anulados. Guía: `docs/ops/supabase-ambientes.md`, sección 36. Horas reales: 13 h (estimado 13 h). Lo que deja para los siguientes:
 
-- **SP-15b, recomendado antes del piloto:** ingresos y egresos manuales de caja (RF-053). Toda diferencia al cerrar exige una nota, así que pagar a un proveedor desde la caja saldría cada día como faltante. En el backend no existe nada; en el frontend solo hay una simulación sin uso.
+- SP-15b (resuelto): ingresos y egresos manuales de caja (RF-053).
 - Sin spec, pedidos: validar que la mesa siga abierta al crear un pedido. Uno agregado mientras se cobra queda en una mesa ya cerrada.
 - Sin spec, caja: el reembolso no tiene pantalla, solo la ruta de la API.
 - Sin spec, mesas: un pedido reembolsado en una mesa abierta sigue sumando al total.
 - SP-19: enlazar el reembolso con su venta. Anular un pedido cobrado no devuelve el dinero al arqueo.
+
+Cierre de SP-15b (2026-12-31): PR #18 de `project-restaurant` y #122 de este repo con el CI en verde, y humo en Supabase dev con administrador y cajero. Los ingresos y egresos cuentan en el efectivo esperado, se auditan y salen en el cierre, el historial y los Excel. Guía: `docs/ops/supabase-ambientes.md`, sección 37. Horas reales: pendientes. Quedan sin spec la foto del comprobante (TR-ARC) y los conceptos por tenant (TR-CAT).
 - SP-26: el táper sube el total después de `rest.pedido.registrado`, así que el evento queda con el total anterior. Los pagos llevan el monto real.
 
 Cierre de SP-14 (2026-12-31): PR #120 del monorepo y PR #16 de `project-restaurant`, con el CI en verde y humo en Supabase dev con cajero y administrador. Corrige además que un cambio de estado simultáneo deshiciera una anulación. Guía: `docs/ops/supabase-ambientes.md`, sección 35. Horas reales: 9 h (estimado 9,5 h). Lo que deja para los siguientes:
@@ -291,7 +293,6 @@ Must del MVP según el SRS que **no** entran y conviene confirmar con el piloto:
 | 020 | Importación de carta desde Excel (parcial) | Ya importa; faltan validaciones del SRS |
 | 029 | Plano del salón (parcial) | Las mesas funcionan sin plano |
 | 035 | Estados de la reserva (parcial) | Reservas operan con los estados actuales |
-| 053 | Ingresos y egresos manuales de caja (sin empezar) | SP-15b, recomendado antes del piloto: sin él, el arqueo de SP-15 los muestra como diferencias |
 | 115, 118 | Carta digital publicada (parcial) | La carta QR ya funciona; lo que falta depende de TR-CMS |
 
 Diferido para después del piloto:

@@ -91,7 +91,7 @@ Los eventos los publican triggers del restaurante (`1700000000005-eventos-a-la-p
 - Ningún evento lleva datos personales ni texto libre. Un tipo nuevo o un campo nuevo sigue la misma regla.
 - La base no compara el payload con su esquema. Lo cubren las pruebas E2E del restaurante.
 
-La auditoría la escribe el código, al final de la transacción de cada operación: `rest.pedido.anular`, `rest.atencion_mesa.anular`, `rest.caja.reembolsar`, `rest.caja.cerrar` y `rest.inventario.ajustar_stock`. Si el evento o la auditoría fallan, la operación se revierte.
+La auditoría la escribe el código, al final de la transacción de cada operación: `rest.pedido.anular`, `rest.atencion_mesa.anular`, `rest.caja.reembolsar`, `rest.caja.registrar_movimiento`, `rest.caja.anular_movimiento`, `rest.caja.cerrar` y `rest.inventario.ajustar_stock`. Si el evento o la auditoría fallan, la operación se revierte.
 
 ## Errores
 
