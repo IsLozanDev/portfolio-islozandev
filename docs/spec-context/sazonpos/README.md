@@ -61,7 +61,7 @@ Fuentes comunes, fuera del repo:
 | [x] | 16b | unidades-de-insumos | CC-04 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-16b-unidades-de-insumos.md`; PR #21 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 17 | cc09-fe-emision-caja | CC-09 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-17-cc09-fe-emision-caja.md`; PR #22 de `project-restaurant` y #128; probado en Supabase dev) |
 | [x] | 18 | cc09-fe-caja-ui | CC-09 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-18-cc09-fe-caja-ui.md`; PR #23 de `project-restaurant` y #129; probado en Supabase dev) |
-| [ ] | 18b | cc09-fe-comprobantes-ui | sp-facturacion-desde-caja | Pendiente |
+| [x] | 18b | cc09-fe-comprobantes-ui | CC-09 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-18b-cc09-fe-comprobantes-ui.md`; PR #24 de `project-restaurant` y #130; probado en Supabase dev) |
 | [ ] | 19 | cc09-nota-credito-reembolso | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 20 | fe-habilitacion-emisor-piloto | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 132 | edge-enrolamiento | tr-edge/edge-enrolamiento-impresion | Pendiente |

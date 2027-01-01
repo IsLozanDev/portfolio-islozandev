@@ -617,6 +617,18 @@ Para revertir: apagar el parámetro. La caja vuelve a cobrar como antes. Si hace
 - [ ] (staging) Lo mismo, con la consulta real de RUC y DNI (SP-27).
 - [ ] (prod) Lo mismo (SP-29 y SP-30).
 
+### 42. SazónPOS consulta, reimprime y reenvía comprobantes (SPEC SP-18b)
+
+Para aplicar: desplegar el backend y después el frontend. Sin migraciones, permisos ni manifiesto (REST sigue en 1.7.0).
+
+Cada cajero necesita `PLAT_CAJA` para el PDF y el correo. «Ver en el monitor» solo aparece con `plat.fe.monitorear`.
+
+Para revertir: volver al frontend y al backend anteriores. Los comprobantes emitidos desde un pedido se conservan.
+
+- [x] (dev) Humo como cajero y como propietario.
+- [ ] (staging) Lo mismo, con un correo real (SP-27).
+- [ ] (prod) Lo mismo (SP-29 y SP-30).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
@@ -744,3 +756,6 @@ _Las filas de los pasos 1 a 8 que faltan se agregan al ejecutarlos, con fecha, a
 | 2027-01-01 | dev | SPEC SP-18: datos que quedan del humo | Las ventas `POS-20270101-0011` y `0014`, el pedido de mesa `20270101-0013`, el pedido suelto `20270101-0012` (anulado), los tres comprobantes, dos sesiones de caja cerradas sin diferencia y el parámetro encendido |
 | 2027-01-01 | dev | SPEC SP-18: el mismo humo como cajero (`REST_CAJERO` y `PLAT_CAJA`) | Caja, boleta sin datos → `B001-00000005` en 13,7 s. Mesa de S/ 4 con factura a un RUC → `F001-00000003` en 21,9 s, y su ticket en 8,8 s. Con la API apagada la venta se cobra en 6,5 s, el contador marca 1 y el reintento obtiene `B001-00000006`. Los tres quedan `ACEPTADO`. Caja cerrada con S/ 8 sin diferencia |
 | 2027-01-01 | dev | SPEC SP-18: datos que quedan del humo como cajero | Las ventas `POS-20270101-0015` y `0017`, el pedido de mesa `20270101-0016`, los tres comprobantes y una sesión de caja cerrada. Las mesas T01 y B02 vuelven a `DISPONIBLE` |
+| 2027-01-01 | dev | SPEC SP-18b: humo con API, worker, admin, backend (`PERMISOS`) y frontend locales, como cajero | La lista muestra los 9 comprobantes, sin desborde a 600 px. El detalle confirma el estado en 9,9 s. Ticket de 4956 bytes en 7,7 s y llamada a imprimir. PDF A4 descargado como `B001-00000006.pdf` en 9,2 s. «cliente@correo» no se envía. El correo responde «en camino» en 9,1 s; Resend lo acepta a los 9 s, con el PDF y el XML. El pedido `20270101-0018` no ofrece emitir hasta marcarlo como entregado; después emite `B001-00000007` en 11,2 s y no se cierra mientras tanto |
+| 2027-01-01 | dev | SPEC SP-18b: humo como propietario y con la API detenida | `B001-00000007` pasa sola de «Pendiente de envío» a «Aceptado». Buscar `b001-7`, `andina` y un RUC encuentra lo esperado; `%%`, nada. «Ver en el monitor» abre el comprobante y «Volver a SazónPOS» regresa; el cajero no ve el enlace. Con la API detenida, la lista carga, la fila dice «Sin confirmar» (estado cambiado en el navegador para forzar la consulta) y el ticket y el PDF responden 503 con su aviso. Consola sin errores, salvo esos dos 503 |
+| 2027-01-01 | dev | SPEC SP-18b: datos que quedan del humo | El pedido `20270101-0018` de S/ 38 (entregado), la boleta `B001-00000007` (`ACEPTADO`) y un envío de correo |
