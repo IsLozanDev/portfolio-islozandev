@@ -1,7 +1,7 @@
 {
   "producto_codigo": "REST",
   "nombre": "SazónPOS",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "modulos": [
     { "codigo": "general", "nombre": "General", "orden": 1 },
     { "codigo": "operaciones", "nombre": "Operaciones", "orden": 2 },
@@ -145,7 +145,8 @@
     { "codigo": "rest.general.moneda", "descripcion": "Moneda de los precios, pedidos y ventas. Cambiarla no convierte los importes", "tipo": "TEXTO", "valor_defecto": "PEN", "alcance_maximo": "EMPRESA", "esquema": { "enum": ["PEN", "USD"] } },
     { "codigo": "rest.delivery.tarifa", "descripcion": "Tarifa que se suma a cada pedido de delivery", "tipo": "NUMERO", "valor_defecto": 0, "alcance_maximo": "SUCURSAL", "esquema": { "minimum": 0 } },
     { "codigo": "rest.delivery.pedido_minimo", "descripcion": "Subtotal mínimo de un pedido de delivery. 0 no exige mínimo", "tipo": "NUMERO", "valor_defecto": 0, "alcance_maximo": "SUCURSAL", "esquema": { "minimum": 0 } },
-    { "codigo": "rest.delivery.radio_m", "descripcion": "Radio de reparto en metros", "tipo": "NUMERO", "valor_defecto": 5000, "alcance_maximo": "SUCURSAL", "esquema": { "type": "integer", "minimum": 0, "maximum": 30000 } }
+    { "codigo": "rest.delivery.radio_m", "descripcion": "Radio de reparto en metros", "tipo": "NUMERO", "valor_defecto": 5000, "alcance_maximo": "SUCURSAL", "esquema": { "type": "integer", "minimum": 0, "maximum": 30000 } },
+    { "codigo": "rest.impuestos.exoneracion_amazonia", "descripcion": "La empresa cumple los requisitos de la Ley 27037 y este local está en la Amazonía. Se declara por sucursal: a nivel de cuenta o de empresa no tiene efecto", "tipo": "BOOLEANO", "valor_defecto": false, "alcance_maximo": "SUCURSAL" }
   ],
   "indicadores": [],
   "reportes": [],

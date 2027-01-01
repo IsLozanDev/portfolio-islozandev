@@ -45,15 +45,15 @@ interface RolesLegados {
 
 const leerJson = async (archivo: string): Promise<unknown> => JSON.parse(await readFile(new URL(`../manifiesto/${archivo}`, import.meta.url), 'utf8'));
 
-describe('Manifiesto REST 1.4.0 (specs SP-03, SP-11, SP-13, SP-14 y SP-15b)', () => {
+describe('Manifiesto REST 1.5.0 (specs SP-03, SP-11, SP-13, SP-14, SP-15b y SP-16)', () => {
   let manifiesto: Manifiesto;
 
   beforeAll(async () => {
     manifiesto = Manifiesto.leer(await leerJson('rest.manifiesto.json'));
   });
 
-  it('es del producto REST en su versión 1.4.0', () => {
-    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.4.0']);
+  it('es del producto REST en su versión 1.5.0', () => {
+    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.5.0']);
   });
 
   it('declara 104 permisos rest.* en 21 recursos, todos con alcance mínimo SUCURSAL', () => {
@@ -61,6 +61,16 @@ describe('Manifiesto REST 1.4.0 (specs SP-03, SP-11, SP-13, SP-14 y SP-15b)', ()
     expect(manifiesto.permisos).toHaveLength(104);
     expect(recursos.size).toBe(21);
     expect(manifiesto.permisos.every((permiso) => permiso.codigo.startsWith('rest.') && permiso.alcanceMinimo === 'SUCURSAL')).toBe(true);
+  });
+
+  it('SP-16: la exoneración de la Amazonía se declara por sucursal y nace apagada', async () => {
+    const { parametros } = (await leerJson('rest.manifiesto.json')) as { parametros: { codigo: string }[] };
+    expect(parametros).toHaveLength(5);
+    expect(parametros.find(({ codigo }) => codigo === 'rest.impuestos.exoneracion_amazonia')).toMatchObject({
+      tipo: 'BOOLEANO',
+      valor_defecto: false,
+      alcance_maximo: 'SUCURSAL',
+    });
   });
 
   it('marca como sensibles solo los siete de la matriz', () => {
