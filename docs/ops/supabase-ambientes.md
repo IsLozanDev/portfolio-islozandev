@@ -588,6 +588,21 @@ Para revertir: volver al backend y al frontend anteriores y correr `npm run migr
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
+### 40. SazónPOS emite boletas y facturas al cobrar (SPEC SP-17)
+
+Para aplicar, en este orden:
+1. Desplegar la API y el worker de la plataforma: TR-FE acepta `precio_unitario` con IGV.
+2. `corepack pnpm manifiesto:aplicar:remoto libs/plataforma/seguridad/manifiesto/rest.manifiesto.json` (REST 1.6.0, permiso `rest.comprobante.emitir`).
+3. `npm run migration:run` en el repo de SazónPOS: `1700000000010` crea `payments.comprobantes` y dos columnas en `orders.orders`. Conviene hacerlo con las mesas cerradas.
+4. Definir `PLATAFORMA_API_URL` en el backend (`https://…/v1`; `http` solo hacia localhost) y desplegarlo. Sin ella no arranca.
+5. En `plataforma-admin`: domicilio fiscal y ubigeo de la empresa, emisor verificado y rol `PLAT_CAJA` para cada cajero, con alcance de todo el tenant.
+
+Para revertir: volver al backend anterior y correr `npm run migration:revert`. Se niega, sin cambiar nada, si hay comprobantes guardados.
+
+- [x] (dev) Manifiesto, migración, emisor `SIMULADO` y humo.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo, con emisor real (SP-20 y SP-29).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
@@ -705,3 +720,8 @@ _Las filas de los pasos 1 a 8 que faltan se agregan al ejecutarlos, con fecha, a
 | 2027-01-01 | dev | SPEC SP-16b: `migration:run` del restaurante | Aplica solo `1700000000009`. De 1776 insumos, 11 `Kilo` y 3 `Lata` pasan a `KILO` y `LATA`. Quedan 6 unidades distintas, todas de la lista. Iguales antes y después: suma de stock (227504.43), de mínimos (78217.1), de costos (40667.369) y de cantidades de receta (2.722) |
 | 2027-01-01 | dev | SPEC SP-16b: humo en navegador a 1280 y 600 px con el backend en `PERMISOS`, tenant `rincon-del-blady`, sucursal principal, como administrador | Insumo en kilos con stock 1 y plato con 50 gramos: la receta ofrece solo kilogramo, gramo, libra y onza. La venta `POS-20270101-0005` pasa a cocina y el stock queda en 0.95, con su movimiento de 0.05. La unidad de ese insumo está bloqueada con el motivo; la de uno sin uso cambia de kilogramo a litro. La compra `PO-202701-0005` y su recepción muestran `KILO` sin dejar editarlo, y el stock sube a 2.95. La plantilla se importa con su unidad de ejemplo, cambiando solo SKU y nombre porque ya existe un «Tomate Cherry». Caja cerrada sin diferencia. Consola sin errores. Para que el insumo de prueba saliera en la compra, el navegador pidió la lista filtrada: la pantalla solo carga 20 |
 | 2027-01-01 | dev | SPEC SP-16b: datos que quedan del humo | La venta `POS-20270101-0005`, la compra `PO-202701-0005`, la caja `TERM-001-20270101-1310`, los insumos `HUMO-SP16B-1` a `3` de baja y el plato `HUMO-SP16B-P` como no disponible. El stock de los demás insumos no cambió. El script avanzó por error `PO-202612-0004`, del humo de SP-13, a «Enviada»; se devolvió a «Pendiente» por SQL |
+| 2027-01-01 | beta de SUNAT | SPEC SP-17: boleta de 5 líneas de 3 × 0.60 con `precio_unitario` (`sunat-beta.humo.spec.ts`, RUC de prueba `20000000001`, `.pfx` autofirmado) | `B001-08832207` `ACEPTADO`, código 0, sin observaciones |
+| 2027-01-01 | dev | SPEC SP-17: `manifiesto:aplicar:remoto` REST 1.6.0 y `migration:run` del restaurante | 1 permiso nuevo y 3 roles actualizados. Aplica solo `1700000000010` |
+| 2027-01-01 | dev | SPEC SP-17: preparación de `rincon-del-blady` en `plataforma-admin`, como propietario | Domicilio «Dirección de prueba 123» y ubigeo `150101`. Emisor `SIMULADO` con `.pfx` autofirmado: prueba aceptada, `VERIFICADO`. `PLAT_CAJA` para el cajero de prueba, alcance `TENANT` |
+| 2027-01-01 | dev | SPEC SP-17: humo con API, worker y backend locales (`PERMISOS`), sucursal principal, como cajero | **Pantalla de caja:** cobra sin comprobante, la respuesta no cambia y la consola queda sin errores. **Por la API:** venta de S/ 6 con boleta → `B001-00000001`; mesa con dos pedidos y un táper, S/ 7 a un RUC → `F001-00000001`; con la API apagada, la venta se cobra y queda `POR_EMITIR`; corregirla responde `CORRECCION_NO_PERMITIDA` y el reintento obtiene `B001-00000002`. El monitor muestra los tres aceptados por lo cobrado. Caja cerrada sin diferencia. Tiempos: la emisión tarda 8,2 y 8,8 s en TR-FE; el cobro completo, 14,7 s en caja y 29,2 s en mesa; sin emitir, 9,2 s |
+| 2027-01-01 | dev | SPEC SP-17: datos que quedan del humo | Las ventas `POS-20270101-0006`, `0007` y `0010`, los pedidos de mesa `20270101-0008` y `0009`, los tres comprobantes, la caja `TERM-001-20270101-1455`, el emisor, el domicilio de prueba y el rol del cajero. Con esos comprobantes, la reversa de `1700000000010` se niega en dev |

@@ -310,7 +310,7 @@ Cierre de SP-16 (2027-01-01): PR #19 de `project-restaurant` y #125 de este repo
 
 Pendientes que dejó SP-16:
 
-- Antes de SP-17: `PATCH` de un pedido acepta `items` y `taxAmount` del cliente y no aplica la regla de IGV. Ninguna pantalla lo usa; hay que cerrarlo.
+- Editar un pedido aceptaba `items` y `taxAmount` del cliente sin la regla de IGV. Resuelto en SP-17: `PUT /orders/:id` (no `PATCH`) los rechaza.
 - ICBPER: TR-FE no lo soporta. Necesita un spec de plataforma propio, sin número todavía. Hace falta si un local entrega bolsas de plástico.
 - Antes del primer cliente de la Amazonía: un contador confirma que la empresa cumple los requisitos de la Ley 27037 y si la comida se declara como bien (leyenda 2001) o como servicio (2002).
 
@@ -326,6 +326,17 @@ Pendientes que dejó SP-16b, todos sin spec:
   - El interruptor «Activo» del producto responde 200 y no guarda nada. «Disponible» sí funciona.
   - La fecha de la orden de compra se guarda un día antes de la elegida.
   - El detalle de la compra lee `unitCost` y el backend devuelve `unitPrice`.
+
+Cierre de SP-17 (2027-01-01): una venta cobrada en caja, mesa o web emite su boleta o factura por TR-FE. Humo en Supabase dev con cajero y emisor `SIMULADO`, y boleta con precios que incluyen IGV aceptada por la beta de SUNAT. Guía: `docs/ops/supabase-ambientes.md`, sección 40. Horas reales: 14 h (estimado 14 h).
+
+Lo que deja para los siguientes:
+
+- SP-18: enviar siempre `comprobante` al cobrar, con boleta por defecto; bloquear un RUC no activo o no habido antes de cobrar; avisar en la caja de los comprobantes `POR_EMITIR`, que solo un usuario reintenta.
+- SP-19: se puede anular una venta que ya tiene comprobante y no sale ninguna nota. Hay que resolverlo antes del piloto.
+- SP-27: `PLATAFORMA_API_URL` es obligatoria en el backend. Medir la emisión: en dev tardó entre 8 y 9 s, con límite de 10 s.
+- SP-30: cada cajero necesita `PLAT_CAJA` además de `REST_CAJERO`. Hoy solo se asigna a todo el tenant, porque `plat.fe.emitir` tiene ese alcance mínimo. Antes del piloto, bajarlo a sucursal y comprobar que la API valide la sucursal al emitir.
+- SP-30: desplegar con las mesas cerradas. En un local exonerado, el táper de una mesa abierta antes saldría gravado.
+- Contador: formato del carné de extranjería (se acepta de 6 a 12 letras o números) y fecha de un comprobante que se emite otro día.
 
 Dos puntos legales que el mínimo no cubre con software:
 
