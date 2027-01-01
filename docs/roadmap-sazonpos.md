@@ -230,11 +230,12 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 | SP | Slug | Cubre | Repo | h | Depende de |
 |---|---|---|---|---|---|
 | 15 ✅ | caja-multipago-arqueo | Varios medios en una misma venta de caja o de mesa, pagos en `payments.payments` con su medio exacto, y arqueo por medio con nota obligatoria si hay diferencia. RF-054, 055, 056, 058. Hallazgo P1 de caja | R | 13 | 06, 09, 11, 12b, 13, 14 |
-| 16 | cc04-codigos-sunat | CC-04 mínimo, sin vistas de compatibilidad: código SUNAT de unidad de medida (catálogo 03) y afectación de IGV (07) en productos, tipo de documento del cliente (06), ICBPER. RF-015, 086 | R | 6 | 13 |
+| 16 | cc04-codigos-sunat | CC-04 mínimo, sin vistas de compatibilidad: unidad (catálogo 03) y afectación de IGV (07) en productos y líneas vendidas, IGV por línea, exoneración de la Amazonía por sucursal, leyendas 2001 y 2002 en TR-FE y pasaporte del cliente (06). RF-015 | R y P | 12 | 13, 15 |
+| 16b | unidades-de-insumos | Unidades de insumos y recetas, y el descuento de stock, que hoy no convierte unidades. RF-086 | R | por estimar | 16 |
 | 17 | cc09-fe-emision-caja | CC-09 (R2-13), back: al cobrar arma la solicitud y llama a `POST /v1/fe/comprobantes` con el token del usuario y `Idempotency-Key` = id de la venta; guarda comprobante, número y estado; boleta o factura; la venta se cobra aunque SUNAT no responda y el comprobante queda pendiente (reintentos del spec 56). RF-005, 067, 068, 070 | R | 10 | 13, 15, 16 |
 | 18 | cc09-fe-caja-ui | En el cobro: boleta o factura, búsqueda de RUC y DNI (TR-IDN), estado del comprobante, reimpresión, envío por correo (spec 59) y enlace al monitor (spec 58). RF-067, 068, 071, 072 | R | 8 | 17 |
 | 19 | cc09-nota-credito-reembolso | Reembolso o anulación de una venta facturada: nota de crédito o baja por la API de FE, con motivo y auditoría. RF-066, 069 | R | 7 | 17, 14 |
-| 20 | fe-habilitacion-emisor-piloto | R2-14: certificado digital y usuario SOL secundario del piloto, casos del restaurante en la beta de SUNAT (boleta, factura, nota de crédito, ICBPER), pase del emisor a producción. Empieza en la ola 1: el certificado tarda días | P | 5 | 17, 19 |
+| 20 | fe-habilitacion-emisor-piloto | R2-14: certificado digital y usuario SOL secundario del piloto, casos del restaurante en la beta de SUNAT (boleta, factura, nota de crédito), pase del emisor a producción. Empieza en la ola 1: el certificado tarda días | P | 5 | 17, 19 |
 
 ### Fase 5 · Estaciones e impresión
 
@@ -276,7 +277,7 @@ Dos repos dan dos frentes naturales. Los specs 10 y 11 tocan los 25 controladore
 | 2 | SP-05 → SP-06 | 132 edge-enrolamiento |
 | 3 | SP-07 → SP-09 → SP-10 → SP-11; SP-08 en el frontend | 133 edge-impresion-cajon |
 | 4 | SP-12 → SP-12b; SP-13 → SP-14 | parte P de SP-13 y SP-14 |
-| 5 | SP-15 → SP-16 → SP-17 → SP-19; SP-18 tras el 17 | SP-20 (beta de SUNAT) |
+| 5 | SP-15 → SP-16 → SP-17 → SP-19; SP-16b tras el 16; SP-18 tras el 17 | SP-20 (beta de SUNAT) |
 | 6 | SP-21 → SP-22; SP-23 → SP-24; SP-25; SP-26 | SP-29 |
 | 7 | SP-27 → SP-28 | — |
 | 8 | SP-30 → SP-31 | — |
@@ -304,6 +305,12 @@ Diferido para después del piloto:
 - Sitio público (TR-CMS), cuenta del cliente (TR-POR), asistentes de IA.
 - TR-EDGE 134 a 138 (latido, offline, actualización remota).
 - RLS en las tablas operativas del restaurante (el control de cambios lo deja para después de CC-02). Hasta entonces el aislamiento es de aplicación: sucursal validada por el guard.
+
+Pendientes que dejó SP-16:
+
+- Antes de SP-17: `PATCH` de un pedido acepta `items` y `taxAmount` del cliente y no aplica la regla de IGV. Ninguna pantalla lo usa; hay que cerrarlo.
+- ICBPER: TR-FE no lo soporta. Necesita un spec de plataforma propio, sin número todavía. Hace falta si un local entrega bolsas de plástico.
+- Antes del primer cliente de la Amazonía: un contador confirma que la empresa cumple los requisitos de la Ley 27037 y si la comida se declara como bien (leyenda 2001) o como servicio (2002).
 
 Dos puntos legales que el mínimo no cubre con software:
 

@@ -555,6 +555,27 @@ Para revertir: cerrar las cajas que tengan ingresos o egresos, volver al backend
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29).
 
+### 38. SazónPOS guarda unidad y afectación de IGV por línea (SPEC SP-16)
+
+Para aplicar, en este orden:
+1. `pnpm db:up:remoto` en este repo: `03i` agrega `leyendas` a `fe.comprobante`.
+2. Desplegar la API y el worker. Si se despliegan antes que `03i`, emitir falla.
+3. `pnpm manifiesto:aplicar:remoto libs/plataforma/seguridad/manifiesto/rest.manifiesto.json` (REST 1.5.0): agrega `rest.impuestos.exoneracion_amazonia`. Va antes del backend, que falla si el parámetro no existe.
+4. `npm run migration:run` en el repo de SazónPOS: `1700000000008` agrega unidad y afectación a productos y líneas, y el pasaporte. Lo existente queda en `NIU` y `10`.
+5. Desplegar el backend y después el frontend.
+
+Para activar la exoneración de la Amazonía:
+- Un contador confirma antes que la empresa cumple los requisitos de la Ley 27037. El sistema no lo comprueba.
+- Se activa en la pantalla de parámetros, sucursal por sucursal. A nivel de cuenta o de empresa no tiene efecto.
+- El parámetro no tiene fecha de fin ni aviso. Si la empresa pierde el beneficio, hay que apagarlo a mano desde el mes siguiente. Conviene revisarlo cada enero.
+- Solo afecta a las ventas nuevas.
+
+Para revertir: volver al backend y al frontend anteriores y correr `npm run migration:revert`. Se niega, sin cambiar nada, si hay productos o líneas con otra unidad o afectación, o clientes con pasaporte. La reversa de `03i` se niega si hay comprobantes con leyendas.
+
+- [ ] (dev) Migraciones, manifiesto, humo en el navegador y boleta con leyenda 2002 en la beta de SUNAT.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
