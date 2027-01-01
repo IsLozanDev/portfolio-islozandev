@@ -186,7 +186,7 @@ Cierre de SP-12 (2026-12-30): PR #114 del monorepo y PR #12 de `project-restaura
 - SP-12b: el cajero abre Inventario con `rest.inventario.ver`, pero las pestañas piden insumos y compras y reciben 403. Una pestaña sin permiso no debe mostrarse ni consultar.
 - SP-12b: con la sucursal no operativa, el punto de venta pide los empaques y recibe `SUCURSAL_NO_OPERATIVA`. No impide cerrar la caja.
 - Sin spec, delivery: con el propietario, la pantalla de Entregas falla con `orders(...).filter is not a function`. Ya pasaba antes de SP-12.
-- Sin spec, inventario: la plantilla de importación pone `kg` de ejemplo, pero el importador exige `KILO`.
+- Sin spec, inventario: la plantilla de importación pone `kg` de ejemplo, pero el importador exige `KILO`. Resuelto en SP-16b.
 
 Cierre de SP-11 (2026-12-30): PR #112 y #113 del monorepo y PR #10 y #11 de `project-restaurant` (el #11 corrige las órdenes de compra) con el CI en verde, y humo en Supabase dev en `SOMBRA` y `PERMISOS`. Horas reales: 11 h (estimado 10 h). Lo que deja para los siguientes:
 
@@ -231,7 +231,7 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 |---|---|---|---|---|---|
 | 15 ✅ | caja-multipago-arqueo | Varios medios en una misma venta de caja o de mesa, pagos en `payments.payments` con su medio exacto, y arqueo por medio con nota obligatoria si hay diferencia. RF-054, 055, 056, 058. Hallazgo P1 de caja | R | 13 | 06, 09, 11, 12b, 13, 14 |
 | 16 ✅ | cc04-codigos-sunat | CC-04 mínimo, sin vistas de compatibilidad: unidad (catálogo 03) y afectación de IGV (07) en productos y líneas vendidas, IGV por línea, exoneración de la Amazonía por sucursal, leyendas 2001 y 2002 en TR-FE y pasaporte del cliente (06). RF-015 | R y P | 12 | 13, 15 |
-| 16b | unidades-de-insumos | Unidades de insumos y recetas, y el descuento de stock, que hoy no convierte unidades. RF-086 | R | por estimar | 16 |
+| 16b ✅ | unidades-de-insumos | Una sola lista de 14 unidades para insumos y recetas, y descuento de stock y porciones con conversión a la unidad del insumo. RF-086 | R | 7 | 16 |
 | 17 | cc09-fe-emision-caja | CC-09 (R2-13), back: al cobrar arma la solicitud y llama a `POST /v1/fe/comprobantes` con el token del usuario y `Idempotency-Key` = id de la venta; guarda comprobante, número y estado; boleta o factura; la venta se cobra aunque SUNAT no responda y el comprobante queda pendiente (reintentos del spec 56). RF-005, 067, 068, 070 | R | 10 | 13, 15, 16 |
 | 18 | cc09-fe-caja-ui | En el cobro: boleta o factura, búsqueda de RUC y DNI (TR-IDN), estado del comprobante, reimpresión, envío por correo (spec 59) y enlace al monitor (spec 58). RF-067, 068, 071, 072 | R | 8 | 17 |
 | 19 | cc09-nota-credito-reembolso | Reembolso o anulación de una venta facturada: nota de crédito o baja por la API de FE, con motivo y auditoría. RF-066, 069 | R | 7 | 17, 14 |
@@ -313,6 +313,19 @@ Pendientes que dejó SP-16:
 - Antes de SP-17: `PATCH` de un pedido acepta `items` y `taxAmount` del cliente y no aplica la regla de IGV. Ninguna pantalla lo usa; hay que cerrarlo.
 - ICBPER: TR-FE no lo soporta. Necesita un spec de plataforma propio, sin número todavía. Hace falta si un local entrega bolsas de plástico.
 - Antes del primer cliente de la Amazonía: un contador confirma que la empresa cumple los requisitos de la Ley 27037 y si la comida se declara como bien (leyenda 2001) o como servicio (2002).
+
+Cierre de SP-16b (2027-01-01): humo en Supabase dev con administrador, a 1280 y 600 px. Solo cambia `project-restaurant`; aquí, documentos.
+
+Pendientes que dejó SP-16b, todos sin spec:
+
+- La importación de Excel no actualiza insumos existentes: el `upsert` usa `(restaurant_id, sku)`, que no tiene índice único, y cae siempre a crear fila por fila. Un nombre repetido se informa como «SKU duplicado».
+- Equivalencias por insumo: cuántos kilos trae una caja o un paquete. Hoy esas unidades solo se convierten a sí mismas.
+- Vistos en el humo, anteriores a este spec:
+  - La orden de compra solo ofrece los primeros 20 insumos (`GET /inventory` sin `limit`); dev tiene 1774.
+  - En la receta, el campo del insumo muestra `[object Object]` al elegirlo. Se guarda bien y al reabrir se ve el nombre.
+  - El interruptor «Activo» del producto responde 200 y no guarda nada. «Disponible» sí funciona.
+  - La fecha de la orden de compra se guarda un día antes de la elegida.
+  - El detalle de la compra lee `unitCost` y el backend devuelve `unitPrice`.
 
 Dos puntos legales que el mínimo no cubre con software:
 

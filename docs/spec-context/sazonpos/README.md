@@ -58,6 +58,7 @@ Fuentes comunes, fuera del repo:
 | [x] | 15 | caja-multipago-arqueo | sp-caja-multipago | Implementado el 2026-12-31 (`specs/SazonPOS/SP-15-caja-multipago-arqueo.md`, redactado sin el paquete de contexto; PR #17 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 15b | caja-ingresos-egresos | — | Implementado el 2026-12-31 (`specs/SazonPOS/SP-15b-caja-ingresos-egresos.md`; PR #18 de `project-restaurant`; probado en Supabase dev) |
 | [x] | 16 | cc04-codigos-sunat | CC-04 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-16-cc04-codigos-sunat.md`; PR #19 de `project-restaurant` y #125; probado en Supabase dev) |
+| [x] | 16b | unidades-de-insumos | CC-04 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-16b-unidades-de-insumos.md`; PR #21 de `project-restaurant`; probado en Supabase dev) |
 | [ ] | 17 | cc09-fe-emision-caja | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 18 | cc09-fe-caja-ui | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 19 | cc09-nota-credito-reembolso | sp-facturacion-desde-caja | Pendiente |
@@ -84,7 +85,7 @@ Fuentes comunes, fuera del repo:
 | [x] | CC-01 | Organización: restaurante = sucursal | SP-05, SP-06 | Sí, sin almacenes |
 | [ ] | CC-02 | Seguridad y contexto | SP-03, SP-09 a SP-11 | Sí |
 | [x] | CC-03 | Correlativos | SP-13 | Sí |
-| [ ] | CC-04 | Catálogos | SP-16, SP-16b | Códigos SUNAT en SP-16, unidades de insumos en SP-16b; vistas diferidas |
+| [ ] | CC-04 | Catálogos | SP-16, SP-16b | Códigos SUNAT en SP-16 y unidades de insumos en SP-16b, hechos; vistas diferidas |
 | [x] | CC-05 | Parámetros | SP-13 | Sí |
 | [ ] | CC-06 | Personas por tenant | — | No (después del piloto) |
 | [x] | CC-07 | Eventos y auditoría | SP-14 | Sí |
@@ -167,13 +168,13 @@ Resumen: 78 entran, 6 Must quedan fuera, 6 Should quedan fuera. El informe de br
 | 082 | MOD-12 | Configurar parámetros de delivery | Must | Implementado | — | TR-CFG | SP-13 | Sí |  |
 | 083 | MOD-12 | Registrar pedido delivery | Must | Implementado | — | NU-POS, TR-PER | SP-10, SP-11 | Sí | Solo permisos |
 | 084 | MOD-12 | Asignar repartidor y seguir su ubicación | Must | Implementado | — | NU-POS, TR-EVT | SP-10, SP-11 | Sí | Solo permisos |
-| 086 | MOD-13 | Administrar insumos y unidades de medida | Must | Implementado | CC-04 | NU-POS, TR-CAT | SP-16b | Sí | Unidades de insumos y recetas |
+| 086 | MOD-13 | Administrar insumos y unidades de medida | Must | Implementado | CC-04 | NU-POS, TR-CAT | SP-16b | Sí | Lista única de 14 unidades; la de un insumo en uso no cambia |
 | 087 | MOD-13 | Definir receta de producto | Must | Implementado | — | NU-POS | SP-10, SP-11 | Sí | Solo permisos |
-| 088 | MOD-13 | Descontar insumos automáticamente por venta | Must | Parcial | CC-07 | NU-POS, TR-EVT | SP-14 | Sí | Solo el evento; el descuento ya existe |
+| 088 | MOD-13 | Descontar insumos automáticamente por venta | Must | Parcial | CC-07 | NU-POS, TR-EVT | SP-14, SP-16b | Sí | Evento en SP-14; conversión a la unidad del insumo en SP-16b |
 | 089 | MOD-13 | Registrar movimientos de inventario | Must | Implementado | — | NU-POS, TR-AUD | SP-10, SP-11 | Sí | Solo permisos |
 | 090 | MOD-13 | Consultar kardex valorizado | Should | Parcial | — | NU-POS, TR-REP | — | No |  |
 | 091 | MOD-13 | Alertar stock bajo mínimo | Should | Parcial | — | NU-POS, TR-NOT | — | No |  |
-| 093 | MOD-13 | Importar insumos desde Excel | Should | Implementado | — | NU-POS, TR-ARC | SP-10, SP-11 | Sí | Solo permisos |
+| 093 | MOD-13 | Importar insumos desde Excel | Should | Implementado | — | NU-POS, TR-ARC | SP-10, SP-11, SP-16b | Sí | Unidades validadas; no actualiza insumos existentes |
 | 094 | MOD-14 | Administrar proveedores | Must | Implementado | CC-06 | TR-PER, TR-IDN | SP-10, SP-11 | Sí | Solo permisos; CC-06 diferido |
 | 095 | MOD-14 | Registrar orden de compra | Must | Implementado | CC-03 | NU-POS, TR-SEQ | SP-13 | Sí |  |
 | 096 | MOD-14 | Aprobar y enviar orden de compra | Should | Parcial | — | NU-POS, TR-NOT, TR-REP | — | No |  |
