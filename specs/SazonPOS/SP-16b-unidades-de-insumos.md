@@ -11,7 +11,7 @@ Cierra la parte de unidades de CC-04 (REST-RF-086). El código del restaurante v
 
 Estimado: 7 h del desarrollador, con revisión, CI y humo, la misma medida que los demás specs de SazónPOS. SP-16 tomó 12 h y tocó los dos repos.
 
-Horas reales: por registrar.
+Horas reales: 7 h.
 
 Lo que se encontró al leer el código y los datos de dev (2027-01-01):
 
