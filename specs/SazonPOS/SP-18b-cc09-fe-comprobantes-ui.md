@@ -339,7 +339,7 @@ Pantalla (pruebas unitarias):
 Humo en dev (Playwright, a 1280 y 600 px, consola sin errores nuevos):
 
 - [x] Como cajero, la lista muestra los comprobantes de SP-18 y los no finales se actualizan solos.
-- [ ] «Imprimir ticket» y «Descargar PDF» funcionan con un comprobante de otro día.
+- [x] «Imprimir ticket» y «Descargar PDF» funcionan con un comprobante de otro día.
 - [x] Un reenvío al correo indicado responde «El correo está en camino», y el correo llega con el PDF y el XML.
 - [x] Un pedido web entregado emite su boleta desde el detalle del pedido y aparece en la lista.
 - [x] Como propietario, «Ver en el monitor» abre ese comprobante y «Volver a SazónPOS» regresa. Como cajero, el enlace no aparece.
@@ -347,7 +347,7 @@ Humo en dev (Playwright, a 1280 y 600 px, consola sin errores nuevos):
 
 Cierre:
 
-- [ ] El CI de los dos PR termina en verde.
+- [x] El CI de los dos PR termina en verde (#24 de `project-restaurant` y #130).
 - [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
 
 ## Resultado

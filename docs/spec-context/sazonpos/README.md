@@ -62,7 +62,8 @@ Fuentes comunes, fuera del repo:
 | [x] | 17 | cc09-fe-emision-caja | CC-09 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-17-cc09-fe-emision-caja.md`; PR #22 de `project-restaurant` y #128; probado en Supabase dev) |
 | [x] | 18 | cc09-fe-caja-ui | CC-09 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-18-cc09-fe-caja-ui.md`; PR #23 de `project-restaurant` y #129; probado en Supabase dev) |
 | [x] | 18b | cc09-fe-comprobantes-ui | CC-09 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-18b-cc09-fe-comprobantes-ui.md`; PR #24 de `project-restaurant` y #130; probado en Supabase dev) |
-| [ ] | 19 | cc09-nota-credito-reembolso | sp-facturacion-desde-caja | Pendiente |
+| [x] | 19 | cc09-nota-credito-reembolso | sp-facturacion-desde-caja | Implementado el 2027-01-02 (`specs/SazonPOS/SP-19-cc09-nota-credito-reembolso.md`; PR #25 de `project-restaurant` y #131; probado en Supabase dev) |
+| [ ] | 19b | cc09-reembolso-ui | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 20 | fe-habilitacion-emisor-piloto | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 132 | edge-enrolamiento | tr-edge/edge-enrolamiento-impresion | Pendiente |
 | [ ] | 133 | edge-impresion-cajon | tr-edge/edge-enrolamiento-impresion | Pendiente |

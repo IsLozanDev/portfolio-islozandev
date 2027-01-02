@@ -629,6 +629,22 @@ Para revertir: volver al frontend y al backend anteriores. Los comprobantes emit
 - [ ] (staging) Lo mismo, con un correo real (SP-27).
 - [ ] (prod) Lo mismo (SP-29 y SP-30).
 
+### 43. SazónPOS reembolsa ventas y emite notas de crédito (SPEC SP-19)
+
+Para aplicar, en este orden:
+1. `corepack pnpm manifiesto:aplicar:remoto libs/plataforma/seguridad/manifiesto/plat.manifiesto.json` (PLAT 1.55.0, rol `PLAT_SUPERVISOR_CAJA`). El manifiesto REST sigue en 1.7.0.
+2. `npm run migration:run` en el repo de SazónPOS: `1700000000011` crea `payments.reembolsos`, `payments.reembolso_lineas` y `payments.notas_de_credito`, y agrega `reembolso_id` a `payments.payments`.
+3. Desplegar el backend y después el frontend. Desde aquí, un pedido cobrado ya no se anula: se reembolsa.
+4. En `plataforma-admin`: una serie de nota de crédito por cada letra (`BC01` para boletas y `FC01` para facturas) en el establecimiento que emite, y el rol `PLAT_SUPERVISOR_CAJA` para cada encargado, con alcance de todo el tenant. El encargado necesita un segundo factor.
+
+Un cajero con `PLAT_CAJA` reembolsa solo ventas sin comprobante. Las pantallas llegan con SP-19b: hasta entonces se reembolsa por la API.
+
+Para revertir: volver al backend anterior y correr `npm run migration:revert`. Se niega, sin cambiar nada, si hay reembolsos guardados.
+
+- [x] (dev) Manifiesto, migración, series, rol y humo por la API. El rol se le quitó al cajero de prueba al terminar.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29 y SP-30).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
@@ -759,3 +775,8 @@ _Las filas de los pasos 1 a 8 que faltan se agregan al ejecutarlos, con fecha, a
 | 2027-01-01 | dev | SPEC SP-18b: humo con API, worker, admin, backend (`PERMISOS`) y frontend locales, como cajero | La lista muestra los 9 comprobantes, sin desborde a 600 px. El detalle confirma el estado en 9,9 s. Ticket de 4956 bytes en 7,7 s y llamada a imprimir. PDF A4 descargado como `B001-00000006.pdf` en 9,2 s. «cliente@correo» no se envía. El correo responde «en camino» en 9,1 s; Resend lo acepta a los 9 s, con el PDF y el XML. El pedido `20270101-0018` no ofrece emitir hasta marcarlo como entregado; después emite `B001-00000007` en 11,2 s y no se cierra mientras tanto |
 | 2027-01-01 | dev | SPEC SP-18b: humo como propietario y con la API detenida | `B001-00000007` pasa sola de «Pendiente de envío» a «Aceptado». Buscar `b001-7`, `andina` y un RUC encuentra lo esperado; `%%`, nada. «Ver en el monitor» abre el comprobante y «Volver a SazónPOS» regresa; el cajero no ve el enlace. Con la API detenida, la lista carga, la fila dice «Sin confirmar» (estado cambiado en el navegador para forzar la consulta) y el ticket y el PDF responden 503 con su aviso. Consola sin errores, salvo esos dos 503 |
 | 2027-01-01 | dev | SPEC SP-18b: datos que quedan del humo | El pedido `20270101-0018` de S/ 38 (entregado), la boleta `B001-00000007` (`ACEPTADO`) y un envío de correo |
+| 2027-01-02 | dev | SPEC SP-19: manifiesto PLAT 1.55.0, `1700000000011` y series | 1 rol nuevo, sin otros cambios. Migración aplicada. Series `BC01` y `FC01` creadas por SQL en `PRINCIPAL` |
+| 2027-01-02 | dev | SPEC SP-19: humo como cajero (`REST_CAJERO` y `PLAT_CAJA`) con API, worker, backend (`PERMISOS`) y frontend locales | Venta con boleta: 403 `NOTA_NO_PERMITIDA` y la caja no cambia. Anular un pedido cobrado: 409 `PEDIDO_COBRADO`. Venta sin comprobante de S/ 2: `REGISTRADO` en 5,8 s, esperado de 50 a 48 |
+| 2027-01-02 | dev | SPEC SP-19: humo como encargado (`PLAT_SUPERVISOR_CAJA` y segundo factor) | 2 de 15 refrescos de `B001-00000007` → nota 07 `BC01-00000001` por S/ 4 en 17,6 s. `F001-00000003` completa → nota 01 `FC01-00000001` en 13,1 s. Con la API detenida queda `EN_PROCESO` y otro reembolso responde 409; al encenderla, el reintento emite `BC01-00000002` en 14,2 s. Las tres notas, `ACEPTADO`. Cuatro registros en la auditoría. Como propietario, el monitor muestra `BC01-00000001`, aceptada, por S/ 4,00 |
+| 2027-01-02 | dev | SPEC SP-19: caja y comprobante de otro día | La venta `POS-20270102-0001` emite `B001-00000008` en 12,7 s. Cierre con reembolsos por S/ 12, esperado y contado 40, diferencia 0. Ticket (4956 bytes) y PDF de `B001-00000006`, del día anterior. Sin errores en la consola |
+| 2027-01-02 | dev | SPEC SP-19: datos que quedan del humo | Cuatro reembolsos registrados y uno `DESCARTADO`, tres notas, una venta con su boleta, una caja cerrada, las dos series, la asignación revocada y el segundo factor del cajero de prueba |

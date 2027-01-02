@@ -147,9 +147,9 @@ Cierre de SP-15 (2026-12-31): PR #17 de `project-restaurant` con el CI en verde 
 
 - SP-15b (resuelto): ingresos y egresos manuales de caja (RF-053).
 - Sin spec, pedidos: validar que la mesa siga abierta al crear un pedido. Uno agregado mientras se cobra queda en una mesa ya cerrada.
-- Sin spec, caja: el reembolso no tiene pantalla, solo la ruta de la API.
+- SP-19b: el reembolso no tiene pantalla, solo la ruta de la API.
 - Sin spec, mesas: un pedido reembolsado en una mesa abierta sigue sumando al total.
-- SP-19: enlazar el reembolso con su venta. Anular un pedido cobrado no devuelve el dinero al arqueo.
+- ~~SP-19: enlazar el reembolso con su venta. Anular un pedido cobrado no devuelve el dinero al arqueo.~~ Resuelto en SP-19: un pedido cobrado se reembolsa, no se anula.
 
 Cierre de SP-15b (2026-12-31): PR #18 de `project-restaurant` y #122 de este repo con el CI en verde, y humo en Supabase dev con administrador y cajero. Los ingresos y egresos cuentan en el efectivo esperado, se auditan y salen en el cierre, el historial y los Excel. Guía: `docs/ops/supabase-ambientes.md`, sección 37. Horas reales: 10 h. Quedan sin spec la foto del comprobante (TR-ARC) y los conceptos por tenant (TR-CAT).
 - SP-26: el táper sube el total después de `rest.pedido.registrado`, así que el evento queda con el total anterior. Los pagos llevan el monto real.
@@ -235,7 +235,8 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 | 17 ✅ | cc09-fe-emision-caja | CC-09 (R2-13), back: al cobrar arma la solicitud y llama a `POST /v1/fe/comprobantes` con el token del usuario y `Idempotency-Key` = id de la venta; guarda comprobante, número y estado; boleta o factura; la venta se cobra aunque SUNAT no responda y el comprobante queda pendiente (reintentos del spec 56). RF-005, 067, 068, 070 | R | 10 | 13, 15, 16 |
 | 18 ✅ | cc09-fe-caja-ui | En el cobro de caja y mesa: boleta o factura, búsqueda de RUC y DNI (TR-IDN), correo opcional, impresión del ticket y panel de comprobantes por emitir. Parámetro por sucursal. RF-067, 068, 070, 072 | R y P | 12 | 17 |
 | 18b ✅ | cc09-fe-comprobantes-ui | Pantalla Comprobantes: filtros, estado en SUNAT, reimpresión, reenvío por correo, emisión posterior desde el detalle del pedido y enlace al monitor (spec 58). RF-067, 068, 070, 071, 072 | R | 10 | 18 |
-| 19 | cc09-nota-credito-reembolso | Reembolso o anulación de una venta facturada: nota de crédito o baja por la API de FE, con motivo y auditoría. RF-066, 069 | R | 7 | 17, 14 |
+| 19 ✅ | cc09-nota-credito-reembolso | Back: reembolso total o por platos enlazado a su venta, con arqueo, nota de crédito por la API de FE, reintento y auditoría. Un pedido cobrado ya no se anula. RF-066, 069 | R y P | 12 | 17, 14, 18b |
+| 19b | cc09-reembolso-ui | Pantallas del reembolso: elegir platos y medios, segundo factor, reembolsos en proceso, impresión y correo de la nota. RF-066, 069 | R | por estimar | 19 |
 | 20 | fe-habilitacion-emisor-piloto | R2-14: certificado digital y usuario SOL secundario del piloto, casos del restaurante en la beta de SUNAT (boleta, factura, nota de crédito), pase del emisor a producción. Empieza en la ola 1: el certificado tarda días | P | 5 | 17, 19 |
 
 ### Fase 5 · Estaciones e impresión
@@ -266,7 +267,7 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 | 30 | alta-piloto-uat | Q-02, Q-03, P-03: alta del tenant piloto, emisor, series, carga de carta e insumos, usuarios invitados, agente enrolado; UAT con el piloto en modo sombra y corte a modo permisos | R y P | 8 | 20, 28, 29 |
 | 31 | pase-produccion | P-02, P-04: pase, lista de verificación de despliegue del control de cambios y hipercuidado | R y P | 10 | 30 |
 
-Total: 33 specs propios (unas 275 h) más 132 y 133 (17 a 19 h). El plan original asignaba a todo esto unas 104 h (F-01, C-01 a C-08, Q-01 a Q-04, P-01 a P-04 y R2-13 a R2-15); la diferencia viene de las brechas de producto, la base compartida, el corte de CC-02 en tres y TR-EDGE.
+Total: 34 specs propios (unas 280 h, sin SP-19b, que falta estimar) más 132 y 133 (17 a 19 h). El plan original asignaba a todo esto unas 104 h (F-01, C-01 a C-08, Q-01 a Q-04, P-01 a P-04 y R2-13 a R2-15); la diferencia viene de las brechas de producto, la base compartida, el corte de CC-02 en tres y TR-EDGE.
 
 ## Olas en paralelo
 
@@ -278,7 +279,7 @@ Dos repos dan dos frentes naturales. Los specs 10 y 11 tocan los 25 controladore
 | 2 | SP-05 → SP-06 | 132 edge-enrolamiento |
 | 3 | SP-07 → SP-09 → SP-10 → SP-11; SP-08 en el frontend | 133 edge-impresion-cajon |
 | 4 | SP-12 → SP-12b; SP-13 → SP-14 | parte P de SP-13 y SP-14 |
-| 5 | SP-15 → SP-16 → SP-17 → SP-19; SP-16b tras el 16; SP-18 → SP-18b tras el 17 | SP-20 (beta de SUNAT) |
+| 5 | SP-15 → SP-16 → SP-17 → SP-19 → SP-19b; SP-16b tras el 16; SP-18 → SP-18b tras el 17 | SP-20 (beta de SUNAT) |
 | 6 | SP-21 → SP-22; SP-23 → SP-24; SP-25; SP-26 | SP-29 |
 | 7 | SP-27 → SP-28 | — |
 | 8 | SP-30 → SP-31 | — |
@@ -333,7 +334,7 @@ Cierre de SP-17 (2027-01-01): una venta cobrada en caja, mesa o web emite su bol
 Lo que deja para los siguientes:
 
 - SP-18: enviar siempre `comprobante` al cobrar, con boleta por defecto; bloquear un RUC no activo o no habido antes de cobrar; avisar en la caja de los comprobantes `POR_EMITIR`, que solo un usuario reintenta.
-- SP-19: se puede anular una venta que ya tiene comprobante y no sale ninguna nota. Hay que resolverlo antes del piloto.
+- ~~SP-19: se puede anular una venta que ya tiene comprobante y no sale ninguna nota.~~ Resuelto en SP-19.
 - SP-27: `PLATAFORMA_API_URL` es obligatoria en el backend. Medir la emisión: en dev tardó entre 8 y 9 s, con límite de 10 s.
 - SP-30: cada cajero necesita `PLAT_CAJA` además de `REST_CAJERO`. Hoy solo se asigna a todo el tenant, porque `plat.fe.emitir` tiene ese alcance mínimo. Antes del piloto, bajarlo a sucursal y comprobar que la API valide la sucursal al emitir.
 - SP-30: desplegar con las mesas cerradas. En un local exonerado, el táper de una mesa abierta antes saldría gravado.
@@ -351,11 +352,19 @@ Cierre de SP-18b (2027-01-01): la pantalla Comprobantes busca, reimprime y reenv
 
 Lo que deja para los siguientes:
 
-- SP-19: imprimir y descargar un comprobante de otro día, que en dev no había.
+- ~~SP-19: imprimir y descargar un comprobante de otro día, que en dev no había.~~ Comprobado en el humo de SP-19.
 - SP-27: el correo y la consulta de estado tardaron de 9 a 10 s en dev, cerca del límite de 10 s. Medirlos otra vez en staging.
 - SP-27: desplegar el backend con `NODE_ENV=production`. Con `development`, TypeORM escribe en el log los parámetros de cada consulta, con datos personales.
 - Sin spec: `eslint` no está instalado en el repo del restaurante, así que `npm run lint` no corre.
 - Sin spec: `PATCH /tables/:id/status` con un estado desconocido responde 500, no 400.
+
+Cierre de SP-19 (2027-01-02): una venta se reembolsa completa o por platos, y si tenía boleta o factura emite su nota de crédito antes de mover el dinero. Humo en Supabase dev como cajero y como encargado, con emisor `SIMULADO`. Guía: `docs/ops/supabase-ambientes.md`, sección 43. PR #25 de `project-restaurant` y #131. Horas reales: 12 h (estimado 12 h).
+
+Lo que deja para los siguientes:
+
+- SP-19b: omitir `lineas` al devolver todo, consultar el reembolso antes de pedir otra nota y avisar en la caja de los que quedaron `EN_PROCESO`. Antes del piloto, porque un pedido cobrado ya no se anula y no hay pantalla para reembolsarlo.
+- SP-27: medir el reembolso con nota. En dev tardó de 13 a 18 s.
+- SP-27, SP-29 y SP-30: crear las series `BC01` y `FC01`, y dar `PLAT_SUPERVISOR_CAJA` con segundo factor a cada encargado.
 
 Dos puntos legales que el mínimo no cubre con software:
 
