@@ -1,6 +1,6 @@
 # SPEC SP-20 — SazónPOS: habilitación del emisor del piloto en SUNAT
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 48, SPEC 49, SPEC 50, SPEC 51c, SPEC 54, SPEC 62, SPEC SP-17, SPEC SP-18, SPEC SP-19, SPEC SP-19b
 > **Date:** 2027-01-02
 > **Objective:** Dejar al piloto listo para emitir en SUNAT: certificado obtenido, casos del restaurante aceptados en la beta y un pase a producción que no pueda mezclar comprobantes de prueba con reales.
