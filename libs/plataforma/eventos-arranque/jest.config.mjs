@@ -8,6 +8,7 @@ const LIBS = [
   'cms',
   'comprobantes',
   'correlativos',
+  'edge',
   'identidad',
   'notificaciones',
   'observabilidad',
@@ -24,9 +25,10 @@ export default {
   testMatch: ['<rootDir>/test/**/*.spec.ts'],
   extensionsToTreatAsEsm: ['.ts'],
   resolver: '<rootDir>/jest.resolver.cjs',
-  // Las doce libs con eventos y lo que ellas importan entre sí.
+  // Las trece libs con eventos y lo que ellas importan entre sí.
   moduleNameMapper: {
     ...Object.fromEntries(LIBS.map((lib) => [`^@vitrina/plataforma/${lib}$`, `<rootDir>/../${lib}/src/index.ts`])),
+    '^@vitrina/shared/contracts$': '<rootDir>/../../shared/contracts/src/index.ts',
     '^@vitrina/shared/util$': '<rootDir>/../../shared/util/src/index.ts',
   },
   testTimeout: 30_000,

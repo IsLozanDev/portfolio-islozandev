@@ -2351,6 +2351,60 @@
     }
   },
   {
+    "tipo": "edge.agente.enrolado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "agente_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "sucursal_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "version_agente": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        }
+      },
+      "required": [
+        "agente_id",
+        "sucursal_id",
+        "version_agente"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "tipo": "edge.agente.revocado",
+    "version": 1,
+    "productor": "PLAT",
+    "publico": false,
+    "esquema": {
+      "type": "object",
+      "properties": {
+        "agente_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "sucursal_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "agente_id",
+        "sucursal_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "tipo": "empresa.actualizada",
     "version": 1,
     "productor": "PLAT",

@@ -24,6 +24,8 @@ export default {
     '^@vitrina/plataforma/observabilidad$': '<rootDir>/../../libs/plataforma/observabilidad/src/index.ts',
     '^@vitrina/plataforma/observabilidad-arranque$': '<rootDir>/../../libs/plataforma/observabilidad-arranque/src/index.ts',
     '^@vitrina/plataforma/eventos-arranque$': '<rootDir>/../../libs/plataforma/eventos-arranque/src/index.ts',
+    '^@vitrina/plataforma/edge$': '<rootDir>/../../libs/plataforma/edge/src/index.ts',
+    '^@vitrina/shared/contracts$': '<rootDir>/../../libs/shared/contracts/src/index.ts',
     '^@vitrina/shared/util$': '<rootDir>/../../libs/shared/util/src/index.ts',
   },
   // Las pruebas de integración crean una base y aplican db/ en beforeAll: pasan de los 5 s por defecto.

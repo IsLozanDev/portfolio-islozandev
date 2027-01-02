@@ -83,6 +83,11 @@ export default [
             // favicon en ARC, marca la ruta pública @Publico (SEG), audita y publica por outbox (spec 83). PL-10
             // dibuja ARC --> CMS.
             comp('cms', 'kernel', 'seg', 'org', 'cfg', 'arc', 'aud', 'evt'),
+            // R4: el agente local pertenece a una sucursal (ORG), autoriza y marca la ruta pública (SEG), audita y publica
+            // por outbox (spec 132). PL-10 no dibuja TR-EDGE.
+            comp('edge', 'kernel', 'seg', 'org', 'aud', 'evt'),
+            // El agente corre en el equipo del cliente: solo comparte los contratos, nunca código del servidor.
+            { sourceTag: 'comp:edge-agente', onlyDependOnLibsWithTags: ['scope:shared'] },
           ],
         },
       ],

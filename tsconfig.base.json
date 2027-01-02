@@ -144,6 +144,9 @@
       "@vitrina/plataforma/cms": [
         "./libs/plataforma/cms/src/index.ts"
       ],
+      "@vitrina/plataforma/edge": [
+        "./libs/plataforma/edge/src/index.ts"
+      ],
       "@vitrina/plataforma/cms-ui": [
         "./libs/plataforma/cms-ui/src/index.ts"
       ],
