@@ -64,8 +64,8 @@ Fuentes comunes, fuera del repo:
 | [x] | 18b | cc09-fe-comprobantes-ui | CC-09 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-18b-cc09-fe-comprobantes-ui.md`; PR #24 de `project-restaurant` y #130; probado en Supabase dev) |
 | [x] | 19 | cc09-nota-credito-reembolso | sp-facturacion-desde-caja | Implementado el 2027-01-02 (`specs/SazonPOS/SP-19-cc09-nota-credito-reembolso.md`; PR #25 de `project-restaurant` y #131; probado en Supabase dev) |
 | [x] | 19b | cc09-reembolso-ui | sp-facturacion-desde-caja | Implementado el 2027-01-02 (`specs/SazonPOS/SP-19b-cc09-reembolso-ui.md`; PR #26 de `project-restaurant` y #132; probado en Supabase dev) |
-| [ ] | 20 | fe-habilitacion-emisor-piloto | sp-facturacion-desde-caja | En curso (`specs/SazonPOS/SP-20-fe-habilitacion-emisor-piloto.md`; probado en Supabase dev y en la beta de SUNAT; falta el certificado del piloto) |
-| [ ] | 132 | edge-enrolamiento | tr-edge/edge-enrolamiento-impresion | Pendiente |
+| [x] | 20 | fe-habilitacion-emisor-piloto | sp-facturacion-desde-caja | Implementado el 2027-01-02 (`specs/SazonPOS/SP-20-fe-habilitacion-emisor-piloto.md`; PR #133; probado en Supabase dev y en la beta de SUNAT; el certificado y el usuario SOL del piloto pasan a SP-30) |
+| [x] | 132 | edge-enrolamiento | tr-edge/edge-enrolamiento-impresion | Implementado el 2027-01-02 (`specs/R4/132-edge-enrolamiento.md`; probado en Supabase dev con un equipo Windows) |
 | [ ] | 133 | edge-impresion-cajon | tr-edge/edge-enrolamiento-impresion | Pendiente |
 | [x] | 21 | estaciones-y-kds | sp-estaciones-impresion | Implementado el 2027-01-02 (`specs/SazonPOS/SP-21-estaciones-y-kds.md`, redactado sin el paquete de contexto; PR #27 de `project-restaurant` y #134; probado en Supabase dev) |
 | [ ] | 22 | impresion-edge | sp-estaciones-impresion | Pendiente |
@@ -92,7 +92,7 @@ Fuentes comunes, fuera del repo:
 | [ ] | CC-06 | Personas por tenant | — | No (después del piloto) |
 | [x] | CC-07 | Eventos y auditoría | SP-14 | Sí |
 | [x] | CC-08 | Shell del frontend | SP-12, SP-12b | Sí, sin botón de ayuda |
-| [ ] | CC-09 | Facturación electrónica | SP-17 a SP-20 | Sí |
+| [x] | CC-09 | Facturación electrónica | SP-17 a SP-20 | Sí |
 | [x] | CC-10 | Autenticación con Supabase Auth | SP-07, SP-08 | Sí, sin migrar usuarios |
 
 ## Match de RF del MVP (90 de 137)

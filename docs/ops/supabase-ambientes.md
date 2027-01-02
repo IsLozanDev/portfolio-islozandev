@@ -718,6 +718,23 @@ Para revertir: volver al frontend y al backend anteriores y correr `npm run migr
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29 y SP-30).
 
+### 47. Agente local: enrolamiento (SPEC 132)
+
+Orden:
+
+1. `corepack pnpm db:up:remoto`: aplica `03j_edge.sql` (esquema `edge`, dos tablas con RLS y dos funciones `SECURITY DEFINER`).
+2. `corepack pnpm manifiesto:aplicar:remoto libs/plataforma/seguridad/manifiesto/plat.manifiesto.json` (PLAT 1.56.0): agrega `plat.edge.enrolar` y la opción «Agentes locales» para el propietario. La caché de permisos dura 60 s.
+3. `corepack pnpm eventos:registrar:remoto`: registra `edge.agente.enrolado@1` y `edge.agente.revocado@1`. Sin ellos la API no arranca.
+4. Desplegar la API con `REDIS_URL` y después `plataforma-admin`.
+5. Comprobar que el proxy deja pasar WebSocket en `/v1/edge/canal`. Los rewrites de Vercel no lo hacen: el agente usa la URL directa de la API.
+6. Generar el paquete con `npx nx run edge-agente:empaquetar` e instalarlo según `docs/ops/agente-local.md`.
+
+Para revertir: volver a la API y al admin anteriores y correr `corepack pnpm db:down:remoto`. Borra los agentes: cada equipo tendría que enrolarse otra vez.
+
+- [x] (dev) Migración, manifiesto, eventos y humo con un equipo Windows.
+- [ ] (staging) Lo mismo, con el canal detrás del proxy real (SP-27).
+- [ ] (prod) Lo mismo (SP-29 y SP-30).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
@@ -866,3 +883,6 @@ _Las filas de los pasos 1 a 8 que faltan se agregan al ejecutarlos, con fecha, a
 | 2027-01-02 | dev | SPEC SP-21: manifiesto REST 1.8.0 y migración `1700000000012` | Manifiesto: 1 opción y 3 permisos nuevos, 3 roles actualizados. Migración aplicada sobre las 14 anteriores |
 | 2027-01-02 | dev | SPEC SP-21: humo en el navegador (Chrome por CDP), tenant `rincon-del-blady`, backend en `PERMISOS` | **Administrador:** crea «Cocina» y «Barra», «barra» repetida responde 409, asigna tres categorías y queda 1 producto sin estación. **Mozo:** su envío llegó a Barra 0,6 s y a Cocina 2,1 s después de la respuesta de `POST /orders`, que tardó 5,9 s; `/cocina` y sus rutas le responden 403. El aviso «¡Pedido listo!» sale al terminar la segunda estación y se retira al deshacer. **Cocina:** entra directo a `/cocina`, marca, y recibe 403 al crear estaciones. **Cajero:** ve «Quedan 4 platos en cocina» y cobra; los pedidos entregados salen de cocina. Backend detenido: «Sin conexión», y vuelve sola en 8 s. Suena solo la estación del plato nuevo. A 1920, 1280 y 600 px: platos a 24 px, contraste mínimo 8,7:1, sin desborde |
 | 2027-01-02 | dev | SPEC SP-21: datos que quedan del humo | Pedidos `20270102-0008` a `0011`, boletas `B001-00000014` y `00000015` en `PENDIENTE_ENVIO` (el worker no estaba levantado) y una caja cerrada con diferencia 0. Un ajuste de +1 litro de «Agua Potable», sin el que `0009` no se podía terminar. «Cocina» y «Barra», inactivas; las categorías, sin estación; el cajero, con su rol |
+| 2027-01-02 | dev | SPEC 132: `03j_edge`, manifiesto PLAT 1.56.0 y eventos | Migración aplicada: dos tablas con RLS forzada, sin acceso para `anon` ni `authenticated`. Manifiesto: 1 opción y 1 permiso nuevos, 1 rol actualizado. Eventos nuevos: `edge.agente.enrolado@1` y `edge.agente.revocado@1`. Asesores de seguridad: nada sobre `edge` |
+| 2027-01-02 | dev | SPEC 132: humo con el `.zip` en Windows 11, tenant `rincon-del-blady`, API local | Enrolado en «Principal» y conectado a los 4,4 s del canje. Servicio automático con `LocalService`; sin ser administrador no se leen la credencial ni los logs. API detenida: reconectó sola, 41 s después de encenderla. Servicio reiniciado: conectado en 1,3 s. Revocado desde la pantalla: corte inmediato, un reintento y `agente.revocado`. `desinstalar.ps1 -BorrarCredencial` no dejó servicio ni archivos |
+| 2027-01-02 | dev | SPEC 132: datos que quedan del humo | El agente `01a2d7ef-5014-72aa-82ea-6093099ee593`, revocado, y su código usado |

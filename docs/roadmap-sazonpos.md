@@ -41,7 +41,7 @@ Si chocan: manda el plan (PL-08 y ADR-22) sobre el SRS. El SRS describe cinco ap
 | TR-NOT | Correo implementado | Indirecto | Envío del comprobante al cliente (spec 59) e invitaciones |
 | TR-ARC | Implementado | Indirecto | XML, CDR y PDF de comprobantes. Las imágenes de la carta siguen en su bucket actual |
 | TR-EVT, TR-AUD | Implementados | Sí | Triggers al outbox y auditoría de anulaciones, descuentos, reembolsos y cierres |
-| TR-EDGE | **Pendiente (R4)** | Sí: 132 y 133 | Enrolamiento, impresión ESC/POS y cajón |
+| TR-EDGE | **132 implementado; 133 pendiente** | Sí: 132 y 133 | Enrolamiento, impresión ESC/POS y cajón |
 | TR-OBS | Base técnica | Indirecto | Sentry y Grafana en el despliegue |
 | TR-PER | Implementado | No | Los clientes siguen en `customers.personas` por restaurante; CC-06 se difiere |
 | TR-PAG, TR-REP, TR-CMS, TR-POR, TR-IA | Pendientes o parciales | No | Diferidos; ver «Fuera del mínimo» |
@@ -237,13 +237,13 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 | 18b ✅ | cc09-fe-comprobantes-ui | Pantalla Comprobantes: filtros, estado en SUNAT, reimpresión, reenvío por correo, emisión posterior desde el detalle del pedido y enlace al monitor (spec 58). RF-067, 068, 070, 071, 072 | R | 10 | 18 |
 | 19 ✅ | cc09-nota-credito-reembolso | Back: reembolso total o por platos enlazado a su venta, con arqueo, nota de crédito por la API de FE, reintento y auditoría. Un pedido cobrado ya no se anula. RF-066, 069 | R y P | 12 | 17, 14, 18b |
 | 19b ✅ | cc09-reembolso-ui | Pantallas del reembolso: elegir platos y medios, segundo factor, reembolsos en proceso, impresión y correo de la nota. RF-066, 069 | R | 12 | 19 |
-| 20 | fe-habilitacion-emisor-piloto | R2-14: certificado digital y usuario SOL secundario del piloto, casos del restaurante en la beta de SUNAT (boleta, factura, nota de crédito), y el pase del emisor preparado: se ejecuta en SP-30 o SP-31. Empieza en la ola 1, por el trámite del certificado | P | 10 | 17, 19 |
+| 20 ✅ | fe-habilitacion-emisor-piloto | R2-14: certificado digital y usuario SOL secundario del piloto, casos del restaurante en la beta de SUNAT (boleta, factura, nota de crédito), y el pase del emisor preparado: se ejecuta en SP-30 o SP-31. Empieza en la ola 1, por el trámite del certificado | P | 10 | 17, 19 |
 
 ### Fase 5 · Estaciones e impresión
 
 | SP | Slug | Cubre | Repo | h | Depende de |
 |---|---|---|---|---|---|
-| 132 | edge-enrolamiento | TR-RF-134: `edge.agente`, código de activación, `apps/edge`, UI en admin-cliente | P | 9-10 | 07, 17a, 17c, 21 |
+| 132 ✅ | edge-enrolamiento | TR-RF-134: `edge.agente`, código de activación, `apps/edge`, UI en admin-cliente | P | 9-10 | 07, 17a, 17c, 21 |
 | 133 | edge-impresion-cajon | TR-RF-135: destinos lógicos, trabajo de impresión ESC/POS, cajón, reporte y reintento | P | 8-9 | 132 |
 | 21 ✅ | estaciones-y-kds | Estación de producción por producto o categoría y pantalla de producción filtrada por estación. RF-022, 046 | R y P | 18 | 11 |
 | 22 | impresion-edge | Destinos CAJA, COCINA y BARRA; comanda al confirmar el pedido, precuenta y comprobante con apertura de cajón, alerta y reimpresión; sin agente, impresión por el navegador. RF-045, 049, 136 | R | 9 | 133, 21, 18 |
@@ -372,10 +372,11 @@ Lo que deja para los siguientes:
 
 - Sin spec, cierre de caja: si se devuelve por Yape en una caja que no cobró por Yape, el esperado sale negativo y el cajero debe declarar ese negativo para cerrar. La pantalla no lo explica.
 
-Avance de SP-20 (2027-01-02): con producción permitida solo emite un emisor en `PRODUCCION`, una empresa con comprobantes no puede pasar, los catálogos 01, 10 y 51 de 2027 están en dev y la beta de SUNAT aceptó los seis casos del restaurante. Guía: `docs/ops/supabase-ambientes.md`, sección 45. Horas reales: 10 h (estimado 10 h). El spec sigue abierto hasta revisar el certificado del piloto y crear el usuario secundario SOL.
+Cierre de SP-20 (2027-01-02): PR #133. Con producción permitida solo emite un emisor en `PRODUCCION`, una empresa con comprobantes no puede pasar, los catálogos 01, 10 y 51 de 2027 están en dev y la beta de SUNAT aceptó los seis casos del restaurante. Guía: `docs/ops/supabase-ambientes.md`, sección 45. Horas reales: 10 h (estimado 10 h).
 
 Lo que SP-20 deja para los siguientes:
 
+- SP-30, antes del pase: revisar el certificado del piloto con `fe:certificado:revisar` y crear el usuario secundario SOL. Los dos criterios siguen sin marcar en el spec.
 - SP-27 y SP-29: importar los catálogos 01, 10 y 51 con la RS 000048-2026 (`docs/ops/supabase-ambientes.md`, sección 17).
 - SP-30: el pase del emisor sigue la sección 45 de la misma guía. En producción no se emite antes del pase, así que los comprobantes del UAT se prueban en staging.
 - SP-30, contador: régimen de IGV del piloto (general o reducido de restaurantes), si debe usar OSE en lugar del SEE-Del Contribuyente y si SazónPOS debe inscribirse como PSE. Pendientes de respuesta.
@@ -390,6 +391,15 @@ Lo que SP-21 deja para los siguientes:
 - SP-27: dejar `/cocina` abierta durante varias horas. En dev, con `ng serve`, dos pestañas se recargaron solas una vez y no se repitió. Tras una recarga hay que tocar la pantalla para que vuelva a sonar.
 - SP-30: cada mozo necesita su ficha de empleado en la sucursal, o su nombre no sale en la comanda.
 - SP-30: cargar las estaciones del piloto y asignarlas por categoría. La pestaña «Estaciones» de la carta lista los productos que faltan. El equipo de cocina usa una cuenta con solo `REST_COCINA`.
+
+Cierre de 132 (2027-01-02): un equipo Windows se enrola con un código de un solo uso, mantiene su canal con la nube y se ve en «Agentes locales». Guías: `docs/ops/agente-local.md` y `docs/ops/supabase-ambientes.md`, sección 47. Horas reales: 10 h (estimado 9-10 h).
+
+Lo que 132 deja para los siguientes:
+
+- SP-27: probar el canal detrás del proxy real. Los rewrites de Vercel no dejan pasar WebSocket, así que el agente usa la URL directa de la API.
+- SP-27 y SP-29: aplicar la migración, el manifiesto PLAT 1.56.0 y los eventos antes que la API (sección 47).
+- 133b, antes de vender a más locales: instalador con ventana y firma de código, para que el cliente lo instale sin PowerShell. Hasta entonces se instala por asistencia remota.
+- SP-30: instalar el agente en el equipo del piloto. El paquete no lleva firma de código: comprobar su SHA-256 y permitirlo en SmartScreen.
 
 Dos puntos legales que el mínimo no cubre con software:
 
