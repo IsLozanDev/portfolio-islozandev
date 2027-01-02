@@ -1,7 +1,7 @@
 {
   "producto_codigo": "PLAT",
   "nombre": "Plataforma",
-  "version": "1.55.0",
+  "version": "1.56.0",
   "modulos": [
     { "codigo": "seguridad", "nombre": "Seguridad", "orden": 1 },
     { "codigo": "configuracion", "nombre": "Configuración", "orden": 2 },
@@ -31,6 +31,7 @@
     { "codigo": "plat.organizacion.sucursales", "modulo": "organizacion", "padre": "plat.organizacion", "nombre": "Sucursales", "ruta": "/admin/sucursales", "icono": "store", "orden": 2, "permisos": ["plat.organizacion.consultar"] },
     { "codigo": "plat.organizacion.unidades", "modulo": "organizacion", "padre": "plat.organizacion", "nombre": "Unidades", "ruta": "/admin/unidades", "icono": "view_module", "orden": 3, "permisos": ["plat.organizacion.consultar"] },
     { "codigo": "plat.organizacion.personas", "modulo": "organizacion", "padre": "plat.organizacion", "nombre": "Personas", "ruta": "/admin/personas", "icono": "contacts", "orden": 4, "permisos": ["plat.persona.leer"] },
+    { "codigo": "plat.organizacion.agentes", "modulo": "organizacion", "padre": "plat.organizacion", "nombre": "Agentes locales", "ruta": "/admin/agentes", "icono": "lan", "orden": 5, "permisos": ["plat.edge.enrolar"] },
     { "codigo": "plat.facturacion", "modulo": "facturacion", "padre": null, "nombre": "Facturación", "icono": "receipt_long", "orden": 4, "permisos": [] },
     { "codigo": "plat.facturacion.emisores", "modulo": "facturacion", "padre": "plat.facturacion", "nombre": "Emisor electrónico", "ruta": "/admin/fe/emisores", "icono": "verified", "orden": 1, "permisos": ["plat.fe.consultar"] },
     { "codigo": "plat.facturacion.monitor", "modulo": "facturacion", "padre": "plat.facturacion", "nombre": "Monitor de comprobantes", "ruta": "/admin/fe/monitor", "icono": "monitor_heart", "orden": 2, "permisos": ["plat.fe.monitorear"] },
@@ -70,6 +71,7 @@
     { "codigo": "plat.empresa.crear", "descripcion": "Registrar y editar empresas del tenant", "alcance_minimo": "TENANT", "sensible": false },
     { "codigo": "plat.sucursal.gestionar", "descripcion": "Registrar, editar e inactivar sucursales y marcar la principal", "alcance_minimo": "EMPRESA", "sensible": false },
     { "codigo": "plat.unidad.gestionar", "descripcion": "Registrar, editar e inactivar unidades operativas", "alcance_minimo": "SUCURSAL", "sensible": false },
+    { "codigo": "plat.edge.enrolar", "descripcion": "Enrolar, ver y revocar los agentes locales de una sucursal", "alcance_minimo": "SUCURSAL", "sensible": true },
     { "codigo": "plat.seguridad.bitacora", "descripcion": "Consultar la bitácora de seguridad del tenant", "alcance_minimo": "TENANT", "sensible": false },
     { "codigo": "plat.seguridad.bitacora_exportar", "descripcion": "Exportar la bitácora de seguridad a Excel", "alcance_minimo": "TENANT", "sensible": true },
     { "codigo": "plat.soporte.autorizar", "descripcion": "Aprobar, rechazar y revocar accesos temporales de soporte", "alcance_minimo": "TENANT", "sensible": true },
@@ -163,7 +165,7 @@
       "permisos": [
         "plat.rol.gestionar", "plat.perfil.gestionar", "plat.asignacion.otorgar", "plat.permiso.consultar", "plat.sesion.contexto",
         "plat.usuario.invitar", "plat.asignacion.revocar", "plat.parametro.leer", "plat.parametro.editar", "plat.serie.gestionar",
-        "plat.evento.consultar", "plat.evento.reprocesar", "plat.evento.catalogo", "plat.organizacion.consultar", "plat.empresa.crear", "plat.sucursal.gestionar",
+        "plat.evento.consultar", "plat.evento.reprocesar", "plat.evento.catalogo", "plat.organizacion.consultar", "plat.edge.enrolar", "plat.empresa.crear", "plat.sucursal.gestionar",
         "plat.unidad.gestionar", "plat.seguridad.bitacora", "plat.soporte.autorizar", "plat.seguridad.bitacora_exportar",
         "plat.catalogo.gestionar", "plat.catalogo.item_gestionar", "plat.catalogo.leer", "plat.catalogo.personalizar",
         "plat.catalogo.item_propio", "plat.catalogo.importar", "plat.feriado.gestionar", "plat.auditoria.consultar",

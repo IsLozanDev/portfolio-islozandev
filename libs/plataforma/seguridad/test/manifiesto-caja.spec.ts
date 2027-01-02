@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { Manifiesto, type RolManifiesto } from '../src/domain/manifiesto.js';
 
-describe('Manifiesto PLAT 1.55.0: roles PLAT_CAJA (spec SP-03) y PLAT_SUPERVISOR_CAJA (spec SP-19)', () => {
+describe('Manifiesto PLAT 1.56.0: roles PLAT_CAJA (spec SP-03) y PLAT_SUPERVISOR_CAJA (spec SP-19)', () => {
   let manifiesto: Manifiesto;
   let caja: RolManifiesto | undefined;
   let supervisor: RolManifiesto | undefined;
@@ -15,7 +15,7 @@ describe('Manifiesto PLAT 1.55.0: roles PLAT_CAJA (spec SP-03) y PLAT_SUPERVISOR
   });
 
   it('tiene exactamente los diez permisos que necesita una caja: sin nota de crédito, baja ni configuración', () => {
-    expect(manifiesto.version).toBe('1.55.0');
+    expect(manifiesto.version).toBe('1.56.0');
     expect(caja).toEqual({
       codigo: 'PLAT_CAJA',
       nombre: 'Caja de comercio',
