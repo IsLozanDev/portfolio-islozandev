@@ -193,6 +193,7 @@ describeConDb('Emisión de boleta y factura con TypeORM, SEQ y RLS (spec 51, Pos
       umbral: new UmbralBoletaParametros({ valor: async <T>() => ({ valor: 700 as T, origen: 'DEFECTO' as const }) }),
       padron: new PadronAdquirenteOrg({ consultar: async () => null }, () => undefined),
       comprobantes,
+      entorno: { produccionPermitida: false },
     });
     consulta = new ConsultarComprobante({ unidadDeTrabajo, comprobantes, bajas: new RepositorioBajasTypeOrm(unidadDeTrabajo, contexto) });
   });

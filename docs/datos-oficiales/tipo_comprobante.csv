@@ -19,6 +19,7 @@ codigo,codigo_externo,descripcion
 21,21,Conocimiento de embarque por el servicio de transporte de carga marítima
 23,23,Pólizas de Adjudicación por remate o adjudicación de bienes
 24,24,Certificado de pago de regalías emitidas por PERUPETRO S.A.
+25,25,Documento de atribución
 28,28,Etiquetas por el pago de la Tarifa Unificada de Uso de Aeropuerto – TUUA
 29,29,Documentos emitidos por la COFOPRI
 30,30,"Documentos emitidos por las empresas que desempeñan el rol adquirente en los sistemas de pago mediante tarjetas de crédito y débito, emitidas por bancos e instituciones financieras o crediticias…"
@@ -34,7 +35,7 @@ codigo,codigo_externo,descripcion
 43,43,Boleto de compañías de aviación transporte aéreo no regular
 45,45,"Documentos emitidos por centros educativos y culturales, universidades, asociaciones y fundaciones"
 55,55,BVME para transporte ferroviario de pasajeros
-56,56,Comprobante de pago SEAE
+56,56,Comprobante de pago SEAE / DAE-SEAE
 71,71,Guía de remisión remitente complementaria
 72,72,Guía de remisión transportista complementaria
 87,87,Nota de crédito especial

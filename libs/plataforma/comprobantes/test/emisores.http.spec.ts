@@ -98,6 +98,7 @@ describe('HTTP /v1/fe/emisores (TR-RF-052)', () => {
     permisosDelActor = [PERMISOS_FE.configurar, PERMISOS_FE.consultar];
     dobles.reloj.instante = new Date(AHORA);
     dobles.emisores.filas = [];
+    dobles.comprobantesDeEmpresa.conComprobantes.length = 0;
     dobles.boveda.secretos.clear();
     dobles.publicador.eventos.length = 0;
     dobles.auditoria.entradas.length = 0;
@@ -257,6 +258,16 @@ describe('HTTP /v1/fe/emisores (TR-RF-052)', () => {
       aceptarPrueba();
       const simulado = await produccion();
       expect([simulado.status, simulado.body.codigo]).toEqual([409, 'PROVEEDOR_SIMULADO_EN_PRODUCCION']);
+    });
+
+    it('SP-20: POST .../produccion con comprobantes de la empresa → 409 EMISOR_CON_COMPROBANTES', async () => {
+      await put(cuerpoNubefact);
+      await prueba();
+      aceptarPrueba();
+      dobles.comprobantesDeEmpresa.conComprobantes.push({ tenantId: TENANT_A, empresaId: EMPRESA });
+      const rechazada = await produccion();
+      expect([rechazada.status, rechazada.body.codigo]).toEqual([409, 'EMISOR_CON_COMPROBANTES']);
+      expect(JSON.stringify(documento.paths['/v1/fe/emisores/{empresaId}/produccion'].post?.responses['409'])).toContain('EMISOR_CON_COMPROBANTES');
     });
 
     it('PUT: URL fuera de los dominios → 400 URL_PROVEEDOR_NO_PERMITIDA; en producción cambiar la URL → 409 EMISOR_EN_PRODUCCION', async () => {

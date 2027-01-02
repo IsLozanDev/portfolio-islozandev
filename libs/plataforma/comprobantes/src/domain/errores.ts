@@ -150,6 +150,15 @@ export class ProveedorSimuladoEnProduccionError extends ConflictError {
   }
 }
 
+/** Los de prueba quedarían mezclados con los reales y la numeración seguiría a la de prueba (SP-20). */
+export class EmisorConComprobantesError extends ConflictError {
+  override readonly code = 'EMISOR_CON_COMPROBANTES';
+
+  constructor() {
+    super('La empresa ya emitió comprobantes de prueba y no puede pasar a producción');
+  }
+}
+
 export class PruebaBetaRequeridaError extends ConflictError {
   override readonly code = 'PRUEBA_BETA_REQUERIDA';
 
@@ -253,7 +262,7 @@ export class EmisorNoHabilitadoError extends ConflictError {
   override readonly code = 'EMISOR_NO_HABILITADO';
 
   constructor() {
-    super('El emisor debe estar VERIFICADO o en PRODUCCION para emitir comprobantes');
+    super('El emisor no está habilitado para emitir comprobantes en este ambiente');
   }
 }
 

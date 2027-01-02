@@ -30,6 +30,7 @@ export const MENSAJES_ERROR_FE: Readonly<Record<string, string>> = {
   PRUEBA_EN_CURSO: 'Ya hay una prueba en curso.',
   PRODUCCION_NO_PERMITIDA: 'Este ambiente no permite pasar a producción.',
   PROVEEDOR_SIMULADO_EN_PRODUCCION: 'El simulador no puede pasar a producción.',
+  EMISOR_CON_COMPROBANTES: 'Esta empresa ya emitió comprobantes de prueba y no puede pasar a producción.',
   PRUEBA_BETA_REQUERIDA: 'Necesitas una prueba aceptada en las últimas 24 horas.',
   [CODIGOS_ERROR_FE.versionObsoleta]: 'Otro usuario cambió el emisor. Se recargaron los datos.',
 };

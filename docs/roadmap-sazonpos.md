@@ -237,7 +237,7 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 | 18b ✅ | cc09-fe-comprobantes-ui | Pantalla Comprobantes: filtros, estado en SUNAT, reimpresión, reenvío por correo, emisión posterior desde el detalle del pedido y enlace al monitor (spec 58). RF-067, 068, 070, 071, 072 | R | 10 | 18 |
 | 19 ✅ | cc09-nota-credito-reembolso | Back: reembolso total o por platos enlazado a su venta, con arqueo, nota de crédito por la API de FE, reintento y auditoría. Un pedido cobrado ya no se anula. RF-066, 069 | R y P | 12 | 17, 14, 18b |
 | 19b ✅ | cc09-reembolso-ui | Pantallas del reembolso: elegir platos y medios, segundo factor, reembolsos en proceso, impresión y correo de la nota. RF-066, 069 | R | 12 | 19 |
-| 20 | fe-habilitacion-emisor-piloto | R2-14: certificado digital y usuario SOL secundario del piloto, casos del restaurante en la beta de SUNAT (boleta, factura, nota de crédito), pase del emisor a producción. Empieza en la ola 1: el certificado tarda días | P | 5 | 17, 19 |
+| 20 | fe-habilitacion-emisor-piloto | R2-14: certificado digital y usuario SOL secundario del piloto, casos del restaurante en la beta de SUNAT (boleta, factura, nota de crédito), y el pase del emisor preparado: se ejecuta en SP-30 o SP-31. Empieza en la ola 1, por el trámite del certificado | P | 10 | 17, 19 |
 
 ### Fase 5 · Estaciones e impresión
 
@@ -371,6 +371,14 @@ Cierre de SP-19b (2027-01-02): la caja reembolsa desde el pedido o el comprobant
 Lo que deja para los siguientes:
 
 - Sin spec, cierre de caja: si se devuelve por Yape en una caja que no cobró por Yape, el esperado sale negativo y el cajero debe declarar ese negativo para cerrar. La pantalla no lo explica.
+
+Avance de SP-20 (2027-01-02): con producción permitida solo emite un emisor en `PRODUCCION`, una empresa con comprobantes no puede pasar, los catálogos 01, 10 y 51 de 2027 están en dev y la beta de SUNAT aceptó los seis casos del restaurante. Guía: `docs/ops/supabase-ambientes.md`, sección 45. Horas reales: 10 h (estimado 10 h). El spec sigue abierto hasta revisar el certificado del piloto y crear el usuario secundario SOL.
+
+Lo que SP-20 deja para los siguientes:
+
+- SP-27 y SP-29: importar los catálogos 01, 10 y 51 con la RS 000048-2026 (`docs/ops/supabase-ambientes.md`, sección 17).
+- SP-30: el pase del emisor sigue la sección 45 de la misma guía. En producción no se emite antes del pase, así que los comprobantes del UAT se prueban en staging.
+- SP-30, contador: régimen de IGV del piloto (general o reducido de restaurantes), si debe usar OSE en lugar del SEE-Del Contribuyente y si SazónPOS debe inscribirse como PSE. Pendientes de respuesta.
 
 Dos puntos legales que el mínimo no cubre con software:
 

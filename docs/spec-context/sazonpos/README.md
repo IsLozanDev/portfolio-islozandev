@@ -64,7 +64,7 @@ Fuentes comunes, fuera del repo:
 | [x] | 18b | cc09-fe-comprobantes-ui | CC-09 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-18b-cc09-fe-comprobantes-ui.md`; PR #24 de `project-restaurant` y #130; probado en Supabase dev) |
 | [x] | 19 | cc09-nota-credito-reembolso | sp-facturacion-desde-caja | Implementado el 2027-01-02 (`specs/SazonPOS/SP-19-cc09-nota-credito-reembolso.md`; PR #25 de `project-restaurant` y #131; probado en Supabase dev) |
 | [x] | 19b | cc09-reembolso-ui | sp-facturacion-desde-caja | Implementado el 2027-01-02 (`specs/SazonPOS/SP-19b-cc09-reembolso-ui.md`; PR #26 de `project-restaurant` y #132; probado en Supabase dev) |
-| [ ] | 20 | fe-habilitacion-emisor-piloto | sp-facturacion-desde-caja | Pendiente |
+| [ ] | 20 | fe-habilitacion-emisor-piloto | sp-facturacion-desde-caja | En curso (`specs/SazonPOS/SP-20-fe-habilitacion-emisor-piloto.md`; probado en Supabase dev y en la beta de SUNAT; falta el certificado del piloto) |
 | [ ] | 132 | edge-enrolamiento | tr-edge/edge-enrolamiento-impresion | Pendiente |
 | [ ] | 133 | edge-impresion-cajon | tr-edge/edge-enrolamiento-impresion | Pendiente |
 | [ ] | 21 | estaciones-y-kds | sp-estaciones-impresion | Pendiente |

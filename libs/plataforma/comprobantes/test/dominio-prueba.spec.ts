@@ -4,6 +4,7 @@ import { emisorDePrueba } from '../src/domain/emisor-documento.js';
 import { Emisor, LARGO_MAXIMO_DESCRIPCION_PRUEBA, type ReglasProduccion } from '../src/domain/emisor.js';
 import {
   CertificadoVencidoError,
+  EmisorConComprobantesError,
   EmisorEnProduccionError,
   EstadoEmisorInvalidoError,
   ProduccionNoPermitidaError,
@@ -33,6 +34,7 @@ const respuesta = (resultado: RespuestaPse['resultado'], cambios: Partial<Respue
 const reglas = (cambios: Partial<ReglasProduccion> = {}): ReglasProduccion => ({
   produccionPermitida: true,
   esSimulado: false,
+  tieneComprobantes: false,
   requiereCertificado: false,
   ...cambios,
 });
@@ -169,10 +171,11 @@ describe('Emisor: paso a producción (TR-RF-052, paso 5)', () => {
     expect(emisor.datos).toMatchObject({ estado: 'PRODUCCION', ambiente: 'PRODUCCION', produccionHabilitadaEn: despues(HORA), produccionHabilitadaPor: ACTOR });
   });
 
-  it('falla en orden: entorno, simulador, prueba, certificado', () => {
+  it('falla en orden: entorno, simulador, comprobantes, prueba, certificado', () => {
     const emisor = configurado();
     expect(() => emisor.habilitarProduccion(AHORA, reglas({ produccionPermitida: false, esSimulado: true }), ACTOR)).toThrow(ProduccionNoPermitidaError);
-    expect(() => emisor.habilitarProduccion(AHORA, reglas({ esSimulado: true }), ACTOR)).toThrow(ProveedorSimuladoEnProduccionError);
+    expect(() => emisor.habilitarProduccion(AHORA, reglas({ esSimulado: true, tieneComprobantes: true }), ACTOR)).toThrow(ProveedorSimuladoEnProduccionError);
+    expect(() => emisor.habilitarProduccion(AHORA, reglas({ tieneComprobantes: true }), ACTOR)).toThrow(EmisorConComprobantesError);
     expect(() => emisor.habilitarProduccion(AHORA, reglas({ requiereCertificado: true }), ACTOR)).toThrow(PruebaBetaRequeridaError);
     // Sin certificado o con uno vencido cuando el proveedor lo pide.
     expect(() => verificado().habilitarProduccion(despues(HORA), reglas({ requiereCertificado: true }), ACTOR)).toThrow(CertificadoVencidoError);

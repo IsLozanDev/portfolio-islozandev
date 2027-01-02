@@ -53,6 +53,8 @@ export type { IntentoTrabajoEnvio, TrabajoEnvioFe } from './application/ports/co
 export { INTENTOS_ENVIO_FE, NOMBRE_COLA_ENVIOS_FE } from './infrastructure/bullmq/cola-envios.js';
 export { camposEntornoFe, type EntornoFe } from './interface/entorno-fe.js';
 export { BYTES_MAXIMOS_CERTIFICADO } from './application/cargar-certificado.js';
+export { RevisarCertificado, type CertificadoRevisado } from './application/revisar-certificado.js';
+export { LectorCertificadoForge } from './infrastructure/forge/lector-certificado.forge.js';
 export { ENTIDADES_FE } from './infrastructure/typeorm/entidades.js';
 export { DECLARACIONES_FE, registrarEsquemasFe } from './infrastructure/event-schemas.js';
 export {
@@ -108,6 +110,7 @@ export {
   CertificadoVencidoError,
   ClaveCertificadoIncorrectaError,
   DatosEmisorInvalidosError,
+  EmisorConComprobantesError,
   EmisorEnProduccionError,
   EmisorNoEncontradoError,
   EmpresaInactivaError,

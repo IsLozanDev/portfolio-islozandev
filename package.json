@@ -40,6 +40,7 @@
     "secretos:clave": "node tools/secretos/generar-clave.mjs",
     "secretos:reenvolver": "nx build worker && node --env-file-if-exists=.env --enable-source-maps apps/worker/dist/cli/ejecutar-reenvoltura.js",
     "secretos:reenvolver:remoto": "nx build worker && node --env-file-if-exists=.env --enable-source-maps apps/worker/dist/cli/ejecutar-reenvoltura.js --remoto",
+    "fe:certificado:revisar": "nx build api && node --enable-source-maps apps/api/dist/cli/revisar-certificado.js",
     "fe:avisos:ejecutar": "nx build worker && node --env-file-if-exists=.env --enable-source-maps apps/worker/dist/cli/ejecutar-avisos-fe.js",
     "fe:avisos:ejecutar:remoto": "nx build worker && node --env-file-if-exists=.env --enable-source-maps apps/worker/dist/cli/ejecutar-avisos-fe.js --remoto",
     "plataforma:sembrar:remoto": "nx build api && node --env-file-if-exists=.env --enable-source-maps apps/api/dist/cli/sembrar-plataforma.js --remoto"

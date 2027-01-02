@@ -35,6 +35,7 @@ import { LectorCertificadoForge } from '../src/infrastructure/forge/lector-certi
 import { EmpresaEmisoraOrg } from '../src/infrastructure/org/empresa-emisora.org.js';
 import { RepositorioAvisosCertificadoTypeOrm } from '../src/infrastructure/typeorm/avisos-certificado.repositorio.js';
 import { CertificadosConAvisoPendienteSql } from '../src/infrastructure/typeorm/certificados-con-aviso-pendiente.sql.js';
+import { ComprobantesDeEmpresaTypeOrm } from '../src/infrastructure/typeorm/comprobantes-de-empresa.repositorio.js';
 import { RepositorioEmisoresTypeOrm } from '../src/infrastructure/typeorm/emisores.repositorio.js';
 import { ENTIDADES_FE } from '../src/infrastructure/typeorm/entidades.js';
 import { ResolutorPseMapa } from '../src/infrastructure/pse/resolutor-pse.js';
@@ -144,6 +145,7 @@ describeConDb('Emisor electrónico con TypeORM, bóveda real y RLS (spec 49, Pos
       auditoria: app.get<AuditoriaPort>(AUDITORIA),
       boveda: app.get<BovedaSecretos>(BOVEDA_SECRETOS),
       emisores: new RepositorioEmisoresTypeOrm(unidadDeTrabajo, contexto),
+      comprobantesDeEmpresa: new ComprobantesDeEmpresaTypeOrm(unidadDeTrabajo, contexto),
       empresas: new EmpresaEmisoraOrg(new ConsultarEmpresa(lecturaOrg), new ListarEmpresas(lecturaOrg)),
       proveedores: new ProveedoresFeCatalogo(catalogoDeLaBase(unidadDeTrabajo)),
       lector: new LectorCertificadoForge(),

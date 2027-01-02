@@ -232,6 +232,15 @@ describe('EmisorConfiguracionPage', () => {
     http.expectNone(`${URL_EMISOR}/produccion`);
   });
 
+  it('SP-20: EMISOR_CON_COMPROBANTES se explica en la tarjeta «Producción»', async () => {
+    avisos.confirmarDestructiva.mockResolvedValue({ confirmado: true });
+    await abrir(respuestaEmisorDePrueba({ estado: 'VERIFICADO', prueba: ACEPTADA }));
+    await pulsar('produccion');
+    await responder(http.expectOne({ method: 'POST', url: `${URL_EMISOR}/produccion` }), { codigo: 'EMISOR_CON_COMPROBANTES' }, { status: 409, statusText: 'Conflict' });
+
+    expect(seccion('produccion').textContent).toContain('Esta empresa ya emitió comprobantes de prueba y no puede pasar a producción.');
+  });
+
   it('con la prueba de más de 24 h, producción está deshabilitada y dice por qué', async () => {
     await abrir(respuestaEmisorDePrueba({ estado: 'VERIFICADO', prueba: { ...ACEPTADA, resultado_en: '2026-11-24T14:00:00.000Z' } }));
 

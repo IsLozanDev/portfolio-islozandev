@@ -98,6 +98,7 @@ import { GeneradorRepresentacionPdfkit } from './infrastructure/pdf/generador-re
 import { PseSunat } from './infrastructure/pse/sunat/pse.sunat.js';
 import { RepositorioAvisosCertificadoTypeOrm } from './infrastructure/typeorm/avisos-certificado.repositorio.js';
 import { CertificadosConAvisoPendienteSql, type EjecutorSql } from './infrastructure/typeorm/certificados-con-aviso-pendiente.sql.js';
+import { ComprobantesDeEmpresaTypeOrm } from './infrastructure/typeorm/comprobantes-de-empresa.repositorio.js';
 import { RepositorioComprobantesTypeOrm } from './infrastructure/typeorm/comprobantes.repositorio.js';
 import { RepositorioEmisoresTypeOrm } from './infrastructure/typeorm/emisores.repositorio.js';
 import { RepositorioEntregasTypeOrm } from './infrastructure/typeorm/entregas.repositorio.js';
@@ -498,6 +499,7 @@ export class ComprobantesModule {
               correlativo,
               catalogos: new CatalogosSunatCatalogo(catalogo),
               comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto),
+              entorno: reglas,
             }),
           inject: [TypeOrmUnitOfWork, TENANT_CONTEXT, CLOCK, ID_GENERATOR, EVENT_PUBLISHER, AUDITORIA, CATALOGO_PORT, SERIES_ACTIVAS_PORT, CORRELATIVO_PORT],
         },
@@ -558,6 +560,7 @@ export class ComprobantesModule {
               umbral: new UmbralBoletaParametros(parametros),
               padron: new PadronAdquirenteOrg(padron, (mensaje, datos) => logger.warn({ evento: mensaje, ...datos })),
               comprobantes: new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto),
+              entorno: reglas,
             });
             return {
               emitir: (comando) => emision.emitir(comando),
@@ -632,6 +635,7 @@ export class ComprobantesModule {
             auditoria,
             boveda,
             emisores: new RepositorioEmisoresTypeOrm(unidadDeTrabajo, contexto),
+            comprobantesDeEmpresa: new ComprobantesDeEmpresaTypeOrm(unidadDeTrabajo, contexto),
             empresas: new EmpresaEmisoraOrg(consultarEmpresa, listarEmpresas),
             proveedores: new ProveedoresFeCatalogo(catalogo),
             lector: new LectorCertificadoForge(),

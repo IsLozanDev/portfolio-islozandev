@@ -226,7 +226,7 @@ const EJEMPLO_ND_INTERESES = {
   lineas: [{ descripcion: 'Intereses por mora', unidad: 'ZZ', cantidad: '1', valor_unitario: '21.19', afectacion_igv: '10' }],
 };
 const ERRORES_NOTA_409 =
-  'ORIGEN_NO_ACEPTADO («Solo se emiten notas sobre comprobantes aceptados»), EMISOR_NO_HABILITADO o IDEMPOTENCIA_CONFLICTO';
+  'ORIGEN_NO_ACEPTADO («Solo se emiten notas sobre comprobantes aceptados»), EMISOR_NO_HABILITADO (como al emitir) o IDEMPOTENCIA_CONFLICTO';
 const ERRORES_NOTA_422 =
   'TIPO_NOTA_NO_SOPORTADO, NOTA_SOBRE_NOTA, MONTO_SUPERA_SALDO («El monto supera el saldo disponible del comprobante (S/ 18,00)»), ' +
   'NOTA_TOTAL_CON_NOTAS_PREVIAS, SERIE_NOTA_NO_CONFIGURADA, SERIE_NO_CORRESPONDE, SERIE_AMBIGUA, CODIGO_SUNAT_INVALIDO o ' +
@@ -274,7 +274,7 @@ export class ComprobantesController {
   @ApiConflictResponse({
     type: ErrorFeDto,
     description:
-      'EMISOR_NO_HABILITADO (no está VERIFICADO ni en PRODUCCION), IDEMPOTENCIA_CONFLICTO (la clave ya se usó con otro contenido) ' +
+      'EMISOR_NO_HABILITADO (no está VERIFICADO ni en PRODUCCION; con FE_PRODUCCION_PERMITIDA=true, no está en PRODUCCION), IDEMPOTENCIA_CONFLICTO (la clave ya se usó con otro contenido) ' +
       'o TASA_IGV_NO_VIGENTE (catálogo sin tasa para el régimen)',
   })
   @ApiUnprocessableEntityResponse({

@@ -19,7 +19,7 @@ import type { EstadoFinal } from '../src/domain/comprobante/tipo-comprobante.js'
 import { PERMISOS_FE } from '../src/domain/permisos-fe.js';
 import { ComprobantesController } from '../src/interface/comprobantes.controller.js';
 import { EMPRESA, TENANT_A, TENANT_B, USUARIO, type RelojFijo } from './support/dobles.js';
-import { crearDoblesEmision, RUC_CLIENTE, SUCURSAL, type DoblesEmision } from './support/dobles-emision.js';
+import { crearDoblesEmision, emisorEn, RUC_CLIENTE, SUCURSAL, type DoblesEmision } from './support/dobles-emision.js';
 
 const MFA_MAX_EDAD_SEG = 900;
 const RUTA = '/v1/fe/comprobantes';
@@ -218,6 +218,19 @@ describe('HTTP /v1/fe/comprobantes/{id}/notas-credito y notas-debito (TR-RF-055 
     expect([corto.status, corto.body.errores]).toEqual([400, ['motivo']]);
     expect((await emitirNota('notas-credito', ANULACION, origenId, null)).status).toBe(400);
     expect((await emitirNota('notas-credito', ANULACION, 'no-es-uuid')).status).toBe(400);
+  });
+
+  it('SP-20: donde se permite producción, un emisor VERIFICADO no emite notas ni consume número → 409 EMISOR_NO_HABILITADO', async () => {
+    dobles.entorno.produccionPermitida = true;
+    const pedidos = dobles.seriesMemoria.pedidos;
+    for (const [tipo, cuerpo] of [['notas-credito', ANULACION], ['notas-debito', INTERESES]] as const) {
+      const rechazada = await emitirNota(tipo, cuerpo);
+      expect([rechazada.status, rechazada.body.codigo]).toEqual([409, 'EMISOR_NO_HABILITADO']);
+    }
+    expect(dobles.seriesMemoria.pedidos).toBe(pedidos);
+
+    dobles.emisores.filas[0] = emisorEn('PRODUCCION');
+    expect((await emitirNota('notas-credito', ANULACION)).status).toBe(201);
   });
 
   it('sin serie de nota con la letra del origen → 422 SERIE_NOTA_NO_CONFIGURADA', async () => {

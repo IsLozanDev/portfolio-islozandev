@@ -203,6 +203,7 @@ export class EmisoresController {
     type: ErrorFeDto,
     description:
       'PRODUCCION_NO_PERMITIDA (FE_PRODUCCION_PERMITIDA=false), PROVEEDOR_SIMULADO_EN_PRODUCCION, ' +
+      'EMISOR_CON_COMPROBANTES (la empresa ya tiene comprobantes, en cualquier estado), ' +
       'PRUEBA_BETA_REQUERIDA (sin prueba aceptada en las últimas 24 h) o VERSION_OBSOLETA',
   })
   @ApiUnprocessableEntityResponse({ type: ErrorFeDto, description: 'CERTIFICADO_VENCIDO: el proveedor exige certificado y no hay uno vigente' })
