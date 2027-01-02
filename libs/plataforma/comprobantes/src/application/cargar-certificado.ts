@@ -21,7 +21,7 @@ function datosPublicos(certificado: CertificadoEmisor | null): CertificadoEmisor
   return certificado && { ruc: certificado.ruc, venceEn: certificado.venceEn, huellaSha256: certificado.huellaSha256 };
 }
 
-function exigirTamano(pfx: Uint8Array): void {
+export function exigirTamanoCertificado(pfx: Uint8Array): void {
   if (pfx.byteLength === 0 || pfx.byteLength > BYTES_MAXIMOS_CERTIFICADO) {
     throw new ArchivoCertificadoInvalidoError(`El certificado debe pesar de 1 byte a ${KB_MAXIMOS_CERTIFICADO} KB`);
   }
@@ -37,7 +37,7 @@ export class CargarCertificado {
 
   async ejecutar(comando: CargarCertificadoComando): Promise<VistaEmisor> {
     const { unidadDeTrabajo, contexto, reloj, empresas, proveedores, emisores, lector, publicador, auditoria } = this.dependencias;
-    exigirTamano(comando.pfx);
+    exigirTamanoCertificado(comando.pfx);
     const actorId = actorDe(contexto);
     const certificadoLeido = lector.leer(comando.pfx, comando.clave);
 
