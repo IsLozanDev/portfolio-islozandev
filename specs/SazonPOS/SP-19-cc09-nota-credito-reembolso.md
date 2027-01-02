@@ -458,7 +458,7 @@ Humo en dev (por la API, con tokens reales y emisor `SIMULADO`):
 
 Cierre:
 
-- [ ] El CI de los dos PR termina en verde.
+- [x] El CI de los dos PR termina en verde.
 - [x] El código nuevo sigue la sección «Código limpio» de `CLAUDE.md`.
 
 ## Decisiones
