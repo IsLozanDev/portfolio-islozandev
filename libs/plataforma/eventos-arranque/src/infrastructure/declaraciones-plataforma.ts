@@ -4,6 +4,7 @@ import { DECLARACIONES_CAT } from '@vitrina/plataforma/catalogos';
 import { DECLARACIONES_CMS } from '@vitrina/plataforma/cms';
 import { DECLARACIONES_FE } from '@vitrina/plataforma/comprobantes';
 import { DECLARACIONES_SEQ } from '@vitrina/plataforma/correlativos';
+import { DECLARACIONES_EDGE } from '@vitrina/plataforma/edge';
 import { DECLARACIONES_IDN } from '@vitrina/plataforma/identidad';
 import { registrarDeclaraciones, type DeclaracionEvento, type RegistroDeEsquemas } from '@vitrina/plataforma/kernel';
 import { DECLARACIONES_NOT } from '@vitrina/plataforma/notificaciones';
@@ -26,6 +27,7 @@ export const DECLARACIONES_PLATAFORMA: readonly DeclaracionEvento[] = [
   ...DECLARACIONES_NOT,
   ...DECLARACIONES_FE,
   ...DECLARACIONES_CMS,
+  ...DECLARACIONES_EDGE,
 ];
 
 /** El mismo registro para `api`, `worker` y sus CLI: ningún proceso publica con una lista propia (spec 72). */

@@ -64,7 +64,7 @@ describe('contrato de esquemas de evento (TR-RNF-117)', () => {
 });
 
 describe('registrarEsquemasPlataforma', () => {
-  test('registra cada declaración de las doce libs, una sola vez', () => {
+  test('registra cada declaración de las trece libs, una sola vez', () => {
     const registradas: string[] = [];
 
     registrarEsquemasPlataforma({ register: (tipo, version) => registradas.push(`${tipo}@${version}`) });

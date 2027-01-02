@@ -1,0 +1,44 @@
+<vit-panel-lateral [titulo]="mensajes.titulo">
+  @if (error(); as mensajeError) {
+    <p role="alert" class="m-0 rounded-tarjeta bg-contenedor-error p-3 text-sm text-sobre-contenedor-error" data-error="api">{{ mensajeError }}</p>
+  } @else if (enrolado(); as agente) {
+    <div class="flex flex-col items-center gap-2 py-8 text-center" role="status" data-estado="enrolado">
+      <mat-icon class="text-primario" aria-hidden="true">check_circle</mat-icon>
+      <p class="m-0 text-lg font-medium">{{ mensajes.enrolado(agente.nombreEquipo) }}</p>
+      <p class="m-0 text-sm text-sobre-superficie-variante">{{ mensajes.textoEnrolado }}</p>
+    </div>
+  } @else if (codigo(); as abierto) {
+    <div class="flex flex-col gap-5 text-sm">
+      @if (vencido()) {
+        <p class="m-0 rounded-tarjeta border border-borde p-6 text-center text-base" role="status" data-estado="vencido">{{ mensajes.vencido }}</p>
+      } @else {
+        <div class="flex flex-col items-center gap-3 rounded-tarjeta border border-borde p-6">
+          <span class="font-mono text-4xl font-medium tracking-widest select-all" data-codigo>{{ abierto.codigo }}</span>
+          <span class="text-sobre-superficie-variante" data-vence>{{ textoVence() }}</span>
+          <button mat-stroked-button type="button" (click)="copiar(abierto.codigo)" data-accion="copiar">
+            <mat-icon aria-hidden="true">content_copy</mat-icon>
+            {{ mensajes.copiar }}
+          </button>
+        </div>
+        <p class="m-0 text-sobre-superficie-variante">{{ textoUso }}</p>
+        <section class="flex flex-col gap-2">
+          <h3 class="m-0 text-xs font-medium tracking-wide text-sobre-superficie-variante uppercase">{{ mensajes.pasos }}</h3>
+          <ol class="m-0 flex list-decimal flex-col gap-1.5 pl-5">
+            @for (paso of mensajes.listaPasos; track paso) {
+              <li>{{ paso }}</li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
+  } @else {
+    <vit-cargando [texto]="mensajes.generando" />
+  }
+
+  <div accionesPanel class="flex justify-end gap-2">
+    <button mat-button type="button" (click)="cerrar()" data-accion="cerrar">{{ mensajes.cerrar }}</button>
+    @if (!generando() && !enrolado() && (error() || vencido())) {
+      <button mat-flat-button type="button" (click)="generar()" data-accion="generar-otro">{{ mensajes.generarOtro }}</button>
+    }
+  </div>
+</vit-panel-lateral>

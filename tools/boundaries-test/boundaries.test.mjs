@@ -90,6 +90,13 @@ const casos = [
   ['cms (comp:cms) no importa de comp:fe', `${PLAT}/cms/src/probe.ts`, "import '@vitrina/plataforma/comprobantes';", { regla: BOUNDARIES, mensaje: /comp:cms/ }],
   ['cms (comp:cms) no importa de comp:rep', `${PLAT}/cms/src/probe.ts`, "import '@vitrina/plataforma/reportes';", { regla: BOUNDARIES, mensaje: /comp:cms/ }],
   ['comp:arc no importa de comp:cms', `${FX}/arc/src/probe.ts`, "import '@vitrina/plataforma/cms';", { regla: BOUNDARIES, mensaje: /comp:arc/ }],
+  // Spec 132: TR-EDGE solo depende de kernel, seg, org, aud y evt; el agente, solo de shared.
+  ['edge (comp:edge) importa de kernel, seguridad, org, auditoria, eventos y shared', `${PLAT}/edge/src/probe.ts`, "import '@vitrina/plataforma/kernel'; import '@vitrina/plataforma/kernel-infra'; import '@vitrina/plataforma/seguridad'; import '@vitrina/plataforma/org'; import '@vitrina/plataforma/auditoria'; import '@vitrina/plataforma/eventos'; import '@vitrina/shared/contracts';", null],
+  ['edge (comp:edge) no importa de comp:cfg', `${PLAT}/edge/src/probe.ts`, "import '@vitrina/plataforma/parametros';", { regla: BOUNDARIES, mensaje: /comp:edge/ }],
+  ['edge (comp:edge) no importa de comp:fe', `${PLAT}/edge/src/probe.ts`, "import '@vitrina/plataforma/comprobantes';", { regla: BOUNDARIES, mensaje: /comp:edge/ }],
+  ['comp:aud no importa de comp:edge', `${FX}/aud/src/probe.ts`, "import '@vitrina/plataforma/edge';", { regla: BOUNDARIES, mensaje: /comp:aud/ }],
+  ['el agente local (comp:edge-agente) importa de shared', 'apps/edge/src/probe.ts', "import '@vitrina/shared/contracts';", null],
+  ['el agente local (comp:edge-agente) no importa de la plataforma', 'apps/edge/src/probe.ts', "import '@vitrina/plataforma/kernel';", { regla: BOUNDARIES, mensaje: /comp:edge-agente/ }],
   ['observabilidad-arranque (comp:obs) no importa de seguridad', `${PLAT}/observabilidad-arranque/src/probe.ts`, "import '@vitrina/plataforma/seguridad';", { regla: BOUNDARIES, mensaje: /comp:obs/ }],
   ['comp:aud importa de comp:evt', `${FX}/aud/src/probe.ts`, "import '@vitrina-fixtures/evt';", null],
   ['componente solo vía index (ruta relativa a otro proyecto)', `${FX}/aud/src/probe.ts`, "import '../../evt/src/index';", { regla: BOUNDARIES, mensaje: /relative or absolute path/ }],

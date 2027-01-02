@@ -11,6 +11,7 @@
     { "path": "../cms" },
     { "path": "../comprobantes" },
     { "path": "../correlativos" },
+    { "path": "../edge" },
     { "path": "../identidad" },
     { "path": "../notificaciones" },
     { "path": "../org" },

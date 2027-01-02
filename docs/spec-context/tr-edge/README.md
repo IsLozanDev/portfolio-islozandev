@@ -5,7 +5,7 @@ Paquetes de contexto (no son specs) del agente local y de TR-RF-038 (bloques de 
 ## Checklist de RF
 | | RF | Nombre | Prioridad | Fase SRS | Historia | Archivo | Estado |
 |---|---|---|---|---|---|---|---|
-| [ ] | TR-RF-134 | Enrolar agente local | Must | MVP | sin historia (R4) | `edge-enrolamiento-impresion.md` | Pendiente (sin spec) |
+| [x] | TR-RF-134 | Enrolar agente local | Must | MVP | sin historia (R4) | `edge-enrolamiento-impresion.md` | Implementado (spec 132) |
 | [ ] | TR-RF-135 | Imprimir en impresora térmica y abrir cajón | Must | MVP | sin historia (R4) | `edge-enrolamiento-impresion.md` | Pendiente (sin spec) |
 | [ ] | TR-RF-136 | Operar sin internet con cola local | Must | MVP | sin historia (R4) | `edge-offline-cache-bloques.md` | Pendiente (sin spec) |
 | [ ] | TR-RF-137 | Mantener caché local de configuración y catálogos | Should | MVP | sin historia (R4) | `edge-offline-cache-bloques.md` | Pendiente (sin spec) |

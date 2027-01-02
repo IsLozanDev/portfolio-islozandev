@@ -214,8 +214,9 @@ Cambia la decisión del 2026-11-16. La integración de SazónPOS pasa delante de
 | 129 | int-webhooks-salientes | TR-RF-132 | 9-10 | 127, 72, 11, 42 | `tr-int/int-webhooks-salientes.md` | Pendiente |
 | 130 | int-sync-cursor-ack | TR-RF-133 (lectura y ack) | 7-8 | 127, 11 | `tr-int/int-sincronizacion-cursor.md` | Pendiente |
 | 131 | int-sync-conciliacion-purga | TR-RF-133 (conciliación y purga) | 5-6 | 130, 21, 101 | `tr-int/int-sincronizacion-cursor.md` | Pendiente |
-| 132 | edge-enrolamiento | TR-RF-134 | 9-10 | 07, 17a, 17c, 21 | `tr-edge/edge-enrolamiento-impresion.md` | Pendiente |
+| 132 | edge-enrolamiento | TR-RF-134 | 9-10 | 07, 17a, 17c, 21 | `tr-edge/edge-enrolamiento-impresion.md` | Implementado |
 | 133 | edge-impresion-cajon | TR-RF-135 | 8-9 | 132 | `tr-edge/edge-enrolamiento-impresion.md` | Pendiente |
+| 133b | edge-instalador | Sin RF: instalador de Windows con ventana (pide el código; la dirección de la API ya viene puesta), botón de descarga en «Agentes locales» y firma de código. Para clientes que no usan PowerShell; antes de vender a más locales | por estimar | 133 | — | Pendiente |
 | 134 | edge-latido-parque | TR-RF-138 (latido, vista) | 6-7 | 132, 17b, 21 | `tr-edge/edge-gestion-remota.md` | Pendiente |
 | 135 | seq-bloques-offline | TR-RF-038 | 6-7 | 10, 132 | `tr-edge/edge-offline-cache-bloques.md` | Pendiente |
 | 136 | edge-cache-local | TR-RF-137 | 7-8 | 132, 09, 19a, 11 | `tr-edge/edge-offline-cache-bloques.md` | Pendiente |

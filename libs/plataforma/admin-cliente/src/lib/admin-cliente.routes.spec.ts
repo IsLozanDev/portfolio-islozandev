@@ -12,6 +12,7 @@ import { PERMISOS_ADMIN } from './models/permisos-admin';
 import { PERMISOS_CATALOGOS_ADMIN } from './models/permisos-catalogos-admin';
 import { PERMISOS_PARAMETROS } from './models/permisos-parametros';
 import { PERMISOS_PLANTILLAS } from './models/permisos-plantillas';
+import { PERMISOS_AGENTES } from './models/permisos-agentes';
 import { PERMISOS_SERIES } from './models/permisos-series';
 
 @Component({ template: '' })
@@ -43,6 +44,7 @@ describe('ADMIN_CLIENTE_ROUTES', () => {
         import('./pages/auditoria-lista/auditoria-lista.page'),
         import('./pages/plantillas-lista/plantillas-lista.page'),
         import('./pages/series-lista/series-lista.page'),
+        import('./pages/agentes-lista/agentes-lista.page'),
         import('./pages/parametros-lista/parametros-lista.page'),
       ]),
     ESPERA_PRECARGA_MS,
@@ -134,6 +136,20 @@ describe('ADMIN_CLIENTE_ROUTES', () => {
     conMfa = false;
 
     expect((await navegar('/admin/series')).url).toBe(`${RUTA_MFA}?returnUrl=%2Fadmin%2Fseries`);
+  });
+
+  it('/admin/agentes abre con plat.edge.enrolar y aal2; sin el permiso va a /403 y con aal1, a MFA (spec 132)', async () => {
+    sesion.conPermisos(PERMISOS_AGENTES.enrolar);
+    expect(await navegar('/admin/agentes')).toEqual({ url: '/admin/agentes', titulo: 'Agentes locales' });
+
+    TestBed.resetTestingModule();
+    sesion = new DobleSesion().conPermisos(PERMISOS_ADMIN.usuarioInvitar);
+    expect((await navegar('/admin/agentes')).url).toBe(RUTA_PROHIBIDO);
+
+    TestBed.resetTestingModule();
+    sesion = new DobleSesion().conPermisos(PERMISOS_AGENTES.enrolar);
+    conMfa = false;
+    expect((await navegar('/admin/agentes')).url).toBe(`${RUTA_MFA}?returnUrl=%2Fadmin%2Fagentes`);
   });
 
   it('/admin/arco abre la bandeja con plat.arco.atender y aal2; sin aal2 pide MFA (spec 67)', async () => {

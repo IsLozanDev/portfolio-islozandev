@@ -4,6 +4,7 @@ import { PERMISOS_PERSONAS } from '@vitrina/plataforma/personas-ui';
 import { cambiosSinGuardarGuard } from '@vitrina/shared/ui';
 import { PERMISOS_ADMIN } from './models/permisos-admin';
 import { PERMISOS_CATALOGOS_ADMIN } from './models/permisos-catalogos-admin';
+import { PERMISOS_AGENTES } from './models/permisos-agentes';
 import { PERMISOS_PARAMETROS } from './models/permisos-parametros';
 import { PERMISOS_PLANTILLAS } from './models/permisos-plantillas';
 import { PERMISOS_SERIES } from './models/permisos-series';
@@ -220,6 +221,13 @@ export const ADMIN_CLIENTE_ROUTES: Routes = [
     canMatch: [permisoGuard(PERMISOS_SERIES.gestionar)],
     canActivate: [aal2Guard],
     loadComponent: () => import('./pages/series-lista/series-lista.page').then((modulo) => modulo.SeriesListaPage),
+  },
+  {
+    // Agentes locales de la sucursal activa (spec 132): `plat.edge.enrolar` es sensible, también para ver la lista.
+    path: 'agentes',
+    canMatch: [permisoGuard(PERMISOS_AGENTES.enrolar)],
+    canActivate: [aal2Guard],
+    loadComponent: () => import('./pages/agentes-lista/agentes-lista.page').then((modulo) => modulo.AgentesListaPage),
   },
   // Facturación electrónica (spec 62): cada ruta de la lib exige su permiso.
   {

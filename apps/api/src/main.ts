@@ -6,6 +6,7 @@ import { ENTIDADES_CAT } from '@vitrina/plataforma/catalogos';
 import { ENTIDADES_CMS } from '@vitrina/plataforma/cms';
 import { ENTIDADES_FE } from '@vitrina/plataforma/comprobantes';
 import { ENTIDADES_SEQ } from '@vitrina/plataforma/correlativos';
+import { ENTIDADES_EDGE } from '@vitrina/plataforma/edge';
 import { ENTIDADES_EVT } from '@vitrina/plataforma/eventos';
 import { DECLARACIONES_PLATAFORMA, registrarEsquemasPlataforma } from '@vitrina/plataforma/eventos-arranque';
 import { ENTIDADES_IDN } from '@vitrina/plataforma/identidad';
@@ -33,7 +34,7 @@ const salDocumentos = salDocumento(config);
 const dataSource = new DataSource({
   type: 'postgres',
   url: config.DATABASE_URL,
-  entities: [...ENTIDADES_CFG, ...ENTIDADES_SEQ, ...ENTIDADES_CAT, ...ENTIDADES_EVT, ...ENTIDADES_ORG, ...ENTIDADES_SEG_LECTURA, ...ENTIDADES_SEG_SOPORTE, ...ENTIDADES_AUDITORIA, ...ENTIDADES_INCIDENTES, ...ENTIDADES_ARCO, ...ENTIDADES_IDN, ...ENTIDADES_PER, ...ENTIDADES_ARC, ...ENTIDADES_SEC, ...ENTIDADES_NOT, ...ENTIDADES_FE, ...ENTIDADES_REP, ...ENTIDADES_CMS],
+  entities: [...ENTIDADES_CFG, ...ENTIDADES_SEQ, ...ENTIDADES_CAT, ...ENTIDADES_EVT, ...ENTIDADES_ORG, ...ENTIDADES_SEG_LECTURA, ...ENTIDADES_SEG_SOPORTE, ...ENTIDADES_AUDITORIA, ...ENTIDADES_INCIDENTES, ...ENTIDADES_ARCO, ...ENTIDADES_IDN, ...ENTIDADES_PER, ...ENTIDADES_ARC, ...ENTIDADES_SEC, ...ENTIDADES_NOT, ...ENTIDADES_FE, ...ENTIDADES_REP, ...ENTIDADES_CMS, ...ENTIDADES_EDGE],
 });
 await dataSource.initialize();
 

@@ -1,0 +1,15 @@
+{
+  "agente": "0.1.0",
+  "descargas": {
+    "node.exe": {
+      "version": "24.19.0",
+      "url": "https://nodejs.org/dist/v24.19.0/win-x64/node.exe",
+      "sha256": "3602f2bb1a10f2cbab4c36886218a33c1ab3db87290e73b033c46c77147d0237"
+    },
+    "vitrina-edge.exe": {
+      "version": "WinSW 2.12.0",
+      "url": "https://github.com/winsw/winsw/releases/download/v2.12.0/WinSW.NET461.exe",
+      "sha256": "b5066b7bbdfba1293e5d15cda3caaea88fbeab35bd5b38c41c913d492aadfc4f"
+    }
+  }
+}

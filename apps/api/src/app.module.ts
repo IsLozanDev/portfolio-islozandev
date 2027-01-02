@@ -6,6 +6,7 @@ import { CmsModule, crearAutorizadorPagina, crearAutorizadorSitio } from '@vitri
 import { ComprobantesModule, CONTEO_COMPROBANTES_PORT, type ConteoComprobantesPort, type EntornoFe } from '@vitrina/plataforma/comprobantes';
 import type { Clock, IdGenerator, TenantContext } from '@vitrina/plataforma/kernel';
 import { CorrelativosModule, SembrarSeriesIniciales } from '@vitrina/plataforma/correlativos';
+import { EdgeModule } from '@vitrina/plataforma/edge';
 import { EventosModule, type OpcionesEsquemas, type PoliticaReintentos } from '@vitrina/plataforma/eventos';
 import {
   CLOCK,
@@ -280,6 +281,8 @@ export class AppModule {
           redisUrl: seguridad.redisUrl,
           geocodificacion: { contacto: geocodificacionContacto },
         }),
+        // Spec 132: /v1/edge y el canal Socket.IO de los agentes locales, repartido entre réplicas por el mismo Redis.
+        EdgeModule.registrarApi({ dataSource, redisUrl: seguridad.redisUrl }),
       ],
       // Fallidos, el catálogo de eventos y org viven aquí y no en sus libs: cruzan componentes que PL-10 no deja importar
       // (org no puede usar @Permiso de seguridad).

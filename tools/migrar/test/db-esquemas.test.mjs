@@ -67,6 +67,7 @@ afterAll(async () => {
   for (const rol of ['fe_consulta_cdr_test_app', 'fe_consulta_cdr_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   await ejecutar(ADMIN_URL, 'DROP ROLE IF EXISTS rep_test_app');
   await ejecutar(ADMIN_URL, 'DROP ROLE IF EXISTS cms_test_app');
+  for (const rol of ['edge_test_app', 'edge_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   await ejecutar(ADMIN_URL, 'DROP ROLE IF EXISTS seg_menu_test_app');
   for (const rol of ['aud_incidentes_test_app', 'aud_incidentes_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
   for (const rol of ['aud_arco_test_app', 'aud_arco_test_sin_permiso']) await ejecutar(ADMIN_URL, `DROP ROLE IF EXISTS ${rol}`);
@@ -158,6 +159,7 @@ const CASOS = [
   { migracion: '03g_contrato_rest_numeracion.sql', esquema: 'contrato_rest', prueba: 'tests/03g_contrato_rest_numeracion.test.sql' },
   { migracion: '03h_cat_tasa_igv_2027.sql', esquema: 'cat' },
   { migracion: '03i_fe_leyendas.sql', esquema: 'fe', prueba: 'tests/03i_fe_leyendas.test.sql' },
+  { migracion: '03j_edge.sql', esquema: 'edge', prueba: 'tests/03j_edge.test.sql' },
 ];
 
 // Privilegios en la base de los dos roles de 02z_contrato_rest (spec SP-04): esquemas, tablas, columnas, secuencias y funciones.

@@ -26,7 +26,7 @@ describe('Manifiesto PLAT 1.27.0: parte de org (specs 12 y 17a)', () => {
   });
 
   it('declara los permisos de org con su alcance; crear y cambiar estado de tenants son sensibles', () => {
-    expect(manifiesto.version).toBe('1.55.0');
+    expect(manifiesto.version).toBe('1.56.0');
     const declarados = [...PERMISOS_TENANTS, ...PERMISOS_ORGANIZACION].map((codigo) => [codigo, permiso(codigo)?.alcance_minimo, permiso(codigo)?.sensible]);
     expect(declarados).toEqual([
       ['plat.tenant.crear', 'TENANT', true],
@@ -99,6 +99,7 @@ describe('Manifiesto PLAT 1.27.0: parte de org (specs 12 y 17a)', () => {
       'plat.persona.consentimiento',
       'plat.persona.texto_finalidad',
       'plat.persona.fusionar',
+      'plat.edge.enrolar',
     ];
     const esperados = new Set([...ROLES_ADMIN.flatMap(permisosDe), ...permisosDe('PLAT_AUDITOR'), ...PERMISOS_ORGANIZACION, ...soloPropietario]);
     expect(new Set(permisosDe('PLAT_PROPIETARIO'))).toEqual(esperados);
@@ -123,6 +124,8 @@ describe('Manifiesto PLAT 1.27.0: parte de org (specs 12 y 17a)', () => {
       ['plat.organizacion.unidades', 'plat.organizacion', '/admin/unidades', ['plat.organizacion.consultar']],
       // De personas (spec 38): vive en Organización, pero su permiso no es de org.
       ['plat.organizacion.personas', 'plat.organizacion', '/admin/personas', ['plat.persona.leer']],
+      // Spec 132: los agentes locales son de edge.
+      ['plat.organizacion.agentes', 'plat.organizacion', '/admin/agentes', ['plat.edge.enrolar']],
       ['plat.consola', null, undefined, []],
       ['plat.consola.tenants', 'plat.consola', '/consola/tenants', ['plat.tenant.consultar']],
       // De seguridad (spec 18): vive en el módulo Consola, pero su permiso no es de org.
