@@ -16,6 +16,7 @@ import {
 } from '../domain/errores.js';
 import { exigirOrigenDeNota, prepararNota } from '../domain/nota/preparar-nota.js';
 import { CATALOGO_TIPO_NOTA, formaDeNota, NOMBRE_NOTA } from '../domain/nota/tipo-nota.js';
+import type { ReglasEntornoFe } from './dependencias-fe.js';
 import { ENTIDAD_COMPROBANTE, reintentarSiConcurrente } from './emitir-comprobante-auditado.js';
 import { lineasConGrupo } from './emitir-comprobante.js';
 import type { ComprobanteEmitido, ComprobantePort, EmitirNotaComando } from './ports/comprobante.port.js';
@@ -44,6 +45,7 @@ export interface DependenciasNota {
   correlativo: CorrelativoPort;
   catalogos: CatalogosSunat;
   comprobantes: RepositorioComprobantes;
+  entorno: Pick<ReglasEntornoFe, 'produccionPermitida'>;
 }
 
 /**
@@ -148,7 +150,7 @@ export class EmitirNota implements Pick<ComprobantePort, 'emitirNotaCredito' | '
   private async emisorHabilitado(empresaId: string): Promise<Emisor> {
     const emisor = await this.dependencias.emisores.porEmpresa(empresaId);
     if (!emisor) throw new EmisorNoEncontradoError();
-    emisor.exigirHabilitadoParaEmitir();
+    emisor.exigirHabilitadoParaEmitir(this.dependencias.entorno);
     return emisor;
   }
 

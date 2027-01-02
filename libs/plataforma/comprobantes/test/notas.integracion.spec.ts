@@ -45,6 +45,7 @@ import { PadronAdquirenteOrg } from '../src/infrastructure/org/padron-adquirente
 import { SucursalesEmisorasOrg } from '../src/infrastructure/org/sucursales-emisoras.org.js';
 import { UmbralBoletaParametros } from '../src/infrastructure/parametros/umbral-boleta.parametros.js';
 import { RepositorioBajasTypeOrm } from '../src/infrastructure/typeorm/bajas.repositorio.js';
+import { ComprobantesDeEmpresaTypeOrm } from '../src/infrastructure/typeorm/comprobantes-de-empresa.repositorio.js';
 import { RepositorioComprobantesTypeOrm } from '../src/infrastructure/typeorm/comprobantes.repositorio.js';
 import { RepositorioEmisoresTypeOrm } from '../src/infrastructure/typeorm/emisores.repositorio.js';
 import { ENTIDADES_FE } from '../src/infrastructure/typeorm/entidades.js';
@@ -95,6 +96,8 @@ describeConDb('Notas de crédito y de débito con TypeORM, SEQ, bloqueo y RLS (s
   let emision: EmitirComprobante;
   let notas: EmitirNota;
   let consulta: ConsultarComprobante;
+  let unidadDeTrabajo: TypeOrmUnitOfWork;
+  let comprobantesDeEmpresa: ComprobantesDeEmpresaTypeOrm;
   const auditoria = new AuditoriaMemoria();
   const usuario = uuidV7();
   const tenantA = uuidV7();
@@ -193,7 +196,8 @@ describeConDb('Notas de crédito y de débito con TypeORM, SEQ, bloqueo y RLS (s
 
     app = await NestFactory.createApplicationContext(PruebaModule, { logger: false });
     contexto = app.get(TENANT_CONTEXT);
-    const unidadDeTrabajo = app.get(TypeOrmUnitOfWork);
+    unidadDeTrabajo = app.get(TypeOrmUnitOfWork);
+    comprobantesDeEmpresa = new ComprobantesDeEmpresaTypeOrm(unidadDeTrabajo, contexto);
     const catalogo = catalogoDeLaBase(unidadDeTrabajo);
     const comprobantes = new RepositorioComprobantesTypeOrm(unidadDeTrabajo, contexto);
     const comunes = {
@@ -207,6 +211,7 @@ describeConDb('Notas de crédito y de débito con TypeORM, SEQ, bloqueo y RLS (s
       correlativo: app.get<CorrelativoPort>(CORRELATIVO_PORT),
       catalogos: new CatalogosSunatCatalogo(catalogo),
       comprobantes,
+      entorno: { produccionPermitida: false },
     };
     emision = new EmitirComprobante({
       ...comunes,
@@ -318,6 +323,15 @@ describeConDb('Notas de crédito y de débito con TypeORM, SEQ, bloqueo y RLS (s
     const origenId = await aceptada();
     const { comprobanteId } = await enTenant(tenantA, () => notas.emitirNotaCredito(notaParcial(origenId, '5')));
     await expect(crudo(`UPDATE fe.comprobante SET motivo_nota = 'Cambiado' WHERE id = $1`, [comprobanteId])).rejects.toMatchObject({ driverError: { code: '23001' } });
+  });
+
+  it('SP-20: la empresa con comprobantes los tiene para su tenant; otra empresa u otro tenant, no', async () => {
+    await aceptada();
+    const tieneAlguno = (tenantId: string, empresaId: string) => enTenant(tenantId, () => unidadDeTrabajo.run(() => comprobantesDeEmpresa.tieneAlguno(empresaId)));
+    expect(await tieneAlguno(tenantA, empresaA)).toBe(true);
+    expect(await tieneAlguno(tenantA, uuidV7())).toBe(false);
+    expect(await tieneAlguno(tenantB, empresaB)).toBe(false);
+    expect(await tieneAlguno(tenantB, empresaA)).toBe(false);
   });
 
   it('TR-RNF-010: el tenant B no emite una nota sobre el comprobante de A ni ve su saldo', async () => {

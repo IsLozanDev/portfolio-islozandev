@@ -14,6 +14,7 @@ import {
   SerieAmbiguaError,
   SerieNoCorrespondeError,
 } from '../domain/errores.js';
+import type { ReglasEntornoFe } from './dependencias-fe.js';
 import type { ComprobanteEmitido, ComprobantePort, EmitirComprobanteComando } from './ports/comprobante.port.js';
 import type { CatalogosSunat, PadronAdquirente, SucursalesEmisoras, TasaIgv, UmbralBoleta } from './ports/reglas-emision.js';
 import type { RepositorioComprobantes } from './ports/repositorio-comprobantes.js';
@@ -36,6 +37,7 @@ export interface DependenciasEmision {
   umbral: UmbralBoleta;
   padron: PadronAdquirente;
   comprobantes: RepositorioComprobantes;
+  entorno: Pick<ReglasEntornoFe, 'produccionPermitida'>;
 }
 
 /** UNIDAD_MEDIDA y AFECTACION_IGV de cada línea, con el grupo de afectación que decide el IGV (también en las notas). */
@@ -126,7 +128,7 @@ export class EmitirComprobante implements Pick<ComprobantePort, 'emitir'> {
   private async emisorHabilitado(empresaId: string): Promise<Emisor> {
     const emisor = await this.dependencias.emisores.porEmpresa(empresaId);
     if (!emisor) throw new EmisorNoEncontradoError();
-    emisor.exigirHabilitadoParaEmitir();
+    emisor.exigirHabilitadoParaEmitir(this.dependencias.entorno);
     return emisor;
   }
 

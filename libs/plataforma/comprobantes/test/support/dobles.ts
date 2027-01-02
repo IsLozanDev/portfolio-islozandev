@@ -3,6 +3,7 @@ import type { Clock, DomainEvent, EventPublisher, IdGenerator, TenantContext, Te
 import type { BovedaSecretos } from '@vitrina/plataforma/secretos';
 import type { DependenciasAvisos } from '../../src/application/avisar-certificados-por-vencer.js';
 import type { DependenciasEmisor } from '../../src/application/dependencias-fe.js';
+import type { ComprobantesDeEmpresa } from '../../src/application/ports/comprobantes-de-empresa.js';
 import type { EmpresaEmisora, EmpresaEmisoraPort, EstablecimientoPrincipalPort } from '../../src/application/ports/empresa-emisora.port.js';
 import type { ProveedorFe, ProveedoresFe } from '../../src/application/ports/proveedores-fe.js';
 import type { EmisorPendienteDeAviso, RepositorioAvisosCertificado } from '../../src/application/ports/repositorio-avisos-certificado.js';
@@ -324,6 +325,17 @@ export class AvisosMemoria implements RepositorioAvisosCertificado, Transacciona
   }
 }
 
+/** SP-20: las empresas con algún comprobante, por tenant. */
+export class ComprobantesDeEmpresaMemoria implements ComprobantesDeEmpresa {
+  readonly conComprobantes: { tenantId: string; empresaId: string }[] = [];
+  constructor(private readonly contexto: TenantContext) {}
+
+  tieneAlguno(empresaId: string): Promise<boolean> {
+    const { tenantId } = this.contexto.current();
+    return Promise.resolve(this.conComprobantes.some((fila) => fila.tenantId === tenantId && fila.empresaId === empresaId));
+  }
+}
+
 export interface Dobles extends DependenciasEmisor {
   unidadDeTrabajo: UnidadDeTrabajoMemoria;
   contexto: ContextoFijo;
@@ -332,6 +344,7 @@ export interface Dobles extends DependenciasEmisor {
   auditoria: AuditoriaMemoria;
   boveda: BovedaMemoria;
   emisores: RepositorioEmisoresMemoria;
+  comprobantesDeEmpresa: ComprobantesDeEmpresaMemoria;
   empresas: EmpresasMemoria;
   establecimientos: EstablecimientosMemoria;
   proveedores: ProveedoresMemoria;
@@ -354,6 +367,7 @@ export function crearDobles(): Dobles {
     auditoria,
     boveda,
     emisores,
+    comprobantesDeEmpresa: new ComprobantesDeEmpresaMemoria(contexto),
     empresas: new EmpresasMemoria(contexto),
     establecimientos: new EstablecimientosMemoria(),
     proveedores: new ProveedoresMemoria(),

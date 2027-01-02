@@ -167,7 +167,7 @@ export function consultaCdrDe({ emisor, tipo, serie, numero }: DocumentoElectron
 }
 
 function exigirEmisorHabilitado(emisor: Emisor): void {
-  conMotivo(() => emisor.exigirHabilitadoParaEmitir(), EmisorNoHabilitadoError, MOTIVOS_NO_ENVIO.emisorNoHabilitado);
+  conMotivo(() => emisor.exigirHabilitadoParaEnviar(), EmisorNoHabilitadoError, MOTIVOS_NO_ENVIO.emisorNoHabilitado);
 }
 
 /** Traduce un error de dominio conocido al motivo de NO_ENVIADO. */

@@ -124,6 +124,17 @@ describe('EmitirComprobante (TR-RF-053 y 054)', () => {
     expect(dobles.seriesMemoria.pedidos).toBe(1);
   });
 
+  it('SP-20: donde se permite producción, VERIFICADO no emite ni consume número; en PRODUCCION sí', async () => {
+    dobles.entorno.produccionPermitida = true;
+    await expect(emitir(factura())).rejects.toBeInstanceOf(EmisorNoHabilitadoError);
+    await expect(emitir(boleta('10'))).rejects.toBeInstanceOf(EmisorNoHabilitadoError);
+    expect(dobles.seriesMemoria.pedidos).toBe(0);
+    expect(dobles.comprobantes.filas).toEqual([]);
+
+    dobles.emisores.filas[0] = emisorEn('PRODUCCION');
+    expect((await emitir(factura())).numeroFormateado).toBe('F001-00000100');
+  });
+
   it('TR-CA-137: factura con DNI → FACTURA_REQUIERE_RUC sin consumir número', async () => {
     await expect(emitir(factura({ adquirente: { tipoDocumento: 'DNI', numero: '12345678', nombre: 'PERSONA' } }))).rejects.toThrow(
       'La factura requiere RUC del adquirente',

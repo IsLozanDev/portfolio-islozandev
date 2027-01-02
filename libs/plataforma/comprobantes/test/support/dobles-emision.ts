@@ -277,5 +277,6 @@ export function crearDoblesEmision(): DoblesEmision {
     seriesMemoria,
     bajas: { ultimaSolicitudDe: () => Promise.resolve(null) },
     avisos,
+    entorno: { produccionPermitida: false },
   };
 }

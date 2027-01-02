@@ -211,9 +211,18 @@ describe('Reglas de factura y boleta', () => {
   it('el emisor emite en VERIFICADO o PRODUCCION; en BORRADOR o CONFIGURADO → EMISOR_NO_HABILITADO', () => {
     const creado = Emisor.crear({ id: 'e', tenantId: 't', empresaId: 'e', creadoPor: 'u', ahora: new Date() });
     for (const estado of ['BORRADOR', 'CONFIGURADO'] as const) {
-      expect(() => Emisor.reconstituir({ ...creado.datos, estado }).exigirHabilitadoParaEmitir()).toThrow(EmisorNoHabilitadoError);
+      expect(() => Emisor.reconstituir({ ...creado.datos, estado }).exigirHabilitadoParaEmitir({ produccionPermitida: false })).toThrow(EmisorNoHabilitadoError);
     }
-    expect(() => Emisor.reconstituir({ ...creado.datos, estado: 'VERIFICADO' }).exigirHabilitadoParaEmitir()).not.toThrow();
+    expect(() => Emisor.reconstituir({ ...creado.datos, estado: 'VERIFICADO' }).exigirHabilitadoParaEmitir({ produccionPermitida: false })).not.toThrow();
+  });
+
+  it('SP-20: donde se permite producción solo emite en PRODUCCION; enviar lo ya emitido no depende del ambiente', () => {
+    const creado = Emisor.crear({ id: 'e', tenantId: 't', empresaId: 'e', creadoPor: 'u', ahora: new Date() });
+    const verificado = Emisor.reconstituir({ ...creado.datos, estado: 'VERIFICADO' });
+    expect(() => verificado.exigirHabilitadoParaEmitir({ produccionPermitida: true })).toThrow(EmisorNoHabilitadoError);
+    expect(() => verificado.exigirHabilitadoParaEnviar()).not.toThrow();
+    const enProduccion = Emisor.reconstituir({ ...creado.datos, estado: 'PRODUCCION' });
+    expect(() => enProduccion.exigirHabilitadoParaEmitir({ produccionPermitida: true })).not.toThrow();
   });
 });
 

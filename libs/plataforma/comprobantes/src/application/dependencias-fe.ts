@@ -4,6 +4,7 @@ import type { BovedaSecretos } from '@vitrina/plataforma/secretos';
 import { ActorRequeridoFeError, ProveedorFeInvalidoError, UrlProveedorNoPermitidaError } from '../domain/errores.js';
 import { PROVEEDORES_CON_ADAPTADOR } from '../domain/proveedores-fe.js';
 import { exigirUrlPermitida } from '../domain/url-proveedor.js';
+import type { ComprobantesDeEmpresa } from './ports/comprobantes-de-empresa.js';
 import type { EmpresaEmisoraPort } from './ports/empresa-emisora.port.js';
 import type { LectorCertificado } from './ports/lector-certificado.js';
 import type { ProveedorFe, ProveedoresFe } from './ports/proveedores-fe.js';
@@ -25,6 +26,7 @@ export interface DependenciasEmisor {
   auditoria: AuditoriaPort;
   boveda: BovedaSecretos;
   emisores: RepositorioEmisores;
+  comprobantesDeEmpresa: ComprobantesDeEmpresa;
   empresas: EmpresaEmisoraPort;
   proveedores: ProveedoresFe;
   lector: LectorCertificado;

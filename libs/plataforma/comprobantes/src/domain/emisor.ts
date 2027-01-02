@@ -2,6 +2,7 @@ import type { CertificadoLeido } from './certificado-leido.js';
 import {
   CertificadoVencidoError,
   DatosEmisorInvalidosError,
+  EmisorConComprobantesError,
   EmisorEnProduccionError,
   EmisorNoHabilitadoError,
   EstadoEmisorInvalidoError,
@@ -35,7 +36,7 @@ export const LARGO_MAXIMO_DESCRIPCION_PRUEBA = 500;
 const MILISEGUNDOS_POR_MINUTO = 60_000;
 const MINUTOS_POR_HORA = 60;
 const PRUEBAS_INICIALES = 0;
-const ESTADOS_QUE_EMITEN: readonly EstadoEmisor[] = ['VERIFICADO', 'PRODUCCION'];
+const ESTADOS_QUE_ENVIAN: readonly EstadoEmisor[] = ['VERIFICADO', 'PRODUCCION'];
 
 /** El certificado vigente del emisor: sus datos públicos. El .pfx y su clave están en la bóveda. */
 export interface CertificadoEmisor {
@@ -58,6 +59,8 @@ export interface PruebaEmisor {
 export interface ReglasProduccion {
   produccionPermitida: boolean;
   esSimulado: boolean;
+  /** La empresa ya emitió alguno, de cualquier tipo y estado (SP-20). */
+  tieneComprobantes: boolean;
   requiereCertificado: boolean;
 }
 
@@ -237,9 +240,18 @@ export class Emisor {
     return this.props.regimenIgv;
   }
 
-  /** TR-RF-053: se emite en beta tras la prueba aceptada (VERIFICADO) o en PRODUCCION (spec 51). */
-  exigirHabilitadoParaEmitir(): void {
-    if (!ESTADOS_QUE_EMITEN.includes(this.props.estado)) throw new EmisorNoHabilitadoError();
+  /**
+   * TR-RF-053: se emite en beta tras la prueba aceptada (VERIFICADO) o en PRODUCCION (spec 51). Donde el ambiente
+   * permite producción, solo en PRODUCCION: un comprobante de prueba impediría el pase para siempre (SP-20).
+   */
+  exigirHabilitadoParaEmitir({ produccionPermitida }: Pick<ReglasProduccion, 'produccionPermitida'>): void {
+    if (produccionPermitida && this.props.estado !== 'PRODUCCION') throw new EmisorNoHabilitadoError();
+    this.exigirHabilitadoParaEnviar();
+  }
+
+  /** El envío de un comprobante que ya existe no depende del ambiente. */
+  exigirHabilitadoParaEnviar(): void {
+    if (!ESTADOS_QUE_ENVIAN.includes(this.props.estado)) throw new EmisorNoHabilitadoError();
   }
 
   /** Copia de las propiedades para el mapeo a la fila y las vistas. */
@@ -337,12 +349,13 @@ export class Emisor {
   }
 
   /**
-   * TR-RF-052, paso 5. Falla en orden: entorno, simulador, prueba aceptada en las últimas VIGENCIA_PRUEBA_HORAS y
-   * certificado vigente si el proveedor lo pide. Deja estado y ambiente en PRODUCCION.
+   * TR-RF-052, paso 5. Falla en orden: entorno, simulador, comprobantes ya emitidos, prueba aceptada en las
+   * últimas VIGENCIA_PRUEBA_HORAS y certificado vigente si el proveedor lo pide. Deja estado y ambiente en PRODUCCION.
    */
   habilitarProduccion(ahora: Date, reglas: ReglasProduccion, actorId: string): void {
     if (!reglas.produccionPermitida) throw new ProduccionNoPermitidaError();
     if (reglas.esSimulado) throw new ProveedorSimuladoEnProduccionError();
+    if (reglas.tieneComprobantes) throw new EmisorConComprobantesError();
     if (this.props.estado !== 'VERIFICADO' || !this.tienePruebaAceptadaVigente(ahora)) throw new PruebaBetaRequeridaError();
     if (reglas.requiereCertificado && !this.tieneCertificadoVigente(ahora)) throw new CertificadoVencidoError();
     this.props.estado = 'PRODUCCION';

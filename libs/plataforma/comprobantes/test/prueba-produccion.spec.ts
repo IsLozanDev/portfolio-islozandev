@@ -12,6 +12,7 @@ import { Emisor } from '../src/domain/emisor.js';
 import {
   CertificadoVencidoError,
   DatosEmisorIncompletosError,
+  EmisorConComprobantesError,
   EmisorEnProduccionError,
   EmisorNoEncontradoError,
   EstadoEmisorInvalidoError,
@@ -292,6 +293,24 @@ describe('Prueba en beta y paso a producción (spec 50)', () => {
       dobles.entorno = { ...dobles.entorno, produccionPermitida: true };
       dobles.emisores.filas[0] = Emisor.reconstituir({ ...emisor().datos, proveedor: SIMULADO });
       await expect(new HabilitarProduccion(dobles).ejecutar(EMPRESA)).rejects.toBeInstanceOf(ProveedorSimuladoEnProduccionError);
+    });
+
+    it('SP-20: con un comprobante de la empresa → EMISOR_CON_COMPROBANTES sin cambio, evento ni auditoría; los de otra empresa u otro tenant no lo impiden', async () => {
+      await verificar();
+      const antes = { emisor: emisor().datos, eventos: dobles.publicador.eventos.length, entradas: dobles.auditoria.entradas.length };
+      const { conComprobantes } = dobles.comprobantesDeEmpresa;
+      conComprobantes.push({ tenantId: TENANT_A, empresaId: EMPRESA });
+      await expect(new HabilitarProduccion(dobles).ejecutar(EMPRESA)).rejects.toBeInstanceOf(EmisorConComprobantesError);
+      expect({ emisor: emisor().datos, eventos: dobles.publicador.eventos.length, entradas: dobles.auditoria.entradas.length }).toEqual(antes);
+
+      conComprobantes.splice(0, 1, { tenantId: TENANT_A, empresaId: 'otra-empresa' }, { tenantId: TENANT_B, empresaId: EMPRESA });
+      expect((await new HabilitarProduccion(dobles).ejecutar(EMPRESA)).estado).toBe('PRODUCCION');
+    });
+
+    it('SP-20: en PRODUCCION, cambiar el usuario y la clave SOL no cambia el estado', async () => {
+      await verificar();
+      await new HabilitarProduccion(dobles).ejecutar(EMPRESA);
+      expect(await configurar({ usuarioProveedor: 'FACTURAS', clave: 'clave-sol-real' })).toMatchObject({ estado: 'PRODUCCION', ambiente: 'PRODUCCION', usuarioProveedor: 'FACTURAS' });
     });
 
     it('proveedor que pide certificado sin certificado vigente → CERTIFICADO_VENCIDO', async () => {

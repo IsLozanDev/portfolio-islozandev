@@ -110,6 +110,7 @@ export {
   CertificadoVencidoError,
   ClaveCertificadoIncorrectaError,
   DatosEmisorInvalidosError,
+  EmisorConComprobantesError,
   EmisorEnProduccionError,
   EmisorNoEncontradoError,
   EmpresaInactivaError,
