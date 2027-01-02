@@ -245,7 +245,7 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 |---|---|---|---|---|---|
 | 132 | edge-enrolamiento | TR-RF-134: `edge.agente`, código de activación, `apps/edge`, UI en admin-cliente | P | 9-10 | 07, 17a, 17c, 21 |
 | 133 | edge-impresion-cajon | TR-RF-135: destinos lógicos, trabajo de impresión ESC/POS, cajón, reporte y reintento | P | 8-9 | 132 |
-| 21 | estaciones-y-kds | Estación de producción por producto o categoría y pantalla de producción filtrada por estación. RF-022, 046 | R | 8 | 11 |
+| 21 ✅ | estaciones-y-kds | Estación de producción por producto o categoría y pantalla de producción filtrada por estación. RF-022, 046 | R y P | 18 | 11 |
 | 22 | impresion-edge | Destinos CAJA, COCINA y BARRA; comanda al confirmar el pedido, precuenta y comprobante con apertura de cajón, alerta y reimpresión; sin agente, impresión por el navegador. RF-045, 049, 136 | R | 9 | 133, 21, 18 |
 
 ### Fase 6 · Brechas de producto
@@ -267,7 +267,7 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 | 30 | alta-piloto-uat | Q-02, Q-03, P-03: alta del tenant piloto, emisor, series, carga de carta e insumos, usuarios invitados, agente enrolado; UAT con el piloto en modo sombra y corte a modo permisos | R y P | 8 | 20, 28, 29 |
 | 31 | pase-produccion | P-02, P-04: pase, lista de verificación de despliegue del control de cambios y hipercuidado | R y P | 10 | 30 |
 
-Total: 34 specs propios (unas 292 h) más 132 y 133 (17 a 19 h). El plan original asignaba a todo esto unas 104 h (F-01, C-01 a C-08, Q-01 a Q-04, P-01 a P-04 y R2-13 a R2-15); la diferencia viene de las brechas de producto, la base compartida, el corte de CC-02 en tres y TR-EDGE.
+Total: 34 specs propios (unas 302 h) más 132 y 133 (17 a 19 h). El plan original asignaba a todo esto unas 104 h (F-01, C-01 a C-08, Q-01 a Q-04, P-01 a P-04 y R2-13 a R2-15); la diferencia viene de las brechas de producto, la base compartida, el corte de CC-02 en tres y TR-EDGE.
 
 ## Olas en paralelo
 
@@ -379,6 +379,17 @@ Lo que SP-20 deja para los siguientes:
 - SP-27 y SP-29: importar los catálogos 01, 10 y 51 con la RS 000048-2026 (`docs/ops/supabase-ambientes.md`, sección 17).
 - SP-30: el pase del emisor sigue la sección 45 de la misma guía. En producción no se emite antes del pase, así que los comprobantes del UAT se prueban en staging.
 - SP-30, contador: régimen de IGV del piloto (general o reducido de restaurantes), si debe usar OSE en lugar del SEE-Del Contribuyente y si SazónPOS debe inscribirse como PSE. Pendientes de respuesta.
+
+Cierre de SP-21 (2027-01-02): PR #27 de `project-restaurant` y #134. Cada plato confirmado llega en vivo a la pantalla de su estación, cocina lo marca ahí y el mozo recibe el aviso con el último. Guía: `docs/ops/supabase-ambientes.md`, sección 46. Horas reales: 15 h (estimado 18 h).
+
+Lo que SP-21 deja para los siguientes:
+
+- SP-22: la salida de cada estación (pantalla, impresora o ambas). La comanda sale de `orders.platos_de_cocina`, que ya trae la estación de cada plato. Una estación solo con impresora debe dejar sus platos en `LISTO`, o el pedido nunca lo estará.
+- SP-27: medir REST-RNF-001 (2 s del envío a la pantalla de cocina), con la API y la base en la misma región.
+- SP-27 y SP-29: aplicar el manifiesto REST 1.8.0 antes que el backend y el frontend (`docs/ops/supabase-ambientes.md`, sección 46).
+- SP-27: dejar `/cocina` abierta durante varias horas. En dev, con `ng serve`, dos pestañas se recargaron solas una vez y no se repitió. Tras una recarga hay que tocar la pantalla para que vuelva a sonar.
+- SP-30: cada mozo necesita su ficha de empleado en la sucursal, o su nombre no sale en la comanda.
+- SP-30: cargar las estaciones del piloto y asignarlas por categoría. La pestaña «Estaciones» de la carta lista los productos que faltan. El equipo de cocina usa una cuenta con solo `REST_COCINA`.
 
 Dos puntos legales que el mínimo no cubre con software:
 

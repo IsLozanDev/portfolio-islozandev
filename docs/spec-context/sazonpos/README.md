@@ -67,7 +67,7 @@ Fuentes comunes, fuera del repo:
 | [ ] | 20 | fe-habilitacion-emisor-piloto | sp-facturacion-desde-caja | En curso (`specs/SazonPOS/SP-20-fe-habilitacion-emisor-piloto.md`; probado en Supabase dev y en la beta de SUNAT; falta el certificado del piloto) |
 | [ ] | 132 | edge-enrolamiento | tr-edge/edge-enrolamiento-impresion | Pendiente |
 | [ ] | 133 | edge-impresion-cajon | tr-edge/edge-enrolamiento-impresion | Pendiente |
-| [ ] | 21 | estaciones-y-kds | sp-estaciones-impresion | Pendiente |
+| [x] | 21 | estaciones-y-kds | sp-estaciones-impresion | Implementado el 2027-01-02 (`specs/SazonPOS/SP-21-estaciones-y-kds.md`, redactado sin el paquete de contexto; PR #27 de `project-restaurant` y #134; probado en Supabase dev) |
 | [ ] | 22 | impresion-edge | sp-estaciones-impresion | Pendiente |
 | [ ] | 23 | supervisor-pin-anulaciones | sp-brechas-producto | Pendiente |
 | [ ] | 24 | descuentos-cortesias | sp-brechas-producto | Pendiente |
