@@ -220,21 +220,23 @@ Orden:
 
 | `codigo` | Archivo | `version_oficial` |
 | --- | --- | --- |
-| `TIPO_COMPROBANTE` | `tipo_comprobante.csv` | `RS-206-2019` |
+| `TIPO_COMPROBANTE` | `tipo_comprobante.csv` | `RS-000048-2026` |
 | `TRIBUTO` | `tributo.csv` | `RS-244-2019` |
 | `TIPO_DOC_IDENTIDAD` | `tipo_doc_identidad.csv` | `RS-123-2022` |
 | `AFECTACION_IGV` | `afectacion_igv.csv` | `RS-013-2019` |
 | `TIPO_NOTA_CREDITO` | `tipo_nota_credito.csv` | `RS-165-2021` |
-| `TIPO_NOTA_DEBITO` | `tipo_nota_debito.csv` | `RS-013-2019` |
+| `TIPO_NOTA_DEBITO` | `tipo_nota_debito.csv` | `RS-000048-2026` |
 | `TIPO_PRECIO` | `tipo_precio.csv` | `RS-013-2019` |
-| `TIPO_OPERACION` | `tipo_operacion.csv` | `RS-000005-2023` |
+| `TIPO_OPERACION` | `tipo_operacion.csv` | `RS-000048-2026` |
 | `LEYENDA` | `leyenda.csv` | `RS-013-2019` |
 
 - [ ] (dev) `01f_cat_tablas_fe.sql` aplicada; las seis definiciones en versión 1 y sin ítems.
 - [ ] (dev) Los nueve CSV importados, cada uno en una importación `APLICADA` que sube la versión de su catálogo en 1; altas, cambios y bajas por tabla anotados en «Evidencia».
 - [ ] (dev) El DNI conserva `id`, vigencia, `longitud` y `regex`; registrar una persona con DNI sigue funcionando.
 - [ ] (dev) `validarItem('TRIBUTO', '1000')` responde válido con `nombre_tributo` y `codigo_internacional`.
-- [ ] (dev, desde el 2027-01-01) Regenerar e importar `TIPO_COMPROBANTE`, `TIPO_NOTA_DEBITO` y `TIPO_OPERACION` con la RS 000048-2026.
+- [x] (dev, 2027-01-02) Importar `TIPO_COMPROBANTE`, `TIPO_NOTA_DEBITO` y `TIPO_OPERACION` con la RS 000048-2026. Los CSV se regeneraron el 2027-01-02 (SP-20).
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29).
 - [x] (staging, 2026-12-08) Los 13 CSV de `docs/datos-oficiales` importados desde la sesión del operador (con MFA) con `fecha_vigencia` 2026-12-08: las 13 importaciones `APLICADA`, sin filas inválidas ni bajas. `TIPO_COMPROBANTE` y `TIPO_DOC_IDENTIDAD`: 4 cambios cada uno (los ítems sembrados) y el resto altas. Después se aplicó a mano el `UPDATE` de la sección 6 de `01u_fe_comprobante.sql`: esa migración corrió con `AFECTACION_IGV` vacío y el CSV no trae `grupo` ni `oneroso`. Los 19 ítems quedaron con los dos atributos.
 - [ ] (prod) Migración e importación según el plan de pase. `afectacion_igv.csv` ya trae `grupo` y `oneroso` (desde el 2026-12-08): no hace falta el `UPDATE`.
 
@@ -297,7 +299,9 @@ Orden:
 Ítem `SUNAT` de `PROVEEDOR_FE` (SEE-Del Contribuyente): el worker firma el UBL con el `.pfx` del emisor y lo envía con `sendBill` al billService de SUNAT. La URL es fija por ambiente (`url_beta` y `url_produccion` del ítem): el `PUT` del emisor va sin `url_proveedor`. `usuario_proveedor` es el usuario secundario SOL en mayúsculas y **sin** el RUC (el adaptador lo antepone); `clave` es la clave SOL (va a la bóveda). La empresa necesita domicilio fiscal y ubigeo, y la sucursal principal su anexo SUNAT, porque el UBL se arma en casa. Sin variables nuevas.
 
 - **Beta:** el usuario `MODDATOS` con la clave `moddatos` (públicos de SUNAT) y el RUC de la empresa. La beta acepta un `.pfx` autofirmado con ese RUC: no hace falta trámite. Serie de prueba `BP01` (`serie_prueba` del ítem).
-- **Producción, por cada cliente:** certificado digital vigente de una entidad acreditada (la beta no lo valida; producción sí), alta como emisor electrónico en SOL (SEE-Del Contribuyente) y un usuario secundario SOL con el perfil de envío por servicio web (sin él, SUNAT responde 0111 y la prueba queda `RECHAZADA`).
+- **Producción, por cada cliente:** certificado digital vigente de una entidad acreditada (la beta no lo valida; producción sí), alta como emisor electrónico en SOL (SEE-Del Contribuyente) y un usuario secundario SOL con el perfil de envío por servicio web (sin él, SUNAT responde 0111 y la prueba queda `RECHAZADA`). El pase, paso a paso, está en la sección 45.
+- **Revisar un `.pfx` antes de cargarlo:** definir `FE_CERTIFICADO_CLAVE` en la terminal y correr `corepack pnpm fe:certificado:revisar <ruta> <RUC>`. No usa la base ni la red, y no muestra la clave.
+- **Quién emite:** con `FE_PRODUCCION_PERMITIDA=true` solo emite un emisor en `PRODUCCION` (SP-20). En dev y staging también emite uno `VERIFICADO`, a la beta.
 - Errores de credencial (0102 a 0106, 0111 a 0113, 0154) dan `CREDENCIAL_INVALIDA` (spec 52; antes `RECHAZADO`) para no reintentar con una clave mala; la prueba del emisor los registra como `RECHAZADA`. 0109 y las demás excepciones técnicas se reintentan.
 
 Orden:
@@ -657,6 +661,46 @@ Para revertir: volver al frontend y al backend anteriores. Los reembolsos y las 
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29 y SP-30).
 
+### 45. Pase del emisor a producción (SPEC SP-20)
+
+Lo ejecuta SP-30 o SP-31, por cada empresa. El pase no se revierte, y la empresa no puede tener comprobantes: si los tiene, responde 409 `EMISOR_CON_COMPROBANTES`. Por eso, en producción nadie emite antes del pase.
+
+Trámite previo, a cargo del titular. El `.pfx`, su clave y la Clave SOL van al gestor de contraseñas; nunca al repo, a dev, a staging ni a un chat.
+
+- Certificado digital. SUNAT da uno gratuito por 3 años, el Certificado Digital Tributario, desde Operaciones en Línea: opción «Solicitar Certificado Digital Tributario». Exige, entre otras cosas, renta de tercera categoría, no ser OSE ni PSE y un tope de ingresos. Si no procede, la pantalla dice qué condición falta y se compra a una entidad acreditada.
+- Revisar el archivo con `fe:certificado:revisar` (sección 20).
+- Usuario secundario SOL con el perfil de envío de comprobantes por servicio web.
+
+Orden:
+
+1. **Antes de empezar:**
+   - catálogos 01, 10 y 51 con la RS 000048-2026 (sección 17);
+   - empresa con domicilio fiscal y ubigeo, y sucursal principal con anexo `0000`;
+   - `FE_PRODUCCION_PERMITIDA=true` y `FE_SIMULADO_PERMITIDO=false` en la API y el worker;
+   - `rest.comprobante.emitir_al_cobrar` apagado.
+2. Crear las series `B001`, `F001`, `BC01` y `FC01` en 1. Si la empresa ya usó alguna con otro sistema, elegir otras.
+3. En SOL: alta como emisor en el SEE-Del Contribuyente y registro del certificado.
+4. En `plataforma-admin`: emisor `SUNAT` con el régimen de IGV confirmado por el contador, usuario `MODDATOS`, clave `moddatos` y el certificado real. Ejecutar la prueba en beta hasta «Verificado».
+5. Pasar a producción, con segundo factor y antes de 24 h desde la prueba.
+6. **De inmediato**, cambiar el usuario y la clave por los del usuario secundario SOL real. El emisor sigue en producción. No se hace antes del pase, porque cambiar la clave invalida la prueba.
+7. Encender `rest.comprobante.emitir_al_cobrar` y cobrar una venta real pequeña con boleta. Debe quedar `ACEPTADO`, con su CDR.
+8. Consultar esa boleta en el portal de SUNAT.
+
+Después, comprobar a quién le llega el aviso de certificado por vencer.
+
+Si falla:
+
+| Falla | Qué hacer |
+| --- | --- |
+| 0102 a 0106, 0111 a 0113 | Corregir el usuario, la clave o el perfil y reenviar desde el monitor. El comprobante conserva su número |
+| SUNAT rechaza el certificado | Apagar `emitir_al_cobrar`, cargar otro certificado y reenviar |
+| La primera boleta sale `RECHAZADO` | Apagar `emitir_al_cobrar` y revisar el código antes de seguir vendiendo con comprobante |
+
+Apagar `emitir_al_cobrar` detiene la emisión, y la caja sigue cobrando.
+
+- [x] (dev) Los seis casos del restaurante, aceptados por la beta de SUNAT. Ver Evidencia.
+- [ ] (prod) Pase del piloto (SP-30 o SP-31).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
@@ -797,3 +841,8 @@ _Las filas de los pasos 1 a 8 que faltan se agregan al ejecutarlos, con fecha, a
 | 2027-01-02 | dev | SPEC SP-19b: API de la plataforma detenida | `B001-00000010` queda `EN_PROCESO` y la caja dice «1 reembolso por resolver». Al encenderla, «Reintentar» emite `BC01-00000004` en 16,7 s y el aviso desaparece. Las tres notas, `ACEPTADO` |
 | 2027-01-02 | dev | SPEC SP-19b: propietario y cierre de caja | Sin caja en su navegador, el propietario elige entre las abiertas. Cierre con ventas por 12 y reembolsos por 12 en efectivo: esperado y contado 50. Yape, esperado y declarado -1.50. Sin errores nuevos en la consola |
 | 2027-01-02 | dev | SPEC SP-19b: datos que quedan del humo | Cuatro reembolsos, tres notas, las boletas `B001-00000009` y `B001-00000010`, una caja cerrada y la asignación revocada |
+| 2027-01-02 | local | SPEC SP-20: comando del certificado compilado, con un `.pfx` autofirmado | Correcto: salida 0 con RUC, vencimiento, días y huella. Otro RUC, clave mala, archivo inexistente y sin clave: salida 1 con su mensaje, sin mostrar la clave ni la ruta |
+| 2027-01-02 | local | SPEC SP-20: mensaje del pase en `plataforma-admin` (Playwright, sesión y 409 simulados) | La tarjeta «Producción» muestra el texto de `EMISOR_CON_COMPROBANTES` en claro y oscuro, a 1280 y 600 px, sin desborde. En la consola solo sale el 409 |
+| 2027-01-02 | dev | SPEC SP-20: seis casos en la beta de SUNAT, tenant `rincon-del-blady`, con API, worker, backend (`PERMISOS`) y frontend locales | Emisor `SUNAT` con `MODDATOS` y `.pfx` autofirmado: prueba `BP01-00000002` aceptada. **1.** Boleta sin datos `B001-00000011`. **2.** Boleta con DNI `B001-00000012`. **3.** Factura de mesa `F001-00000004`. **4.** Nota 07 `BC01-00000005`, un plato de la boleta 11. **5.** Nota 01 `FC01-00000003`, toda la factura. **6.** Boleta con régimen reducido (15 %) `B001-00000013`. Los seis `ACEPTADO`, código 0, sin observaciones, con XML y CDR. El cobro tardó de 11 a 12 s en caja y 20 s en mesa; las notas, de 13 a 15 s |
+| 2027-01-02 | dev | SPEC SP-20: datos que quedan de los casos | Las ventas `POS-20270102-0004`, `0005` y `0007`, el pedido de mesa `20270102-0006`, los seis comprobantes, dos reembolsos y una caja cerrada. Rol `PLAT_SUPERVISOR_CAJA` revocado. El emisor vuelve a `SIMULADO`, `VERIFICADO` y régimen `GENERAL` (prueba n.º 3 aceptada), con el `.pfx` nuevo |
+| 2027-01-02 | dev | SPEC SP-20: importación de los catálogos 01, 10 y 51 (`RS-000048-2026`), por la API con segundo factor y vigencia 2027-01-02 | Las tres `APLICADA`, sin filas inválidas ni bajas. `TIPO_COMPROBANTE`: 1 alta y 20 cambios (`56` de nombre y 19 de orden). `TIPO_NOTA_DEBITO`: 1 alta y 1 cambio. `TIPO_OPERACION`: 1 cambio. El usuario entró al tenant operador con `tenant_preferido` cambiado por SQL y devuelto al terminar |
