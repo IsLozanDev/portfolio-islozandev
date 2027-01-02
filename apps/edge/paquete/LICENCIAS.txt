@@ -1,0 +1,5 @@
+Este paquete incluye software de terceros:
+
+Node.js (node.exe)          Licencia MIT y otras   https://github.com/nodejs/node/blob/main/LICENSE
+WinSW (vitrina-edge.exe)    Licencia MIT           https://github.com/winsw/winsw/blob/v2/LICENSE.txt
+socket.io-client y jose     Licencia MIT           Incluidos en agente.cjs

@@ -1,0 +1,17 @@
+<!-- Configuración de WinSW 2.12. La cuenta LocalService la pone instalar.ps1. -->
+<service>
+  <id>VitrinaEdge</id>
+  <name>Vitrina Edge</name>
+  <description>Conecta este equipo con la nube de Vitrina.</description>
+  <executable>%BASE%\node.exe</executable>
+  <arguments>"%BASE%\agente.cjs" ejecutar</arguments>
+  <startmode>Automatic</startmode>
+  <onfailure action="restart" delay="10 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>15 sec</stoptimeout>
+  <logpath>%ProgramData%\Vitrina\Edge\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>5120</sizeThreshold>
+    <keepFiles>5</keepFiles>
+  </log>
+</service>

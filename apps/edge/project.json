@@ -1,0 +1,27 @@
+{
+  "name": "edge-agente",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/edge/src",
+  "projectType": "application",
+  "tags": ["scope:app", "type:app", "comp:edge-agente"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": ["tsc -p apps/edge/tsconfig.json", "node apps/edge/esbuild.mjs"],
+        "parallel": false,
+        "cwd": "{workspaceRoot}"
+      },
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "node --experimental-vm-modules node_modules/jest/bin/jest.js -c apps/edge/jest.config.mjs", "cwd": "{workspaceRoot}" }
+    },
+    "empaquetar": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": { "command": "node apps/edge/paquete/empaquetar.mjs", "cwd": "{workspaceRoot}" }
+    }
+  }
+}
