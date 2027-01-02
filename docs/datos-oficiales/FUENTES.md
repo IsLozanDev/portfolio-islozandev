@@ -6,6 +6,7 @@ Fechas de descarga:
 - **2026-11-07:** UBIGEO, las tres tablas de SUNAT y MONEDA, bajadas por el entorno de trabajo.
 - **2026-11-08:** CIE10 y UNIDAD_MEDIDA. El usuario las bajó a mano porque los servidores rechazan la descarga automática.
 - **2026-11-18:** las nueve tablas de SUNAT (spec 48), desde la legislación de SUNAT, bajadas por el entorno de trabajo. Reemplazan las tres del 2026-11-07.
+- **2027-01-02:** la RS 000048-2026 y su anexo, bajados otra vez para regenerar los catálogos 01, 10 y 51 (SP-20). El sha256 coincide con el de «Documentos de origen».
 
 Los scripts de conversión fueron de un solo uso y no están en el repo.
 
@@ -14,14 +15,14 @@ Verificación: cada archivo se previsualizó con `PrevisualizarImportacion` (lec
 | Tabla | Archivo | Filas | Estado |
 | --- | --- | --- | --- |
 | `UBIGEO` | `ubigeo.csv` | 1 891 | Listo |
-| `TIPO_COMPROBANTE` | `tipo_comprobante.csv` | 40 | Listo (`RS-206-2019`; se regenera el 2027-01-01, ver nota) |
+| `TIPO_COMPROBANTE` | `tipo_comprobante.csv` | 41 | Listo (`RS-000048-2026`) |
 | `TIPO_DOC_IDENTIDAD` | `tipo_doc_identidad.csv` | 12 | Listo (`RS-123-2022`) |
 | `AFECTACION_IGV` | `afectacion_igv.csv` | 19 | Listo (`RS-013-2019`; `grupo` y `oneroso` son derivadas, ver nota) |
 | `TRIBUTO` | `tributo.csv` | 10 | Listo (`RS-244-2019`) |
 | `TIPO_NOTA_CREDITO` | `tipo_nota_credito.csv` | 13 | Listo (`RS-165-2021`) |
-| `TIPO_NOTA_DEBITO` | `tipo_nota_debito.csv` | 5 | Listo (`RS-013-2019`; se regenera el 2027-01-01, ver nota) |
+| `TIPO_NOTA_DEBITO` | `tipo_nota_debito.csv` | 6 | Listo (`RS-000048-2026`) |
 | `TIPO_PRECIO` | `tipo_precio.csv` | 3 | Listo (`RS-013-2019`) |
-| `TIPO_OPERACION` | `tipo_operacion.csv` | 30 | Listo (`RS-000005-2023`; se regenera el 2027-01-01, ver nota) |
+| `TIPO_OPERACION` | `tipo_operacion.csv` | 30 | Listo (`RS-000048-2026`) |
 | `LEYENDA` | `leyenda.csv` | 14 | Listo (`RS-013-2019`) |
 | `MONEDA` | `moneda.csv` | 178 | Listo |
 | `CIE10` | `cie10.csv` | 11 132 | Listo (CIE-10 OPS 2018, ver nota) |
@@ -45,24 +46,24 @@ Verificación: cada archivo se previsualizó con `PrevisualizarImportacion` (lec
 `TIPO_COMPROBANTE` (catálogo 01), `TRIBUTO` (05), `TIPO_DOC_IDENTIDAD` (06), `AFECTACION_IGV` (07), `TIPO_NOTA_CREDITO` (09), `TIPO_NOTA_DEBITO` (10), `TIPO_PRECIO` (16), `TIPO_OPERACION` (51) y `LEYENDA` (52).
 
 - **Fuente:** SUNAT, «Anexo N.° 8 - Catálogo de códigos» de la Resolución de Superintendencia N.° 097-2012/SUNAT. SUNAT no publica un texto consolidado que se pueda bajar: cada catálogo se arma con el último texto completo del anexo y las resoluciones posteriores que lo sustituyen o modifican, todas de `https://www.sunat.gob.pe/legislacion/superin/`.
-- **Fecha de descarga y de generación:** 2026-11-18. Los CSV reflejan lo vigente ese día.
+- **Fecha de descarga y de generación:** 2026-11-18. Los CSV de 01, 10 y 51 se regeneraron el 2027-01-02 con la RS 000048-2026; los demás reflejan lo vigente el 2026-11-18.
 - **Documentos:** están en `docs/datos-oficiales/origen/`, carpeta ignorada en git; el sha256 identifica el archivo usado.
 
 ### Cadena aplicada por tabla
 
 | Cat. | Tabla | Cadena, en orden | Versión oficial | Filas |
 | --- | --- | --- | --- | --- |
-| 01 | `TIPO_COMPROBANTE` | RS 340-2017 (anexo V, texto completo) → RS 013-2019 (anexo IV, texto completo) → RS 206-2019 (anexo III, sustituye) | `RS-206-2019` | 40 |
+| 01 | `TIPO_COMPROBANTE` | RS 340-2017 (anexo V, texto completo) → RS 013-2019 (anexo IV, texto completo) → RS 206-2019 (anexo III, sustituye) → RS 000048-2026 (anexo IX, agrega `25` y modifica `56`) | `RS-000048-2026` | 41 |
 | 05 | `TRIBUTO` | RS 340-2017 → RS 013-2019 → RS 150-2019 (anexo VI, sustituye) → RS 244-2019 (anexo II, sustituye) | `RS-244-2019` | 10 |
 | 06 | `TIPO_DOC_IDENTIDAD` | RS 340-2017 → RS 013-2019 → RS 026-2021 (anexo VI, sustituye) → RS 123-2022 (anexo II, sustituye) | `RS-123-2022` | 12 |
 | 07 | `AFECTACION_IGV` | RS 340-2017 → RS 013-2019 | `RS-013-2019` | 19 |
 | 09 | `TIPO_NOTA_CREDITO` | RS 340-2017 → RS 013-2019 → RS 193-2020 (anexo III, modifica los ítems 03 y 13) → RS 165-2021 (anexo IV, modifica los ítems 03 y 13 y muestra los 13) | `RS-165-2021` | 13 |
-| 10 | `TIPO_NOTA_DEBITO` | RS 340-2017 → RS 013-2019 | `RS-013-2019` | 5 |
+| 10 | `TIPO_NOTA_DEBITO` | RS 340-2017 → RS 013-2019 → RS 000048-2026 (anexo IX, modifica `03` y agrega `13`) | `RS-000048-2026` | 6 |
 | 16 | `TIPO_PRECIO` | RS 340-2017 → RS 013-2019 | `RS-013-2019` | 3 |
-| 51 | `TIPO_OPERACION` | RS 340-2017 → RS 013-2019 → RS 252-2019 (anexo VII, sustituye; rige desde el 2019-12-01) → RS 244-2019 (anexo II, sustituye; su artículo 4 rige desde el 2020-02-01) → RS 026-2021 (anexo VI, sustituye) → RS 000005-2023 (anexo II, modifica y muestra los 30) | `RS-000005-2023` | 30 |
+| 51 | `TIPO_OPERACION` | RS 340-2017 → RS 013-2019 → RS 252-2019 (anexo VII, sustituye; rige desde el 2019-12-01) → RS 244-2019 (anexo II, sustituye; su artículo 4 rige desde el 2020-02-01) → RS 026-2021 (anexo VI, sustituye) → RS 000005-2023 (anexo II, modifica y muestra los 30) → RS 000048-2026 (anexo IX, modifica `0101`) | `RS-000048-2026` | 30 |
 | 52 | `LEYENDA` | RS 340-2017 → RS 013-2019 | `RS-013-2019` | 14 |
 
-- **El anexo IV de la RS 013-2019 es un texto completo del Anexo 8** (catálogos 01 al 59, sin «(...)»), posterior al anexo V de la RS 340-2017, que también lo es. Los artículos de las dos dicen «Modifícase […] el anexo N.° 8», pero sus anexos reproducen todos los catálogos, así que cada uno se toma como texto completo. Por eso fija los nueve catálogos y es la versión oficial de 07, 10, 16 y 52. El spec 48 la daba como modificatoria solo de 05, 16 y 51, y tomaba `RS-340-2017` como versión de 07, 10 y 52. Lo que cambió respecto de 2017 en esos catálogos:
+- **El anexo IV de la RS 013-2019 es un texto completo del Anexo 8** (catálogos 01 al 59, sin «(...)»), posterior al anexo V de la RS 340-2017, que también lo es. Los artículos de las dos dicen «Modifícase […] el anexo N.° 8», pero sus anexos reproducen todos los catálogos, así que cada uno se toma como texto completo. Por eso fija los nueve catálogos y es la versión oficial de 07, 16 y 52, y lo fue de 10 hasta la RS 000048-2026. El spec 48 la daba como modificatoria solo de 05, 16 y 51, y tomaba `RS-340-2017` como versión de 07, 10 y 52. Lo que cambió respecto de 2017 en esos catálogos:
   - 07: el código `37` es nuevo y cambia la redacción de `17`, `21` y `40`;
   - 10: los códigos `10` y `11` pasaron a ser `11` y `12`;
   - 16: el código `03` es nuevo y el `02` agrega «(Gratuitas)»;
@@ -72,13 +73,27 @@ Verificación: cada archivo se previsualizó con `PrevisualizarImportacion` (lec
 - La RS 114-2019 solo adelanta la vigencia de la RS 013-2019. Las RS 000240-2024 y 000108-2026 modifican el Anexo 8 solo en los catálogos 20, 55 y 61.
 - **Índice de 2026 revisado el 2026-11-18** (`2026/indices/indcor.htm`, hasta la RS 000228-2026): ninguna resolución posterior a la RS 000048-2026 toca estos nueve catálogos. La RS 000143-2026 solo posterga su vigencia.
 
-### RS 000048-2026: no incluida, regenerar el 2027-01-01
+### RS 000048-2026: incluida desde el 2027-01-02
 
-Los CSV de 01, 10 y 51 **no incluyen** la RS 000048-2026. Su vigencia se postergó al 2027-01-01 (RS 000143-2026) y cargar antes sus códigos haría válidos comprobantes que SUNAT rechazaría. A partir del 2027-01-01 hay que regenerar e importar de nuevo esos tres CSV con versión oficial `RS-000048-2026`. Su anexo IX cambia:
+Rige desde el 2027-01-01 (RS 000143-2026). Su anexo IX cambia tres de los nueve catálogos:
 
 - catálogo 01: agrega `25` «Documento de atribución» y redacta `56` como «Comprobante de pago SEAE / DAE-SEAE»;
 - catálogo 10: `03` pasa a «Otros conceptos» y agrega `13` «Penalidades»;
 - catálogo 51: `0101` pasa a «Venta interna no sujeta a Detracción, Retención o Percepción».
+
+También modifica el catálogo 11, que no se importa.
+
+Efecto previsto al importar sobre la versión anterior:
+
+| Tabla | Altas | Cambios | Bajas | Sin cambios |
+| --- | --- | --- | --- | --- |
+| `TIPO_COMPROBANTE` | 1 (`25`) | 20 | 0 | 20 |
+| `TIPO_NOTA_DEBITO` | 1 (`13`) | 1 (`03`) | 0 | 4 |
+| `TIPO_OPERACION` | 0 | 1 (`0101`) | 0 | 29 |
+
+En `TIPO_COMPROBANTE` solo `56` cambia de nombre. Los otros 19 cambios son de `orden`: el orden es el número de fila y `25` corre una posición a los códigos que le siguen.
+
+FE todavía no emite notas de débito tipo `13`: el código existe en el catálogo, pero no está entre los que soporta.
 
 ### Transformaciones
 
