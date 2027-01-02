@@ -7,7 +7,7 @@ import { PermisosSqlRepositorio } from '../src/infrastructure/typeorm/permisos.s
 import { crearEntorno, type Entorno } from './support/entorno.js';
 import { describeConDb } from './support/temp-db.js';
 
-const OPCIONES_REST = 17;
+const OPCIONES_REST = 18;
 const PERMISOS_DEL_MOZO = 15;
 const esDe = (producto: string) => (codigo: string) => codigo.startsWith(`${producto.toLowerCase()}.`);
 
@@ -73,7 +73,7 @@ describeConDb('Menú y permisos con los manifiestos PLAT y REST (spec SP-03, Pos
     expect(menuDe(await miContexto.ejecutar(consulta))).toEqual([]);
   });
 
-  it('el propietario con REST_ADMIN_LOCAL ve en PLAT lo mismo que sin él, y en REST las 17 opciones', async () => {
+  it('el propietario con REST_ADMIN_LOCAL ve en PLAT lo mismo que sin él, y en REST las 18 opciones', async () => {
     const { tenantId, sucursalId } = await tenantConSucursal('ACTIVA');
     const soloPropietario = await miembroConRoles(tenantId, ['PLAT_PROPIETARIO']);
     const conRest = await miembroConRoles(tenantId, ['PLAT_PROPIETARIO', 'REST_ADMIN_LOCAL']);

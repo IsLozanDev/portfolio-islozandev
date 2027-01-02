@@ -13,11 +13,11 @@ const PERMISOS_SENSIBLES = [
 ];
 
 const PERMISOS_POR_ROL = {
-  REST_ADMIN_LOCAL: 105,
-  REST_ENCARGADO: 103,
+  REST_ADMIN_LOCAL: 108,
+  REST_ENCARGADO: 106,
   REST_CAJERO: 43,
   REST_MOZO: 15,
-  REST_COCINA: 19,
+  REST_COCINA: 21,
   REST_REPARTIDOR: 4,
   REST_PERSONAL: 1,
 };
@@ -45,21 +45,21 @@ interface RolesLegados {
 
 const leerJson = async (archivo: string): Promise<unknown> => JSON.parse(await readFile(new URL(`../manifiesto/${archivo}`, import.meta.url), 'utf8'));
 
-describe('Manifiesto REST 1.7.0 (specs SP-03, SP-11, SP-13, SP-14, SP-15b y SP-16 a SP-18)', () => {
+describe('Manifiesto REST 1.8.0 (specs SP-03, SP-11, SP-13, SP-14, SP-15b, SP-16 a SP-18 y SP-21)', () => {
   let manifiesto: Manifiesto;
 
   beforeAll(async () => {
     manifiesto = Manifiesto.leer(await leerJson('rest.manifiesto.json'));
   });
 
-  it('es del producto REST en su versión 1.7.0', () => {
-    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.7.0']);
+  it('es del producto REST en su versión 1.8.0', () => {
+    expect([manifiesto.productoCodigo, manifiesto.nombre, manifiesto.version]).toEqual(['REST', 'SazónPOS', '1.8.0']);
   });
 
-  it('declara 105 permisos rest.* en 22 recursos, todos con alcance mínimo SUCURSAL', () => {
+  it('declara 108 permisos rest.* en 24 recursos, todos con alcance mínimo SUCURSAL', () => {
     const recursos = new Set(manifiesto.permisos.map((permiso) => permiso.codigo.split('.')[1]));
-    expect(manifiesto.permisos).toHaveLength(105);
-    expect(recursos.size).toBe(22);
+    expect(manifiesto.permisos).toHaveLength(108);
+    expect(recursos.size).toBe(24);
     expect(manifiesto.permisos.every((permiso) => permiso.codigo.startsWith('rest.') && permiso.alcanceMinimo === 'SUCURSAL')).toBe(true);
   });
 
@@ -100,12 +100,20 @@ describe('Manifiesto REST 1.7.0 (specs SP-03, SP-11, SP-13, SP-14, SP-15b y SP-1
     expect(roles).toEqual(['REST_ADMIN_LOCAL', 'REST_ENCARGADO', 'REST_CAJERO']);
   });
 
+  it('SP-21: cocina ve y marca sus platos, y no administra estaciones', () => {
+    const rolesCon = (codigo: string) => manifiesto.roles.filter((rol) => rol.permisos.includes(codigo)).map((rol) => rol.codigo);
+    expect(rolesCon('rest.estacion.administrar')).toEqual(['REST_ADMIN_LOCAL', 'REST_ENCARGADO']);
+    expect(rolesCon('rest.kds.ver')).toEqual(['REST_ADMIN_LOCAL', 'REST_ENCARGADO', 'REST_COCINA']);
+    expect(rolesCon('rest.kds.marcar')).toEqual(['REST_ADMIN_LOCAL', 'REST_ENCARGADO', 'REST_COCINA']);
+    expect(manifiesto.opciones.find((opcion) => opcion.codigo === 'rest.cocina')).toMatchObject({ ruta: '/cocina', permisos: ['rest.kds.ver'] });
+  });
+
   it('SP-11: el mozo crea pedidos y cambia su estado, pero no los anula', () => {
     const permisosDePedido = manifiesto.roles.find((rol) => rol.codigo === 'REST_MOZO')?.permisos.filter((codigo) => codigo.startsWith('rest.pedido.'));
     expect(permisosDePedido).toEqual(['rest.pedido.cambiar_estado', 'rest.pedido.crear', 'rest.pedido.ver']);
   });
 
-  it('tiene 3 módulos y 17 opciones: 3 raíces sin ruta ni permisos y 14 pantallas con ruta y un permiso', () => {
+  it('tiene 3 módulos y 18 opciones: 3 raíces sin ruta ni permisos y 15 pantallas con ruta y un permiso', () => {
     const raices = manifiesto.opciones.filter((opcion) => opcion.padre === null);
     const pantallas = manifiesto.opciones.filter((opcion) => opcion.padre !== null);
     expect(manifiesto.modulos.map((modulo) => modulo.codigo)).toEqual(['general', 'operaciones', 'administracion']);
@@ -114,7 +122,7 @@ describe('Manifiesto REST 1.7.0 (specs SP-03, SP-11, SP-13, SP-14, SP-15b y SP-1
       ['rest.operaciones', null, []],
       ['rest.administracion', null, []],
     ]);
-    expect(pantallas).toHaveLength(14);
+    expect(pantallas).toHaveLength(15);
     expect(pantallas.every((pantalla) => pantalla.ruta !== null && pantalla.permisos.length === 1)).toBe(true);
   });
 

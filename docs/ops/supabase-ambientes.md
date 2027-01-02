@@ -701,6 +701,23 @@ Apagar `emitir_al_cobrar` detiene la emisión, y la caja sigue cobrando.
 - [x] (dev) Los seis casos del restaurante, aceptados por la beta de SUNAT. Ver Evidencia.
 - [ ] (prod) Pase del piloto (SP-30 o SP-31).
 
+### 46. SazónPOS: estaciones y pantalla de cocina (SPEC SP-21)
+
+Orden:
+
+1. `corepack pnpm manifiesto:aplicar:remoto libs/plataforma/seguridad/manifiesto/rest.manifiesto.json` (REST 1.8.0): agrega `rest.estacion.administrar`, `rest.kds.ver` y `rest.kds.marcar`. Va primero: sin él, nadie ve «Cocina» y sus rutas responden 403. La caché de permisos dura 60 s.
+2. En el restaurante, `npm run migration:run`: aplica `1700000000012-estaciones-y-platos`.
+3. Desplegar el backend y después el frontend.
+4. Crear las estaciones en la carta y asignarlas por categoría. Hasta entonces, todos los platos salen en todas las pantallas.
+
+Los pedidos que ya estaban en cocina no tienen platos: se terminan desde Pedidos.
+
+Para revertir: volver al frontend y al backend anteriores y correr `npm run migration:revert`. Borra las estaciones, sus asignaciones y los platos; los pedidos se conservan.
+
+- [x] (dev) Manifiesto, migración y humo en el navegador.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29 y SP-30).
+
 ## Evidencia
 
 | Fecha | Ambiente | Paso | Resultado |
@@ -846,3 +863,6 @@ _Las filas de los pasos 1 a 8 que faltan se agregan al ejecutarlos, con fecha, a
 | 2027-01-02 | dev | SPEC SP-20: seis casos en la beta de SUNAT, tenant `rincon-del-blady`, con API, worker, backend (`PERMISOS`) y frontend locales | Emisor `SUNAT` con `MODDATOS` y `.pfx` autofirmado: prueba `BP01-00000002` aceptada. **1.** Boleta sin datos `B001-00000011`. **2.** Boleta con DNI `B001-00000012`. **3.** Factura de mesa `F001-00000004`. **4.** Nota 07 `BC01-00000005`, un plato de la boleta 11. **5.** Nota 01 `FC01-00000003`, toda la factura. **6.** Boleta con régimen reducido (15 %) `B001-00000013`. Los seis `ACEPTADO`, código 0, sin observaciones, con XML y CDR. El cobro tardó de 11 a 12 s en caja y 20 s en mesa; las notas, de 13 a 15 s |
 | 2027-01-02 | dev | SPEC SP-20: datos que quedan de los casos | Las ventas `POS-20270102-0004`, `0005` y `0007`, el pedido de mesa `20270102-0006`, los seis comprobantes, dos reembolsos y una caja cerrada. Rol `PLAT_SUPERVISOR_CAJA` revocado. El emisor vuelve a `SIMULADO`, `VERIFICADO` y régimen `GENERAL` (prueba n.º 3 aceptada), con el `.pfx` nuevo |
 | 2027-01-02 | dev | SPEC SP-20: importación de los catálogos 01, 10 y 51 (`RS-000048-2026`), por la API con segundo factor y vigencia 2027-01-02 | Las tres `APLICADA`, sin filas inválidas ni bajas. `TIPO_COMPROBANTE`: 1 alta y 20 cambios (`56` de nombre y 19 de orden). `TIPO_NOTA_DEBITO`: 1 alta y 1 cambio. `TIPO_OPERACION`: 1 cambio. El usuario entró al tenant operador con `tenant_preferido` cambiado por SQL y devuelto al terminar |
+| 2027-01-02 | dev | SPEC SP-21: manifiesto REST 1.8.0 y migración `1700000000012` | Manifiesto: 1 opción y 3 permisos nuevos, 3 roles actualizados. Migración aplicada sobre las 14 anteriores |
+| 2027-01-02 | dev | SPEC SP-21: humo en el navegador (Chrome por CDP), tenant `rincon-del-blady`, backend en `PERMISOS` | **Administrador:** crea «Cocina» y «Barra», «barra» repetida responde 409, asigna tres categorías y queda 1 producto sin estación. **Mozo:** su envío llegó a Barra 0,6 s y a Cocina 2,1 s después de la respuesta de `POST /orders`, que tardó 5,9 s; `/cocina` y sus rutas le responden 403. El aviso «¡Pedido listo!» sale al terminar la segunda estación y se retira al deshacer. **Cocina:** entra directo a `/cocina`, marca, y recibe 403 al crear estaciones. **Cajero:** ve «Quedan 4 platos en cocina» y cobra; los pedidos entregados salen de cocina. Backend detenido: «Sin conexión», y vuelve sola en 8 s. Suena solo la estación del plato nuevo. A 1920, 1280 y 600 px: platos a 24 px, contraste mínimo 8,7:1, sin desborde |
+| 2027-01-02 | dev | SPEC SP-21: datos que quedan del humo | Pedidos `20270102-0008` a `0011`, boletas `B001-00000014` y `00000015` en `PENDIENTE_ENVIO` (el worker no estaba levantado) y una caja cerrada con diferencia 0. Un ajuste de +1 litro de «Agua Potable», sin el que `0009` no se podía terminar. «Cocina» y «Barra», inactivas; las categorías, sin estación; el cajero, con su rol |
