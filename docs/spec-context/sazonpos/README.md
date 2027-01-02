@@ -63,7 +63,7 @@ Fuentes comunes, fuera del repo:
 | [x] | 18 | cc09-fe-caja-ui | CC-09 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-18-cc09-fe-caja-ui.md`; PR #23 de `project-restaurant` y #129; probado en Supabase dev) |
 | [x] | 18b | cc09-fe-comprobantes-ui | CC-09 | Implementado el 2027-01-01 (`specs/SazonPOS/SP-18b-cc09-fe-comprobantes-ui.md`; PR #24 de `project-restaurant` y #130; probado en Supabase dev) |
 | [x] | 19 | cc09-nota-credito-reembolso | sp-facturacion-desde-caja | Implementado el 2027-01-02 (`specs/SazonPOS/SP-19-cc09-nota-credito-reembolso.md`; PR #25 de `project-restaurant` y #131; probado en Supabase dev) |
-| [ ] | 19b | cc09-reembolso-ui | sp-facturacion-desde-caja | Pendiente |
+| [x] | 19b | cc09-reembolso-ui | sp-facturacion-desde-caja | Implementado el 2027-01-02 (`specs/SazonPOS/SP-19b-cc09-reembolso-ui.md`; PR #26 de `project-restaurant` y #132; probado en Supabase dev) |
 | [ ] | 20 | fe-habilitacion-emisor-piloto | sp-facturacion-desde-caja | Pendiente |
 | [ ] | 132 | edge-enrolamiento | tr-edge/edge-enrolamiento-impresion | Pendiente |
 | [ ] | 133 | edge-impresion-cajon | tr-edge/edge-enrolamiento-impresion | Pendiente |
@@ -155,10 +155,10 @@ Resumen: 78 entran, 6 Must quedan fuera, 6 Should quedan fuera. El informe de br
 | 056 | MOD-08 | Consultar reportes de sesión y diario de caja | Must | Implementado | — | NU-POS, TR-REP | SP-15 | Sí |  |
 | 058 | MOD-09 | Cobrar cuenta con múltiples medios de pago | Must | Implementado | CC-04 | NU-POS, TR-PAG, TR-CAT | SP-15 | Sí |  |
 | 063 | MOD-09 | Aplicar descuentos y cortesías | Must | Parcial | CC-02 | NU-POS, TR-AUD, TR-SEG | SP-24 | Sí |  |
-| 066 | MOD-09 | Registrar reembolso | Must | Implementado | CC-09 | NU-POS, TR-PAG, TR-FE, TR-AUD | SP-19 | Sí |  |
+| 066 | MOD-09 | Registrar reembolso | Must | Implementado | CC-09 | NU-POS, TR-PAG, TR-FE, TR-AUD | SP-19, SP-19b | Sí |  |
 | 067 | MOD-10 | Emitir boleta de venta electrónica | Must | Nuevo | CC-09 | TR-FE, TR-SEQ, TR-IDN, NU-POS | SP-17, SP-18 | Sí |  |
 | 068 | MOD-10 | Emitir factura electrónica con consulta de RUC | Must | Nuevo | CC-09 | TR-FE, TR-IDN, TR-SEQ | SP-17, SP-18 | Sí | RUC por TR-IDN |
-| 069 | MOD-10 | Emitir nota de crédito electrónica | Must | Nuevo | CC-09 | TR-FE, TR-SEQ, TR-AUD | SP-19 | Sí |  |
+| 069 | MOD-10 | Emitir nota de crédito electrónica | Must | Nuevo | CC-09 | TR-FE, TR-SEQ, TR-AUD | SP-19, SP-19b | Sí |  |
 | 070 | MOD-10 | Encolar comprobantes en contingencia y reenviar | Must | Nuevo | CC-09 | TR-FE, TR-EDGE, TR-OBS | SP-17 | Sí | Reintentos y contingencia de plataforma (56, 56b) |
 | 071 | MOD-10 | Consultar comprobantes y descargar XML, CDR y PDF | Must | Nuevo | CC-09 | TR-FE, TR-ARC | SP-18b | Sí | Monitor de plataforma (58) |
 | 072 | MOD-10 | Enviar comprobante al cliente | Should | Nuevo | CC-09 | TR-NOT, TR-FE, TR-ARC | SP-18, SP-18b | Sí | Entrega de plataforma (59): correo al emitir en SP-18, reenvío en SP-18b |

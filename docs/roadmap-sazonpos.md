@@ -147,7 +147,7 @@ Cierre de SP-15 (2026-12-31): PR #17 de `project-restaurant` con el CI en verde 
 
 - SP-15b (resuelto): ingresos y egresos manuales de caja (RF-053).
 - Sin spec, pedidos: validar que la mesa siga abierta al crear un pedido. Uno agregado mientras se cobra queda en una mesa ya cerrada.
-- SP-19b: el reembolso no tiene pantalla, solo la ruta de la API.
+- ~~SP-19b: el reembolso no tiene pantalla, solo la ruta de la API.~~ Resuelto en SP-19b.
 - Sin spec, mesas: un pedido reembolsado en una mesa abierta sigue sumando al total.
 - ~~SP-19: enlazar el reembolso con su venta. Anular un pedido cobrado no devuelve el dinero al arqueo.~~ Resuelto en SP-19: un pedido cobrado se reembolsa, no se anula.
 
@@ -236,7 +236,7 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 | 18 ✅ | cc09-fe-caja-ui | En el cobro de caja y mesa: boleta o factura, búsqueda de RUC y DNI (TR-IDN), correo opcional, impresión del ticket y panel de comprobantes por emitir. Parámetro por sucursal. RF-067, 068, 070, 072 | R y P | 12 | 17 |
 | 18b ✅ | cc09-fe-comprobantes-ui | Pantalla Comprobantes: filtros, estado en SUNAT, reimpresión, reenvío por correo, emisión posterior desde el detalle del pedido y enlace al monitor (spec 58). RF-067, 068, 070, 071, 072 | R | 10 | 18 |
 | 19 ✅ | cc09-nota-credito-reembolso | Back: reembolso total o por platos enlazado a su venta, con arqueo, nota de crédito por la API de FE, reintento y auditoría. Un pedido cobrado ya no se anula. RF-066, 069 | R y P | 12 | 17, 14, 18b |
-| 19b | cc09-reembolso-ui | Pantallas del reembolso: elegir platos y medios, segundo factor, reembolsos en proceso, impresión y correo de la nota. RF-066, 069 | R | por estimar | 19 |
+| 19b ✅ | cc09-reembolso-ui | Pantallas del reembolso: elegir platos y medios, segundo factor, reembolsos en proceso, impresión y correo de la nota. RF-066, 069 | R | 12 | 19 |
 | 20 | fe-habilitacion-emisor-piloto | R2-14: certificado digital y usuario SOL secundario del piloto, casos del restaurante en la beta de SUNAT (boleta, factura, nota de crédito), pase del emisor a producción. Empieza en la ola 1: el certificado tarda días | P | 5 | 17, 19 |
 
 ### Fase 5 · Estaciones e impresión
@@ -267,7 +267,7 @@ Cierre de SP-08 (2026-12-30): PR #107 del monorepo y PR #7 de `project-restauran
 | 30 | alta-piloto-uat | Q-02, Q-03, P-03: alta del tenant piloto, emisor, series, carga de carta e insumos, usuarios invitados, agente enrolado; UAT con el piloto en modo sombra y corte a modo permisos | R y P | 8 | 20, 28, 29 |
 | 31 | pase-produccion | P-02, P-04: pase, lista de verificación de despliegue del control de cambios y hipercuidado | R y P | 10 | 30 |
 
-Total: 34 specs propios (unas 280 h, sin SP-19b, que falta estimar) más 132 y 133 (17 a 19 h). El plan original asignaba a todo esto unas 104 h (F-01, C-01 a C-08, Q-01 a Q-04, P-01 a P-04 y R2-13 a R2-15); la diferencia viene de las brechas de producto, la base compartida, el corte de CC-02 en tres y TR-EDGE.
+Total: 34 specs propios (unas 292 h) más 132 y 133 (17 a 19 h). El plan original asignaba a todo esto unas 104 h (F-01, C-01 a C-08, Q-01 a Q-04, P-01 a P-04 y R2-13 a R2-15); la diferencia viene de las brechas de producto, la base compartida, el corte de CC-02 en tres y TR-EDGE.
 
 ## Olas en paralelo
 
@@ -362,9 +362,15 @@ Cierre de SP-19 (2027-01-02): una venta se reembolsa completa o por platos, y si
 
 Lo que deja para los siguientes:
 
-- SP-19b: omitir `lineas` al devolver todo, consultar el reembolso antes de pedir otra nota y avisar en la caja de los que quedaron `EN_PROCESO`. Antes del piloto, porque un pedido cobrado ya no se anula y no hay pantalla para reembolsarlo.
+- ~~SP-19b: omitir `lineas` al devolver todo, consultar el reembolso antes de pedir otra nota y avisar en la caja de los que quedaron `EN_PROCESO`.~~ Resuelto en SP-19b.
 - SP-27: medir el reembolso con nota. En dev tardó de 13 a 18 s.
 - SP-27, SP-29 y SP-30: crear las series `BC01` y `FC01`, y dar `PLAT_SUPERVISOR_CAJA` con segundo factor a cada encargado.
+
+Cierre de SP-19b (2027-01-02): la caja reembolsa desde el pedido o el comprobante, completo o por platos, y termina los que quedaron a medias. Humo en Supabase dev como cajero, encargado y propietario, con emisor `SIMULADO` y el correo recibido. Guía: `docs/ops/supabase-ambientes.md`, sección 44. PR #26 de `project-restaurant` y #132. Horas reales: 12 h (estimado 12 h).
+
+Lo que deja para los siguientes:
+
+- Sin spec, cierre de caja: si se devuelve por Yape en una caja que no cobró por Yape, el esperado sale negativo y el cajero debe declarar ese negativo para cerrar. La pantalla no lo explica.
 
 Dos puntos legales que el mínimo no cubre con software:
 

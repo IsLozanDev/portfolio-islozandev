@@ -637,11 +637,23 @@ Para aplicar, en este orden:
 3. Desplegar el backend y después el frontend. Desde aquí, un pedido cobrado ya no se anula: se reembolsa.
 4. En `plataforma-admin`: una serie de nota de crédito por cada letra (`BC01` para boletas y `FC01` para facturas) en el establecimiento que emite, y el rol `PLAT_SUPERVISOR_CAJA` para cada encargado, con alcance de todo el tenant. El encargado necesita un segundo factor.
 
-Un cajero con `PLAT_CAJA` reembolsa solo ventas sin comprobante. Las pantallas llegan con SP-19b: hasta entonces se reembolsa por la API.
+Un cajero con `PLAT_CAJA` reembolsa solo ventas sin comprobante. Las pantallas son las de SP-19b (sección 44).
 
 Para revertir: volver al backend anterior y correr `npm run migration:revert`. Se niega, sin cambiar nada, si hay reembolsos guardados.
 
 - [x] (dev) Manifiesto, migración, series, rol y humo por la API. El rol se le quitó al cajero de prueba al terminar.
+- [ ] (staging) Lo mismo (SP-27).
+- [ ] (prod) Lo mismo (SP-29 y SP-30).
+
+### 44. SazónPOS reembolsa desde la pantalla (SPEC SP-19b)
+
+Para aplicar: la sección 43 completa, y después desplegar el backend y el frontend. Sin migraciones, permisos ni manifiesto (REST sigue en 1.7.0 y PLAT en 1.55.0).
+
+El reembolso se abre desde el detalle de un pedido o de un comprobante. Si la venta tiene boleta o factura, lo hace un encargado con `PLAT_SUPERVISOR_CAJA`, y la pantalla lo lleva a la plataforma a confirmar su segundo factor. Por eso la plataforma debe aceptar la dirección del restaurante como regreso.
+
+Para revertir: volver al frontend y al backend anteriores. Los reembolsos y las notas se conservan.
+
+- [x] (dev) Humo como cajero, encargado y propietario. El rol se le quitó al cajero de prueba al terminar.
 - [ ] (staging) Lo mismo (SP-27).
 - [ ] (prod) Lo mismo (SP-29 y SP-30).
 
@@ -780,3 +792,8 @@ _Las filas de los pasos 1 a 8 que faltan se agregan al ejecutarlos, con fecha, a
 | 2027-01-02 | dev | SPEC SP-19: humo como encargado (`PLAT_SUPERVISOR_CAJA` y segundo factor) | 2 de 15 refrescos de `B001-00000007` → nota 07 `BC01-00000001` por S/ 4 en 17,6 s. `F001-00000003` completa → nota 01 `FC01-00000001` en 13,1 s. Con la API detenida queda `EN_PROCESO` y otro reembolso responde 409; al encenderla, el reintento emite `BC01-00000002` en 14,2 s. Las tres notas, `ACEPTADO`. Cuatro registros en la auditoría. Como propietario, el monitor muestra `BC01-00000001`, aceptada, por S/ 4,00 |
 | 2027-01-02 | dev | SPEC SP-19: caja y comprobante de otro día | La venta `POS-20270102-0001` emite `B001-00000008` en 12,7 s. Cierre con reembolsos por S/ 12, esperado y contado 40, diferencia 0. Ticket (4956 bytes) y PDF de `B001-00000006`, del día anterior. Sin errores en la consola |
 | 2027-01-02 | dev | SPEC SP-19: datos que quedan del humo | Cuatro reembolsos registrados y uno `DESCARTADO`, tres notas, una venta con su boleta, una caja cerrada, las dos series, la asignación revocada y el segundo factor del cajero de prueba |
+| 2027-01-02 | dev | SPEC SP-19b: humo como cajero con API, worker, backend (`PERMISOS`) y frontend locales | `POS-20261231-0002`, sin comprobante, devuelta completa: S/ 4 (2.50 en efectivo y 1.50 por Yape) en 6,8 s. Queda «Reembolsada». Una boleta muestra el aviso del encargado. Cancelar un pedido cobrado explica que se reembolsa |
+| 2027-01-02 | dev | SPEC SP-19b: humo como encargado (`PLAT_SUPERVISOR_CAJA`) | El segundo factor vuelve a la misma venta. Un refresco de `B001-00000009` → nota 07 `BC01-00000003` por S/ 2 en 14,2 s. `F001-00000002` completa → nota 01 `FC01-00000002` por S/ 5.50 en 13,2 s. Ticket (5231 bytes), PDF A4 y correo recibido |
+| 2027-01-02 | dev | SPEC SP-19b: API de la plataforma detenida | `B001-00000010` queda `EN_PROCESO` y la caja dice «1 reembolso por resolver». Al encenderla, «Reintentar» emite `BC01-00000004` en 16,7 s y el aviso desaparece. Las tres notas, `ACEPTADO` |
+| 2027-01-02 | dev | SPEC SP-19b: propietario y cierre de caja | Sin caja en su navegador, el propietario elige entre las abiertas. Cierre con ventas por 12 y reembolsos por 12 en efectivo: esperado y contado 50. Yape, esperado y declarado -1.50. Sin errores nuevos en la consola |
+| 2027-01-02 | dev | SPEC SP-19b: datos que quedan del humo | Cuatro reembolsos, tres notas, las boletas `B001-00000009` y `B001-00000010`, una caja cerrada y la asignación revocada |
